@@ -30,15 +30,13 @@ jobs:
       HOST: 127.0.0.1
       PORT: 3333
       LOG_LEVEL: warn
-      APP_KEY: test-only-key-not-used-anywhere-else
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
       DB_USER: gadia
       DB_DATABASE: gadia_test
       LIMITER_STORE: database
       RATE_GLOBAL_POINTS: 5
-      JWT_ISSUER: http://localhost
-      JWT_AUDIENCE: gadia-api
+      APP_URL: http://localhost:3333
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,9 +50,12 @@ jobs:
       - run: bun run lint
       - name: Generate throwaway keys
         run: |
+          echo "APP_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /tmp/jwt.pem
           echo "JWT_PRIVATE_KEY_BASE64=$(base64 -w0 < /tmp/jwt.pem)" >> "$GITHUB_ENV"
           echo "JWT_PUBLIC_KEY_BASE64=$(openssl pkey -in /tmp/jwt.pem -pubout | base64 -w0)" >> "$GITHUB_ENV"
           echo "MFA_KEY_BASE64=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: bun run test
       - run: bun run build
+      - name: Start the production build
+        run: bun run test:smoke

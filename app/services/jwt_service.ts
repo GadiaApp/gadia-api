@@ -23,12 +23,12 @@ export type AccessPayload = {
 export default class JwtService {
   static async signAccessToken(payload: AccessPayload, ttlSeconds?: number): Promise<string> {
     await ensureKeys()
-    const ttl = ttlSeconds || Number(security.jwt.accessTokenExpiration)
+    const ttl = ttlSeconds || security.jwt.accessTokenExpiration
     return await new SignJWT(payload)
       .setProtectedHeader({ alg: 'RS256' })
       .setIssuedAt()
       .setIssuer(security.jwt.issuer)
-      .setAudience(security.jwt.audience!)
+      .setAudience(security.jwt.audience)
       .setExpirationTime(`${ttl}s`)
       .sign(PRIVATE_KEY!)
   }
@@ -38,7 +38,7 @@ export default class JwtService {
       await ensureKeys()
       const { payload } = await jwtVerify(token, PUBLIC_KEY!, {
         issuer: security.jwt.issuer,
-        audience: security.jwt.audience!,
+        audience: security.jwt.audience,
       })
       return payload as AccessPayload
     } catch {

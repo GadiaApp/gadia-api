@@ -7,7 +7,7 @@ export default class PurgeOldAuditLogs extends BaseCommand {
   static description = 'Purge audit logs older than GDPR_RETENTION_DAYS'
 
   async run() {
-    const days = Number.parseInt(audit.gpdrRetentionDays)
+    const days = audit.gdprRetentionDays
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 
     this.logger.info(`Purging audit logs older than ${cutoff.toISOString()} (>= ${days} days)`)

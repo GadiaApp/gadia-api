@@ -39,7 +39,11 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
   })
   .httpServer()
   .start()
-  .catch((error) => {
-    process.exitCode = 1
-    prettyPrintError(error)
+  .catch(async (error) => {
+    /**
+     * Open database connections would keep a failed process alive, and it
+     * would never be restarted
+     */
+    await prettyPrintError(error)
+    process.exit(1)
   })
