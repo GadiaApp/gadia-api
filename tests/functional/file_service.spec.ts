@@ -94,6 +94,50 @@ test.group(`File service | ${env.get('STORAGE_DISK')}`, (group) => {
     assert.lengthOf(await StoredFile.all(), 0)
   })
 
+  test('leaves no content behind when the caller rolls back', async ({ assert }) => {
+    const trx = await db.transaction()
+    await service.store(CONTENT, INFO, trx)
+    await trx.rollback()
+
+    assert.lengthOf(await listKeys(), 0)
+  })
+
+  test('leaves no partial content behind when writing fails', async ({ assert, cleanup }) => {
+    const disk = drive.use()
+    const put = disk.put
+    disk.put = async (key) => {
+      await put.call(disk, key, 'half')
+      throw new Error('No space left')
+    }
+    cleanup(() => {
+      disk.put = put
+    })
+
+    await assert.rejects(() => service.store(CONTENT, INFO), 'No space left')
+    if (env.get('STORAGE_DISK') === 'local') {
+      await assert.rejects(() => service.check(), 'No space left')
+    }
+    assert.lengthOf(await listKeys(), 0)
+  })
+
+  test('purges the other files when one cannot be erased', async ({ assert, cleanup }) => {
+    const stuck = await removedFile(9)
+    const healthy = await removedFile(8)
+    const disk = drive.use()
+    const remove = disk.delete
+    disk.delete = async (key) => {
+      if (key === stuck.key) throw new Error('Permission denied')
+      return remove.call(disk, key)
+    }
+    cleanup(() => {
+      disk.delete = remove
+    })
+
+    await assert.rejects(() => service.purgeDeleted(), /1 of 2/)
+    assert.isNotNull(await StoredFile.find(stuck.id))
+    assert.isNull(await StoredFile.find(healthy.id))
+  })
+
   test('purges removed files after seven days', async ({ assert }) => {
     const active = await service.store(CONTENT, INFO)
     const [old, recent] = [await removedFile(8), await removedFile(6)]

@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { inTransaction } from '#services/queue_service'
 import AppendJob from '#tests/fixtures/jobs/append_job'
+import FailingJob from '#tests/fixtures/jobs/failing_job'
 import { createTrace, startWorker, waitFor } from '#tests/helpers/worker'
 
 const PAYLOAD = { file: '/dev/null', name: 'unused', ms: 0 }
@@ -62,6 +63,12 @@ test.group('Queue', (group) => {
     startWorker(cleanup)
     await waitFor(async () => (await count('end')) === 1)
     assert.equal(await count('start'), 2)
+  }).timeout(20_000)
+
+  test('logs a job that fails', async ({ cleanup }) => {
+    await FailingJob.dispatch({})
+    const worker = startWorker(cleanup)
+    await waitFor(async () => /FailingJob.*failed/i.test(worker.output()))
   }).timeout(20_000)
 
   test('finishes the current job before stopping', async ({ assert, cleanup }) => {

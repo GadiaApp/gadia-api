@@ -31,10 +31,13 @@ export default class FileService {
       size: content.length,
       sha256: createHash('sha256').update(content).digest('hex'),
     })
-    if (trx) file.useTransaction(trx)
+    if (trx) {
+      file.useTransaction(trx)
+      trx.after('rollback', () => this.discard(file))
+    }
 
-    await drive.use().put(file.key, content, { contentType: file.contentType })
     try {
+      await drive.use().put(file.key, content, { contentType: file.contentType })
       return await file.save()
     } catch (error) {
       await this.discard(file)
@@ -71,10 +74,17 @@ export default class FileService {
     const limit = now.minus({ days: KEEP_DELETED_DAYS }).toJSDate()
     const files = await StoredFile.query().where('deleted_at', '<', limit)
 
+    let failures = 0
     for (const file of files) {
-      await drive.use().delete(file.key)
-      await file.delete()
+      try {
+        await drive.use().delete(file.key)
+        await file.delete()
+      } catch (error) {
+        failures++
+        logger.error({ err: error, fileId: file.id }, 'Deleted file could not be erased')
+      }
     }
+    if (failures > 0) throw new Error(`${failures} of ${files.length} files could not be erased`)
     return files.length
   }
 
@@ -89,8 +99,11 @@ export default class FileService {
       return
     }
     const key = `.health-${randomUUID()}`
-    await disk.put(key, 'ok')
-    await disk.delete(key)
+    try {
+      await disk.put(key, 'ok')
+    } finally {
+      await disk.delete(key)
+    }
   }
 
   private async discard(file: StoredFile) {

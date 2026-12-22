@@ -1,3 +1,4 @@
+import { prettyPrintError } from '@adonisjs/core'
 import QueueWork from '@adonisjs/queue/commands/queue_work'
 import SchemaService from '#services/schema_service'
 import { registerSchedules } from '#start/scheduler'
@@ -12,12 +13,11 @@ export default class Worker extends QueueWork {
       await registerSchedules()
     } catch (error) {
       /**
-       * The command stays alive by default: end the application, or the
-       * failed process would never stop
+       * Exit at once: closing the application first would wait for a query
+       * that a frozen database never ends
        */
-      this.exitCode = 1
-      await this.terminate()
-      throw error
+      await prettyPrintError(error)
+      process.exit(1)
     }
     await super.run()
   }

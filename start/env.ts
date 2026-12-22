@@ -10,7 +10,7 @@
  */
 
 import { Env } from '@adonisjs/core/env'
-import { base64Key, base64Pem } from '#validators/env_rules'
+import { atLeastOne, base64Key, base64Pem } from '#validators/env_rules'
 
 const usesS3 = () => process.env.STORAGE_DISK === 's3'
 const onlyForS3 = Env.schema.string.optionalWhen(() => !usesS3())
@@ -74,7 +74,7 @@ export default await Env.create(new URL('../', import.meta.url), {
    | Audit log
    |----------------------------------------------------------
    */
-  GDPR_RETENTION_DAYS: Env.schema.number.optional(),
+  GDPR_RETENTION_DAYS: atLeastOne,
   LOG_PII_STORE: Env.schema.boolean.optional(),
   LOG_PII_ENCRYPTION_KEY: Env.schema.string.optional(),
 })

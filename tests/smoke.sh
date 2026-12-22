@@ -9,10 +9,10 @@ url="http://${HOST}:${PORT}/api/health/ready"
 log=$(mktemp)
 server=
 silent=
+worker=
 
 finish() {
-  if [ -n "$silent" ]; then kill "$silent" 2>/dev/null || true; fi
-  if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi
+  for pid in $server $silent $worker; do kill "$pid" 2>/dev/null || true; done
   rm -f "$log"
 }
 trap finish EXIT
@@ -62,9 +62,17 @@ sleep 0.5
 DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "timeout" bin/server.js
 DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "timeout" ace.js worker
 kill "$silent"
+
+echo "4. A database that freezes after login is refused"
+node ../tests/fixtures/freezing_proxy.mjs "$silent_port" "$DB_HOST" "$DB_PORT" &
+silent=$!
+sleep 0.5
+DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "No answer from the database" bin/server.js
+DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "No answer from the database" ace.js worker
+kill "$silent"
 silent=
 
-echo "4. A migrated database is accepted"
+echo "5. A migrated database is accepted"
 node ace migration:run --force >"$log" 2>&1 || fail "migrations should run"
 start
 for _ in $(seq 1 40); do
@@ -74,11 +82,13 @@ done
 [ "${ready:-}" = yes ] || fail "the server should be ready"
 
 echo
-echo "5. A port already in use stops the second server"
+echo "6. A port already in use stops the second server"
 expect_refusal "EADDRINUSE" bin/server.js
 
-echo "6. The worker starts, then stops cleanly"
-node ace.js worker >"$log" 2>&1 &
+echo "7. The worker starts, then stops cleanly"
+# From another folder: the jobs must still be found
+build=$PWD
+(cd / && exec node "$build/ace.js" worker) >"$log" 2>&1 &
 worker=$!
 for _ in $(seq 1 40); do
   grep -q "Starting worker" "$log" && break
@@ -86,10 +96,12 @@ for _ in $(seq 1 40); do
 done
 grep -q "Starting worker" "$log" || fail "the worker should start"
 sleep 1
+if grep -q "No jobs found" "$log"; then fail "the jobs should be found from any folder"; fi
 kill "$worker"
 wait "$worker" || fail "the worker should stop with exit code 0"
+worker=
 
-echo "7. A database used by a newer version is refused"
+echo "8. A database used by a newer version is refused"
 node --input-type=module -e "
   import pg from 'pg'
   const { DB_HOST: host, DB_PORT: port, DB_USER: user, DB_PASSWORD: password, DB_DATABASE: database } = process.env

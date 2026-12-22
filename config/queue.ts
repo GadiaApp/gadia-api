@@ -27,8 +27,12 @@ export default defineConfig({
     removeOnFail: { age: '30d' },
   },
 
+  /**
+   * Absolute: relative paths would depend on the folder the worker is
+   * started from
+   */
   locations: [
-    './app/jobs/**/*.{ts,js}',
-    ...(app.inTest ? ['./tests/fixtures/jobs/**/*.{ts,js}'] : []),
+    app.makePath('app/jobs/**/*.{ts,js}'),
+    ...(app.inTest ? [app.makePath('tests/fixtures/jobs/**/*.{ts,js}')] : []),
   ],
 })
