@@ -1,4 +1,3 @@
-import { createServer, type AddressInfo, type Socket } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
@@ -6,6 +5,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import app from '@adonisjs/core/services/app'
 import AuditLog from '#models/audit_log'
 import SchemaService from '#services/schema_service'
+import { startSilentServer } from '#tests/helpers/silent_server'
 
 const LIVE = '/api/health/live'
 const READY = '/api/health/ready'
@@ -81,14 +81,10 @@ test.group('Health', (group) => {
   })
 
   test('gives up quickly when the database never answers', async ({ client, assert, cleanup }) => {
-    const silent = createServer()
-    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve))
-    const sockets = new Set<Socket>()
-    silent.on('connection', (socket) => sockets.add(socket))
-    const restore = useDatabaseAt((silent.address() as AddressInfo).port)
+    const silent = await startSilentServer()
+    const restore = useDatabaseAt(silent.port)
     cleanup(async () => {
-      for (const socket of sockets) socket.destroy()
-      silent.close()
+      silent.stop()
       await restore()
     })
 

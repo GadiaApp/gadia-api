@@ -12,6 +12,11 @@ const dbConfig = defineConfig({
         user: env.get('DB_USER'),
         password: env.get('DB_PASSWORD'),
         database: env.get('DB_DATABASE'),
+
+        /**
+         * Without it, a frozen server keeps the process waiting forever
+         */
+        connectionTimeoutMillis: 5000,
       },
       migrations: {
         naturalSort: true,

@@ -1,6 +1,6 @@
-import { setTimeout as delay } from 'node:timers/promises'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
+import { withDeadline } from '#services/deadline'
 import SchemaService, { type SchemaStatus } from '#services/schema_service'
 
 const TIMEOUT_MS = 2000
@@ -34,21 +34,9 @@ export default class HealthController {
   }
 
   private checkSchema() {
-    running ??= this.checkSchemaInTime().finally(() => {
+    running ??= withDeadline(this.schemaService.status(), TIMEOUT_MS, 'database').finally(() => {
       running = undefined
     })
     return running
-  }
-
-  private async checkSchemaInTime() {
-    const timer = new AbortController()
-    const timeout = delay(TIMEOUT_MS, undefined, { signal: timer.signal }).then(() => {
-      throw new Error(`No answer from the database after ${TIMEOUT_MS} ms`)
-    })
-    try {
-      return await Promise.race([this.schemaService.status(), timeout])
-    } finally {
-      timer.abort()
-    }
   }
 }
