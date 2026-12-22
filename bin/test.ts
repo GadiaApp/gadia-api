@@ -41,6 +41,7 @@ const IMPORTER = (filePath: string) => {
 new Ignitor(APP_ROOT, { importer: IMPORTER })
   .tap((app) => {
     app.booting(async () => {
+      app.rcFile.directories.public = 'tests/fixtures/public'
       await import('#start/env')
     })
     app.listen('SIGTERM', () => app.terminate())

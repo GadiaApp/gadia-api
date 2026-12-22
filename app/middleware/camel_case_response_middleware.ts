@@ -7,6 +7,13 @@ export default class CamelCaseResponseMiddleware {
   }
 
   static convertKeysToCamelCase(input: any): any {
+    if (Buffer.isBuffer(input) || input instanceof Uint8Array) return input
+
+    /**
+     * Dates and models know how to become plain values
+     */
+    if (typeof input?.toJSON === 'function') return this.convertKeysToCamelCase(input.toJSON())
+
     if (Array.isArray(input)) {
       return input.map((item) => this.convertKeysToCamelCase(item))
     } else if (input !== null && typeof input === 'object') {
@@ -24,6 +31,8 @@ export default class CamelCaseResponseMiddleware {
     await next()
 
     const res = ctx.response
+    if (res.hasStream || res.hasFileToStream) return
+
     const body = res.getBody()
 
     const camelCased = CamelCaseResponseMiddleware.convertKeysToCamelCase(body)

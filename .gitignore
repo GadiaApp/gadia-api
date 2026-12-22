@@ -3,6 +3,7 @@ node_modules
 build
 tmp
 storage
+/public
 .adonisjs
 
 # Secrets
@@ -10,9 +11,6 @@ storage
 .env.local
 .env.production.local
 .env.development.local
-
-# Frontend assets compiled code
-public/assets
 
 # Build tools specific
 npm-debug.log

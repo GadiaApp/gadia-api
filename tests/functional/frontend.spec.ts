@@ -1,0 +1,69 @@
+import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import AuditLog from '#models/audit_log'
+
+/**
+ * The frontend is replaced by tests/fixtures/public (see bin/test.ts)
+ */
+test.group('Frontend', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('serves the application on {$self}')
+    .with(['/', '/index.html', '/eleve/notes', '/eleve/notes?page=2', '/apiculture'])
+    .run(async ({ client, assert }, url) => {
+      const response = await client.get(url)
+      response.assertStatus(200)
+      response.assertHeader('cache-control', 'no-cache')
+      assert.match(response.header('content-type')!, /^text\/html/)
+      assert.include(response.text(), '<gadia-root>')
+    })
+
+  test('lets browsers keep files whose name changes with their content', async ({ client }) => {
+    const hashed = await client.get('/main-ABCD1234.js')
+    hashed.assertStatus(200)
+    hashed.assertHeader('cache-control', 'public, max-age=31536000, immutable')
+
+    const plain = await client.get('/robots.txt')
+    plain.assertHeader('cache-control', 'no-cache')
+  })
+
+  test('answers 404 on {$self}')
+    .with(['/absent.js', '/.hidden', '/%2e%2e/package.json', '/api/inconnu', '/api/a/b.js'])
+    .run(async ({ client, assert }, url) => {
+      const response = await client.get(url)
+      response.assertStatus(404)
+      assert.notInclude(response.text(), '<gadia-root>')
+    })
+
+  test('keeps the application for reading only', async ({ client }) => {
+    const response = await client.post('/eleve/notes')
+    response.assertStatus(404)
+  })
+
+  test('is neither limited nor audited', async ({ client, assert }) => {
+    const statuses = new Set<number>()
+    for (let i = 0; i < 10; i++) {
+      for (const url of ['/', '/eleve/notes', '/main-ABCD1234.js']) {
+        const response = await client.get(url)
+        statuses.add(response.status())
+      }
+    }
+    assert.deepEqual([...statuses], [200])
+    assert.lengthOf(await AuditLog.all(), 0)
+  })
+
+  test('protects {$self} with security headers')
+    .with(['/', '/main-ABCD1234.js', '/api', '/api/inconnu'])
+    .run(async ({ client, assert }, url) => {
+      const response = await client.get(url)
+      assert.include(response.header('content-security-policy')!, "default-src 'self'")
+      assert.include(response.header('content-security-policy')!, "frame-ancestors 'none'")
+      response.assertHeader('x-content-type-options', 'nosniff')
+      response.assertHeader('referrer-policy', 'same-origin')
+    })
+
+  test('forbids storing API answers', async ({ client }) => {
+    const response = await client.get('/api')
+    response.assertHeader('cache-control', 'no-store')
+  })
+})
