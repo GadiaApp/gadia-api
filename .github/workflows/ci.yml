@@ -57,3 +57,5 @@ jobs:
           echo "MFA_KEY_BASE64=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: bun run test
       - run: bun run build
+      - name: Start the production build
+        run: bun run test:smoke

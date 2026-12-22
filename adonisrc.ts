@@ -37,6 +37,10 @@ export default defineConfig({
     () => import('@adonisjs/cors/cors_provider'),
     () => import('@adonisjs/lucid/database_provider'),
     () => import('@adonisjs/limiter/limiter_provider'),
+    {
+      file: () => import('#providers/schema_guard_provider'),
+      environment: ['web'],
+    },
   ],
 
   /*
