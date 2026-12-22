@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 
 export default class RefreshTokenService {
   static defaultTtlSec() {
-    return Number(security.refreshToken.expiration || 60 * 60 * 24 * 30)
+    return security.refreshToken.expiration
   }
 
   static async issue(userId: number, rememberDays?: number) {
