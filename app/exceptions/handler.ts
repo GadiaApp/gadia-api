@@ -1,45 +1,46 @@
 import app from '@adonisjs/core/services/app'
 import { ExceptionHandler, type HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
+import type { ErrorResponse } from '#exceptions/base_exception'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
-  /**
-   * In debug mode, the exception handler will display verbose errors
-   * with pretty printed stack traces.
-   */
   protected debug = !app.inProduction
 
   /**
-   * The method is used for handling errors and returning
-   * response to the client
+   * Builds the response body. Outside debug mode, an internal error never
+   * exposes its message or code: they can contain SQL or file paths.
    */
-  async handle(error: any, ctx: HttpContext) {
-    const requestId = ctx.request.id() as string
-    const code = error.code || 'INTERNAL_SERVER_ERROR'
+  toBody(error: any, requestId: string, debug: boolean): ErrorResponse {
     const status = error.status || 500
-    const message = error.message || 'An unexpected error occurred'
+    const hidden = status >= 500 && !debug
 
-    logger.error(error)
-
-    return ctx.response.status(status).send({
+    return {
       success: false,
       requestId,
       error: {
         status,
-        code,
-        message,
-        ...(this.debug && error.details ? { details: error.details } : {}),
+        code: (!hidden && error.code) || 'INTERNAL_SERVER_ERROR',
+        message: (!hidden && error.message) || 'An unexpected error occurred',
+        ...(debug && error.details ? { details: error.details } : {}),
       },
-    })
+    }
+  }
+
+  async handle(error: any, ctx: HttpContext) {
+    const body = this.toBody(error, ctx.request.id() as string, this.debug)
+
+    /**
+     * Rate limit errors carry the Retry-After header
+     */
+    const headers: Record<string, any> = error.headers ?? error.getDefaultHeaders?.() ?? {}
+    for (const [name, value] of Object.entries(headers)) ctx.response.header(name, value)
+
+    return ctx.response.status(body.error.status).send(body)
   }
 
   /**
-   * The method is used to report error to the logging service or
-   * the third party error monitoring service.
-   *
-   * @note You should not attempt to send a response from this method.
+   * The framework reports each error once, after this level is chosen.
    */
-  async report(error: unknown, ctx: HttpContext) {
-    return super.report(error, ctx)
+  protected getErrorLogLevel(error: any) {
+    return error.status >= 500 ? 'error' : 'debug'
   }
 }

@@ -3,14 +3,15 @@
  | Routes file
  |--------------------------------------------------------------------------
  |
- | The routes file is used for defining the HTTP routes.
+ | Every route lives under /api: the frontend is served from the same address.
  |
  */
 
+import env from '#start/env'
 import router from '@adonisjs/core/services/router'
 
-router.get('/', async () => {
-  return {
-    hello: 'world',
-  }
-})
+router
+  .group(() => {
+    router.get('/', () => ({ name: 'gadia', version: env.get('APP_VERSION', 'dev') }))
+  })
+  .prefix('/api')

@@ -14,6 +14,12 @@ const loggerConfig = defineConfig({
       enabled: true,
       name: env.get('APP_NAME'),
       level: env.get('LOG_LEVEL'),
+      redact: ['authorization', 'cookie', '["set-cookie"]']
+        .flatMap((name) => {
+          const suffix = name.startsWith('[') ? name : `.${name}`
+          return [name, `headers${suffix}`, `*.headers${suffix}`]
+        })
+        .concat('err.detail'),
       transport: {
         targets: targets()
           .pushIf(!app.inProduction, targets.pretty())
