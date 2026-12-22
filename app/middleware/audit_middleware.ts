@@ -1,13 +1,17 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import { isHealthProbe } from '#contracts/health'
 import AuditService from '#services/audit_service'
 
 export default class AuditMiddleware {
-  async handle({ user, authMethod, request, route, response }: HttpContext, next: NextFn) {
+  async handle(ctx: HttpContext, next: NextFn) {
+    if (isHealthProbe(ctx)) return next()
+
     const start = Date.now()
     await next()
     const duration = Date.now() - start
 
+    const { user, authMethod, request, route, response } = ctx
     const userId = user?.id || null
     const meta = {
       method: request.method(),
