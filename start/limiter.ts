@@ -9,8 +9,11 @@
 |
 */
 
+import env from '#start/env'
 import limiter from '@adonisjs/limiter/services/main'
 
 export const throttle = limiter.define('global', () => {
-  return limiter.allowRequests(10).every('1 minute')
+  return limiter
+    .allowRequests(env.get('RATE_GLOBAL_POINTS', 100))
+    .every(env.get('RATE_GLOBAL_DURATION', 60))
 })

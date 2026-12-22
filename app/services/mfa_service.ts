@@ -22,22 +22,28 @@ export default class MfaService {
     return authenticator.check(code, secret)
   }
 
-  private static encryptForUser(userId: number, plaintext: Buffer | string) {
-    const iv = randomBytes(12)
-    const aad = Buffer.from(`totp:${userId}`)
-    const cipher = createCipheriv('aes-256-gcm', security.mfa.key, iv)
-    cipher.setAAD(aad)
-    const enc = Buffer.concat([cipher.update(plaintext), cipher.final()])
-    const tag = cipher.getAuthTag()
-    return { enc, iv, tag, aad: aad.toString('utf8'), keyId: security.mfa.keyId }
+  static verifyForUser(user: User, code: string) {
+    if (!user.mfaSecret) return false
+    return this.verify(code, this.decryptForUser(user.id, user.mfaSecret))
   }
 
-  private static decryptForUser(userId: number, enc: Buffer, iv: Buffer, tag: Buffer) {
-    const aad = Buffer.from(`totp:${userId}`)
-    const decipher = createDecipheriv('aes-256-gcm', security.mfa.key, iv)
-    decipher.setAAD(aad)
+  /**
+   * Stored as "iv.tag.ciphertext" (base64url). The user id is authenticated,
+   * so a secret copied to another account cannot be decrypted.
+   */
+  private static encryptForUser(userId: number, plaintext: string) {
+    const iv = randomBytes(12)
+    const cipher = createCipheriv('aes-256-gcm', security.mfa.key, iv)
+    cipher.setAAD(Buffer.from(`totp:${userId}`))
+    const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()])
+    return [iv, cipher.getAuthTag(), enc].map((part) => part.toString('base64url')).join('.')
+  }
+
+  private static decryptForUser(userId: number, stored: string) {
+    const [iv, tag, enc] = stored.split('.').map((part) => Buffer.from(part, 'base64url'))
+    const decipher = createDecipheriv('aes-256-gcm', security.mfa.key, iv, { authTagLength: 16 })
+    decipher.setAAD(Buffer.from(`totp:${userId}`))
     decipher.setAuthTag(tag)
-    const out = Buffer.concat([decipher.update(enc), decipher.final()])
-    return out.toString('utf8')
+    return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8')
   }
 }

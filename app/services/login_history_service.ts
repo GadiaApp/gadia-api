@@ -16,7 +16,7 @@ export class LoginHistoryService {
     success?: boolean
     ip: string
     userAgent: string
-    deviceId?: string | null
+    deviceId?: number | null
   }) {
     return LoginHistory.create({
       userId,
