@@ -3,6 +3,7 @@ import type { Readable } from 'node:stream'
 import { buffer } from 'node:stream/consumers'
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
 import drive from '@adonisjs/drive/services/main'
@@ -18,6 +19,11 @@ const INFO = { name: '../bulletin é.pdf', contentType: 'application/pdf' }
 async function listKeys() {
   const { objects } = await drive.use().listAll('', { recursive: true })
   return [...objects].flatMap((object) => ('key' in object ? [object.key] : []))
+}
+
+async function removedFile(daysAgo: number) {
+  const file = await service.store(CONTENT, INFO)
+  return file.merge({ deletedAt: DateTime.now().minus({ days: daysAgo }) }).save()
 }
 
 async function readAll(stream: Readable) {
@@ -86,6 +92,24 @@ test.group(`File service | ${env.get('STORAGE_DISK')}`, (group) => {
     await assert.rejects(() => service.store(CONTENT, INFO, trx))
     assert.lengthOf(await listKeys(), 0)
     assert.lengthOf(await StoredFile.all(), 0)
+  })
+
+  test('purges removed files after seven days', async ({ assert }) => {
+    const active = await service.store(CONTENT, INFO)
+    const [old, recent] = [await removedFile(8), await removedFile(6)]
+
+    assert.equal(await service.purgeDeleted(), 1)
+    assert.sameMembers(await listKeys(), [active.key, recent.key])
+    assert.isNull(await StoredFile.find(old.id))
+    assert.equal(await service.purgeDeleted(), 0)
+  })
+
+  test('finishes a purge interrupted after the content was erased', async ({ assert }) => {
+    const file = await removedFile(8)
+    await drive.use().delete(file.key)
+
+    assert.equal(await service.purgeDeleted(), 1)
+    assert.isNull(await StoredFile.find(file.id))
   })
 
   test('checks that the disk is usable', async ({ assert }) => {

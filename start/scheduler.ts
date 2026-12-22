@@ -9,6 +9,7 @@
 */
 
 import PurgeAuditLogsJob from '#jobs/purge_audit_logs_job'
+import PurgeDeletedFilesJob from '#jobs/purge_deleted_files_job'
 
 export async function registerSchedules() {
   /**
@@ -17,4 +18,8 @@ export async function registerSchedules() {
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
 
   await PurgeAuditLogsJob.schedule({}).id('purge-audit-logs').cron('30 3 * * *').timezone(timeZone)
+  await PurgeDeletedFilesJob.schedule({})
+    .id('purge-deleted-files')
+    .cron('45 3 * * *')
+    .timezone(timeZone)
 }

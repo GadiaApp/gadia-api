@@ -10,6 +10,11 @@ import StoredFile from '#models/stored_file'
 
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
 
+/**
+ * Must stay longer than the time between two backups
+ */
+const KEEP_DELETED_DAYS = 7
+
 export default class FileService {
   /**
    * Writes the content first: a description never points to missing content
@@ -55,6 +60,22 @@ export default class FileService {
       .where({ id })
       .whereNull('deleted_at')
       .update({ deletedAt: DateTime.now().toJSDate() })
+  }
+
+  /**
+   * Erases the files removed long enough ago, and returns how many. Each
+   * content goes before its description: after an interruption, the next run
+   * finds the file again and finishes the work.
+   */
+  async purgeDeleted(now = DateTime.now()): Promise<number> {
+    const limit = now.minus({ days: KEEP_DELETED_DAYS }).toJSDate()
+    const files = await StoredFile.query().where('deleted_at', '<', limit)
+
+    for (const file of files) {
+      await drive.use().delete(file.key)
+      await file.delete()
+    }
+    return files.length
   }
 
   /**
