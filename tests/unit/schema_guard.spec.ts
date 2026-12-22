@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { assertSchemaIsCurrent } from '#providers/schema_guard_provider'
+import { assertSchemaIsCurrent } from '#services/schema_service'
 
 test.group('Schema guard', () => {
   test('accepts an up to date database', ({ assert }) => {

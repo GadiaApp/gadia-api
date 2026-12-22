@@ -10,7 +10,10 @@
  */
 
 import { Env } from '@adonisjs/core/env'
-import { base64Key, base64Pem } from '#validators/env_rules'
+import { atLeastOne, base64Key, base64Pem } from '#validators/env_rules'
+
+const usesS3 = () => process.env.STORAGE_DISK === 's3'
+const onlyForS3 = Env.schema.string.optionalWhen(() => !usesS3())
 
 export default await Env.create(new URL('../', import.meta.url), {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
@@ -54,10 +57,24 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
    |----------------------------------------------------------
+   | File storage
+   |----------------------------------------------------------
+   */
+  STORAGE_DISK: Env.schema.enum(['local', 's3'] as const),
+  STORAGE_PATH: Env.schema.string.optionalWhen(usesS3),
+  S3_REGION: onlyForS3,
+  S3_BUCKET: onlyForS3,
+  S3_ACCESS_KEY_ID: onlyForS3,
+  S3_SECRET_ACCESS_KEY: onlyForS3,
+  S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
+  S3_FORCE_PATH_STYLE: Env.schema.boolean.optional(),
+
+  /*
+   |----------------------------------------------------------
    | Audit log
    |----------------------------------------------------------
    */
-  GDPR_RETENTION_DAYS: Env.schema.number.optional(),
+  GDPR_RETENTION_DAYS: atLeastOne,
   LOG_PII_STORE: Env.schema.boolean.optional(),
   LOG_PII_ENCRYPTION_KEY: Env.schema.string.optional(),
 })

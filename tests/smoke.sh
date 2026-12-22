@@ -8,9 +8,11 @@ export NODE_ENV=production
 url="http://${HOST}:${PORT}/api/health/ready"
 log=$(mktemp)
 server=
+silent=
+worker=
 
 finish() {
-  if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi
+  for pid in $server $silent $worker; do kill "$pid" 2>/dev/null || true; done
   rm -f "$log"
 }
 trap finish EXIT
@@ -26,29 +28,51 @@ start() {
   server=$!
 }
 
-# Runs the server, which must stop by itself with an error matching $1
+# Runs "node $2...", which must stop by itself with an error matching $1
 expect_refusal() {
-  node bin/server.js >"$log" 2>&1 &
+  local expected=$1
+  shift
+  node "$@" >"$log" 2>&1 &
   local pid=$!
-  for _ in $(seq 1 40); do
+  for _ in $(seq 1 60); do
     kill -0 "$pid" 2>/dev/null || break
     sleep 0.25
   done
   if kill -0 "$pid" 2>/dev/null; then
     kill -9 "$pid"
-    fail "the server should have stopped"
+    fail "the process should have stopped"
   fi
   if wait "$pid"; then fail "the exit code should not be zero"; fi
-  grep -q "$1" "$log" || fail "the error should mention $1"
+  grep -q "$expected" "$log" || fail "the error should mention $expected"
 }
 
 echo "1. An empty database is refused"
-expect_refusal "migration:run"
+expect_refusal "migration:run" bin/server.js
+expect_refusal "migration:run" ace.js worker
 
-echo "2. A short APP_KEY is refused by name"
-APP_KEY=abc expect_refusal "APP_KEY"
+echo "2. A bad setting is refused by name"
+APP_KEY=abc expect_refusal "APP_KEY" bin/server.js
+STORAGE_DISK=s3 S3_BUCKET= expect_refusal "S3_BUCKET" bin/server.js
 
-echo "3. A migrated database is accepted"
+echo "3. A database that never answers is refused"
+silent_port=$((PORT + 1))
+node -e "require('node:net').createServer((s) => s.on('error', () => {})).listen($silent_port, '127.0.0.1')" &
+silent=$!
+sleep 0.5
+DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "timeout" bin/server.js
+DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "timeout" ace.js worker
+kill "$silent"
+
+echo "4. A database that freezes after login is refused"
+node ../tests/fixtures/freezing_proxy.mjs "$silent_port" "$DB_HOST" "$DB_PORT" &
+silent=$!
+sleep 0.5
+DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "No answer from the database" bin/server.js
+DB_HOST=127.0.0.1 DB_PORT=$silent_port expect_refusal "No answer from the database" ace.js worker
+kill "$silent"
+silent=
+
+echo "5. A migrated database is accepted"
 node ace migration:run --force >"$log" 2>&1 || fail "migrations should run"
 start
 for _ in $(seq 1 40); do
@@ -58,7 +82,38 @@ done
 [ "${ready:-}" = yes ] || fail "the server should be ready"
 
 echo
-echo "4. A port already in use stops the second server"
-expect_refusal "EADDRINUSE"
+echo "6. A port already in use stops the second server"
+expect_refusal "EADDRINUSE" bin/server.js
+
+echo "7. The worker starts, then stops cleanly"
+# From another folder: the jobs must still be found
+build=$PWD
+(cd / && exec node "$build/ace.js" worker) >"$log" 2>&1 &
+worker=$!
+for _ in $(seq 1 40); do
+  grep -q "Starting worker" "$log" && break
+  sleep 0.25
+done
+grep -q "Starting worker" "$log" || fail "the worker should start"
+sleep 1
+if grep -q "No jobs found" "$log"; then fail "the jobs should be found from any folder"; fi
+kill "$worker"
+wait "$worker" || fail "the worker should stop with exit code 0"
+worker=
+
+echo "8. A database used by a newer version is refused"
+node --input-type=module -e "
+  import pg from 'pg'
+  const { DB_HOST: host, DB_PORT: port, DB_USER: user, DB_PASSWORD: password, DB_DATABASE: database } = process.env
+  const client = new pg.Client({ host, port, user, password, database })
+  await client.connect()
+  await client.query(\"insert into adonis_schema (name, batch) values ('database/migrations/9999_future', 99)\")
+  await client.end()
+"
+kill "$server"
+wait "$server" || true
+server=
+expect_refusal "newer version" bin/server.js
+expect_refusal "newer version" ace.js worker
 
 echo "OK"

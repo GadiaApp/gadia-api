@@ -44,3 +44,17 @@ export function base64Pem(label: 'PRIVATE KEY' | 'PUBLIC KEY'): EnvRule {
     return value!
   }
 }
+
+/**
+ * Accepts a whole number from 1. Zero is refused rather than guessed: for a
+ * retention period, it could mean "keep nothing" or "keep forever".
+ */
+export function atLeastOne(name: string, value?: string): number | undefined {
+  if (!value) return undefined
+
+  const number = Number(value)
+  if (!Number.isInteger(number) || number < 1) {
+    throw new Error(`"${name}" must be a whole number of at least 1`)
+  }
+  return number
+}

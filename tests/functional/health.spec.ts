@@ -1,11 +1,13 @@
-import { createServer, type AddressInfo, type Socket } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
+import { chmod, mkdir } from 'node:fs/promises'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import app from '@adonisjs/core/services/app'
+import env from '#start/env'
 import AuditLog from '#models/audit_log'
 import SchemaService from '#services/schema_service'
+import { startSilentServer } from '#tests/helpers/silent_server'
 
 const LIVE = '/api/health/live'
 const READY = '/api/health/ready'
@@ -38,7 +40,10 @@ test.group('Health', (group) => {
 
     const ready = await client.get(READY)
     ready.assertStatus(200)
-    ready.assertBodyContains({ success: true, data: { database: 'ok', schema: 'current' } })
+    ready.assertBodyContains({
+      success: true,
+      data: { database: 'ok', schema: 'current', storage: 'ok' },
+    })
   })
 
   test('is not ready when the database is newer than the code', async ({ client, cleanup }) => {
@@ -80,15 +85,23 @@ test.group('Health', (group) => {
     live.assertStatus(200)
   })
 
+  test('is not ready when files cannot be written', async ({ client, assert, cleanup }) => {
+    const folder = app.makePath(env.get('STORAGE_PATH')!)
+    await mkdir(folder, { recursive: true })
+    await chmod(folder, 0o555)
+    cleanup(() => chmod(folder, 0o755))
+
+    const ready = await client.get(READY)
+    ready.assertStatus(503)
+    ready.assertBodyContains({ success: false, data: { database: 'ok', storage: 'unavailable' } })
+    assert.notInclude(ready.text(), 'EACCES')
+  }).skip(env.get('STORAGE_DISK') !== 'local', 'Local disk only')
+
   test('gives up quickly when the database never answers', async ({ client, assert, cleanup }) => {
-    const silent = createServer()
-    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve))
-    const sockets = new Set<Socket>()
-    silent.on('connection', (socket) => sockets.add(socket))
-    const restore = useDatabaseAt((silent.address() as AddressInfo).port)
+    const silent = await startSilentServer()
+    const restore = useDatabaseAt(silent.port)
     cleanup(async () => {
-      for (const socket of sockets) socket.destroy()
-      silent.close()
+      silent.stop()
       await restore()
     })
 

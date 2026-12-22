@@ -12,6 +12,11 @@
 
 process.env.NODE_ENV = 'test'
 
+/**
+ * The tests empty the storage: never the folder used in development
+ */
+process.env.STORAGE_PATH = 'tmp/test-storage'
+
 import 'reflect-metadata'
 import { Ignitor, prettyPrintError } from '@adonisjs/core'
 import { configure, processCLIArgs, run } from '@japa/runner'

@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { test } from '@japa/runner'
-import { base64Key, base64Pem } from '#validators/env_rules'
+import { atLeastOne, base64Key, base64Pem } from '#validators/env_rules'
 
 const encode = (value: string) => Buffer.from(value).toString('base64')
 
@@ -61,4 +61,18 @@ test.group('Environment rules | base64Pem', () => {
     assert.include(message, 'JWT_PUBLIC_KEY_BASE64')
     assert.notInclude(message, privatePem.slice(0, 40))
   })
+})
+
+test.group('Environment rules | atLeastOne', () => {
+  test('accepts a missing value and whole numbers from 1', ({ assert }) => {
+    assert.isUndefined(atLeastOne('GDPR_RETENTION_DAYS', undefined))
+    assert.isUndefined(atLeastOne('GDPR_RETENTION_DAYS', ''))
+    assert.equal(atLeastOne('GDPR_RETENTION_DAYS', '180'), 180)
+  })
+
+  test('refuses {$self}')
+    .with(['0', '-5', '1.5', 'never'])
+    .run(({ assert }, value) => {
+      assert.throws(() => atLeastOne('GDPR_RETENTION_DAYS', value), /GDPR_RETENTION_DAYS/)
+    })
 })
