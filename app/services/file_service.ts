@@ -1,0 +1,82 @@
+import { createHash, randomUUID } from 'node:crypto'
+import type { Readable } from 'node:stream'
+import { DateTime } from 'luxon'
+import drive from '@adonisjs/drive/services/main'
+import logger from '@adonisjs/core/services/logger'
+import { errors } from '@adonisjs/lucid'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import env from '#start/env'
+import StoredFile from '#models/stored_file'
+
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
+
+export default class FileService {
+  /**
+   * Writes the content first: a description never points to missing content
+   */
+  async store(
+    content: Uint8Array,
+    info: { name: string; contentType: string },
+    trx?: TransactionClientContract
+  ): Promise<StoredFile> {
+    const file = new StoredFile().fill({
+      id: randomUUID(),
+      name: info.name,
+      contentType: info.contentType,
+      size: content.length,
+      sha256: createHash('sha256').update(content).digest('hex'),
+    })
+    if (trx) file.useTransaction(trx)
+
+    await drive.use().put(file.key, content, { contentType: file.contentType })
+    try {
+      return await file.save()
+    } catch (error) {
+      await this.discard(file)
+      throw error
+    }
+  }
+
+  async read(id: string): Promise<Readable> {
+    if (!UUID.test(id)) throw new errors.E_ROW_NOT_FOUND()
+
+    const file = await StoredFile.query().where({ id }).whereNull('deleted_at').firstOrFail()
+    return drive.use().getStream(file.key)
+  }
+
+  /**
+   * Hides the file. Its content stays for a while, so that a backup of the
+   * database never points to content that is already gone.
+   */
+  async remove(id: string, trx?: TransactionClientContract): Promise<void> {
+    if (!UUID.test(id)) throw new errors.E_ROW_NOT_FOUND()
+
+    await StoredFile.query({ client: trx })
+      .where({ id })
+      .whereNull('deleted_at')
+      .update({ deletedAt: DateTime.now().toJSDate() })
+  }
+
+  /**
+   * Throws when files cannot be used. The local check really writes, which
+   * also detects a full disk.
+   */
+  async check(): Promise<void> {
+    const disk = drive.use()
+    if (env.get('STORAGE_DISK') === 's3') {
+      await disk.listAll('files/')
+      return
+    }
+    const key = `.health-${randomUUID()}`
+    await disk.put(key, 'ok')
+    await disk.delete(key)
+  }
+
+  private async discard(file: StoredFile) {
+    try {
+      await drive.use().delete(file.key)
+    } catch (error) {
+      logger.error({ err: error, fileId: file.id }, 'Unused content could not be removed')
+    }
+  }
+}

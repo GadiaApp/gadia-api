@@ -37,6 +37,8 @@ jobs:
       LIMITER_STORE: database
       RATE_GLOBAL_POINTS: 5
       APP_URL: http://localhost:3333
+      STORAGE_DISK: local
+      STORAGE_PATH: tmp/storage
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -56,6 +58,22 @@ jobs:
           echo "JWT_PUBLIC_KEY_BASE64=$(openssl pkey -in /tmp/jwt.pem -pubout | base64 -w0)" >> "$GITHUB_ENV"
           echo "MFA_KEY_BASE64=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: bun run test
+      - name: Start a throwaway S3 server
+        run: |
+          docker run -d --name s3 -p 127.0.0.1:8333:8333 \
+            -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=test-secret \
+            chrislusf/seaweedfs:4.59 mini -dir=/data
+          timeout 60 bash -c 'until curl -s -o /dev/null http://127.0.0.1:8333; do sleep 1; done'
+      - name: Test the storage on S3
+        run: bun run test functional --files file_service.spec.ts --files health.spec.ts
+        env:
+          STORAGE_DISK: s3
+          S3_ENDPOINT: http://127.0.0.1:8333
+          S3_REGION: us-east-1
+          S3_BUCKET: gadia-test
+          S3_ACCESS_KEY_ID: test
+          S3_SECRET_ACCESS_KEY: test-secret
+          S3_FORCE_PATH_STYLE: true
       - run: bun run build
       - name: Start the production build
         run: bun run test:smoke

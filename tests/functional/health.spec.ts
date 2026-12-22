@@ -1,8 +1,10 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { chmod, mkdir } from 'node:fs/promises'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import app from '@adonisjs/core/services/app'
+import env from '#start/env'
 import AuditLog from '#models/audit_log'
 import SchemaService from '#services/schema_service'
 import { startSilentServer } from '#tests/helpers/silent_server'
@@ -38,7 +40,10 @@ test.group('Health', (group) => {
 
     const ready = await client.get(READY)
     ready.assertStatus(200)
-    ready.assertBodyContains({ success: true, data: { database: 'ok', schema: 'current' } })
+    ready.assertBodyContains({
+      success: true,
+      data: { database: 'ok', schema: 'current', storage: 'ok' },
+    })
   })
 
   test('is not ready when the database is newer than the code', async ({ client, cleanup }) => {
@@ -79,6 +84,18 @@ test.group('Health', (group) => {
     const live = await client.get(LIVE)
     live.assertStatus(200)
   })
+
+  test('is not ready when files cannot be written', async ({ client, assert, cleanup }) => {
+    const folder = app.makePath(env.get('STORAGE_PATH')!)
+    await mkdir(folder, { recursive: true })
+    await chmod(folder, 0o555)
+    cleanup(() => chmod(folder, 0o755))
+
+    const ready = await client.get(READY)
+    ready.assertStatus(503)
+    ready.assertBodyContains({ success: false, data: { database: 'ok', storage: 'unavailable' } })
+    assert.notInclude(ready.text(), 'EACCES')
+  }).skip(env.get('STORAGE_DISK') !== 'local', 'Local disk only')
 
   test('gives up quickly when the database never answers', async ({ client, assert, cleanup }) => {
     const silent = await startSilentServer()

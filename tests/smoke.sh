@@ -50,8 +50,9 @@ echo "1. An empty database is refused"
 expect_refusal "migration:run" bin/server.js
 expect_refusal "migration:run" ace.js worker
 
-echo "2. A short APP_KEY is refused by name"
+echo "2. A bad setting is refused by name"
 APP_KEY=abc expect_refusal "APP_KEY" bin/server.js
+STORAGE_DISK=s3 S3_BUCKET= expect_refusal "S3_BUCKET" bin/server.js
 
 echo "3. A database that never answers is refused"
 silent_port=$((PORT + 1))
