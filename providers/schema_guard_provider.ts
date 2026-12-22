@@ -25,15 +25,6 @@ export default class SchemaGuardProvider {
     if (!this.app.inProduction) return
 
     const { default: SchemaService } = await import('#services/schema_service')
-    try {
-      assertSchemaIsCurrent(await new SchemaService().status())
-    } catch (error) {
-      /**
-       * An open connection would keep the process alive after the failure
-       */
-      const { default: db } = await import('@adonisjs/lucid/services/db')
-      await db.manager.closeAll()
-      throw error
-    }
+    assertSchemaIsCurrent(await new SchemaService().status())
   }
 }

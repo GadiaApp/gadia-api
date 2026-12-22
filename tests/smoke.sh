@@ -26,18 +26,29 @@ start() {
   server=$!
 }
 
-echo "1. An empty database is refused"
-start
-for _ in $(seq 1 40); do
-  kill -0 "$server" 2>/dev/null || break
-  sleep 0.25
-done
-if kill -0 "$server" 2>/dev/null; then fail "the server should have stopped"; fi
-if wait "$server"; then fail "the exit code should not be zero"; fi
-server=
-grep -q "migration:run" "$log" || fail "the message should explain how to migrate"
+# Runs the server, which must stop by itself with an error matching $1
+expect_refusal() {
+  node bin/server.js >"$log" 2>&1 &
+  local pid=$!
+  for _ in $(seq 1 40); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.25
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -9 "$pid"
+    fail "the server should have stopped"
+  fi
+  if wait "$pid"; then fail "the exit code should not be zero"; fi
+  grep -q "$1" "$log" || fail "the error should mention $1"
+}
 
-echo "2. A migrated database is accepted"
+echo "1. An empty database is refused"
+expect_refusal "migration:run"
+
+echo "2. A short APP_KEY is refused by name"
+APP_KEY=abc expect_refusal "APP_KEY"
+
+echo "3. A migrated database is accepted"
 node ace migration:run --force >"$log" 2>&1 || fail "migrations should run"
 start
 for _ in $(seq 1 40); do
@@ -47,4 +58,7 @@ done
 [ "${ready:-}" = yes ] || fail "the server should be ready"
 
 echo
+echo "4. A port already in use stops the second server"
+expect_refusal "EADDRINUSE"
+
 echo "OK"

@@ -118,6 +118,17 @@ test.group('Health', (group) => {
     assert.equal(checks, 2)
   })
 
+  test('treats a trailing slash as the same probe', async ({ client, assert }) => {
+    const statuses: number[] = []
+    for (let i = 0; i < 10; i++) {
+      const live = await client.get(`${LIVE}/`)
+      statuses.push(live.status())
+    }
+
+    assert.deepEqual([...new Set(statuses)], [200])
+    assert.lengthOf(await AuditLog.all(), 0)
+  })
+
   test('is neither limited nor audited', async ({ client, assert }) => {
     const statuses: number[] = []
     for (let i = 0; i < 10; i++) {

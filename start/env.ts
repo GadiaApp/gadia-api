@@ -16,7 +16,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   HOST: Env.schema.string({ format: 'host' }),
   PORT: Env.schema.number(),
-  APP_KEY: Env.schema.string(),
+  APP_KEY: base64Key(32),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
   APP_VERSION: Env.schema.string.optional(),
   LOG_LEVEL: Env.schema.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
