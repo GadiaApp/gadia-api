@@ -43,6 +43,7 @@ export default defineConfig({
     () => import('@adonisjs/limiter/limiter_provider'),
     () => import('@adonisjs/queue/queue_provider'),
     () => import('@adonisjs/drive/drive_provider'),
+    () => import('@adonisjs/static/static_provider'),
     {
       file: () => import('#providers/schema_guard_provider'),
       environment: ['web'],

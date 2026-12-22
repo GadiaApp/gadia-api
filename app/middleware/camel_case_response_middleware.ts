@@ -7,23 +7,30 @@ export default class CamelCaseResponseMiddleware {
   }
 
   static convertKeysToCamelCase(input: any): any {
-    if (Array.isArray(input)) {
-      return input.map((item) => this.convertKeysToCamelCase(item))
-    } else if (input !== null && typeof input === 'object') {
-      return Object.fromEntries(
-        Object.entries(input).map(([key, value]) => [
-          this.toCamelCase(key),
-          this.convertKeysToCamelCase(value),
-        ])
-      )
-    }
-    return input
+    if (Buffer.isBuffer(input) || input instanceof Uint8Array) return input
+
+    /**
+     * Dates and models know how to become plain values
+     */
+    const value = typeof input?.toJSON === 'function' ? input.toJSON() : input
+
+    if (Array.isArray(value)) return value.map((item) => this.convertKeysToCamelCase(item))
+    if (value === null || typeof value !== 'object') return value
+
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        this.toCamelCase(key),
+        this.convertKeysToCamelCase(item),
+      ])
+    )
   }
 
   async handle(ctx: HttpContext, next: NextFn) {
     await next()
 
     const res = ctx.response
+    if (res.hasStream || res.hasFileToStream) return
+
     const body = res.getBody()
 
     const camelCased = CamelCaseResponseMiddleware.convertKeysToCamelCase(body)
