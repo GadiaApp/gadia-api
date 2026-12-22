@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
+import { cleanAddress, trustProxies } from '#services/client_address'
 import env from '#start/env'
 
 /**
@@ -13,7 +14,8 @@ export const http = defineConfig({
    * Only these proxies may announce the address of a client, used by the
    * rate limit and the audit log
    */
-  trustProxy: env.get('TRUSTED_PROXIES'),
+  trustProxy: trustProxies(env.get('TRUSTED_PROXIES')),
+  getIp: (request, ip) => cleanAddress(ip(), request.request.socket.remoteAddress),
 
   /**
    * Enabling async local storage will let you access HTTP context

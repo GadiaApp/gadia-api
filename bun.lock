@@ -21,6 +21,7 @@
         "openid-client": "^6.6.4",
         "otplib": "^12.0.1",
         "pg": "^8.16.3",
+        "proxy-addr": "^2.0.8",
         "reflect-metadata": "^0.2.2",
         "samlify": "^2.10.1",
       },
@@ -36,6 +37,7 @@
         "@poppinss/ts-exec": "^1.5.2",
         "@types/luxon": "^3.7.1",
         "@types/node": "^24",
+        "@types/proxy-addr": "^2.0.3",
         "eslint": "^10.17.0",
         "hot-hook": "^1.1.0",
         "pino-pretty": "^13.0.0",
@@ -478,6 +480,8 @@
     "@types/normalize-package-data": ["@types/normalize-package-data@2.4.4", "", {}, "sha512-37i+OaWTh9qeK4LSHPsyRC7NahnGotNuZvjLSgcPzblpHB3rrCJxAOgI5gCdKm7coonsaX1Of0ILiTcnZjbfxA=="],
 
     "@types/pluralize": ["@types/pluralize@0.0.33", "", {}, "sha512-JOqsl+ZoCpP4e8TDke9W79FDcSgPAR0l6pixx2JHkhnRjvShyYiAYw2LVsnA7K08Y6DeOnaU6ujmENO4os/cYg=="],
+
+    "@types/proxy-addr": ["@types/proxy-addr@2.0.3", "", { "dependencies": { "@types/node": "*" } }, "sha512-TgAHHO4tNG3HgLTUhB+hM4iwW6JUNeQHCLnF1DjaDA9c69PN+IasoFu2MYDhubFc+ZIw5c5t9DMtjvrD6R3Egg=="],
 
     "@types/qs": ["@types/qs@6.14.0", "", {}, "sha512-eOunJqu0K1923aExK6y8p6fsihYEn/BYuQ4g0CxAAgFc4b/ZLN4CrsRZ55srTdqoiLzU2B2evC+apEIxprEzkQ=="],
 

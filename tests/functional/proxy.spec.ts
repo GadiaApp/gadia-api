@@ -24,7 +24,11 @@ test.group('Behind a proxy', (group) => {
 
   test('audits the address of the client, without its last part', async ({ client, assert }) => {
     await client.get('/api').header('X-Forwarded-For', '198.51.100.7')
-    const [row] = await AuditLog.all()
-    assert.equal((row.meta as { ip: string }).ip, '198.51.100.0')
+    await client.get('/api').header('X-Forwarded-For', '2001:db8:1234:5678::1')
+    const rows = await AuditLog.query().orderBy('id')
+    assert.deepEqual(
+      rows.map(({ meta }) => (meta as { ip: string }).ip),
+      ['198.51.100.0', '2001:db8:1234::']
+    )
   })
 })

@@ -1,5 +1,6 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto'
 import { isIP } from 'node:net'
+import { LOCAL_RANGES } from '#services/client_address'
 
 type EnvRule = (name: string, value?: string) => string
 
@@ -48,7 +49,8 @@ export function base64Pem(label: 'PRIVATE KEY' | 'PUBLIC KEY'): EnvRule {
 
 /**
  * Accepts a whole number from 1. Zero is refused rather than guessed: for a
- * retention period, it could mean "keep nothing" or "keep forever".
+ * retention period, it could mean "keep nothing" or "keep forever". For a
+ * limit, it would refuse every request.
  */
 export function atLeastOne(name: string, value?: string): number | undefined {
   if (!value) return undefined
@@ -93,11 +95,17 @@ export function trustedProxies(name: string, value?: string): string[] {
 }
 
 function isProxy(proxy: string) {
-  if (['loopback', 'linklocal', 'uniquelocal'].includes(proxy)) return true
+  if (LOCAL_RANGES.includes(proxy)) return true
 
   const [address, prefix, ...rest] = proxy.split('/')
   const version = isIP(address)
   if (version === 0 || rest.length > 0) return false
+
+  /**
+   * IPv6 forms of an IPv4 address: write the IPv4 one
+   */
+  if (version === 6 && address.includes('.')) return false
+  if (/^::ffff:/i.test(address)) return false
   if (prefix === undefined) return true
 
   /**

@@ -43,8 +43,8 @@ export default await Env.create(new URL('../', import.meta.url), {
    |----------------------------------------------------------
    */
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
-  RATE_GLOBAL_POINTS: Env.schema.number.optional(),
-  RATE_GLOBAL_DURATION: Env.schema.number.optional(),
+  RATE_GLOBAL_POINTS: atLeastOne,
+  RATE_GLOBAL_DURATION: atLeastOne,
 
   /*
    |----------------------------------------------------------

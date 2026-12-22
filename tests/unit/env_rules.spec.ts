@@ -104,7 +104,16 @@ test.group('Environment rules | trustedProxies', () => {
   })
 
   test('refuses {$self}')
-    .with(['*', 'caddy', '10.0.0.0/40', '10.0.0.0/', '10.0.0.0/8/8', '0.0.0.0/0'])
+    .with([
+      '*',
+      'caddy',
+      '10.0.0.0/40',
+      '10.0.0.0/',
+      '10.0.0.0/8/8',
+      '0.0.0.0/0',
+      '::1.2.3.4',
+      '::ffff:0:0/96',
+    ])
     .run(({ assert }, value) => {
       assert.throws(() => trustedProxies('TRUSTED_PROXIES', value), /TRUSTED_PROXIES/)
     })
