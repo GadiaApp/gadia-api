@@ -28,7 +28,7 @@ export default class LoginHistory extends BaseModel {
   declare userAgent: string
 
   @column()
-  declare deviceId?: string | null
+  declare deviceId?: number | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

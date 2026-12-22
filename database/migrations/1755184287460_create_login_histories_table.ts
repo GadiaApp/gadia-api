@@ -21,7 +21,7 @@ export default class extends BaseSchema {
       table.boolean('success').notNullable().defaultTo(true)
       table.string('ip').notNullable()
       table.string('user_agent').notNullable()
-      table.string('device_id').nullable()
+      table.integer('device_id').unsigned().nullable()
       table.foreign('device_id').references('id').inTable('devices').onDelete('SET NULL')
 
       table.timestamp('created_at')

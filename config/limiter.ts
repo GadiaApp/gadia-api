@@ -5,14 +5,11 @@ const limiterConfig = defineConfig({
   default: env.get('LIMITER_STORE'),
   stores: {
     /**
-     * Redis store to save rate limiting data inside a
-     * redis database.
-     *
-     * It is recommended to use a separate database for
-     * the limiter connection.
+     * Shared between every process of an instance, without
+     * requiring any service other than PostgreSQL.
      */
-    redis: stores.redis({
-      connectionName: env.get('REDIS_LIMITER_CONNECTION_NAME', 'local'),
+    database: stores.database({
+      tableName: 'rate_limits',
     }),
 
     /**

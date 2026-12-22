@@ -29,7 +29,7 @@ export default class JwtService {
       .setIssuedAt()
       .setIssuer(security.jwt.issuer)
       .setAudience(security.jwt.audience!)
-      .setExpirationTime(ttl)
+      .setExpirationTime(`${ttl}s`)
       .sign(PRIVATE_KEY!)
   }
 

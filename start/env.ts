@@ -34,5 +34,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   | Variables for configuring the limiter package
   |----------------------------------------------------------
   */
-  LIMITER_STORE: Env.schema.enum(['redis', 'memory'] as const),
+  RATE_GLOBAL_POINTS: Env.schema.number.optional(),
+  RATE_GLOBAL_DURATION: Env.schema.number.optional(),
+  LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
 })
