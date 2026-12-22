@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { test } from '@japa/runner'
-import { atLeastOne, base64Key, base64Pem } from '#validators/env_rules'
+import { atLeastOne, base64Key, base64Pem, timeZone, trustedProxies } from '#validators/env_rules'
 
 const encode = (value: string) => Buffer.from(value).toString('base64')
 
@@ -74,5 +74,38 @@ test.group('Environment rules | atLeastOne', () => {
     .with(['0', '-5', '1.5', 'never'])
     .run(({ assert }, value) => {
       assert.throws(() => atLeastOne('GDPR_RETENTION_DAYS', value), /GDPR_RETENTION_DAYS/)
+    })
+})
+
+test.group('Environment rules | timeZone', () => {
+  test('accepts a known zone and falls back to UTC', ({ assert }) => {
+    assert.equal(timeZone('TZ', 'Europe/Paris'), 'Europe/Paris')
+    assert.equal(timeZone('TZ', ''), 'UTC')
+    assert.equal(timeZone('TZ', undefined), 'UTC')
+  })
+
+  test('refuses an unknown zone', ({ assert }) => {
+    assert.throws(() => timeZone('TZ', 'Foo'), /"TZ".*Europe\/Paris/)
+  })
+})
+
+test.group('Environment rules | trustedProxies', () => {
+  test('accepts names, addresses and ranges', ({ assert }) => {
+    const rule = (value?: string) => trustedProxies('TRUSTED_PROXIES', value)
+    assert.deepEqual(rule(undefined), ['loopback'])
+    assert.deepEqual(rule(''), ['loopback'])
+    assert.deepEqual(rule('loopback, uniquelocal,192.0.2.1,10.0.0.0/8,2001:db8::/32'), [
+      'loopback',
+      'uniquelocal',
+      '192.0.2.1',
+      '10.0.0.0/8',
+      '2001:db8::/32',
+    ])
+  })
+
+  test('refuses {$self}')
+    .with(['*', 'caddy', '10.0.0.0/40', '10.0.0.0/', '10.0.0.0/8/8', '0.0.0.0/0'])
+    .run(({ assert }, value) => {
+      assert.throws(() => trustedProxies('TRUSTED_PROXIES', value), /TRUSTED_PROXIES/)
     })
 })

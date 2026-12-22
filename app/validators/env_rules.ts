@@ -1,4 +1,5 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto'
+import { isIP } from 'node:net'
 
 type EnvRule = (name: string, value?: string) => string
 
@@ -57,4 +58,51 @@ export function atLeastOne(name: string, value?: string): number | undefined {
     throw new Error(`"${name}" must be a whole number of at least 1`)
   }
   return number
+}
+
+/**
+ * Accepts a time zone known to Node.js. An empty TZ gives an unusable zone,
+ * hence the fallback.
+ */
+export function timeZone(name: string, value?: string): string {
+  if (!value) return 'UTC'
+
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value })
+  } catch {
+    throw new Error(`"${name}" must be a time zone such as Europe/Paris`)
+  }
+  return value
+}
+
+/**
+ * Accepts the proxies allowed to announce the address of a client: names of
+ * local ranges, addresses or CIDR ranges, separated by commas.
+ */
+export function trustedProxies(name: string, value?: string): string[] {
+  if (!value) return ['loopback']
+
+  const proxies = value.split(',').map((proxy) => proxy.trim())
+  const invalid = proxies.find((proxy) => !isProxy(proxy))
+  if (invalid !== undefined) {
+    throw new Error(
+      `"${name}" must list addresses, ranges, "loopback", "linklocal" or "uniquelocal", got "${invalid}"`
+    )
+  }
+  return proxies
+}
+
+function isProxy(proxy: string) {
+  if (['loopback', 'linklocal', 'uniquelocal'].includes(proxy)) return true
+
+  const [address, prefix, ...rest] = proxy.split('/')
+  const version = isIP(address)
+  if (version === 0 || rest.length > 0) return false
+  if (prefix === undefined) return true
+
+  /**
+   * A /0 range would trust everyone
+   */
+  const length = Number(prefix)
+  return /^\d+$/.test(prefix) && length >= 1 && length <= (version === 4 ? 32 : 128)
 }

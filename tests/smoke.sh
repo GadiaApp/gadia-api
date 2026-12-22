@@ -4,7 +4,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../build"
-export NODE_ENV=production
+export NODE_ENV=production DB_PASSWORD=${DB_PASSWORD:-unused}
 url="http://${HOST}:${PORT}/api/health/ready"
 log=$(mktemp)
 server=
@@ -13,7 +13,7 @@ worker=
 
 finish() {
   for pid in $server $silent $worker; do kill "$pid" 2>/dev/null || true; done
-  rm -f "$log"
+  rm -f "$log" "$log.headers"
 }
 trap finish EXIT
 
@@ -47,12 +47,15 @@ expect_refusal() {
 }
 
 echo "1. An empty database is refused"
-expect_refusal "migration:run" bin/server.js
-expect_refusal "migration:run" ace.js worker
+expect_refusal '"migrate"' bin/server.js
+expect_refusal '"migrate"' ace.js worker
 
 echo "2. A bad setting is refused by name"
 APP_KEY=abc expect_refusal "APP_KEY" bin/server.js
 STORAGE_DISK=s3 S3_BUCKET= expect_refusal "S3_BUCKET" bin/server.js
+DB_PASSWORD= expect_refusal "DB_PASSWORD" bin/server.js
+TZ=Foo expect_refusal "TZ" ace.js worker
+TRUSTED_PROXIES=caddy expect_refusal "TRUSTED_PROXIES" bin/server.js
 
 echo "3. A database that never answers is refused"
 silent_port=$((PORT + 1))
@@ -85,10 +88,37 @@ echo
 echo "6. A port already in use stops the second server"
 expect_refusal "EADDRINUSE" bin/server.js
 
-echo "7. The worker starts, then stops cleanly"
+echo "7. Only a trusted proxy gives the address of the client"
+# Prints the status of three requests, each announced from another address
+statuses() {
+  for i in 1 2 3; do
+    curl -s -o /dev/null -w '%{http_code} ' -H "X-Forwarded-For: 203.0.113.$i" "${url%/health/ready}"
+  done
+}
+# restart [NAME=value...]
+restart() {
+  kill "$server"
+  wait "$server" || true
+  env "$@" node bin/server.js >"$log" 2>&1 &
+  server=$!
+  for _ in $(seq 1 40); do
+    curl -fs -o /dev/null "$url" && return
+    sleep 0.25
+  done
+  fail "the server should restart"
+}
+restart RATE_GLOBAL_POINTS=1 TRUSTED_PROXIES=loopback
+[ "$(statuses)" = "200 200 200 " ] || fail "each client should have its own limit"
+restart RATE_GLOBAL_POINTS=1 TRUSTED_PROXIES=192.0.2.1
+[ "$(statuses)" = "200 429 429 " ] || fail "an unknown proxy should be ignored"
+restart RATE_GLOBAL_POINTS=
+curl -s -D - -o /dev/null "${url%/health/ready}" | tr -d '\r' >"$log.headers"
+grep -qi "^x-ratelimit-limit: 3000$" "$log.headers" || fail "the default limit should be 3000"
+
+echo "8. The worker starts, then stops cleanly"
 # From another folder: the jobs must still be found
 build=$PWD
-(cd / && exec node "$build/ace.js" worker) >"$log" 2>&1 &
+(cd / && TZ= exec node "$build/ace.js" worker) >"$log" 2>&1 &
 worker=$!
 for _ in $(seq 1 40); do
   grep -q "Starting worker" "$log" && break
@@ -101,7 +131,7 @@ kill "$worker"
 wait "$worker" || fail "the worker should stop with exit code 0"
 worker=
 
-echo "8. A database used by a newer version is refused"
+echo "9. A database used by a newer version is refused"
 node --input-type=module -e "
   import pg from 'pg'
   const { DB_HOST: host, DB_PORT: port, DB_USER: user, DB_PASSWORD: password, DB_DATABASE: database } = process.env
