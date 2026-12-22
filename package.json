@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": false,
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "start": "node bin/server.js",
     "build": "node ace build",
