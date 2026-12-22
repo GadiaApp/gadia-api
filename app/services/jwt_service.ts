@@ -1,4 +1,4 @@
-import { CryptoKey, importPKCS8, importSPKI, jwtVerify, SignJWT } from 'jose'
+import { type CryptoKey, importPKCS8, importSPKI, jwtVerify, SignJWT } from 'jose'
 import security from '#config/security'
 
 const privateKeyPem = security.jwt.privateKey

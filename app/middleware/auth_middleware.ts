@@ -1,7 +1,7 @@
 import type { NextFn } from '@adonisjs/core/types/http'
 import MissingAuthTokenException from '#exceptions/missing_auth_token_exception'
 import JwtService from '#services/jwt_service'
-import { HttpContext } from '@adonisjs/core/http'
+import { type HttpContext } from '@adonisjs/core/http'
 import InvalidOrExpiredAuthTokenException from '#exceptions/invalid_or_expired_auth_token_exception'
 import User from '#models/user'
 import ApiTokenService from '#services/api_token_service'

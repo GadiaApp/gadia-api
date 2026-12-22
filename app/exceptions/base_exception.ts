@@ -1,5 +1,5 @@
 import { Exception } from '@adonisjs/core/exceptions'
-import { BasicResponse } from '#middleware/response_formatter_middleware'
+import { type BasicResponse } from '#middleware/response_formatter_middleware'
 
 export interface ErrorResponse extends BasicResponse {
   success: false
