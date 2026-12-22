@@ -1,5 +1,5 @@
 import { authenticator } from 'otplib'
-import User from '#models/user'
+import type User from '#models/user'
 import security from '#config/security'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 

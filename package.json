@@ -15,6 +15,8 @@
     "openapi": "tsoa spec && tsoa routes"
   },
   "imports": {
+    "#generated/*": "./.adonisjs/server/*.js",
+    "#transformers/*": "./app/transformers/*.js",
     "#controllers/*": "./app/controllers/*.js",
     "#exceptions/*": "./app/exceptions/*.js",
     "#models/*": "./app/models/*.js",
@@ -34,32 +36,32 @@
     "#config/*": "./config/*.js"
   },
   "devDependencies": {
-    "@adonisjs/assembler": "^7.8.2",
-    "@adonisjs/eslint-config": "^2.0.0",
-    "@adonisjs/prettier-config": "^1.4.4",
-    "@adonisjs/tsconfig": "^1.4.0",
-    "@japa/api-client": "^3.1.0",
-    "@japa/assert": "^4.0.1",
-    "@japa/plugin-adonisjs": "^4.0.0",
-    "@japa/runner": "^4.2.0",
-    "@swc/core": "1.11.24",
+    "@adonisjs/assembler": "^8.6.2",
+    "@adonisjs/eslint-config": "^3.1.0",
+    "@adonisjs/prettier-config": "^1.5.0",
+    "@adonisjs/tsconfig": "^2.0.0",
+    "@japa/api-client": "^3.2.1",
+    "@japa/assert": "^4.2.0",
+    "@japa/plugin-adonisjs": "^5.2.0",
+    "@japa/runner": "^5.4.0",
+    "@poppinss/ts-exec": "^1.5.2",
     "@types/luxon": "^3.7.1",
-    "@types/node": "^22.15.18",
-    "eslint": "^9.26.0",
-    "hot-hook": "^0.4.0",
+    "@types/node": "^24",
+    "eslint": "^10.17.0",
+    "hot-hook": "^1.1.0",
     "pino-pretty": "^13.0.0",
     "prettier": "^3.5.3",
-    "ts-node-maintained": "^10.9.5",
     "tsoa": "^6.6.0",
-    "typescript": "~5.8"
+    "typescript": "~6.0.3",
+    "youch": "^4.1.1"
   },
   "dependencies": {
-    "@adonisjs/auth": "^9.4.0",
-    "@adonisjs/core": "^6.18.0",
-    "@adonisjs/cors": "^2.2.1",
-    "@adonisjs/limiter": "^2.4.0",
-    "@adonisjs/lucid": "^21.6.1",
-    "@vinejs/vine": "^3.0.1",
+    "@adonisjs/auth": "^10.1.1",
+    "@adonisjs/core": "^7.7.2",
+    "@adonisjs/cors": "^3.0.1",
+    "@adonisjs/limiter": "^3.1.0",
+    "@adonisjs/lucid": "^22.7.0",
+    "@vinejs/vine": "^4.4.0",
     "bullmq": "^5.57.0",
     "ioredis": "^5.7.0",
     "jose": "^6.0.12",
@@ -76,5 +78,8 @@
       "./app/middleware/*.ts"
     ]
   },
-  "prettier": "@adonisjs/prettier-config"
+  "prettier": "@adonisjs/prettier-config",
+  "engines": {
+    "node": ">=24.0.0"
+  }
 }
