@@ -9,11 +9,15 @@ import { isApi } from '#contracts/paths'
  * Answers with the application on every address that is neither the API nor
  * a file: Angular then shows the right page. Runs before the audit log and
  * the rate limit, like the other files of the frontend.
+ *
+ * The page carries no ETag: the one of static files only compares size and
+ * date, which can stay the same after an update.
  */
 export default class FrontendMiddleware {
   async handle({ request, response }: HttpContext, next: NextFn) {
-    const isPage =
-      ['GET', 'HEAD'].includes(request.method()) && !basename(request.url()).includes('.')
+    const url = request.url()
+    const isPage = !basename(url).includes('.') || url === '/index.html'
+    if (!['GET', 'HEAD'].includes(request.method())) return next()
     if (!isPage || isApi(request)) return next()
 
     const page = await this.readPage()

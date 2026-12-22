@@ -12,19 +12,17 @@ export default class CamelCaseResponseMiddleware {
     /**
      * Dates and models know how to become plain values
      */
-    if (typeof input?.toJSON === 'function') return this.convertKeysToCamelCase(input.toJSON())
+    const value = typeof input?.toJSON === 'function' ? input.toJSON() : input
 
-    if (Array.isArray(input)) {
-      return input.map((item) => this.convertKeysToCamelCase(item))
-    } else if (input !== null && typeof input === 'object') {
-      return Object.fromEntries(
-        Object.entries(input).map(([key, value]) => [
-          this.toCamelCase(key),
-          this.convertKeysToCamelCase(value),
-        ])
-      )
-    }
-    return input
+    if (Array.isArray(value)) return value.map((item) => this.convertKeysToCamelCase(item))
+    if (value === null || typeof value !== 'object') return value
+
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        this.toCamelCase(key),
+        this.convertKeysToCamelCase(item),
+      ])
+    )
   }
 
   async handle(ctx: HttpContext, next: NextFn) {

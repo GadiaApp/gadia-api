@@ -27,6 +27,35 @@ test.group('Frontend', (group) => {
     plain.assertHeader('cache-control', 'no-cache')
   })
 
+  test('never confirms a page that a browser already holds: {$self}')
+    .with(['/', '/index.html', '/eleve/notes'])
+    .run(async ({ client, assert }, url) => {
+      const first = await client.get(url)
+      assert.isUndefined(first.header('etag'))
+      assert.isUndefined(first.header('last-modified'))
+    })
+
+  test('confirms an unchanged file and answers HEAD requests', async ({ client }) => {
+    const file = await client.get('/robots.txt')
+    const again = await client.get('/robots.txt').header('If-None-Match', file.header('etag')!)
+    again.assertStatus(304)
+
+    const head = await client.head('/eleve/notes')
+    head.assertStatus(200)
+    head.assertHeader('cache-control', 'no-cache')
+  })
+
+  test('sends the whole file when a part is requested', async ({ client }) => {
+    const response = await client.get('/main-ABCD1234.js').header('Range', 'bytes=9999-')
+    response.assertStatus(200)
+  })
+
+  test('shows the application on an address named like a folder', async ({ client, assert }) => {
+    const response = await client.get('/i18n').redirects(0)
+    response.assertStatus(200)
+    assert.include(response.text(), '<gadia-root>')
+  })
+
   test('answers 404 on {$self}')
     .with(['/absent.js', '/.hidden', '/%2e%2e/package.json', '/api/inconnu', '/api/a/b.js'])
     .run(async ({ client, assert }, url) => {

@@ -15,6 +15,7 @@ export default defineConfig({
   etag: true,
   lastModified: true,
   dotFiles: 'ignore',
+  acceptRanges: false,
   cacheControl: false,
   headers: (path) => ({
     'Cache-Control': HASHED_NAME.test(basename(path))

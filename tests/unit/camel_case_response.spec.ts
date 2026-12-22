@@ -22,6 +22,16 @@ test.group('Camel case response', () => {
     })
   })
 
+  test('accepts objects that convert themselves into themselves', ({ assert }) => {
+    const value = {
+      first_name: 'A',
+      toJSON() {
+        return this
+      },
+    }
+    assert.propertyVal(convert(value), 'firstName', 'A')
+  })
+
   test('leaves binary content and streams alone', async ({ assert }) => {
     const bytes = Buffer.from('pdf')
     assert.strictEqual(convert(bytes), bytes)
