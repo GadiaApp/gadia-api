@@ -8,14 +8,12 @@
 |
 */
 
+import env from '#start/env'
 import PurgeAuditLogsJob from '#jobs/purge_audit_logs_job'
 import PurgeDeletedFilesJob from '#jobs/purge_deleted_files_job'
 
 export async function registerSchedules() {
-  /**
-   * Time zone of the process, set with the TZ variable
-   */
-  const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
+  const timeZone = env.get('TZ')
 
   await PurgeAuditLogsJob.schedule({}).id('purge-audit-logs').cron('30 3 * * *').timezone(timeZone)
   await PurgeDeletedFilesJob.schedule({})

@@ -10,7 +10,7 @@
  */
 
 import { Env } from '@adonisjs/core/env'
-import { atLeastOne, base64Key, base64Pem } from '#validators/env_rules'
+import { atLeastOne, base64Key, base64Pem, timeZone, trustedProxies } from '#validators/env_rules'
 
 const usesS3 = () => process.env.STORAGE_DISK === 's3'
 const onlyForS3 = Env.schema.string.optionalWhen(() => !usesS3())
@@ -22,6 +22,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   APP_KEY: base64Key(32),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
   APP_VERSION: Env.schema.string.optional(),
+  TZ: timeZone,
+  TRUSTED_PROXIES: trustedProxies,
   LOG_LEVEL: Env.schema.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
 
   /*
@@ -32,7 +34,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_HOST: Env.schema.string({ format: 'host' }),
   DB_PORT: Env.schema.number(),
   DB_USER: Env.schema.string(),
-  DB_PASSWORD: Env.schema.string.optional(),
+  DB_PASSWORD: Env.schema.string.optionalWhen(() => process.env.NODE_ENV !== 'production'),
   DB_DATABASE: Env.schema.string(),
 
   /*
@@ -41,8 +43,8 @@ export default await Env.create(new URL('../', import.meta.url), {
    |----------------------------------------------------------
    */
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
-  RATE_GLOBAL_POINTS: Env.schema.number.optional(),
-  RATE_GLOBAL_DURATION: Env.schema.number.optional(),
+  RATE_GLOBAL_POINTS: atLeastOne,
+  RATE_GLOBAL_DURATION: atLeastOne,
 
   /*
    |----------------------------------------------------------

@@ -1,4 +1,6 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto'
+import { isIP } from 'node:net'
+import { LOCAL_RANGES } from '#services/client_address'
 
 type EnvRule = (name: string, value?: string) => string
 
@@ -47,7 +49,8 @@ export function base64Pem(label: 'PRIVATE KEY' | 'PUBLIC KEY'): EnvRule {
 
 /**
  * Accepts a whole number from 1. Zero is refused rather than guessed: for a
- * retention period, it could mean "keep nothing" or "keep forever".
+ * retention period, it could mean "keep nothing" or "keep forever". For a
+ * limit, it would refuse every request.
  */
 export function atLeastOne(name: string, value?: string): number | undefined {
   if (!value) return undefined
@@ -57,4 +60,57 @@ export function atLeastOne(name: string, value?: string): number | undefined {
     throw new Error(`"${name}" must be a whole number of at least 1`)
   }
   return number
+}
+
+/**
+ * Accepts a time zone known to Node.js. An empty TZ gives an unusable zone,
+ * hence the fallback.
+ */
+export function timeZone(name: string, value?: string): string {
+  if (!value) return 'UTC'
+
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value })
+  } catch {
+    throw new Error(`"${name}" must be a time zone such as Europe/Paris`)
+  }
+  return value
+}
+
+/**
+ * Accepts the proxies allowed to announce the address of a client: names of
+ * local ranges, addresses or CIDR ranges, separated by commas.
+ */
+export function trustedProxies(name: string, value?: string): string[] {
+  if (!value) return ['loopback']
+
+  const proxies = value.split(',').map((proxy) => proxy.trim())
+  const invalid = proxies.find((proxy) => !isProxy(proxy))
+  if (invalid !== undefined) {
+    throw new Error(
+      `"${name}" must list addresses, ranges, "loopback", "linklocal" or "uniquelocal", got "${invalid}"`
+    )
+  }
+  return proxies
+}
+
+function isProxy(proxy: string) {
+  if (LOCAL_RANGES.includes(proxy)) return true
+
+  const [address, prefix, ...rest] = proxy.split('/')
+  const version = isIP(address)
+  if (version === 0 || rest.length > 0) return false
+
+  /**
+   * IPv6 forms of an IPv4 address: write the IPv4 one
+   */
+  if (version === 6 && address.includes('.')) return false
+  if (/^::ffff:/i.test(address)) return false
+  if (prefix === undefined) return true
+
+  /**
+   * A /0 range would trust everyone
+   */
+  const length = Number(prefix)
+  return /^\d+$/.test(prefix) && length >= 1 && length <= (version === 4 ? 32 : 128)
 }

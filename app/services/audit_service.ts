@@ -1,6 +1,7 @@
 import audit from '#config/audit'
 import * as crypto from 'node:crypto'
 import AuditLog from '#models/audit_log'
+import { anonymizeAddress } from '#services/client_address'
 
 export default class AuditService {
   public static async record({
@@ -57,14 +58,7 @@ export default class AuditService {
     if (copy?.body) delete copy.body
     if (copy?.password) delete copy.password
     if (copy?.ssn) delete copy.ssn
-    if (copy.ip) copy.ip = AuditService._pseudonymizeIP(copy.ip)
+    if (copy.ip) copy.ip = anonymizeAddress(copy.ip)
     return copy
-  }
-
-  private static _pseudonymizeIP(ip: string) {
-    if (!ip) return null
-    const m = ip.match(/^(\d+\.\d+\.\d+)\.\d+$/)
-    if (m) return `${m[1]}.0`
-    return ip
   }
 }
