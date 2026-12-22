@@ -15,7 +15,11 @@ export default defineConfig({
    | will be scanned automatically from the "./commands" directory.
    |
    */
-  commands: [() => import('@adonisjs/core/commands'), () => import('@adonisjs/lucid/commands')],
+  commands: [
+    () => import('@adonisjs/core/commands'),
+    () => import('@adonisjs/lucid/commands'),
+    () => import('@adonisjs/queue/commands'),
+  ],
 
   /*
    |--------------------------------------------------------------------------
@@ -37,6 +41,7 @@ export default defineConfig({
     () => import('@adonisjs/cors/cors_provider'),
     () => import('@adonisjs/lucid/database_provider'),
     () => import('@adonisjs/limiter/limiter_provider'),
+    () => import('@adonisjs/queue/queue_provider'),
     {
       file: () => import('#providers/schema_guard_provider'),
       environment: ['web'],
