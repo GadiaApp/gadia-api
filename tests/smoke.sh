@@ -88,6 +88,18 @@ done
 [ "${ready:-}" = yes ] || fail "the server should be ready"
 
 echo
+echo "   The fictional school is refused in production"
+expect_refusal "production" ace.js demo:school
+[ "$(node --input-type=module -e "
+  import pg from 'pg'
+  const { DB_HOST: host, DB_PORT: port, DB_USER: user, DB_PASSWORD: password, DB_DATABASE: database } = process.env
+  const client = new pg.Client({ host, port, user, password, database })
+  await client.connect()
+  const { rows } = await client.query('select count(*)::integer as total from people')
+  console.log(rows[0].total)
+  await client.end()
+")" = 0 ] || fail "nobody should be added"
+
 echo "6. A port already in use stops the second server"
 expect_refusal "EADDRINUSE" bin/server.js
 

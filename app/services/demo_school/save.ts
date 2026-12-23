@@ -1,0 +1,44 @@
+import db from '@adonisjs/lucid/services/db'
+import Enrolment from '#models/enrolment'
+import Group from '#models/group'
+import Guardianship from '#models/guardianship'
+import Level from '#models/level'
+import Person from '#models/person'
+import SchoolYear from '#models/school_year'
+import StaffRole from '#models/staff_role'
+import Teaching from '#models/teaching'
+import AccountService from '#services/account_service'
+import { bulkInsert } from '#services/bulk_insert'
+import { buildDemoSchool } from '#services/demo_school/build'
+
+/**
+ * Saves the fictional school in an empty database, with an account for each
+ * person. Returns the accounts worth trying.
+ */
+export async function saveDemoSchool(day: string) {
+  const school = buildDemoSchool(day)
+  return db.transaction(async (trx) => {
+    if (await Person.query({ client: trx }).first()) {
+      throw new Error('The database already contains people: nothing was added')
+    }
+    await bulkInsert(SchoolYear, [school.schoolYear], trx)
+    await bulkInsert(Level, school.levels, trx)
+    await bulkInsert(Group, school.groups, trx)
+    await bulkInsert(Person, school.people, trx)
+    await bulkInsert(Enrolment, school.enrolments, trx)
+    await bulkInsert(Teaching, school.teachings, trx)
+    await bulkInsert(Guardianship, school.guardianships, trx)
+    await bulkInsert(StaffRole, school.staffRoles, trx)
+    await trx.table('staff_role_levels').multiInsert(
+      school.staffRoleLevels.map(({ staffRoleId, levelId }) => ({
+        staff_role_id: staffRoleId,
+        level_id: levelId,
+      }))
+    )
+
+    const ids = school.people.map(({ id }) => id)
+    const accounts = await new AccountService().create(ids, trx)
+    const logins = new Map(accounts.map(({ personId, login }) => [personId, login]))
+    return school.notable.map(({ label, personId }) => ({ label, login: logins.get(personId)! }))
+  })
+}
