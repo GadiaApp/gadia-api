@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "openapi": "tsoa spec && tsoa routes"
+    "api:types": "node scripts/api-types.mjs",
+    "test:api-types": "bash tests/api_types.sh"
   },
   "imports": {
     "#generated/*": "./.adonisjs/server/*.js",
@@ -54,7 +55,6 @@
     "hot-hook": "^1.1.0",
     "pino-pretty": "^13.0.0",
     "prettier": "^3.5.3",
-    "tsoa": "^6.6.0",
     "typescript": "~6.0.3",
     "youch": "^4.1.1"
   },
