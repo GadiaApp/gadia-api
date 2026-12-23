@@ -80,6 +80,18 @@ test.group('Log privacy', () => {
     assert.include(line, 'accounts_email_unique')
   })
 
+  test('hides a value that looks like a line of the stack', async ({ assert }) => {
+    const error = await db
+      .rawQuery('select cast(? as integer)', ['note\n    at bob@example.org'])
+      .then(() => assert.fail('the query should fail'))
+      .catch((failure) => failure)
+
+    const { stack } = safeError(error) as Error
+    assert.include(stack, '22P02')
+    assert.match(stack!, /\n\s+at /)
+    assert.notInclude(stack, 'bob')
+  })
+
   test('leaves other errors as they are', ({ assert }) => {
     const error = Object.assign(new Error('relation "users" does not exist'), { code: '42P01' })
     assert.strictEqual(safeError(error), error)

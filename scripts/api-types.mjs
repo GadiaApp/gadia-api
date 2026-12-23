@@ -6,8 +6,10 @@
  *
  * - The validator is the one given to "request.validateUsing" in the method of
  *   the controller. It describes the query of a GET request, the body of others.
- * - The answer is what this method returns. A branch that answers an error with
- *   "response.send" returns nothing, and is not described.
+ *   Any other way to validate is not seen.
+ * - The answer is what this method returns. A branch that answers with
+ *   "response.send" or "response.created" returns nothing, and is not described:
+ *   keep them for errors, and choose another status with "response.status".
  */
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -134,6 +136,8 @@ function print(type, node, path, level = 0) {
     return refuse(`"${checker.typeToString(type)}"`)
   }
 
+  if (type.symbol?.name === 'Buffer') return refuse('a Buffer')
+
   /**
    * Dates, among others, choose how they are sent
    */
@@ -146,7 +150,14 @@ function print(type, node, path, level = 0) {
   if (type.getCallSignatures().length > 0) return refuse('a function')
   if (checker.isTupleType(type) || checker.isArrayType(type)) {
     const items = checker.getTypeArguments(type)
-    const printed = items.map((item) => print(item, node, `${path}[]`, level + 1))
+    const printed = items.map((item) => {
+      const text = print(item, node, `${path}[]`, level + 1)
+      /**
+       * JSON cannot leave out an item: it writes null
+       */
+      const hasHole = item.isUnion() && item.types.some(isVoid)
+      return hasHole && !/\bnull$/.test(text) ? `${text} | null` : text
+    })
     return checker.isTupleType(type) ? `[${printed.join(', ')}]` : `Array<${printed[0]}>`
   }
 
@@ -203,6 +214,11 @@ function readInput(method) {
 const OTHER_PARTS = ['params', 'headers', 'cookies']
 
 function printInput(type, node, path) {
+  /**
+   * A conditional validator accepts one shape among several
+   */
+  if (type.isUnion()) return type.types.map((item) => printInput(item, node, path)).join(' | ')
+
   const lines = checker
     .getPropertiesOfType(type)
     .filter(({ name }) => !OTHER_PARTS.includes(name))
@@ -228,6 +244,11 @@ function printParams(pattern) {
 function printAnswer(method) {
   const signature = checker.getSignatureFromDeclaration(method)
   const type = checker.getAwaitedType(signature.getReturnType())
+  if (
+    (type.isUnion() ? type.types : [type]).some((item) => hasFlag(item, ts.TypeFlags.Undefined))
+  ) {
+    throw new Refused('response: undefined gives an empty answer, return null or an error')
+  }
   if (members(type).length === 0) throw new Refused('the method must return its answer')
   for (const item of members(type)) {
     if (hasFlag(item, ts.TypeFlags.StringLike)) {

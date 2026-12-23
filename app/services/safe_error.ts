@@ -21,9 +21,17 @@ function flatten(error: unknown, found = new Set<AnyError>()) {
 function splitStack(error: Error) {
   const stack = error.stack ?? ''
   const start = stack.search(/(\n\s+at [^\n]+)+\s*$/)
-  return start === -1
-    ? { header: stack, frames: '' }
-    : { header: stack.slice(0, start), frames: stack.slice(start) }
+  if (start === -1) return { header: stack, frames: '' }
+
+  /**
+   * A value on several lines can look like the lines of a stack
+   */
+  const frames = stack
+    .slice(start)
+    .split('\n')
+    .filter((line) => line.trim() === '' || !error.message.includes(line.trim()))
+    .join('\n')
+  return { header: stack.slice(0, start), frames }
 }
 
 /**

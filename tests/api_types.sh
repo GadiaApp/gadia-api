@@ -22,9 +22,9 @@ controller() {
   cat >app/controllers/people_controller.ts <<TS
 import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
-import { createPerson, namePerson } from '#validators/person'
+import { createMember, createPerson, namePerson } from '#validators/person'
 
-export const unused = [DateTime, createPerson, namePerson]
+export const unused = [DateTime, createMember, createPerson, namePerson]
 export enum Kind { Pupil = 'pupil', Teacher = 'teacher' }
 interface Tree { children: Tree[] }
 
@@ -74,6 +74,14 @@ export const createPerson = vine.create({
   contacts: vine.array(vine.object({ email: vine.string().email().optional() })),
   params: vine.object({ id: vine.number() }),
 })
+export const createMember = vine.create(
+  vine.object({ firstName: vine.string() }).merge(
+    vine.group([
+      vine.group.if((data) => data.kind === 'pupil', { kind: vine.literal('pupil'), className: vine.string() }),
+      vine.group.if((data) => data.kind === 'teacher', { kind: vine.literal('teacher'), subject: vine.string() }),
+    ])
+  )
+)
 export const namePerson = vine.create({ first_name: vine.string() })
 TS
 cat >>start/routes.ts <<'TS'
@@ -96,6 +104,7 @@ controller "
       kind: Kind.Pupil as Kind,
       totals: {} as Record<string, number>,
       marks: [1, null] as (number | null)[],
+      holes: ['a', undefined] as (string | undefined)[],
     }"
 generate || fail "the route should be accepted"
 tr -s ' \n' '  ' <api.types.ts | tr -d ';' >"$work/flat"
@@ -111,6 +120,13 @@ expect "active: boolean"
 expect "kind: 'pupil' | 'teacher'"
 expect "totals: Record<string, number>"
 expect "marks: Array<number | null>"
+expect "holes: Array<string | null>"
+
+controller "await request.validateUsing(createMember); return null"
+generate || fail "a conditional validator should be accepted"
+tr -s ' \n' '  ' <api.types.ts | tr -d ';' >"$work/flat"
+expect "className: string"
+expect "subject: string"
 
 echo "4. A forgotten update is noticed"
 controller "return { added: 1 }"
@@ -124,6 +140,8 @@ refused "return { first_name: 'A' }" "first_name.*camelCase"
 refused "return { ok: Boolean(await request.validateUsing(namePerson)) }" "first_name.*camelCase"
 refused "return { tree: {} as Tree }" "levels"
 refused "response.send({ hidden: true })" "return its answer"
+refused "return [{ id: 1 }].find(({ id }) => id === 2)" "undefined"
+refused "return Buffer.from('a')" "Buffer"
 refused "return 'text'" "object"
 refused "return { success: false }" "success"
 refused "return { run: () => 1 }" "run.*function"
