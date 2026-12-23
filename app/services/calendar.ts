@@ -1,0 +1,29 @@
+import { DateTime } from 'luxon'
+import env from '#start/env'
+
+interface Filterable {
+  where(column: string, operator: string, value: string): this
+  where(callback: (query: any) => void): this
+}
+
+/**
+ * Returns the current day of the school, such as "2026-09-01". The day of
+ * PostgreSQL is never used: its server can be in another time zone.
+ */
+export function today(zone = env.get('TZ'), now: DateTime = DateTime.now()): string {
+  return now.setZone(zone).toISODate()!
+}
+
+export function dayBefore(day: string): string {
+  return DateTime.fromISO(day, { zone: 'utc' }).minus({ days: 1 }).toISODate()!
+}
+
+/**
+ * Keeps the links that are active on a day, their first and last days included.
+ */
+export function activeOn<Query extends Filterable>(query: Query, day: string, table?: string) {
+  const prefix = table ? `${table}.` : ''
+  return query
+    .where(`${prefix}starts_on`, '<=', day)
+    .where((open) => open.whereNull(`${prefix}ends_on`).orWhere(`${prefix}ends_on`, '>=', day))
+}
