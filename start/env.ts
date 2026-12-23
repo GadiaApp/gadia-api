@@ -14,7 +14,6 @@ import {
   atLeastOne,
   base64Certificates,
   base64Key,
-  base64Pem,
   timeZone,
   trustedProxies,
 } from '#validators/env_rules'
@@ -57,13 +56,9 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
    |----------------------------------------------------------
-   | Sessions and MFA
+   | Second factor
    |----------------------------------------------------------
    */
-  JWT_PRIVATE_KEY_BASE64: base64Pem('PRIVATE KEY'),
-  JWT_PUBLIC_KEY_BASE64: base64Pem('PUBLIC KEY'),
-  JWT_ACCESS_TTL_SECONDS: Env.schema.number.optional(),
-  REFRESH_TTL_SECONDS: Env.schema.number.optional(),
   MFA_KEY_BASE64: base64Key(32),
 
   /*

@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey, X509Certificate } from 'node:crypto'
+import { X509Certificate } from 'node:crypto'
 import { isIP } from 'node:net'
 import { LOCAL_RANGES } from '#services/client_address'
 
@@ -23,25 +23,6 @@ export function base64Key(bytes: number): EnvRule {
     const { length } = decode(name, value)
     if (length !== bytes) {
       throw new Error(`"${name}" must contain ${bytes} bytes, got ${length}`)
-    }
-    return value!
-  }
-}
-
-/**
- * Accepts a base64 encoded PEM key. The header is checked first because
- * createPublicKey also accepts a private key.
- */
-export function base64Pem(label: 'PRIVATE KEY' | 'PUBLIC KEY'): EnvRule {
-  return (name, value) => {
-    const pem = decode(name, value).toString('utf8')
-    const parse = label === 'PRIVATE KEY' ? createPrivateKey : createPublicKey
-
-    try {
-      if (!pem.startsWith(`-----BEGIN ${label}-----`)) throw new Error('Wrong header')
-      parse(pem)
-    } catch {
-      throw new Error(`"${name}" must be a base64 encoded "${label}" in PEM format`)
     }
     return value!
   }

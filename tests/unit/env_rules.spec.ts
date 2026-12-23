@@ -4,7 +4,6 @@ import {
   atLeastOne,
   base64Certificates,
   base64Key,
-  base64Pem,
   timeZone,
   trustedProxies,
 } from '#validators/env_rules'
@@ -12,14 +11,12 @@ import { createCertificate } from '#tests/helpers/tls_database'
 
 const encode = (value: string) => Buffer.from(value).toString('base64')
 
-const pair = generateKeyPairSync('rsa', {
-  modulusLength: 2048,
-  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-  publicKeyEncoding: { type: 'spki', format: 'pem' },
-})
-const privatePem = encode(pair.privateKey)
-const publicPem = encode(pair.publicKey)
-const truncatedPem = encode(pair.privateKey.slice(0, 400))
+const privatePem = encode(
+  generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
+    type: 'pkcs8',
+    format: 'pem',
+  }) as string
+)
 
 test.group('Environment rules | base64Key', () => {
   test('returns a key of the expected length unchanged', ({ assert }) => {
@@ -38,37 +35,6 @@ test.group('Environment rules | base64Key', () => {
       }[label]
       assert.throws(() => base64Key(32)('MFA_KEY_BASE64', value), /MFA_KEY_BASE64/)
     })
-})
-
-test.group('Environment rules | base64Pem', () => {
-  test('returns valid keys unchanged', ({ assert }) => {
-    assert.equal(base64Pem('PRIVATE KEY')('JWT_PRIVATE_KEY_BASE64', privatePem), privatePem)
-    assert.equal(base64Pem('PUBLIC KEY')('JWT_PUBLIC_KEY_BASE64', publicPem), publicPem)
-  })
-
-  test('refuses a missing or truncated key', ({ assert }) => {
-    const rule = base64Pem('PRIVATE KEY')
-    assert.throws(() => rule('JWT_PRIVATE_KEY_BASE64', undefined), /JWT_PRIVATE_KEY_BASE64/)
-    assert.throws(() => rule('JWT_PRIVATE_KEY_BASE64', truncatedPem), /JWT_PRIVATE_KEY_BASE64/)
-  })
-
-  test('refuses a private key given as the public key', ({ assert }) => {
-    assert.throws(
-      () => base64Pem('PUBLIC KEY')('JWT_PUBLIC_KEY_BASE64', privatePem),
-      /JWT_PUBLIC_KEY_BASE64/
-    )
-  })
-
-  test('never reveals the value in the error', ({ assert }) => {
-    let message = ''
-    try {
-      base64Pem('PUBLIC KEY')('JWT_PUBLIC_KEY_BASE64', privatePem)
-    } catch (error) {
-      message = (error as Error).message
-    }
-    assert.include(message, 'JWT_PUBLIC_KEY_BASE64')
-    assert.notInclude(message, privatePem.slice(0, 40))
-  })
 })
 
 test.group('Environment rules | base64Certificates', () => {
