@@ -40,7 +40,8 @@ export default class EnrolmentService {
 
   /**
    * Moves a pupil to another class. The former one ends the day before, or
-   * disappears when it would have started on the same day.
+   * disappears when it would have started on the same day. A pupil who was
+   * leaving keeps their last day.
    */
   async changeClass(input: Target & { from: string }, trx?: TransactionClientContract) {
     const { pupilId, groupId, from } = input
@@ -53,10 +54,11 @@ export default class EnrolmentService {
         const query = Enrolment.query({ client }).where({ pupilId, kind: 'class' })
         const current = await activeOn(query, from).first()
         if (current?.groupId === groupId) return current
+        const until = current?.endsOn ?? undefined
 
         if (current?.startsOn === from) await current.delete()
         else await current?.merge({ endsOn: dayBefore(from) }).save()
-        return this.create(input, client)
+        return this.create({ ...input, until }, client)
       },
       trx
     )

@@ -14,8 +14,10 @@ interface AccessChange {
 export default class GuardianshipService {
   /**
    * Changes what a guardian can do from a day on. The former period stays, so
-   * that the school can tell who had access at any time. The change is refused
-   * when a later period is planned: it would silently undo this one.
+   * that the school can tell who had access at any time.
+   *
+   * Removing the access has no end, and cancels the periods planned later. Any
+   * other change is refused when such a period would silently undo it.
    */
   async setAccess(input: AccessChange, trx?: TransactionClientContract) {
     const { pupilId, guardianId, access, from } = input
@@ -25,14 +27,16 @@ export default class GuardianshipService {
       pupilId,
       async (client) => {
         const periods = () => Guardianship.query({ client }).where({ pupilId, guardianId })
-        const planned = await periods().where('startsOn', '>', from).first()
-        if (planned) throw new OverlappingLink()
+        const later = await periods().where('startsOn', '>', from)
+        const isRemoval = access === 'none'
+        if (later.length > 0 && !isRemoval) throw new OverlappingLink()
+        for (const period of later) await period.delete()
 
         const current = await activeOn(periods(), from).first()
-        if (current?.access === access) return current
-        if (current?.startsOn === from) return current.merge({ access }).save()
-
-        const endsOn = current?.endsOn ?? null
+        const endsOn = isRemoval ? null : (current?.endsOn ?? null)
+        if (current && (current.access === access || current.startsOn === from)) {
+          return current.merge({ access, endsOn }).save()
+        }
         await current?.merge({ endsOn: dayBefore(from) }).save()
         return Guardianship.create(
           { pupilId, guardianId, access, startsOn: from, endsOn },

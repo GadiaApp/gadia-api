@@ -93,6 +93,18 @@ test.group('Enrolments', (group) => {
     assert.deepEqual(await history(pupilId, 'group'), [`Espagnol 1 ${START} ${END}`])
   })
 
+  test('keeps the last day of a pupil who is leaving', async ({ assert }) => {
+    const { classA, classB } = await createStructure()
+    const { id: pupilId } = await createPerson()
+    await service.enrol({ pupilId, groupId: classA.id, from: START })
+    await service.leave({ pupilId, groupId: classA.id, on: '2026-12-31' })
+    await service.changeClass({ pupilId, groupId: classB.id, from: '2026-11-11' })
+    assert.deepEqual(await history(pupilId), [
+      `2de A ${START} 2026-11-10`,
+      '2de B 2026-11-11 2026-12-31',
+    ])
+  })
+
   test('replaces a class on its first day', async ({ assert }) => {
     const { classA, classB } = await createStructure()
     const { id: pupilId } = await createPerson()
@@ -118,10 +130,22 @@ test.group('Enrolments', (group) => {
     assert.deepEqual(await history(pupilId), [`2de A ${START} ${END}`])
   })
 
-  test('changes nothing when a later class is already planned', async ({ assert, cleanup }) => {
+  test('keeps a later change that is already planned', async ({ assert }) => {
     const { classA, classB } = await createStructure()
     const { id: pupilId } = await createPerson()
-    await service.enrol({ pupilId, groupId: classA.id, from: START, until: '2026-12-31' })
+    await service.enrol({ pupilId, groupId: classA.id, from: START })
+    await service.changeClass({ pupilId, groupId: classB.id, from: '2027-01-01' })
+    await service.changeClass({ pupilId, groupId: classB.id, from: '2026-11-11' })
+    assert.deepEqual(await history(pupilId), [
+      `2de A ${START} 2026-11-10`,
+      '2de B 2026-11-11 2026-12-31',
+      `2de B 2027-01-01 ${END}`,
+    ])
+  })
+
+  test('changes nothing after a refusal', async ({ assert, cleanup }) => {
+    const { classA, classB } = await createStructure()
+    const { id: pupilId } = await createPerson()
     await service.enrol({ pupilId, groupId: classB.id, from: '2027-01-01' })
     const before = await history(pupilId)
 
@@ -129,7 +153,7 @@ test.group('Enrolments', (group) => {
     cleanup(async () => {
       if (!trx.isCompleted) await trx.rollback()
     })
-    const change = service.changeClass({ pupilId, groupId: classB.id, from: '2026-11-11' }, trx)
+    const change = service.changeClass({ pupilId, groupId: classA.id, from: '2026-11-11' }, trx)
     assert.equal(await outcome(change), 'E_LINK_OVERLAP')
     await trx.commit()
     assert.deepEqual(await history(pupilId), before)
@@ -190,34 +214,43 @@ test.group('Guardianships', (group) => {
     const { pupilId, guardianId, set, periods } = await createFamily()
     const link = { pupilId, guardianId, startsOn: '2026-09-01', endsOn: '2027-01-31' }
     await Guardianship.create({ ...link, access: 'full' })
-    await set('none', '2026-10-01')
-    assert.deepEqual(await periods(), ['full 2026-09-01 2026-09-30', 'none 2026-10-01 2027-01-31'])
+    await set('follow', '2026-10-01')
+    assert.deepEqual(await periods(), [
+      'full 2026-09-01 2026-09-30',
+      'follow 2026-10-01 2027-01-31',
+    ])
   })
 
   test('refuses a change that a planned period would undo', async ({ assert }) => {
-    const { pupilId, guardianId, set, periods } = await createFamily()
-    const link = { pupilId, guardianId }
-    await Guardianship.create({
-      ...link,
-      access: 'follow',
-      startsOn: '2026-09-01',
-      endsOn: '2027-01-31',
-    })
-    await Guardianship.create({ ...link, access: 'full', startsOn: '2027-02-01' })
+    const { set, periods } = await createFamily()
+    await set('follow', '2026-09-01')
+    await set('full', '2027-02-01')
     const before = await periods()
-    assert.equal(await outcome(set('none', '2026-10-01')), 'E_LINK_OVERLAP')
-    assert.equal(await outcome(set('none', '2026-09-01')), 'E_LINK_OVERLAP')
+    assert.equal(await outcome(set('full', '2026-10-01')), 'E_LINK_OVERLAP')
     assert.equal(await outcome(set('follow', '2026-10-01')), 'E_LINK_OVERLAP')
     assert.deepEqual(await periods(), before)
+  })
 
-    await set('none', '2027-02-01')
-    assert.deepEqual(await periods(), ['follow 2026-09-01 2027-01-31', 'none 2027-02-01 null'])
+  test('removes the access for good, planned periods included', async ({ assert }) => {
+    const { set, periods } = await createFamily()
+    await set('follow', '2026-09-01')
+    await set('full', '2027-02-01')
+    await set('none', '2026-12-23')
+    assert.deepEqual(await periods(), ['follow 2026-09-01 2026-12-22', 'none 2026-12-23 null'])
+  })
+
+  test('extends a removal that had an end', async ({ assert }) => {
+    const { set, periods } = await createFamily()
+    await set('none', '2026-09-01')
+    await set('full', '2027-02-01')
+    await set('none', '2026-10-01')
+    assert.deepEqual(await periods(), ['none 2026-09-01 null'])
   })
 
   test('refuses a period that covers a later one', async ({ assert }) => {
     const { set, periods } = await createFamily()
     await set('full', '2026-10-01')
-    assert.equal(await outcome(set('none', '2026-09-01')), 'E_LINK_OVERLAP')
+    assert.equal(await outcome(set('follow', '2026-09-01')), 'E_LINK_OVERLAP')
     assert.deepEqual(await periods(), ['full 2026-10-01 null'])
   })
 
