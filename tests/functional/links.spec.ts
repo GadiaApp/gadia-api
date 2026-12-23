@@ -7,6 +7,7 @@ import Guardianship, { type GuardianAccess } from '#models/guardianship'
 import EnrolmentService from '#services/enrolment_service'
 import GuardianshipService from '#services/guardianship_service'
 import { createPerson, createStructure } from '#tests/helpers/people'
+import { createReferenceSchool } from '#tests/helpers/school'
 
 const service = new EnrolmentService()
 const START = '2026-09-01'
@@ -193,6 +194,26 @@ test.group('Guardianships', (group) => {
     assert.deepEqual(await periods(), ['full 2026-09-01 2026-09-30', 'none 2026-10-01 2027-01-31'])
   })
 
+  test('refuses a change that a planned period would undo', async ({ assert }) => {
+    const { pupilId, guardianId, set, periods } = await createFamily()
+    const link = { pupilId, guardianId }
+    await Guardianship.create({
+      ...link,
+      access: 'follow',
+      startsOn: '2026-09-01',
+      endsOn: '2027-01-31',
+    })
+    await Guardianship.create({ ...link, access: 'full', startsOn: '2027-02-01' })
+    const before = await periods()
+    assert.equal(await outcome(set('none', '2026-10-01')), 'E_LINK_OVERLAP')
+    assert.equal(await outcome(set('none', '2026-09-01')), 'E_LINK_OVERLAP')
+    assert.equal(await outcome(set('follow', '2026-10-01')), 'E_LINK_OVERLAP')
+    assert.deepEqual(await periods(), before)
+
+    await set('none', '2027-02-01')
+    assert.deepEqual(await periods(), ['follow 2026-09-01 2027-01-31', 'none 2027-02-01 null'])
+  })
+
   test('refuses a period that covers a later one', async ({ assert }) => {
     const { set, periods } = await createFamily()
     await set('full', '2026-10-01')
@@ -214,5 +235,20 @@ test.group('Guardianships', (group) => {
     assert.equal(await set(pupilId, pupilId), 'E_LINK_SELF')
     assert.equal(await set(randomUUID(), guardianId), 'E_LINK_NOT_FOUND')
     assert.equal(await set(pupilId, randomUUID()), 'E_LINK_NOT_FOUND')
+  })
+})
+
+test.group('Reference school', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('links the people of the reference cases', async ({ assert }) => {
+    const { martin, paul, lea } = await createReferenceSchool()
+    assert.deepEqual(await history(paul.id), [`1re A ${START} ${END}`])
+    assert.deepEqual(await history(lea.id), [`2de B ${START} ${END}`])
+    const wards = await Guardianship.query().where({ guardianId: martin.id, access: 'full' })
+    assert.sameMembers(
+      wards.map(({ pupilId }) => pupilId),
+      [paul.id, lea.id]
+    )
   })
 })
