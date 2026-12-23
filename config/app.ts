@@ -1,7 +1,7 @@
-import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
 import { cleanAddress, trustProxies } from '#services/client_address'
 import env from '#start/env'
+import security from '#config/security'
 
 /**
  * The configuration settings used by the HTTP server
@@ -24,15 +24,15 @@ export const http = defineConfig({
   useAsyncLocalStorage: false,
 
   /**
-   * Manage cookies configuration. The settings for the session id cookie are
-   * defined inside the "config/session.ts" file.
+   * No domain: cookies stay on the exact host, so that one school never
+   * receives the cookies of another one
    */
   cookie: {
     domain: '',
     path: '/',
     maxAge: '2h',
     httpOnly: true,
-    secure: app.inProduction,
+    secure: security.cookies.secure,
     sameSite: 'lax',
   },
 })

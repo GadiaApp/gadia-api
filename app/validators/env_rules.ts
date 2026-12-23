@@ -49,6 +49,25 @@ export function base64Certificates(isUsed: () => boolean) {
 }
 
 /**
+ * Accepts the public address of the instance, and returns it without a final
+ * slash. Gadia always answers at the root of its address.
+ */
+export function publicUrl(name: string, value?: string): string {
+  const url = value && URL.canParse(value) ? new URL(value) : undefined
+  const isOrigin =
+    url !== undefined &&
+    ['http:', 'https:'].includes(url.protocol) &&
+    [url.username, url.password, url.search, url.hash].every((part) => part === '') &&
+    url.pathname === '/'
+  if (!isOrigin) {
+    throw new Error(
+      `"${name}" must be an address such as https://gadia.example.org, without a path or a password`
+    )
+  }
+  return url.origin
+}
+
+/**
  * Accepts a whole number from 1. Zero is refused rather than guessed: for a
  * retention period, it could mean "keep nothing" or "keep forever". For a
  * limit, it would refuse every request.

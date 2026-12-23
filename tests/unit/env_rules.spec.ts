@@ -4,6 +4,7 @@ import {
   atLeastOne,
   base64Certificates,
   base64Key,
+  publicUrl,
   timeZone,
   trustedProxies,
 } from '#validators/env_rules'
@@ -119,4 +120,44 @@ test.group('Environment rules | trustedProxies', () => {
     .run(({ assert }, value) => {
       assert.throws(() => trustedProxies('TRUSTED_PROXIES', value), /TRUSTED_PROXIES/)
     })
+})
+
+test.group('Environment rules | publicUrl', () => {
+  test('returns the origin of {url}')
+    .with([
+      { url: 'https://gadia.example.org', origin: 'https://gadia.example.org' },
+      { url: 'https://gadia.example.org/', origin: 'https://gadia.example.org' },
+      { url: 'http://localhost:3333', origin: 'http://localhost:3333' },
+    ])
+    .run(({ assert }, { url, origin }) => {
+      assert.equal(publicUrl('APP_URL', url), origin)
+    })
+
+  test('refuses {$self}')
+    .with([
+      '',
+      'gadia.example.org',
+      'ftp://gadia.example.org',
+      'javascript:alert(1)',
+      'https://alice:pass@gadia.example.org',
+      'https://gadia.example.org/school',
+      'https://gadia.example.org?x=1',
+      'https://gadia.example.org#x',
+    ])
+    .run(({ assert }, url) => {
+      assert.throws(() => publicUrl('APP_URL', url), /^"APP_URL" must be/)
+      assert.throws(() => publicUrl('APP_URL'), /^"APP_URL" must be/)
+    })
+
+  test('never reveals the value in the error', ({ assert }) => {
+    const refused = 'https://alice:pass@gadia.example.org'
+    let message = ''
+    try {
+      publicUrl('APP_URL', refused)
+    } catch (error) {
+      message = (error as Error).message
+    }
+    assert.include(message, 'APP_URL')
+    assert.notMatch(message, /alice|pass@/)
+  })
 })

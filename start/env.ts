@@ -14,6 +14,7 @@ import {
   atLeastOne,
   base64Certificates,
   base64Key,
+  publicUrl,
   timeZone,
   trustedProxies,
 } from '#validators/env_rules'
@@ -26,7 +27,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   HOST: Env.schema.string({ format: 'host' }),
   PORT: Env.schema.number(),
   APP_KEY: base64Key(32),
-  APP_URL: Env.schema.string({ format: 'url', tld: false }),
+  APP_URL: publicUrl,
   APP_VERSION: Env.schema.string.optional(),
   TZ: timeZone,
   TRUSTED_PROXIES: trustedProxies,
@@ -81,6 +82,4 @@ export default await Env.create(new URL('../', import.meta.url), {
    |----------------------------------------------------------
    */
   GDPR_RETENTION_DAYS: atLeastOne,
-  LOG_PII_STORE: Env.schema.boolean.optional(),
-  LOG_PII_ENCRYPTION_KEY: Env.schema.string.optional(),
 })
