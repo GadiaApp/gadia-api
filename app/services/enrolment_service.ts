@@ -1,0 +1,80 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { InvalidLinkDates, LinkNotFound } from '#exceptions/people_exceptions'
+import Enrolment from '#models/enrolment'
+import Group from '#models/group'
+import { activeOn, dayBefore } from '#services/calendar'
+import { changeLinks } from '#services/link_transaction'
+
+interface Target {
+  pupilId: string
+  groupId: string
+}
+
+/**
+ * Writes which classes and groups a pupil belongs to. Days are such as
+ * "2026-09-01", and both ends of a period are included.
+ */
+export default class EnrolmentService {
+  /**
+   * Without a last day, the enrolment ends with the school year.
+   */
+  async enrol(input: Target & { from: string; until?: string }, trx?: TransactionClientContract) {
+    return changeLinks(input.pupilId, (client) => this.create(input, client), trx)
+  }
+
+  /**
+   * Ends an enrolment, "on" being its last day.
+   */
+  async leave({ pupilId, groupId, on }: Target & { on: string }, trx?: TransactionClientContract) {
+    await changeLinks(
+      pupilId,
+      async (client) => {
+        const query = Enrolment.query({ client }).where({ pupilId, groupId })
+        const current = await activeOn(query, on).first()
+        if (!current) throw new LinkNotFound()
+        await current.merge({ endsOn: on }).save()
+      },
+      trx
+    )
+  }
+
+  /**
+   * Moves a pupil to another class. The former one ends the day before, or
+   * disappears when it would have started on the same day.
+   */
+  async changeClass(input: Target & { from: string }, trx?: TransactionClientContract) {
+    const { pupilId, groupId, from } = input
+    return changeLinks(
+      pupilId,
+      async (client) => {
+        const target = await Group.query({ client }).where({ id: groupId, kind: 'class' }).first()
+        if (!target) throw new LinkNotFound()
+
+        const query = Enrolment.query({ client }).where({ pupilId, kind: 'class' })
+        const current = await activeOn(query, from).first()
+        if (current?.groupId === groupId) return current
+
+        if (current?.startsOn === from) await current.delete()
+        else await current?.merge({ endsOn: dayBefore(from) }).save()
+        return this.create(input, client)
+      },
+      trx
+    )
+  }
+
+  private async create(
+    { pupilId, groupId, from, until }: Target & { from: string; until?: string },
+    client: TransactionClientContract
+  ) {
+    const group = await Group.query({ client }).where('id', groupId).preload('schoolYear').first()
+    if (!group) throw new LinkNotFound()
+
+    const { startsOn, endsOn } = group.schoolYear
+    const last = until ?? endsOn
+    if (from < startsOn || last > endsOn || last < from) throw new InvalidLinkDates()
+    return Enrolment.create(
+      { pupilId, groupId, kind: group.kind, startsOn: from, endsOn: last },
+      { client }
+    )
+  }
+}

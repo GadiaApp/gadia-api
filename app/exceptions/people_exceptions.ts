@@ -1,0 +1,25 @@
+import { Exception } from '@adonisjs/core/exceptions'
+
+export class OverlappingLink extends Exception {
+  static status = 409
+  static code = 'E_LINK_OVERLAP'
+  static message = 'Another link already covers a part of these dates'
+}
+
+export class InvalidLinkDates extends Exception {
+  static status = 422
+  static code = 'E_LINK_DATES'
+  static message = 'These dates are reversed, or outside the school year'
+}
+
+export class LinkNotFound extends Exception {
+  static status = 404
+  static code = 'E_LINK_NOT_FOUND'
+  static message = 'This person, group or link does not exist'
+}
+
+export class SelfGuardian extends Exception {
+  static status = 422
+  static code = 'E_LINK_SELF'
+  static message = 'A pupil cannot be their own guardian'
+}
