@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey } from 'node:crypto'
+import { createPrivateKey, createPublicKey, X509Certificate } from 'node:crypto'
 import { isIP } from 'node:net'
 import { LOCAL_RANGES } from '#services/client_address'
 
@@ -44,6 +44,26 @@ export function base64Pem(label: 'PRIVATE KEY' | 'PUBLIC KEY'): EnvRule {
       throw new Error(`"${name}" must be a base64 encoded "${label}" in PEM format`)
     }
     return value!
+  }
+}
+
+/**
+ * Accepts one or several base64 encoded certificates. Every one is read: a cut
+ * file would otherwise only fail later, at the first connection. They are
+ * refused when nothing uses them, since the connection would then be in clear.
+ */
+export function base64Certificates(isUsed: () => boolean) {
+  return (name: string, value?: string): string | undefined => {
+    if (!value) return undefined
+    if (!isUsed()) throw new Error(`"${name}" is only used with DB_SSL=on`)
+
+    const pem = decode(name, value).toString('utf8')
+    try {
+      for (const certificate of pem.split(/(?=-----BEGIN )/)) new X509Certificate(certificate)
+    } catch {
+      throw new Error(`"${name}" must be base64 encoded certificates in PEM format`)
+    }
+    return value
   }
 }
 
