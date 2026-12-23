@@ -10,7 +10,14 @@
  */
 
 import { Env } from '@adonisjs/core/env'
-import { atLeastOne, base64Key, base64Pem, timeZone, trustedProxies } from '#validators/env_rules'
+import {
+  atLeastOne,
+  base64Certificates,
+  base64Key,
+  base64Pem,
+  timeZone,
+  trustedProxies,
+} from '#validators/env_rules'
 
 const usesS3 = () => process.env.STORAGE_DISK === 's3'
 const onlyForS3 = Env.schema.string.optionalWhen(() => !usesS3())
@@ -36,6 +43,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_USER: Env.schema.string(),
   DB_PASSWORD: Env.schema.string.optionalWhen(() => process.env.NODE_ENV !== 'production'),
   DB_DATABASE: Env.schema.string(),
+  DB_SSL: Env.schema.enum.optional(['on', 'off'] as const),
+  DB_SSL_CA_BASE64: base64Certificates(() => process.env.DB_SSL === 'on'),
 
   /*
    |----------------------------------------------------------

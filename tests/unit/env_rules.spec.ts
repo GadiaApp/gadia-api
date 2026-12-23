@@ -1,6 +1,14 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { test } from '@japa/runner'
-import { atLeastOne, base64Key, base64Pem, timeZone, trustedProxies } from '#validators/env_rules'
+import {
+  atLeastOne,
+  base64Certificates,
+  base64Key,
+  base64Pem,
+  timeZone,
+  trustedProxies,
+} from '#validators/env_rules'
+import { createCertificate } from '#tests/helpers/tls_database'
 
 const encode = (value: string) => Buffer.from(value).toString('base64')
 
@@ -60,6 +68,34 @@ test.group('Environment rules | base64Pem', () => {
     }
     assert.include(message, 'JWT_PUBLIC_KEY_BASE64')
     assert.notInclude(message, privatePem.slice(0, 40))
+  })
+})
+
+test.group('Environment rules | base64Certificates', () => {
+  const { ca, cert } = createCertificate('DNS:localhost')
+  const rule = (value?: string, enabled = true) =>
+    base64Certificates(() => enabled)('DB_SSL_CA_BASE64', value)
+
+  test('accepts nothing, one certificate or several', ({ assert }) => {
+    assert.isUndefined(rule(undefined))
+    assert.isUndefined(rule(''))
+    assert.equal(rule(encode(ca)), encode(ca))
+    assert.equal(rule(encode(ca + cert)), encode(ca + cert))
+  })
+
+  test('refuses {$self}')
+    .with(['a key', 'a second certificate that is cut', 'a file path'])
+    .run(({ assert }, label) => {
+      const value = {
+        'a key': privatePem,
+        'a second certificate that is cut': encode(ca + cert.slice(0, 200)),
+        'a file path': '/certs/ca.pem',
+      }[label]
+      assert.throws(() => rule(value), /DB_SSL_CA_BASE64/)
+    })
+
+  test('refuses an authority that would not be used', ({ assert }) => {
+    assert.throws(() => rule(encode(ca), false), /DB_SSL=on/)
   })
 })
 
