@@ -1,27 +1,82 @@
+import { STATUS_CODES } from 'node:http'
+import { errors as vineErrors } from '@vinejs/vine'
 import app from '@adonisjs/core/services/app'
+import { Exception } from '@adonisjs/core/exceptions'
 import { ExceptionHandler, type HttpContext } from '@adonisjs/core/http'
-import type { ErrorResponse } from '#exceptions/base_exception'
+import type { BasicResponse } from '#middleware/response_formatter_middleware'
+
+export interface FieldError {
+  /**
+   * Path of the field, such as "contacts.0.email"
+   */
+  field: string
+  rule: string
+  message: string
+}
+
+export interface ErrorResponse extends BasicResponse {
+  success: false
+  error: {
+    status: number
+    code: string
+    message: string
+    fields?: FieldError[]
+  }
+}
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   protected debug = !app.inProduction
 
   /**
-   * Builds the response body. Outside debug mode, an internal error never
-   * exposes its message or code: they can contain SQL or file paths.
+   * An error can come from anywhere, with any status: only a real error status
+   * is used, never one that would look like a success.
    */
-  toBody(error: any, requestId: string, debug: boolean): ErrorResponse {
-    const status = error.status || 500
-    const hidden = status >= 500 && !debug
+  private statusOf(error: any): number {
+    const status = error?.status
+    return Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500
+  }
 
+  /**
+   * Describes the error to the client. Only the errors of the application and
+   * of AdonisJS choose their message. The others can contain SQL or file
+   * paths: they are only shown in debug mode.
+   */
+  private describe(error: any, status: number, debug: boolean): ErrorResponse['error'] {
+    if (error instanceof vineErrors.E_VALIDATION_ERROR) {
+      return {
+        status: 422,
+        code: 'VALIDATION_ERROR',
+        message: 'Some fields are invalid',
+        fields: error.messages.map(({ field, rule, message }: FieldError) => ({
+          field,
+          rule,
+          message,
+        })),
+      }
+    }
+
+    if (status >= 500) {
+      return {
+        status,
+        code: (debug && error?.code) || 'INTERNAL_SERVER_ERROR',
+        message: (debug && error?.message) || 'An unexpected error occurred',
+      }
+    }
+
+    const name = STATUS_CODES[status] ?? 'Error'
+    const own = error instanceof Exception ? error : undefined
+    return {
+      status,
+      code: own?.code || name.toUpperCase().replace(/[^A-Z]+/g, '_'),
+      message: own?.message || name,
+    }
+  }
+
+  toBody(error: any, requestId: string, debug: boolean): ErrorResponse {
     return {
       success: false,
       requestId,
-      error: {
-        status,
-        code: (!hidden && error.code) || 'INTERNAL_SERVER_ERROR',
-        message: (!hidden && error.message) || 'An unexpected error occurred',
-        ...(debug && error.details ? { details: error.details } : {}),
-      },
+      error: this.describe(error, this.statusOf(error), debug),
     }
   }
 
@@ -31,8 +86,11 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     /**
      * Rate limit errors carry the Retry-After header
      */
-    const headers: Record<string, any> = error.headers ?? error.getDefaultHeaders?.() ?? {}
-    for (const [name, value] of Object.entries(headers)) ctx.response.header(name, value)
+    if (error instanceof Exception && body.error.status < 500) {
+      const { headers, getDefaultHeaders } = error as any
+      const values = headers ?? getDefaultHeaders?.call(error) ?? {}
+      for (const [name, value] of Object.entries(values)) ctx.response.header(name, value as string)
+    }
 
     return ctx.response.status(body.error.status).send(body)
   }
@@ -41,6 +99,6 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * The framework reports each error once, after this level is chosen.
    */
   protected getErrorLogLevel(error: any) {
-    return error.status >= 500 ? 'error' : 'debug'
+    return this.statusOf(error) >= 500 ? 'error' : 'debug'
   }
 }

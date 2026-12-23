@@ -58,6 +58,7 @@ TZ=Foo expect_refusal "TZ" ace.js worker
 RATE_GLOBAL_POINTS=0 expect_refusal "RATE_GLOBAL_POINTS" bin/server.js
 RATE_GLOBAL_DURATION=0 expect_refusal "RATE_GLOBAL_DURATION" bin/server.js
 TRUSTED_PROXIES=caddy expect_refusal "TRUSTED_PROXIES" bin/server.js
+APP_URL=https://gadia.example.org/school expect_refusal "APP_URL" bin/server.js
 
 echo "3. A database that never answers is refused"
 silent_port=$((PORT + 1))

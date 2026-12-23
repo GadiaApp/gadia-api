@@ -11,8 +11,7 @@ export default class AuditMiddleware {
     await next()
     const duration = Date.now() - start
 
-    const { user, authMethod, request, route, response } = ctx
-    const userId = user?.id || null
+    const { request, route, response } = ctx
     const meta = {
       method: request.method(),
       url: request.url(),
@@ -22,11 +21,9 @@ export default class AuditMiddleware {
       ua: request.header('user-agent') || null,
       status: response.response.statusCode || response.getStatus(),
       duration: duration,
-      authMethod,
     }
 
     await AuditService.record({
-      userId,
       action: `${request.method()}: ${route?.name || request.url()}`,
       ressourceType: route?.name || null,
       ressourceId: null,

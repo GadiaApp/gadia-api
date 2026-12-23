@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17
+        image: postgres:18
         env:
           POSTGRES_USER: gadia
           # Throwaway database, reachable only from this job
@@ -46,16 +46,14 @@ jobs:
           node-version-file: .nvmrc
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run lint
+      - run: bun run test:api-types
       - name: Generate throwaway keys
         run: |
           echo "APP_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
-          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /tmp/jwt.pem
-          echo "JWT_PRIVATE_KEY_BASE64=$(base64 -w0 < /tmp/jwt.pem)" >> "$GITHUB_ENV"
-          echo "JWT_PUBLIC_KEY_BASE64=$(openssl pkey -in /tmp/jwt.pem -pubout | base64 -w0)" >> "$GITHUB_ENV"
           echo "MFA_KEY_BASE64=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: bun run test
       - name: Start a throwaway S3 server

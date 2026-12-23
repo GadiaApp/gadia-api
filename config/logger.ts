@@ -1,6 +1,7 @@
 import env from '#start/env'
 import app from '@adonisjs/core/services/app'
 import { defineConfig, targets } from '@adonisjs/core/logger'
+import { hideValues } from '#services/safe_error'
 
 const loggerConfig = defineConfig({
   default: 'app',
@@ -20,6 +21,22 @@ const loggerConfig = defineConfig({
           return [name, `headers${suffix}`, `*.headers${suffix}`]
         })
         .concat('err.detail'),
+      hooks: {
+        /**
+         * AdonisJS also uses the message of an error as the text of the line
+         */
+        logMethod(args, method) {
+          const [first, ...rest] = args as unknown[]
+          const isError = first instanceof Error
+          const { error, clean } = hideValues(isError ? first : (first as any)?.err)
+          if (error !== undefined) {
+            const safe = isError ? error : { ...(first as object), err: error }
+            const texts = rest.map((value) => (typeof value === 'string' ? clean(value) : value))
+            return method.apply(this, [safe, ...texts] as Parameters<typeof method>)
+          }
+          return method.apply(this, args)
+        },
+      },
       transport: {
         targets: targets()
           .pushIf(!app.inProduction, targets.pretty())

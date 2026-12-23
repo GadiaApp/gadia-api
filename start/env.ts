@@ -14,7 +14,7 @@ import {
   atLeastOne,
   base64Certificates,
   base64Key,
-  base64Pem,
+  publicUrl,
   timeZone,
   trustedProxies,
 } from '#validators/env_rules'
@@ -27,7 +27,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   HOST: Env.schema.string({ format: 'host' }),
   PORT: Env.schema.number(),
   APP_KEY: base64Key(32),
-  APP_URL: Env.schema.string({ format: 'url', tld: false }),
+  APP_URL: publicUrl,
   APP_VERSION: Env.schema.string.optional(),
   TZ: timeZone,
   TRUSTED_PROXIES: trustedProxies,
@@ -57,13 +57,9 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
    |----------------------------------------------------------
-   | Sessions and MFA
+   | Second factor
    |----------------------------------------------------------
    */
-  JWT_PRIVATE_KEY_BASE64: base64Pem('PRIVATE KEY'),
-  JWT_PUBLIC_KEY_BASE64: base64Pem('PUBLIC KEY'),
-  JWT_ACCESS_TTL_SECONDS: Env.schema.number.optional(),
-  REFRESH_TTL_SECONDS: Env.schema.number.optional(),
   MFA_KEY_BASE64: base64Key(32),
 
   /*
@@ -86,6 +82,4 @@ export default await Env.create(new URL('../', import.meta.url), {
    |----------------------------------------------------------
    */
   GDPR_RETENTION_DAYS: atLeastOne,
-  LOG_PII_STORE: Env.schema.boolean.optional(),
-  LOG_PII_ENCRYPTION_KEY: Env.schema.string.optional(),
 })

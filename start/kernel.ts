@@ -30,7 +30,6 @@ server.use([
   () => import('#middleware/force_json_response_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),
   () => import('#middleware/response_formatter_middleware'),
-  () => import('#middleware/camel_case_response_middleware'),
   () => import('#middleware/audit_middleware'),
   () => import('#middleware/rate_limit_middleware'),
 ])
@@ -40,11 +39,3 @@ server.use([
  * requests with a registered route.
  */
 router.use([() => import('@adonisjs/core/bodyparser_middleware')])
-
-/**
- * Named middleware collection must be explicitly assigned to
- * the routes or the routes group.
- */
-export const middleware = router.named({
-  auth: () => import('#middleware/auth_middleware'),
-})

@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey, X509Certificate } from 'node:crypto'
+import { X509Certificate } from 'node:crypto'
 import { isIP } from 'node:net'
 import { LOCAL_RANGES } from '#services/client_address'
 
@@ -29,25 +29,6 @@ export function base64Key(bytes: number): EnvRule {
 }
 
 /**
- * Accepts a base64 encoded PEM key. The header is checked first because
- * createPublicKey also accepts a private key.
- */
-export function base64Pem(label: 'PRIVATE KEY' | 'PUBLIC KEY'): EnvRule {
-  return (name, value) => {
-    const pem = decode(name, value).toString('utf8')
-    const parse = label === 'PRIVATE KEY' ? createPrivateKey : createPublicKey
-
-    try {
-      if (!pem.startsWith(`-----BEGIN ${label}-----`)) throw new Error('Wrong header')
-      parse(pem)
-    } catch {
-      throw new Error(`"${name}" must be a base64 encoded "${label}" in PEM format`)
-    }
-    return value!
-  }
-}
-
-/**
  * Accepts one or several base64 encoded certificates. Every one is read: a cut
  * file would otherwise only fail later, at the first connection. They are
  * refused when nothing uses them, since the connection would then be in clear.
@@ -65,6 +46,25 @@ export function base64Certificates(isUsed: () => boolean) {
     }
     return value
   }
+}
+
+/**
+ * Accepts the public address of the instance, and returns it without a final
+ * slash. Gadia always answers at the root of its address.
+ */
+export function publicUrl(name: string, value?: string): string {
+  const url = value && URL.canParse(value) ? new URL(value) : undefined
+  const isOrigin =
+    url !== undefined &&
+    ['http:', 'https:'].includes(url.protocol) &&
+    [url.username, url.password, url.search, url.hash].every((part) => part === '') &&
+    url.pathname === '/'
+  if (!isOrigin) {
+    throw new Error(
+      `"${name}" must be an address such as https://gadia.example.org, without a path or a password`
+    )
+  }
+  return url.origin
 }
 
 /**
