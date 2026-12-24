@@ -2857,6 +2857,16 @@
                         "record": {
                           "type": "object",
                           "properties": {
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            },
+                            "usageName": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "birthDate": {
                               "type": "string",
                               "nullable": true
@@ -2878,6 +2888,9 @@
                             }
                           },
                           "required": [
+                            "firstName",
+                            "lastName",
+                            "usageName",
                             "birthDate",
                             "contactEmail",
                             "phone",

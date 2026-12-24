@@ -25,8 +25,9 @@ export default class PeopleController {
   }
 
   /**
-   * Shows the contact details only to those who can change them, and says why
-   * the other routes would refuse a change.
+   * Shows the record only to those who can change it, with each name as it is
+   * written: everywhere else, the usage name replaces the last name. Says why the
+   * other routes would refuse a change.
    */
   async show(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(idValidator)
@@ -44,8 +45,16 @@ export default class PeopleController {
       ctx.accessed({ kind: 'person', id: person.id }, used)
 
       const [identity] = await new PeopleDirectory(rights).describe([person], trx)
-      const { birthDate, contactEmail, phone, postalAddress, isContactConfidential } = person
-      const details = { birthDate, contactEmail, phone, postalAddress, isContactConfidential }
+      const details = {
+        firstName: person.firstName,
+        lastName: person.lastName,
+        usageName: person.usageName,
+        birthDate: person.birthDate,
+        contactEmail: person.contactEmail,
+        phone: person.phone,
+        postalAddress: person.postalAddress,
+        isContactConfidential: person.isContactConfidential,
+      }
       return {
         ...identity,
         record: record.length > 0 ? details : null,

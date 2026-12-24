@@ -581,6 +581,9 @@ export interface Api {
     body: {}
     response: {
       record: {
+        firstName: string
+        lastName: string
+        usageName: string | null
         birthDate: string | null
         contactEmail: string | null
         phone: string | null

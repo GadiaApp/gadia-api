@@ -144,6 +144,16 @@ test.group('People | record', (group) => {
     })
   })
 
+  test('keeps the last name apart from the usage name', async ({ client, assert }) => {
+    const { manager, lea } = await setup(client)
+    const { lastName } = lea
+    await lea.merge({ usageName: 'Lecœur' }).save()
+    const response = await manager.browser.send('GET', `/api/people/${lea.id}`)
+    const { data } = response.body()
+    assert.equal(data.lastName, 'Lecœur')
+    assert.containsSubset(data.record, { firstName: 'Léa', lastName, usageName: 'Lecœur' })
+  })
+
   test('hides those of the own family', async ({ client, assert }) => {
     const { manager, lea, paul, marc, martin, remi } = await setup(client)
     await addGuardian(manager.person, paul, 'none')
