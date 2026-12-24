@@ -17,7 +17,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import prettier from 'prettier'
+import { format } from 'oxfmt'
 import ts from 'typescript'
 import { toOpenApi } from './openapi.mjs'
 
@@ -296,6 +296,16 @@ function printRoute({ name, pattern, methods, handler }) {
 
 const ruleOf = ({ middleware }) => middleware.find(({ name }) => name === 'access')?.args
 
+/**
+ * Same settings as "bun run format"
+ */
+async function formatAs(file, content) {
+  const options = JSON.parse(readFileSync(join(root, '.oxfmtrc.json'), 'utf8'))
+  const { code, errors } = await format(basename(file), content, options)
+  if (errors.length > 0) throw new Error(errors[0].message)
+  return code
+}
+
 async function build() {
   const routes = readRoutes().sort((a, b) => (a.name < b.name ? -1 : 1))
   const handler = sourceFile(join(root, 'app/exceptions/handler.ts'))
@@ -321,14 +331,13 @@ export interface Api {
   ${routes.map(printRoute).join('\n')}
 }
 `
-  const options = await prettier.resolveConfig(output)
-  const types = await prettier.format(content, { ...options, parser: 'typescript' })
+  const types = await formatAs(output, content)
   const rules = new Map(routes.map((route) => [route.name, ruleOf(route)]))
   const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const openApi = JSON.stringify(toOpenApi(types, rules, version), null, 2)
   return [
     [output, types],
-    [openApiOutput, await prettier.format(openApi, { ...options, parser: 'json' })],
+    [openApiOutput, await formatAs(openApiOutput, openApi)],
   ]
 }
 
