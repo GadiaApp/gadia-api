@@ -28,6 +28,10 @@ export default class SchemaService {
    */
   connectionName?: string
 
+  /**
+   * AdonisJS calls "corrupt" a migration that is applied to the database but
+   * unknown to the code.
+   */
   async status(): Promise<SchemaStatus> {
     const runner = new MigrationRunner(db, app, {
       direction: 'up',
@@ -36,9 +40,6 @@ export default class SchemaService {
     const migrations = await runner.getList()
     const statuses = new Set(migrations.map(({ status }) => status))
 
-    /**
-     * "corrupt" means applied to the database but unknown to the code
-     */
     if (statuses.has('corrupt')) return 'ahead'
     return statuses.has('pending') ? 'behind' : 'current'
   }

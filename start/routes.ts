@@ -1,14 +1,8 @@
-/*
- |--------------------------------------------------------------------------
- | Routes file
- |--------------------------------------------------------------------------
- |
- | Every route lives under /api: the frontend is served from the same address.
- | Run "bun run api:types" after a change: it updates the types used by the
- | frontend.
- |
+/**
+ * Every route lives under /api: the frontend is served from the same address.
+ * Run "bun run api:types" after a change: it updates the types used by the
+ * frontend.
  */
-
 import { HEALTH_PATHS } from '#contracts/health'
 import router from '@adonisjs/core/services/router'
 

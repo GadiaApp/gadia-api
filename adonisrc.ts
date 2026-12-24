@@ -6,30 +6,12 @@ export default defineConfig({
     init: [indexEntities()],
   },
 
-  /*
-   |--------------------------------------------------------------------------
-   | Commands
-   |--------------------------------------------------------------------------
-   |
-   | List of ace commands to register from packages. The application commands
-   | will be scanned automatically from the "./commands" directory.
-   |
-   */
   commands: [
     () => import('@adonisjs/core/commands'),
     () => import('@adonisjs/lucid/commands'),
     () => import('@adonisjs/queue/commands'),
   ],
 
-  /*
-   |--------------------------------------------------------------------------
-   | Service providers
-   |--------------------------------------------------------------------------
-   |
-   | List of service providers to import and register when booting the
-   | application
-   |
-   */
   providers: [
     () => import('@adonisjs/core/providers/app_provider'),
     () => import('@adonisjs/core/providers/hash_provider'),
@@ -50,25 +32,8 @@ export default defineConfig({
     },
   ],
 
-  /*
-   |--------------------------------------------------------------------------
-   | Preloads
-   |--------------------------------------------------------------------------
-   |
-   | List of modules to import before starting the application.
-   |
-   */
   preloads: [() => import('#start/routes'), () => import('#start/kernel')],
 
-  /*
-   |--------------------------------------------------------------------------
-   | Tests
-   |--------------------------------------------------------------------------
-   |
-   | List of test suites to organize tests by their type. Feel free to remove
-   | and add additional suites.
-   |
-   */
   tests: {
     suites: [
       {

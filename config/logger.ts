@@ -3,13 +3,13 @@ import app from '@adonisjs/core/services/app'
 import { defineConfig, targets } from '@adonisjs/core/logger'
 import { hideValues } from '#services/safe_error'
 
+/**
+ * Values quoted by PostgreSQL are hidden from the errors, and from the text of
+ * the line: AdonisJS also writes the message of the error there.
+ */
 const loggerConfig = defineConfig({
   default: 'app',
 
-  /**
-   * The loggers object can be used to define multiple loggers.
-   * By default, we configure only one logger (named "app").
-   */
   loggers: {
     app: {
       enabled: true,
@@ -22,9 +22,6 @@ const loggerConfig = defineConfig({
         })
         .concat('err.detail'),
       hooks: {
-        /**
-         * AdonisJS also uses the message of an error as the text of the line
-         */
         logMethod(args, method) {
           const [first, ...rest] = args as unknown[]
           const isError = first instanceof Error

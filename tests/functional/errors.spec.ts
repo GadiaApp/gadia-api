@@ -1,3 +1,6 @@
+/**
+ * Uses a route of its own, because the body is only read on known routes.
+ */
 import { test } from '@japa/runner'
 import vine from '@vinejs/vine'
 import { Exception } from '@adonisjs/core/exceptions'
@@ -10,9 +13,6 @@ const person = vine.create({
   contacts: vine.array(vine.object({ email: vine.string().email() })),
 })
 
-/**
- * The body is only read on known routes
- */
 router.post('/api/test/errors', () => ({}))
 
 /**

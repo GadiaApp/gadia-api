@@ -114,6 +114,10 @@ export function trustedProxies(name: string, value?: string): string[] {
   return proxies
 }
 
+/**
+ * Refuses the IPv6 forms of an IPv4 address, to be written as IPv4, and a /0
+ * range, which would trust everyone.
+ */
 function isProxy(proxy: string) {
   if (LOCAL_RANGES.includes(proxy)) return true
 
@@ -121,16 +125,10 @@ function isProxy(proxy: string) {
   const version = isIP(address)
   if (version === 0 || rest.length > 0) return false
 
-  /**
-   * IPv6 forms of an IPv4 address: write the IPv4 one
-   */
   if (version === 6 && address.includes('.')) return false
   if (/^::ffff:/i.test(address)) return false
   if (prefix === undefined) return true
 
-  /**
-   * A /0 range would trust everyone
-   */
   const length = Number(prefix)
   return /^\d+$/.test(prefix) && length >= 1 && length <= (version === 4 ? 32 : 128)
 }
