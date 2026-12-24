@@ -23,14 +23,18 @@ const LETTERS: Record<string, string> = {
 
 const trimHyphens = (text: string) => text.replace(/^-+|-+$/g, '')
 
-function simplify(name: string) {
-  const plain = name
+/**
+ * Returns a text in lowercase, without its accents.
+ */
+export function withoutAccents(text: string): string {
+  return text
     .toLowerCase()
     .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/[œæßøłđðþı]/g, (letter) => LETTERS[letter])
-    .replace(/[^a-z-]/g, '')
-  return trimHyphens(plain)
 }
+
+const simplify = (name: string) => trimHyphens(withoutAccents(name).replace(/[^a-z-]/g, ''))
 
 /**
  * Returns the login of a person before any number, such as "helene.dupont". It

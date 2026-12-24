@@ -1,5 +1,9 @@
 import { defineConfig, drivers } from '@adonisjs/core/hash'
 
+/**
+ * One of the equivalent settings that OWASP recommends for scrypt. It takes
+ * 16 MB and about a tenth of a second per password.
+ */
 const hashConfig = defineConfig({
   default: 'scrypt',
 
@@ -7,7 +11,7 @@ const hashConfig = defineConfig({
     scrypt: drivers.scrypt({
       cost: 16384,
       blockSize: 8,
-      parallelization: 1,
+      parallelization: 5,
       maxMemory: 33554432,
     }),
   },

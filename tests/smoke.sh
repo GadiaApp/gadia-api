@@ -101,6 +101,9 @@ people=$(node --input-type=module -e "
 ")
 [ "$people" = 0 ] || fail "nobody should be added, found: $people"
 
+echo "   The list of common passwords is delivered"
+grep -qx motdepasse resources/common_passwords.txt || fail "the list of common passwords is missing"
+
 echo "6. A port already in use stops the second server"
 expect_refusal "EADDRINUSE" bin/server.js
 

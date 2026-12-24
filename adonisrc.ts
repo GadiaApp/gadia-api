@@ -34,6 +34,8 @@ export default defineConfig({
 
   preloads: [() => import('#start/routes'), () => import('#start/kernel')],
 
+  metaFiles: [{ pattern: 'resources/**/*', reloadServer: false }],
+
   tests: {
     suites: [
       {
