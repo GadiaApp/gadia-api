@@ -1,12 +1,14 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { CODE_WAIT, type SignInStep, stepOf } from '#contracts/mfa'
 import { type Role, sessionLimits } from '#contracts/session'
 import type { Source } from '#contracts/logs'
 import { SessionNotFound } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
 import Session from '#models/session'
 import { today } from '#services/calendar'
+import MfaService from '#services/mfa_service'
 import RightsService from '#services/rights_service'
 import { hashToken, newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
@@ -21,7 +23,10 @@ interface Device {
  */
 const LAST_SEEN_PRECISION = { minutes: 5 }
 
-function isOver({ lastSeenAt, createdAt, isShared }: Session, roles: Role[], now: DateTime) {
+function isOver(session: Session, roles: Role[], step: SignInStep, now: DateTime) {
+  const { lastSeenAt, createdAt, isShared } = session
+  if (step === 'code' && createdAt.plus(CODE_WAIT) <= now) return true
+
   const { idle, total } = sessionLimits(roles, isShared)
   return lastSeenAt.plus(idle) <= now || createdAt.plus(total) <= now
 }
@@ -30,7 +35,7 @@ export default class SessionService {
   /**
    * Returns the only copy of the token: the database keeps its fingerprint.
    */
-  async open(account: Account, device: Device, trx: TransactionClientContract) {
+  async open(account: Account, device: Device, trx: TransactionClientContract, isVerified = true) {
     const token = newToken()
     const now: DateTime = DateTime.now()
     const session = await Session.create(
@@ -40,6 +45,8 @@ export default class SessionService {
         isShared: device.isShared,
         userAgent: device.userAgent?.slice(0, 255) ?? null,
         lastSeenAt: now,
+        verifiedAt: isVerified ? now : null,
+        provedAt: isVerified ? now : null,
         createdAt: now,
       },
       { client: trx }
@@ -61,7 +68,9 @@ export default class SessionService {
 
     const { account } = session
     const rights = await new RightsService().load(account.personId, today(undefined, now))
-    if (isOver(session, rights.strictestRoles, now)) {
+    const isProtected = await new MfaService().isProtected(account.id)
+    const step = stepOf(session.verifiedAt !== null, isProtected, rights.strictestRoles)
+    if (isOver(session, rights.strictestRoles, step, now)) {
       await Session.query().where('id', session.id).delete()
       return null
     }
@@ -69,19 +78,23 @@ export default class SessionService {
     if (session.lastSeenAt.plus(LAST_SEEN_PRECISION) <= now) {
       await Session.query().where('id', session.id).update({ lastSeenAt: now.toJSDate() })
     }
-    return { session, account, rights }
+    return { session, account, rights, step }
   }
 
+  /**
+   * Lists the open sessions, without those that wait for a code
+   */
   async list(accountId: string, now: DateTime = DateTime.now()) {
     const sessions = await Session.query()
       .where({ accountId })
+      .whereNotNull('verifiedAt')
       .preload('account')
       .orderBy('lastSeenAt', 'desc')
     if (sessions.length === 0) return []
 
     const { personId } = sessions[0].account
     const { strictestRoles } = await new RightsService().load(personId, today(undefined, now))
-    return sessions.filter((session) => !isOver(session, strictestRoles, now))
+    return sessions.filter((session) => !isOver(session, strictestRoles, 'done', now))
   }
 
   /**
@@ -102,6 +115,13 @@ export default class SessionService {
       const entry = { personId, actorId: personId, source }
       await new SecurityLog().record({ kind: 'signed_out', ...entry }, trx)
     })
+  }
+
+  /**
+   * Remembers that the person has just proved who they are
+   */
+  async prove(id: string) {
+    await Session.query().where({ id }).update({ provedAt: DateTime.now().toJSDate() })
   }
 
   async close(accountId: string, id: string, trx?: TransactionClientContract) {

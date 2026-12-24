@@ -33,6 +33,17 @@ export default class KnownDevices {
       .merge()
   }
 
+  /**
+   * Forgets the browsers that only gave a password, except the one in use. Each
+   * known device has its own count of attempts: a thief could otherwise prepare
+   * many of them before the second step.
+   */
+  async keepOnly(accountId: string, token: string | null, trx: TransactionClientContract) {
+    const isOurs = await this.exists(token, trx)
+    await this.forgetAll(accountId, trx)
+    if (token && isOurs) await this.remember(accountId, token, trx)
+  }
+
   async forgetAll(accountId: string, trx: TransactionClientContract) {
     await trx.from('known_devices').where({ account_id: accountId }).delete()
   }

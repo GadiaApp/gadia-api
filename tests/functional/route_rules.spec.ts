@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import router from '@adonisjs/core/services/router'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { assertRoutesHaveRules } from '#services/route_rules'
+import { GRAVE_ROUTES } from '#contracts/mfa'
+import { assertGraveRoutesExist, assertRoutesHaveRules } from '#services/route_rules'
 import { PASSWORD, createActive } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
 import { createReferenceSchool } from '#tests/helpers/school'
@@ -16,6 +17,22 @@ const PUBLIC = [
   'POST /api/auth/activation/check',
   'POST /api/auth/login',
   'POST /api/auth/logout',
+]
+
+/**
+ * Changes that only need an open session. A new route goes here or among the
+ * grave ones.
+ */
+const WITHOUT_PROOF = [
+  'POST /api/auth/mfa/code',
+  'POST /api/auth/proof',
+  'POST /api/account/password',
+  'DELETE /api/account/sessions',
+  'DELETE /api/account/sessions/:id',
+  'DELETE /api/delegations/:id',
+  'PATCH /api/people/:id',
+  'PATCH /api/staff/people/:id',
+  'POST /api/people/:id/account/disable',
 ]
 
 /**
@@ -50,6 +67,14 @@ test.group('Rules of the routes', (group) => {
 
   test('refuse to start before the routes are known', ({ assert }) => {
     assert.throws(() => assertRoutesHaveRules([]), 'The API has no route')
+  })
+
+  test('ask for a recent proof before the grave changes', ({ assert }) => {
+    const changes = listRoutes()
+      .flatMap(({ methods, pattern }) => methods.map((method) => `${method} ${pattern}`))
+      .filter((route) => !/^(GET|HEAD) /.test(route) && !PUBLIC.includes(route))
+    assert.sameMembers(changes, [...GRAVE_ROUTES, ...WITHOUT_PROOF])
+    assert.throws(() => assertGraveRoutesExist([rule('access')]), /POST \/api\/staff/)
   })
 
   test('close every route that is not listed as public', async ({ client, assert }) => {

@@ -3,6 +3,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import app from '@adonisjs/core/services/app'
 import { Exception } from '@adonisjs/core/exceptions'
 import { ExceptionHandler, type HttpContext } from '@adonisjs/core/http'
+import type { Proof } from '#contracts/mfa'
 import type { BasicResponse } from '#middleware/response_formatter_middleware'
 
 export interface FieldError {
@@ -21,6 +22,11 @@ export interface ErrorResponse extends BasicResponse {
     code: string
     message: string
     fields?: FieldError[]
+
+    /**
+     * What to send to prove who you are, before trying again
+     */
+    needs?: Proof
   }
 }
 
@@ -70,6 +76,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       code: own?.code || name.toUpperCase().replace(/[^A-Z]+/g, '_'),
       message: own?.message || name,
       ...(own && 'fields' in own ? { fields: own.fields as FieldError[] } : {}),
+      ...(own && 'needs' in own ? { needs: own.needs as Proof } : {}),
     }
   }
 

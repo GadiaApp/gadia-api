@@ -1,0 +1,60 @@
+import type { Role } from '#contracts/session'
+
+/**
+ * Where a session is: waiting for the code, waiting for a second step to be set
+ * up, or fully open.
+ */
+export type SignInStep = 'code' | 'setup' | 'done'
+
+/**
+ * Time to give the code after the password
+ */
+export const CODE_WAIT = { minutes: 10 }
+
+const PROTECTED_ROLES: Role[] = ['school_life', 'management', 'admin']
+
+/**
+ * The roles include those behind a lent right: it gives the same power.
+ */
+export const needsSecondStep = (roles: Role[]) =>
+  roles.some((role) => PROTECTED_ROLES.includes(role))
+
+export function stepOf(isVerified: boolean, isProtected: boolean, roles: Role[]): SignInStep {
+  if (isProtected) return isVerified ? 'done' : 'code'
+  return needsSecondStep(roles) ? 'setup' : 'done'
+}
+
+/**
+ * A pupil has no phone at school: nothing is asked or offered
+ */
+export const canHaveSecondStep = (roles: Role[]) => roles.some((role) => role !== 'pupil')
+
+/**
+ * Time during which a password or a code counts as a proof
+ */
+export const PROOF_LIFETIME = { minutes: 10 }
+
+/**
+ * What a person gives to prove who they are
+ */
+export type Proof = 'code' | 'password'
+
+/**
+ * Changes that need a recent proof: whoever finds a computer left open cannot
+ * make them. The server refuses to start when one of them does not exist.
+ */
+export const GRAVE_ROUTES = [
+  'POST /api/account/mfa',
+  'POST /api/account/mfa/confirm',
+  'POST /api/account/mfa/backup-codes',
+  'DELETE /api/account/mfa',
+  'DELETE /api/people/:id/account/mfa',
+  'POST /api/accounts/codes',
+  'POST /api/people/:id/account/enable',
+  'POST /api/pupils/:id/guardians',
+  'PUT /api/pupils/:id/guardians/:guardianId',
+  'POST /api/staff',
+  'POST /api/staff/:id/end',
+  'POST /api/delegations',
+  'PUT /api/settings/rights/:key',
+]

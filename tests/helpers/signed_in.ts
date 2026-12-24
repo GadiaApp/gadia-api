@@ -6,13 +6,19 @@ import PasswordService from '#services/password_service'
 import { PASSWORD } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
 import { createPerson } from '#tests/helpers/people'
+import { protect } from '#tests/helpers/second_step'
 
+/**
+ * Signs a person in, with a second step when their role needs one
+ */
 export async function signInAs(client: ApiClient, personId: string) {
   const [account] = await new AccountService().create([personId])
   const passwordHash = await new PasswordService().hash(PASSWORD)
   await Account.query().where('id', account.id).update({ status: 'active', passwordHash })
   const browser = new TestBrowser(client)
-  await browser.send('POST', '/api/auth/login', { login: account.login, password: PASSWORD })
+  const credentials = { login: account.login, password: PASSWORD }
+  const response = await browser.send('POST', '/api/auth/login', credentials)
+  if (response.body().data.step === 'setup') await protect(account)
   return browser
 }
 

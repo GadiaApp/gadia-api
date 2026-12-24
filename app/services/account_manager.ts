@@ -7,6 +7,7 @@ import AccountService from '#services/account_service'
 import ActivationService from '#services/activation_service'
 import { keepAnAdmin } from '#services/last_admin'
 import { activeOn } from '#services/calendar'
+import MfaService from '#services/mfa_service'
 import { byLabel, byName, describeName } from '#services/names'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -77,7 +78,19 @@ export default class AccountManager {
     await this.log('account_enabled', personId)
   }
 
-  private log(kind: 'account_disabled' | 'account_enabled', personId: string) {
+  /**
+   * For someone who lost their phone and their backup codes. They are signed out
+   * everywhere: whoever has the phone may still use a session.
+   */
+  async removeSecondStep(personId: string) {
+    const account = await this.find(personId)
+    if (!(await new MfaService().remove(account.id, this.trx))) return
+
+    await new SessionService().closeAll(account.id, undefined, this.trx)
+    await this.log('mfa_removed', personId)
+  }
+
+  private log(kind: 'account_disabled' | 'account_enabled' | 'mfa_removed', personId: string) {
     return new SecurityLog().record({ kind, personId, ...this.author }, this.trx)
   }
 

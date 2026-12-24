@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { DateTime, type DurationLikeObject } from 'luxon'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
@@ -44,6 +45,12 @@ test.group('Purge of the sign-in data', (group) => {
       { key: 'old', count: 25, started_at: ago({ hours: 25 }) },
     ])
 
+    const unfinished = { kind: 'totp', secret: 'x', created_at: ago({ days: 2 }) }
+    await db.table('mfa_methods').multiInsert([
+      { ...unfinished, id: randomUUID(), account_id: id, updated_at: ago({ hours: 25 }) },
+      { ...unfinished, id: randomUUID(), account_id: anne.id, updated_at: ago({ hours: 23 }) },
+    ])
+
     const removed = await new SignInPurgeService().run(NOW)
     assert.deepEqual(removed, { sessions: 2, codes: 1, devices: 1, attempts: 1 })
     const left = async (table: string, column: string) => {
@@ -54,6 +61,7 @@ test.group('Purge of the sign-in data', (group) => {
     assert.deepEqual(await left('activation_codes', 'account_id'), [anne.id])
     assert.deepEqual(await left('known_devices', 'device_hash'), ['kept'])
     assert.deepEqual(await left('login_attempts', 'key'), ['kept'])
+    assert.deepEqual(await left('mfa_methods', 'account_id'), [anne.id])
     assert.lengthOf(await Account.all(), 2)
   })
 })

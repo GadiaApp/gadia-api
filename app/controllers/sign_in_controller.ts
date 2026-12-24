@@ -4,7 +4,7 @@ import { forgetSession, readBrowser, readSessionToken } from '#services/browser_
 import { readSource } from '#services/request_source'
 import SessionService from '#services/session_service'
 import SignInService from '#services/sign_in_service'
-import { describeAccount } from '#services/signed_in_account'
+import { describeSession } from '#services/signed_in_account'
 import { completeSignIn } from '#services/complete_sign_in'
 import { signInValidator } from '#validators/sign_in'
 
@@ -20,7 +20,7 @@ export default class SignInController {
   }
 
   async show({ signedIn }: HttpContext) {
-    return describeAccount(signedIn.account, signedIn.rights.roles)
+    return describeSession(signedIn.account, signedIn.rights.roles, signedIn.step)
   }
 
   async signOut(ctx: HttpContext) {

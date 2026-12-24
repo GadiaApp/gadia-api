@@ -9,6 +9,8 @@ import { middleware } from '#start/kernel'
 
 const InfoController = () => import('#controllers/info_controller')
 const SignInController = () => import('#controllers/sign_in_controller')
+const SecondStepController = () => import('#controllers/second_step_controller')
+const MfaController = () => import('#controllers/mfa_controller')
 const ActivationController = () => import('#controllers/activation_controller')
 const MyAccountController = () => import('#controllers/my_account_controller')
 const HealthController = () => import('#controllers/health_controller')
@@ -37,6 +39,23 @@ router
 router
   .group(() => {
     router.get('/api/auth/session', [SignInController, 'show'])
+    router.post('/api/auth/mfa/code', [SecondStepController, 'enter'])
+  })
+  .use(middleware.access('started'))
+
+router
+  .group(() => {
+    router.post('/api/auth/proof', [MfaController, 'prove'])
+    router.get('/api/account/mfa', [MfaController, 'show'])
+    router.post('/api/account/mfa', [MfaController, 'start'])
+    router.post('/api/account/mfa/confirm', [MfaController, 'confirm'])
+    router.post('/api/account/mfa/backup-codes', [MfaController, 'renewBackupCodes'])
+    router.delete('/api/account/mfa', [MfaController, 'remove'])
+  })
+  .use(middleware.access('setup'))
+
+router
+  .group(() => {
     router.post('/api/account/password', [MyAccountController, 'changePassword'])
     router.get('/api/account/sessions', [MyAccountController, 'listSessions'])
     router.delete('/api/account/sessions/:id', [MyAccountController, 'closeSession'])
@@ -62,6 +81,7 @@ router
     router.get('/api/people', [PeopleController, 'index'])
     router.get('/api/people/:id', [PeopleController, 'show'])
     router.post('/api/accounts/codes', [AccountsController, 'issueCodes'])
+    router.delete('/api/people/:id/account/mfa', [AccountsController, 'removeSecondStep'])
     router.post('/api/people/:id/account/disable', [AccountsController, 'disable'])
     router.post('/api/people/:id/account/enable', [AccountsController, 'enable'])
   })

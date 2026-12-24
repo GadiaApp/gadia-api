@@ -31,6 +31,11 @@ export default class AccountsController {
     return null
   }
 
+  async removeSecondStep(ctx: HttpContext) {
+    await this.change(ctx, (manager, id) => manager.removeSecondStep(id))
+    return null
+  }
+
   private async change(
     ctx: HttpContext,
     apply: (manager: AccountManager, personId: string) => Promise<void>

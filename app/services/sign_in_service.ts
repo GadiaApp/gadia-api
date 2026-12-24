@@ -6,6 +6,7 @@ import Account from '#models/account'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
+import MfaService from '#services/mfa_service'
 import PasswordService from '#services/password_service'
 import { newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
@@ -41,7 +42,8 @@ export default class SignInService {
     private sessions = new SessionService(),
     private devices = new KnownDevices(),
     private attempts = new LoginAttempts(),
-    private log = new SecurityLog()
+    private log = new SecurityLog(),
+    private mfa = new MfaService()
   ) {}
 
   async signIn({ login, password, ...browser }: Credentials) {
@@ -58,9 +60,10 @@ export default class SignInService {
         const current = await this.lockUnchanged(account.id, stored, trx)
         await this.attempts.clear(attempt.key, trx)
         const { personId } = current
+        const isVerified = !(await this.mfa.isProtected(current.id, trx))
         const author = { actorId: personId, source: browser }
-        await this.log.record({ kind: 'signed_in', personId, ...author }, trx)
-        return this.openSession(current, browser, trx)
+        if (isVerified) await this.log.record({ kind: 'signed_in', personId, ...author }, trx)
+        return this.openSession(current, browser, trx, isVerified)
       })
     } catch (error) {
       if (error instanceof WrongCredentials) {
@@ -82,10 +85,18 @@ export default class SignInService {
 
   /**
    * Opens a session and remembers the browser, even one that several people use:
-   * a pupil could otherwise block a teacher on the computers of the school.
+   * a pupil could otherwise block a teacher on the computers of the school. A
+   * browser that has not given the code yet is not remembered: the password may
+   * be stolen.
    */
-  async openSession(account: Account, browser: Browser, trx: TransactionClientContract) {
-    const { token, session } = await this.sessions.open(account, browser, trx)
+  async openSession(
+    account: Account,
+    browser: Browser,
+    trx: TransactionClientContract,
+    isVerified: boolean
+  ) {
+    const { token, session } = await this.sessions.open(account, browser, trx, isVerified)
+    if (!isVerified) return { token, session, account, deviceToken: null }
 
     const isOurs = await this.devices.exists(browser.device, trx)
     const deviceToken = browser.device && isOurs ? browser.device : newToken()
@@ -94,23 +105,29 @@ export default class SignInService {
   }
 
   /**
+   * Asks the password again to someone who is signed in, with the same waits as
+   * a sign-in.
+   */
+  async checkPassword({ id, personId, passwordHash }: Account, typed: string, source: Source) {
+    const attempt = await this.attempts.reserveKey('password', id)
+    if (!attempt.allowed) throw new TooManyAttempts(attempt.retryAfter)
+
+    if (!(await this.passwords.verify(passwordHash, typed))) {
+      const entry = { personId, actorId: personId, source }
+      await this.log.record({ kind: 'password_refused', ...entry })
+      throw new WrongCredentials()
+    }
+    await this.attempts.clear(attempt.key)
+  }
+
+  /**
    * Keeps the session used for the change and closes the others.
    */
   async changePassword(change: PasswordChange) {
     const { accountId, sessionId, currentPassword, newPassword, source } = change
-    const attempt = await this.attempts.reserveKey('password', accountId)
-    if (!attempt.allowed) throw new TooManyAttempts(attempt.retryAfter)
-
     const account = await Account.query().where('id', accountId).preload('person').firstOrFail()
     const stored = account.passwordHash
-    const author = { actorId: account.personId, source }
-    if (!(await this.passwords.verify(stored, currentPassword))) {
-      const { personId } = account
-      await this.log.record({ kind: 'password_refused', personId, ...author })
-      throw new WrongCredentials()
-    }
-
-    await this.attempts.clear(attempt.key)
+    await this.checkPassword(account, currentPassword, source)
     const problem = this.passwords.check(newPassword, account.login, account.person)
     if (problem) throw new WeakPassword('newPassword', problem)
 
@@ -120,6 +137,7 @@ export default class SignInService {
       await current.merge({ passwordHash }).save()
       await this.sessions.closeAll(accountId, sessionId, trx)
       const { personId } = current
+      const author = { actorId: personId, source }
       await this.log.record({ kind: 'password_changed', personId, ...author }, trx)
     })
   }

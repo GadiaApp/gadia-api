@@ -5,17 +5,23 @@ import type { TestBrowser } from '#tests/helpers/browser'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { listAccesses, listEvents } from '#tests/helpers/logs'
 import { onSchoolDay } from '#tests/helpers/school_day'
+import { protectPerson } from '#tests/helpers/second_step'
 import { signInAs } from '#tests/helpers/signed_in'
 
 const DATES = { from: '2026-10-01', until: '2026-10-15' }
 
+/**
+ * The teacher has a second step: a right lent by the management needs one
+ */
 async function setup(client: ApiClient) {
   const school = await createFamilies()
+  const teacher = await signInAs(client, school.martin.id)
+  await protectPerson(school.martin.id)
   return {
     ...school,
+    teacher,
     admin: await signInStaff(client, 'admin'),
     manager: await signInStaff(client, 'management'),
-    teacher: await signInAs(client, school.martin.id),
     father: await signInAs(client, school.remi.id),
     pupil: await signInAs(client, school.lea.id),
   }

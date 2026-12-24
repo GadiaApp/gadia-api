@@ -12,6 +12,8 @@ import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
 import StaffRole from '#models/staff_role'
 import { PASSWORD } from '#tests/helpers/accounts'
+import MfaService from '#services/mfa_service'
+import { protectPerson } from '#tests/helpers/second_step'
 import { TestBrowser } from '#tests/helpers/browser'
 import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
 import { listEvents } from '#tests/helpers/logs'
@@ -134,10 +136,12 @@ test.group('Staff roles | given', (group) => {
       const response = await browser.send('POST', '/api/auth/login', body)
       return response.status()
     }
+    await protectPerson(remi.id)
     assert.equal(await signIn(), 200)
     assert.equal(await give(admin.browser, { personId: remi.id }), 'done')
     assert.equal(await signIn(), 401)
-    const { status, passwordHash } = await accountOf(remi)
+    const { id, status, passwordHash } = await accountOf(remi)
+    assert.isFalse(await new MfaService().isProtected(id))
     assert.deepEqual({ status, passwordHash }, { status: 'pending', passwordHash: null })
 
     await give(admin.browser, { personId: manager.person.id })

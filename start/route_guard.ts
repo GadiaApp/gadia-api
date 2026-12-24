@@ -4,7 +4,9 @@
  */
 import '#start/routes'
 import router from '@adonisjs/core/services/router'
-import { assertRoutesHaveRules } from '#services/route_rules'
+import { assertGraveRoutesExist, assertRoutesHaveRules } from '#services/route_rules'
 
 router.commit()
-assertRoutesHaveRules(Object.values(router.toJSON()).flat())
+const routes = Object.values(router.toJSON()).flat()
+assertRoutesHaveRules(routes)
+assertGraveRoutesExist(routes)
