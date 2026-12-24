@@ -87,40 +87,42 @@ export default class ActivationService {
   async activate({ login, code, password, ...browser }: Activation) {
     const account = await this.findAccount(login, code)
     const { id, person } = account
-    const { firstName, lastName } = person
-    const owner = { login: account.login, firstName, lastName }
-    const problem = this.passwords.check(password, owner)
+    const problem = this.passwords.check(password, account.login, person)
     if (problem) throw new WeakPassword('password', problem)
 
     const passwordHash = await this.passwords.hash(password)
     return db.transaction(async (trx) => {
       const current = await Account.query({ client: trx }).where({ id }).forUpdate().firstOrFail()
-      const used = await this.validCode(id, code, trx).delete()
+      const used = await this.validCodes(code, trx).where({ account_id: id }).delete()
       if (current.status === 'disabled' || Number(used) === 0) throw new WrongCode()
 
       await current.merge({ passwordHash, status: 'active' }).save()
-      await this.attempts.clearLogin(current.login, trx)
+      await this.attempts.clearLogin(current.login, browser.device, trx)
       await this.devices.forgetAll(id, trx)
       await this.sessions.closeAll(id, undefined, trx)
       return this.signIn.openSession(current, browser, trx)
     })
   }
 
+  /**
+   * Makes a single query: the time of the answer does not tell whether the login
+   * exists.
+   */
   private async findAccount(login: string, code: string) {
     const account = await Account.query()
       .where('login', normalizeLogin(login))
       .whereNot('status', 'disabled')
+      .whereIn('id', this.validCodes(code).select('account_id'))
       .preload('person')
       .first()
-    const isValid = account && (await this.validCode(account.id, code).first())
-    if (!isValid) throw new WrongCode()
+    if (!account) throw new WrongCode()
     return account
   }
 
-  private validCode(accountId: string, code: string, trx?: TransactionClientContract) {
+  private validCodes(code: string, trx?: TransactionClientContract) {
     return (trx ?? db)
       .from('activation_codes')
-      .where({ account_id: accountId, code_hash: hashCode(code) })
+      .where({ code_hash: hashCode(code) })
       .where('expires_at', '>', new Date())
   }
 }

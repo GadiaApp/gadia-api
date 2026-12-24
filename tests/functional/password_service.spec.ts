@@ -5,7 +5,7 @@ import PasswordService from '#services/password_service'
 
 const service = new PasswordService()
 const HELENE = { login: 'helene.dupont2', firstName: 'Hélène', lastName: 'Dupont' }
-const check = (password: string, person = HELENE) => service.check(password, person)
+const check = (password: string, person = HELENE) => service.check(password, person.login, person)
 
 test.group('PasswordService | rules', () => {
   test('counts the characters that people see', ({ assert }) => {

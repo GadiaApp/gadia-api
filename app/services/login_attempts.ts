@@ -27,6 +27,8 @@ const RESERVE = `
   returning count
 `
 
+const valueOf = (login: string, device: string | null) => (device ? `${login}\0${device}` : login)
+
 /**
  * Slows down those who guess passwords. An attempt is counted before the
  * password is checked: many attempts at the same time would otherwise all pass.
@@ -46,7 +48,7 @@ export default class LoginAttempts {
   ): Promise<Attempt> {
     const login = normalizeLogin(typed)
     const isKnown = await this.devices.isKnown(login, device)
-    return this.reserveKey('sign-in', isKnown ? `${login}\0${device}` : login, now)
+    return this.reserveKey('sign-in', valueOf(login, isKnown ? device : null), now)
   }
 
   async reserveKey(
@@ -69,9 +71,11 @@ export default class LoginAttempts {
   }
 
   /**
-   * Forgets the failures made from the devices that the account does not know
+   * Forgets the failures made from this device, and from those that the account
+   * does not know
    */
-  async clearLogin(login: string, trx?: TransactionClientContract) {
-    await this.clear(keyedHash('sign-in', login), trx)
+  async clearLogin(login: string, device: string | null, trx?: TransactionClientContract) {
+    await this.clear(keyedHash('sign-in', valueOf(login, null)), trx)
+    if (device) await this.clear(keyedHash('sign-in', valueOf(login, device)), trx)
   }
 }

@@ -51,7 +51,7 @@ export function readBrowser(ctx: HttpContext, isShared: boolean): Browser {
 
 interface SignedIn {
   token: string
-  deviceToken: string | null
+  deviceToken: string
   isShared: boolean
   roles: Role[]
 }
@@ -60,5 +60,5 @@ export function writeCookies(ctx: HttpContext, signedIn: SignedIn) {
   const { token, deviceToken, isShared, roles } = signedIn
   const lifetime = isShared ? undefined : sessionLimits(roles, false).total.as('seconds')
   write(ctx, 'session', token, lifetime)
-  if (deviceToken) write(ctx, 'device', deviceToken, DEVICE_LIFETIME)
+  write(ctx, 'device', deviceToken, DEVICE_LIFETIME)
 }

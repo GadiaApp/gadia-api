@@ -58,13 +58,13 @@ export default class SignInService {
   }
 
   /**
-   * Opens a session, and remembers the browser unless several people use it.
+   * Opens a session and remembers the browser, even one that several people use:
+   * a pupil could otherwise block a teacher on the computers of the school.
    */
   async openSession(account: Account, browser: Browser, trx: TransactionClientContract) {
     const { token, session } = await this.sessions.open(account, browser, trx)
-    if (browser.isShared) return { token, session, account, deviceToken: null }
 
-    const isOurs = await this.devices.exists(browser.device)
+    const isOurs = await this.devices.exists(browser.device, trx)
     const deviceToken = browser.device && isOurs ? browser.device : newToken()
     await this.devices.remember(account.id, deviceToken, trx)
     return { token, session, account, deviceToken }
@@ -82,9 +82,7 @@ export default class SignInService {
     if (!(await this.passwords.verify(stored, currentPassword))) throw new WrongCredentials()
 
     await this.attempts.clear(attempt.key)
-    const { firstName, lastName } = account.person
-    const owner = { login: account.login, firstName, lastName }
-    const problem = this.passwords.check(newPassword, owner)
+    const problem = this.passwords.check(newPassword, account.login, account.person)
     if (problem) throw new WeakPassword('newPassword', problem)
 
     const passwordHash = await this.passwords.hash(newPassword)

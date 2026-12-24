@@ -20,7 +20,7 @@ export const failureKey = (address: string) => `sign_in_${rateLimitKey(address)}
  * devices already used by the account still pass: a pupil cannot keep the
  * school from signing in.
  *
- * An attempt is counted first, and given back when it was not a guess: many
+ * An attempt is counted first, and given back unless it was a wrong guess: many
  * attempts at the same time would otherwise all pass.
  */
 export async function limitFailures<Result>(
@@ -32,7 +32,11 @@ export async function limitFailures<Result>(
   const { consumed, limit } = await failures.increment(key)
   if (consumed > limit) {
     const isKnown = await new KnownDevices().isKnown(normalizeLogin(login), device)
-    if (!isKnown) throw new TooManyAttempts(await failures.availableIn(key))
+    if (!isKnown) {
+      const retryAfter = await failures.availableIn(key)
+      await failures.decrement(key)
+      throw new TooManyAttempts(retryAfter)
+    }
   }
 
   let isGuess = false

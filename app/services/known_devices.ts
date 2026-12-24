@@ -20,9 +20,9 @@ export default class KnownDevices {
   /**
    * Tells whether Gadia gave this token, to any account
    */
-  async exists(token: string | null): Promise<boolean> {
+  async exists(token: string | null, trx: TransactionClientContract): Promise<boolean> {
     const deviceHash = hashToken(token ?? '')
-    return (await db.from('known_devices').where({ device_hash: deviceHash }).first()) !== null
+    return (await trx.from('known_devices').where({ device_hash: deviceHash }).first()) !== null
   }
 
   async remember(accountId: string, token: string, trx: TransactionClientContract) {

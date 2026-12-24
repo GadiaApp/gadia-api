@@ -158,7 +158,7 @@ test.group('Sign in | cookies', (group) => {
   test('disappear with the browser on a shared computer', async ({ client, assert }) => {
     await createActive()
     const browser = await signIn(client, { isShared: true })
-    assert.lengthOf(browser.setCookies, 1)
+    assert.match(browser.setCookies[1], /^gadia_device=/)
     assert.match(
       browser.setCookies[0],
       /^gadia_session=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax$/
@@ -215,6 +215,15 @@ test.group('Sign in | limit by address', (group) => {
       results.filter((code) => code === 'E_WRONG_CREDENTIALS'),
       10
     )
+  })
+
+  test('gives back the attempts that it refuses', async ({ assert }) => {
+    const source = { address: ADDRESS, login: 'nobody.here', device: null }
+    await failures.set(failureKey(ADDRESS), 299, '15 mins')
+    const slow = () => limitFailures(source, () => setTimeout(100))
+    const results = await Promise.all(Array.from({ length: 20 }, () => outcome(slow())))
+    assert.include(results, 'E_TOO_MANY_ATTEMPTS')
+    assert.equal(await failures.remaining(failureKey(ADDRESS)), 1)
   })
 
   test('only counts the guesses', async ({ client, assert }) => {

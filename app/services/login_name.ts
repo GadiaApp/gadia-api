@@ -48,8 +48,8 @@ export function loginBase({ firstName, lastName, usageName }: Named): string {
 
 /**
  * Reads a login as people type it: a phone adds a capital letter or a space,
- * and many write their accents.
+ * and many write their accents. PostgreSQL refuses invisible characters.
  */
 export function normalizeLogin(typed: string): string {
-  return withoutAccents(typed).replace(/\s/g, '')
+  return withoutAccents(typed).replace(/[\s\p{C}]/gu, '')
 }

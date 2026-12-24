@@ -1,7 +1,9 @@
+import { setTimeout } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
+import Person from '#models/person'
 import Session from '#models/session'
 import PasswordService from '#services/password_service'
 import SessionService from '#services/session_service'
@@ -77,12 +79,47 @@ test.group('SignInService | sign in', (group) => {
     assert.notEqual(invented.deviceToken, 'invented')
   })
 
-  test('does not remember a shared computer', async ({ assert }) => {
+  test('lets a teacher in on a shared computer they used before', async ({ assert }) => {
     await createActive()
     const { deviceToken, session } = await signIn('paul.martin', PASSWORD, { isShared: true })
-    assert.isNull(deviceToken)
     assert.isTrue(session.isShared)
-    assert.isEmpty(await db.from('known_devices'))
+    for (let i = 0; i < 6; i++) await outcome(signIn('paul.martin', 'wrong password'))
+    assert.equal(await outcome(signIn('paul.martin')), 'E_TOO_MANY_ATTEMPTS')
+    const again = signIn('paul.martin', PASSWORD, { isShared: true, device: deviceToken })
+    assert.equal(await outcome(again), 'done')
+  })
+
+  test('survives a pause of the database while a class signs in', async ({ assert }) => {
+    class InstantPasswords extends PasswordService {
+      async verify() {
+        return true
+      }
+    }
+    const instant = new SignInService(new InstantPasswords())
+    const logins = []
+    for (let i = 0; i < 15; i++) {
+      const { login } = await createActive()
+      logins.push(login)
+    }
+
+    const pause = await db.transaction()
+    await pause.rawQuery('lock table sessions')
+    const all = Promise.all(
+      logins.map((login) => outcome(instant.signIn({ login, password: PASSWORD, ...BROWSER })))
+    )
+    await setTimeout(300)
+    await pause.commit()
+    const results = await Promise.race([all, setTimeout(5000, ['stuck'])])
+    assert.deepEqual(
+      results,
+      logins.map(() => 'done')
+    )
+  })
+
+  test('ignores the NUL characters of a login', async ({ assert }) => {
+    await createActive()
+    assert.equal(await outcome(signIn('paul\0.martin')), 'done')
+    assert.equal(await outcome(signIn('\0')), 'E_WRONG_CREDENTIALS')
   })
 
   test('opens nothing with a password replaced meanwhile', async ({ assert }) => {
@@ -149,6 +186,12 @@ test.group('SignInService | change of password', (group) => {
     }
     assert.equal(await outcome(change(PASSWORD)), 'E_TOO_MANY_ATTEMPTS')
     assert.equal(await outcome(signIn('paul.martin')), 'done')
+  })
+
+  test('refuses the usage name', async ({ assert }) => {
+    const { change } = await setup()
+    await Person.query().update({ usageName: 'Lefebvre' })
+    assert.equal(await outcome(change(PASSWORD, 'kt7 lefebvre zq4')), 'E_WEAK_PASSWORD')
   })
 
   test('changes nothing when the new one is refused', async ({ assert }) => {

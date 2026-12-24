@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
+import emitter from '@adonisjs/core/services/emitter'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
@@ -107,6 +108,42 @@ test.group('ActivationService', (group) => {
     assert.equal(await outcome(signIn.signIn(credentials)), 'E_WRONG_CREDENTIALS')
     const fresh = signIn.signIn({ ...credentials, password: 'a brand new one' })
     assert.equal(await outcome(fresh), 'done')
+  })
+
+  test('unblocks the own device of the person', async ({ assert }) => {
+    const account = await createActive('Paul')
+    await createActive('Anne')
+    const first = await signIn.signIn({ login: 'paul.martin', password: PASSWORD, ...BROWSER })
+    const phone = { ...BROWSER, device: first.deviceToken }
+    await signIn.signIn({ login: 'anne.martin', password: PASSWORD, ...phone })
+    const paul = { login: 'paul.martin', ...phone }
+    for (let i = 0; i < 6; i++) await outcome(signIn.signIn({ ...paul, password: 'wrong' }))
+
+    const [{ code }] = await service.issue([account.id])
+    const { deviceToken } = await service.activate({ ...paul, code, password: 'a brand new one' })
+    assert.equal(deviceToken, first.deviceToken)
+    const again = signIn.signIn({ ...paul, password: 'a brand new one' })
+    assert.equal(await outcome(again), 'done')
+  })
+
+  test('does the same work for an unknown login', async ({ assert, cleanup }) => {
+    await createPending()
+    let queries = 0
+    const count = () => queries++
+    emitter.on('db:query', count)
+    db.connection().getReadClient().on('query', count)
+    cleanup(() => {
+      emitter.off('db:query', count)
+      db.connection().getReadClient().off('query', count)
+    })
+    const work = async (login: string) => {
+      const before = queries
+      await outcome(service.check(login, 'ABCD-EFGH-JKLM'))
+      return queries - before
+    }
+    const known = await work('paul.martin')
+    assert.isAbove(known, 0)
+    assert.equal(await work('nobody.here'), known)
   })
 
   test('changes nothing when a part fails', async ({ assert }) => {

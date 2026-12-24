@@ -7,9 +7,9 @@ import { newToken } from '#services/secret'
 export type PasswordProblem = 'too_short' | 'too_long' | 'too_common' | 'contains_name'
 
 interface Owner {
-  login: string
   firstName: string
   lastName: string
+  usageName?: string | null
 }
 
 const MIN_LENGTH = 12
@@ -40,20 +40,20 @@ function isCommon(password: string) {
  */
 const normalize = (password: string) => password.normalize('NFKC')
 
-function containsName(password: string, { login, firstName, lastName }: Owner) {
+function containsName(password: string, login: string, owner: Owner) {
   const plain = withoutAccents(password)
-  const names = [login, firstName, lastName].map(withoutAccents)
+  const names = [login, owner.firstName, owner.lastName, owner.usageName ?? ''].map(withoutAccents)
   return names.some((name) => name.length >= MIN_NAME_LENGTH && plain.includes(name))
 }
 
 export default class PasswordService {
-  check(typed: string, owner: Owner): PasswordProblem | null {
+  check(typed: string, login: string, owner: Owner): PasswordProblem | null {
     const password = normalize(typed)
     const length = [...password].length
     if (length < MIN_LENGTH) return 'too_short'
     if (length > MAX_LENGTH) return 'too_long'
     if (isCommon(password)) return 'too_common'
-    return containsName(password, owner) ? 'contains_name' : null
+    return containsName(password, login, owner) ? 'contains_name' : null
   }
 
   hash(password: string): Promise<string> {
