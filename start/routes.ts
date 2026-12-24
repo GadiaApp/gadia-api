@@ -13,6 +13,13 @@ const ActivationController = () => import('#controllers/activation_controller')
 const MyAccountController = () => import('#controllers/my_account_controller')
 const HealthController = () => import('#controllers/health_controller')
 const GroupsController = () => import('#controllers/groups_controller')
+const PeopleController = () => import('#controllers/people_controller')
+const AccountsController = () => import('#controllers/accounts_controller')
+const GuardiansController = () => import('#controllers/guardians_controller')
+const StaffController = () => import('#controllers/staff_controller')
+const DelegationsController = () => import('#controllers/delegations_controller')
+const RightSettingsController = () => import('#controllers/right_settings_controller')
+const LogsController = () => import('#controllers/logs_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -34,6 +41,11 @@ router
     router.get('/api/account/sessions', [MyAccountController, 'listSessions'])
     router.delete('/api/account/sessions/:id', [MyAccountController, 'closeSession'])
     router.delete('/api/account/sessions', [MyAccountController, 'closeOtherSessions'])
+    router.get('/api/account/events', [MyAccountController, 'listEvents'])
+    router.get('/api/colleagues', [DelegationsController, 'colleagues'])
+    router.get('/api/delegations', [DelegationsController, 'index'])
+    router.post('/api/delegations', [DelegationsController, 'lend'])
+    router.delete('/api/delegations/:id', [DelegationsController, 'revoke'])
   })
   .use(middleware.access('signed_in'))
 
@@ -44,3 +56,45 @@ router
     router.get('/api/pupils/:id', [PupilsController, 'show'])
   })
   .use(middleware.access('pupil.identity'))
+
+router
+  .group(() => {
+    router.get('/api/people', [PeopleController, 'index'])
+    router.get('/api/people/:id', [PeopleController, 'show'])
+    router.post('/api/accounts/codes', [AccountsController, 'issueCodes'])
+    router.post('/api/people/:id/account/disable', [AccountsController, 'disable'])
+    router.post('/api/people/:id/account/enable', [AccountsController, 'enable'])
+  })
+  .use(middleware.access('family_account.manage'))
+
+router
+  .group(() => {
+    router.patch('/api/people/:id', [PeopleController, 'update'])
+    router.post('/api/pupils/:id/guardians', [GuardiansController, 'add'])
+    router.put('/api/pupils/:id/guardians/:guardianId', [GuardiansController, 'changeAccess'])
+  })
+  .use(middleware.access('person.update'))
+
+router
+  .group(() => {
+    router.get('/api/staff', [StaffController, 'index'])
+    router.post('/api/staff', [StaffController, 'give'])
+    router.post('/api/staff/:id/end', [StaffController, 'end'])
+    router.patch('/api/staff/people/:id', [PeopleController, 'updateStaff'])
+  })
+  .use(middleware.access('staff.manage'))
+
+router
+  .group(() => {
+    router.get('/api/staff/alerts', [StaffController, 'alerts'])
+    router.get('/api/logs/security', [LogsController, 'security'])
+    router.get('/api/logs/accesses', [LogsController, 'accesses'])
+  })
+  .use(middleware.access('log.read'))
+
+router
+  .group(() => {
+    router.get('/api/settings/rights', [RightSettingsController, 'index'])
+    router.put('/api/settings/rights/:key', [RightSettingsController, 'update'])
+  })
+  .use(middleware.access('rights.adjust'))

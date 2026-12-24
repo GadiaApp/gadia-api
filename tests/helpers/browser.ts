@@ -1,6 +1,6 @@
 import type { ApiClient } from '@japa/api-client'
 
-type Method = 'GET' | 'POST' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 let requests = 0
 

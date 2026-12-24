@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
@@ -21,6 +22,55 @@ import { onSchoolDay } from '#tests/helpers/school_day'
 import { createStaff, signInAs } from '#tests/helpers/signed_in'
 
 router.get('/api/test/silent', () => ({ secret: 'shown' })).use(middleware.access('pupil.identity'))
+
+router
+  .post('/api/test/change', async ({ request, changed, signedIn }) => {
+    const { mode } = request.body()
+    await db.transaction(async (trx) => {
+      await Person.query({ client: trx }).update({ phone: 'changed' })
+      const grants = mode === 'without right' ? [] : signedIn.rights.of('pupil.identity')
+      if (mode !== 'silent') await changed(trx, { kind: 'person', id: null }, grants)
+      if (mode === 'late failure') throw new Error('late')
+    })
+    return { done: true }
+  })
+  .use(middleware.access('pupil.identity'))
+
+test.group('Access log | changes', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  async function setup(client: ApiClient) {
+    const { martin } = await createReferenceSchool()
+    const browser = await signInAs(client, martin.id)
+    return async (mode: string) => {
+      const response = await browser.send('POST', '/api/test/change', { mode })
+      const changed = await Person.query().where('phone', 'changed')
+      const lines = await DataAccess.query().where('isChange', true)
+      return { status: response.status(), isChanged: changed.length > 0, lines: lines.length }
+    }
+  }
+
+  test('are written with their line, or not at all', async ({ client, assert }) => {
+    const change = await setup(client)
+    const nothing = { status: 500, isChanged: false, lines: 0 }
+    assert.deepEqual(await change('late failure'), nothing)
+    assert.deepEqual(await change('without right'), nothing)
+    assert.deepEqual(await change('fine'), { status: 200, isChanged: true, lines: 1 })
+  })
+
+  test('are cancelled when the line cannot be written', async ({ client, assert, cleanup }) => {
+    const change = await setup(client)
+    await breakLog('data_accesses', cleanup)
+    assert.deepEqual(await change('fine'), { status: 500, isChanged: false, lines: 0 })
+  })
+
+  test('must be declared', async ({ client, assert }) => {
+    const change = await setup(client)
+    const { status } = await change('silent')
+    assert.equal(status, 500)
+  })
+})
 
 test.group('Access log', (group) => {
   group.each.setup(() => testUtils.db().truncate())

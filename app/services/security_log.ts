@@ -6,6 +6,7 @@ import { anonymizeAddress } from '#services/client_address'
 interface Entry extends Author {
   kind: SecurityEventKind
   personId: string | null
+  detail?: string
 }
 
 /**
@@ -16,12 +17,14 @@ export default class SecurityLog {
   /**
    * A change gives its transaction: both are written, or none.
    */
-  async record({ kind, personId, actorId, source }: Entry, trx?: TransactionClientContract) {
+  async record(entry: Entry, trx?: TransactionClientContract) {
+    const { kind, personId, actorId, source, detail = null } = entry
     await SecurityEvent.create(
       {
         kind,
         personId,
         actorId,
+        detail,
         address: anonymizeAddress(source?.address ?? '') || null,
         userAgent: source?.userAgent?.slice(0, 255) ?? null,
       },

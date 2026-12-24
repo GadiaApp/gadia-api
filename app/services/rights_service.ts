@@ -35,11 +35,12 @@ export class Rights {
   }
 
   /**
-   * Keeps the people whom an action applies to, in a query on "people".
+   * Keeps the pupils whom an action applies to, in a query on "people" or on a
+   * column that refers to them.
    */
-  pupils(action: Action) {
+  pupils(action: Action, column = 'people.id') {
     return this.filter(
-      'people.id',
+      column,
       this.of(action).map((grant) => pupilsOf(grant, this.day))
     )
   }
@@ -75,13 +76,17 @@ export class Rights {
    * Tells which rights show these pupils. A lent right only counts for those
    * that the own rights of the person do not show.
    */
-  async explainAll(action: Action, pupilIds: string[]): Promise<Grant[]> {
+  async explainAll(
+    action: Action,
+    pupilIds: string[],
+    client: QueryClientContract = this.client
+  ): Promise<Grant[]> {
     const used: Grant[] = []
     const left = new Set(pupilIds)
     for (const grant of this.of(action)) {
       if (left.size === 0) break
       const { sql, bindings } = pupilsOf(grant, this.day)
-      const { rows } = await this.client.rawQuery(
+      const { rows } = await client.rawQuery(
         `select distinct pupil_id from (${sql}) shown where pupil_id = any(?)`,
         [...bindings, [...left]] as any
       )

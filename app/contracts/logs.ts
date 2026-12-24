@@ -6,19 +6,29 @@ export interface Source {
   userAgent: string | null
 }
 
-export type SecurityEventKind =
-  | 'signed_in'
-  | 'sign_in_failed'
-  | 'sign_in_blocked'
-  | 'signed_out'
-  | 'code_issued'
-  | 'code_refused'
-  | 'activated'
-  | 'password_changed'
-  | 'password_refused'
-  | 'sessions_closed'
-  | 'right_lent'
-  | 'right_returned'
+export const SECURITY_EVENT_KINDS = [
+  'signed_in',
+  'sign_in_failed',
+  'sign_in_blocked',
+  'signed_out',
+  'code_issued',
+  'code_refused',
+  'activated',
+  'account_disabled',
+  'account_enabled',
+  'confidentiality_changed',
+  'guardian_access_changed',
+  'role_given',
+  'role_ended',
+  'password_changed',
+  'password_refused',
+  'sessions_closed',
+  'right_lent',
+  'right_returned',
+  'setting_changed',
+] as const
+
+export type SecurityEventKind = (typeof SECURITY_EVENT_KINDS)[number]
 
 /**
  * Who does something, and from where. A command of the server has neither.
@@ -31,6 +41,6 @@ export interface Author {
 export const SERVER: Author = { actorId: null, source: null }
 
 export interface Target {
-  kind: 'pupil' | 'group' | 'list'
+  kind: 'pupil' | 'group' | 'list' | 'person' | 'setting' | 'log'
   id: string | null
 }

@@ -24,6 +24,37 @@ export interface ApiError {
 }
 
 export interface Api {
+  'accounts.disable': {
+    method: 'POST'
+    url: '/api/people/:id/account/disable'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'accounts.enable': {
+    method: 'POST'
+    url: '/api/people/:id/account/enable'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'accounts.issue_codes': {
+    method: 'POST'
+    url: '/api/accounts/codes'
+    params: {}
+    query: {}
+    body: { personIds: Array<string> }
+    response: Array<{
+      login: string
+      code: string
+      classes: Array<string>
+      id: string
+      firstName: string
+      lastName: string
+    }>
+  }
   'activation.activate': {
     method: 'POST'
     url: '/api/auth/activation'
@@ -50,6 +81,95 @@ export interface Api {
     body: { login: string; code: string }
     response: { firstName: string }
   }
+  'delegations.colleagues': {
+    method: 'GET'
+    url: '/api/colleagues'
+    params: {}
+    query: { search?: string | null }
+    body: {}
+    response: Array<{ id: string; firstName: string; lastName: string }>
+  }
+  'delegations.index': {
+    method: 'GET'
+    url: '/api/delegations'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      lendable: Array<
+        | 'family_account.manage'
+        | 'log.read'
+        | 'person.update'
+        | 'pupil.guardians'
+        | 'pupil.identity'
+        | 'pupil.record'
+        | 'rights.adjust'
+        | 'staff.manage'
+      >
+      given: Array<{
+        id: string
+        person: { id: string; firstName: string; lastName: string }
+        actions: Array<
+          | 'family_account.manage'
+          | 'log.read'
+          | 'person.update'
+          | 'pupil.guardians'
+          | 'pupil.identity'
+          | 'pupil.record'
+          | 'rights.adjust'
+          | 'staff.manage'
+        >
+        from: string
+        until: string
+      }>
+      received: Array<{
+        id: string
+        person: { id: string; firstName: string; lastName: string }
+        actions: Array<
+          | 'family_account.manage'
+          | 'log.read'
+          | 'person.update'
+          | 'pupil.guardians'
+          | 'pupil.identity'
+          | 'pupil.record'
+          | 'rights.adjust'
+          | 'staff.manage'
+        >
+        from: string
+        until: string
+      }>
+    }
+  }
+  'delegations.lend': {
+    method: 'POST'
+    url: '/api/delegations'
+    params: {}
+    query: {}
+    body: {
+      from: string
+      until: string
+      borrowerId: string
+      actions: Array<
+        | 'family_account.manage'
+        | 'log.read'
+        | 'person.update'
+        | 'pupil.guardians'
+        | 'pupil.identity'
+        | 'pupil.record'
+        | 'rights.adjust'
+        | 'staff.manage'
+      >
+    }
+    response: { id: string }
+  }
+  'delegations.revoke': {
+    method: 'DELETE'
+    url: '/api/delegations/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'groups.index': {
     method: 'GET'
     url: '/api/groups'
@@ -65,6 +185,35 @@ export interface Api {
     query: {}
     body: {}
     response: Array<{ id: string; firstName: string; lastName: string }>
+  }
+  'guardians.add': {
+    method: 'POST'
+    url: '/api/pupils/:id/guardians'
+    params: { id: string | number }
+    query: {}
+    body: {
+      personId?: string | null
+      person?: {
+        usageName?: string | null
+        contactEmail?: string | null
+        phone?: string | null
+        postalAddress?: string | null
+        isContactConfidential?: boolean | number | string | null
+        lastName: string
+        firstName: string
+      } | null
+      from: string
+      access: 'follow' | 'full' | 'none'
+    }
+    response: { id: string }
+  }
+  'guardians.change_access': {
+    method: 'PUT'
+    url: '/api/pupils/:id/guardians/:guardianId'
+    params: { id: string | number; guardianId: string | number }
+    query: {}
+    body: { from: string; access: 'follow' | 'full' | 'none' }
+    response: null
   }
   'health.live': {
     method: 'GET'
@@ -94,6 +243,131 @@ export interface Api {
     body: {}
     response: { name: string; version: string }
   }
+  'logs.accesses': {
+    method: 'GET'
+    url: '/api/logs/accesses'
+    params: {}
+    query: {
+      from?: string | null
+      personId?: string | null
+      until?: string | null
+      before?: string | null
+      action?:
+        | 'family_account.manage'
+        | 'log.read'
+        | 'person.update'
+        | 'pupil.guardians'
+        | 'pupil.identity'
+        | 'pupil.record'
+        | 'rights.adjust'
+        | 'staff.manage'
+        | null
+    }
+    body: {}
+    response: {
+      accesses: Array<{
+        id: string
+        action:
+          | 'family_account.manage'
+          | 'log.read'
+          | 'person.update'
+          | 'pupil.guardians'
+          | 'pupil.identity'
+          | 'pupil.record'
+          | 'rights.adjust'
+          | 'staff.manage'
+        person:
+          | { id: string; firstName: null; lastName: null }
+          | { id: string; firstName: string; lastName: string }
+          | null
+        lentBy:
+          | { id: string; firstName: null; lastName: null }
+          | { id: string; firstName: string; lastName: string }
+          | null
+        targetKind: 'group' | 'list' | 'log' | 'person' | 'pupil' | 'setting' | null
+        targetPerson:
+          | { id: string; firstName: null; lastName: null }
+          | { id: string; firstName: string; lastName: string }
+          | null
+        targetGroup: string | null
+        isRefused: boolean
+        isChange: boolean
+        createdAt: string
+      }>
+      next: string | null
+    }
+  }
+  'logs.security': {
+    method: 'GET'
+    url: '/api/logs/security'
+    params: {}
+    query: {
+      from?: string | null
+      personId?: string | null
+      until?: string | null
+      before?: string | null
+      kind?:
+        | 'account_disabled'
+        | 'account_enabled'
+        | 'activated'
+        | 'code_issued'
+        | 'code_refused'
+        | 'confidentiality_changed'
+        | 'guardian_access_changed'
+        | 'password_changed'
+        | 'password_refused'
+        | 'right_lent'
+        | 'right_returned'
+        | 'role_ended'
+        | 'role_given'
+        | 'sessions_closed'
+        | 'setting_changed'
+        | 'sign_in_blocked'
+        | 'sign_in_failed'
+        | 'signed_in'
+        | 'signed_out'
+        | null
+    }
+    body: {}
+    response: {
+      events: Array<{
+        id: string
+        kind:
+          | 'account_disabled'
+          | 'account_enabled'
+          | 'activated'
+          | 'code_issued'
+          | 'code_refused'
+          | 'confidentiality_changed'
+          | 'guardian_access_changed'
+          | 'password_changed'
+          | 'password_refused'
+          | 'right_lent'
+          | 'right_returned'
+          | 'role_ended'
+          | 'role_given'
+          | 'sessions_closed'
+          | 'setting_changed'
+          | 'sign_in_blocked'
+          | 'sign_in_failed'
+          | 'signed_in'
+          | 'signed_out'
+        detail: string | null
+        person:
+          | { id: string; firstName: null; lastName: null }
+          | { id: string; firstName: string; lastName: string }
+          | null
+        actor:
+          | { id: string; firstName: null; lastName: null }
+          | { id: string; firstName: string; lastName: string }
+          | null
+        address: string | null
+        userAgent: string | null
+        createdAt: string
+      }>
+      next: string | null
+    }
+  }
   'my_account.change_password': {
     method: 'POST'
     url: '/api/account/password'
@@ -118,6 +392,43 @@ export interface Api {
     body: {}
     response: null
   }
+  'my_account.list_events': {
+    method: 'GET'
+    url: '/api/account/events'
+    params: {}
+    query: { before?: string | null }
+    body: {}
+    response: {
+      events: Array<{
+        id: string
+        kind:
+          | 'account_disabled'
+          | 'account_enabled'
+          | 'activated'
+          | 'code_issued'
+          | 'code_refused'
+          | 'confidentiality_changed'
+          | 'guardian_access_changed'
+          | 'password_changed'
+          | 'password_refused'
+          | 'right_lent'
+          | 'right_returned'
+          | 'role_ended'
+          | 'role_given'
+          | 'sessions_closed'
+          | 'setting_changed'
+          | 'sign_in_blocked'
+          | 'sign_in_failed'
+          | 'signed_in'
+          | 'signed_out'
+        isByOther: boolean
+        address: string | null
+        userAgent: string | null
+        createdAt: string
+      }>
+      next: string | null
+    }
+  }
   'my_account.list_sessions': {
     method: 'GET'
     url: '/api/account/sessions'
@@ -132,6 +443,78 @@ export interface Api {
       lastSeenAt: string
       isCurrent: boolean
     }>
+  }
+  'people.index': {
+    method: 'GET'
+    url: '/api/people'
+    params: {}
+    query: { search?: string | null; page?: number | string | null }
+    body: {}
+    response: {
+      total: number
+      people: Array<{
+        roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+        account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+    }
+  }
+  'people.show': {
+    method: 'GET'
+    url: '/api/people/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      record: {
+        birthDate: string | null
+        contactEmail: string | null
+        phone: string | null
+        postalAddress: string | null
+        isContactConfidential: boolean
+      } | null
+      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+      account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
+      id: string
+      firstName: string
+      lastName: string
+    }
+  }
+  'people.update': {
+    method: 'PATCH'
+    url: '/api/people/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      lastName?: string | null
+      firstName?: string | null
+      usageName?: string | null
+      birthDate?: string | null
+      contactEmail?: string | null
+      phone?: string | null
+      postalAddress?: string | null
+      isContactConfidential?: boolean | number | string | null
+    }
+    response: null
+  }
+  'people.update_staff': {
+    method: 'PATCH'
+    url: '/api/staff/people/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      lastName?: string | null
+      firstName?: string | null
+      usageName?: string | null
+      birthDate?: string | null
+      contactEmail?: string | null
+      phone?: string | null
+      postalAddress?: string | null
+      isContactConfidential?: boolean | number | string | null
+    }
+    response: null
   }
   'pupils.show': {
     method: 'GET'
@@ -162,6 +545,22 @@ export interface Api {
       firstName: string
       lastName: string
     }
+  }
+  'right_settings.index': {
+    method: 'GET'
+    url: '/api/settings/rights'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{ key: 'teacher.pupil.guardians'; isEnabled: boolean }>
+  }
+  'right_settings.update': {
+    method: 'PUT'
+    url: '/api/settings/rights/:key'
+    params: { key: string | number }
+    query: {}
+    body: { isEnabled: boolean | number | string }
+    response: null
   }
   'sign_in.show': {
     method: 'GET'
@@ -196,5 +595,69 @@ export interface Api {
     query: {}
     body: {}
     response: null
+  }
+  'staff.alerts': {
+    method: 'GET'
+    url: '/api/staff/alerts'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      role: string | null
+      createdAt: string
+      person: { id: string; firstName: string; lastName: string } | null
+    }>
+  }
+  'staff.end': {
+    method: 'POST'
+    url: '/api/staff/:id/end'
+    params: { id: string | number }
+    query: {}
+    body: { on?: string | null }
+    response: null
+  }
+  'staff.give': {
+    method: 'POST'
+    url: '/api/staff'
+    params: {}
+    query: {}
+    body: {
+      personId?: string | null
+      person?: {
+        usageName?: string | null
+        contactEmail?: string | null
+        phone?: string | null
+        postalAddress?: string | null
+        isContactConfidential?: boolean | number | string | null
+        lastName: string
+        firstName: string
+      } | null
+      until?: string | null
+      levelIds?: Array<string> | null
+      from: string
+      role: 'admin' | 'management' | 'school_life'
+    }
+    response: { id: string; personId: string }
+  }
+  'staff.index': {
+    method: 'GET'
+    url: '/api/staff'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      role: 'admin' | 'management' | 'school_life'
+      startsOn: string
+      endsOn: string | null
+      levels: Array<{ id: string; name: string }>
+      person: {
+        status: 'active' | 'disabled' | 'pending'
+        id: string
+        firstName: string
+        lastName: string
+      }
+    }>
   }
 }

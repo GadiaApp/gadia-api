@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import { InvalidLinkDates } from '#exceptions/people_exceptions'
 import env from '#start/env'
 
 interface Filterable {
@@ -14,8 +15,19 @@ export function today(zone = env.get('TZ'), now: DateTime = DateTime.now()): str
   return now.setZone(zone).toISODate()!
 }
 
+/**
+ * What was allowed in the past stays as it was.
+ */
+export function refusePast(day: string, current: string) {
+  if (day < current) throw new InvalidLinkDates()
+}
+
 export function dayBefore(day: string): string {
   return DateTime.fromISO(day, { zone: 'utc' }).minus({ days: 1 }).toISODate()!
+}
+
+export function yearAfter(day: string): string {
+  return DateTime.fromISO(day, { zone: 'utc' }).plus({ years: 1 }).toISODate()!
 }
 
 /**

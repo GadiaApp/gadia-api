@@ -5,7 +5,7 @@ import type { Target } from '#contracts/logs'
 import type { Action } from '#contracts/rights'
 
 /**
- * Tells who read what, never the data itself
+ * Tells who read or changed what, never the data itself
  */
 export default class DataAccess extends BaseModel {
   static table = 'data_accesses'
@@ -37,6 +37,9 @@ export default class DataAccess extends BaseModel {
 
   @column()
   declare isRefused: boolean
+
+  @column()
+  declare isChange: boolean
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

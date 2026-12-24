@@ -33,6 +33,12 @@ export default class SecurityEvent extends BaseModel {
   @column()
   declare userAgent: string | null
 
+  /**
+   * What was given or changed, such as the name of a role
+   */
+  @column()
+  declare detail: string | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

@@ -9,7 +9,7 @@ export class OverlappingLink extends Exception {
 export class InvalidLinkDates extends Exception {
   static status = 422
   static code = 'E_LINK_DATES'
-  static message = 'These dates are reversed, or outside the school year'
+  static message = 'These dates are reversed, already gone, or outside the school year'
 }
 
 export class LinkNotFound extends Exception {

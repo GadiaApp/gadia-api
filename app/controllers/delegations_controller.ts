@@ -1,0 +1,34 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import { RightMissing } from '#exceptions/rights_exceptions'
+import DelegationService from '#services/delegation_service'
+import LoanDirectory from '#services/loan_directory'
+import { isWorkRole } from '#contracts/rights'
+import { readSource } from '#services/request_source'
+import { colleagueSearchValidator, loanValidator } from '#validators/delegations'
+import { idValidator } from '#validators/id'
+
+export default class DelegationsController {
+  async index({ signedIn }: HttpContext) {
+    return new LoanDirectory(signedIn.rights).list()
+  }
+
+  async colleagues({ request, signedIn }: HttpContext) {
+    const { search } = await request.validateUsing(colleagueSearchValidator)
+    if (!signedIn.rights.roles.some(isWorkRole)) throw new RightMissing()
+    return new LoanDirectory(signedIn.rights).colleagues(search)
+  }
+
+  async lend(ctx: HttpContext) {
+    const loan = await ctx.request.validateUsing(loanValidator)
+    const { personId: lenderId, day } = ctx.signedIn.rights
+    const service = new DelegationService()
+    const { id } = await service.lendFrom(day, { ...loan, lenderId, source: readSource(ctx) })
+    return { id }
+  }
+
+  async revoke(ctx: HttpContext) {
+    const { params } = await ctx.request.validateUsing(idValidator)
+    await new DelegationService().revoke(params.id, ctx.signedIn.rights.personId, readSource(ctx))
+    return null
+  }
+}
