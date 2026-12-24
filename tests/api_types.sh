@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the file that gives the types of the API to the frontend.
+# Checks the files that describe the API: types for the frontend, and OpenAPI.
 # Usage: bun run test:api-types
 set -euo pipefail
 
@@ -86,7 +86,7 @@ export const namePerson = vine.create({ first_name: vine.string() })
 TS
 cat >>start/routes.ts <<'TS'
 const PeopleController = () => import('#controllers/people_controller')
-router.post('/api/schools/:id/people', [PeopleController, 'store'])
+router.post('/api/schools/:id/people', [PeopleController, 'store']).use(middleware.access('person.update'))
 TS
 
 echo "3. A route is described with what it receives and answers"
@@ -121,6 +121,26 @@ expect "kind: 'pupil' | 'teacher'"
 expect "totals: Record<string, number>"
 expect "marks: Array<number | null>"
 expect "holes: Array<string | null>"
+node --input-type=module >"$work/log" 2>&1 <<'JS' || fail "OpenAPI should say the same thing"
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const { paths } = JSON.parse(readFileSync('openapi.json', 'utf8'))
+const route = paths['/api/schools/{id}/people'].post
+assert.equal(route.description, 'Needs the right "person.update".')
+assert.equal(route.security, undefined)
+assert.deepEqual(route.parameters, [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }])
+const body = route.requestBody.content['application/json'].schema
+assert.deepEqual(body.required, ['firstName', 'kind', 'contacts'])
+assert.deepEqual(body.properties.kind, { type: 'string', enum: ['pupil', 'teacher'] })
+const { data } = route.responses[200].content['application/json'].schema.properties
+assert.equal(data.properties.mother.nullable, true)
+assert.ok(!data.required.includes('nickname'))
+assert.deepEqual(data.properties.totals, { type: 'object', additionalProperties: { type: 'number' } })
+assert.deepEqual(data.properties.marks.items, { type: 'number', nullable: true })
+const signIn = paths['/api/auth/login'].post
+assert.deepEqual(signIn.security, [])
+assert.deepEqual(signIn.requestBody.content['application/json'].schema.properties.isShared, { type: 'boolean', nullable: true })
+JS
 
 controller "await request.validateUsing(createMember); return null"
 generate || fail "a conditional validator should be accepted"
@@ -132,6 +152,10 @@ echo "4. A forgotten update is noticed"
 controller "return { added: 1 }"
 if generate --check; then fail "the old file should be refused"; fi
 grep -q "api:types" "$work/log" || fail "the message should name the command"
+generate || fail "both files should be written"
+echo '{}' >openapi.json
+if generate --check; then fail "an old OpenAPI file should be refused"; fi
+grep -q "openapi.json" "$work/log" || fail "the message should name the file"
 
 echo "5. What the frontend could not trust is refused"
 refused "return { value: JSON.parse('1') }" "value.*any"
