@@ -51,7 +51,11 @@ export function readBrowser(ctx: HttpContext, isShared: boolean): Browser {
 
 interface SignedIn {
   token: string
-  deviceToken: string
+
+  /**
+   * Missing while the browser is not trusted yet
+   */
+  deviceToken: string | null
   isShared: boolean
   roles: Role[]
 }
@@ -60,5 +64,5 @@ export function writeCookies(ctx: HttpContext, signedIn: SignedIn) {
   const { token, deviceToken, isShared, roles } = signedIn
   const lifetime = isShared ? undefined : sessionLimits(roles, false).total.as('seconds')
   write(ctx, 'session', token, lifetime)
-  write(ctx, 'device', deviceToken, DEVICE_LIFETIME)
+  if (deviceToken) write(ctx, 'device', deviceToken, DEVICE_LIFETIME)
 }

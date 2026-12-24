@@ -9,6 +9,7 @@ import { middleware } from '#start/kernel'
 
 const InfoController = () => import('#controllers/info_controller')
 const SignInController = () => import('#controllers/sign_in_controller')
+const SecondStepController = () => import('#controllers/second_step_controller')
 const ActivationController = () => import('#controllers/activation_controller')
 const MyAccountController = () => import('#controllers/my_account_controller')
 const HealthController = () => import('#controllers/health_controller')
@@ -37,6 +38,12 @@ router
 router
   .group(() => {
     router.get('/api/auth/session', [SignInController, 'show'])
+    router.post('/api/auth/mfa/code', [SecondStepController, 'enter'])
+  })
+  .use(middleware.access('started'))
+
+router
+  .group(() => {
     router.post('/api/account/password', [MyAccountController, 'changePassword'])
     router.get('/api/account/sessions', [MyAccountController, 'listSessions'])
     router.delete('/api/account/sessions/:id', [MyAccountController, 'closeSession'])

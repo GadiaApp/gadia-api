@@ -1,10 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { stepOf } from '#contracts/mfa'
 import { readSessionToken, writeCookies } from '#services/browser_cookies'
 import { today } from '#services/calendar'
+import MfaService from '#services/mfa_service'
 import RightsService from '#services/rights_service'
 import SessionService from '#services/session_service'
 import type SignInService from '#services/sign_in_service'
-import { describeAccount } from '#services/signed_in_account'
+import { describeSession } from '#services/signed_in_account'
 
 type Opened = Awaited<ReturnType<SignInService['openSession']>>
 
@@ -23,5 +25,7 @@ export async function completeSignIn(ctx: HttpContext, opened: Opened) {
     isShared: session.isShared,
     roles: rights.strictestRoles,
   })
-  return describeAccount(account, rights.roles)
+  const isProtected = await new MfaService().isProtected(account.id)
+  const step = stepOf(session.verifiedAt !== null, isProtected, rights.strictestRoles)
+  return describeSession(account, rights.roles, step)
 }

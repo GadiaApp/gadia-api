@@ -1,5 +1,6 @@
 import limiter from '@adonisjs/limiter/services/main'
 import { TooManyAttempts, WrongCode, WrongCredentials } from '#exceptions/sign_in_exceptions'
+import { WrongSecondStep } from '#exceptions/mfa_exceptions'
 import { rateLimitKey } from '#services/client_address'
 import KnownDevices from '#services/known_devices'
 import { normalizeLogin } from '#services/login_name'
@@ -10,6 +11,7 @@ interface Source {
   device: string | null
 }
 
+const GUESSES = [WrongCredentials, WrongCode, WrongSecondStep]
 const FAILURES = { requests: 300, duration: '15 mins' }
 
 export const failureKey = (address: string) => `sign_in_${rateLimitKey(address)}`
@@ -43,7 +45,7 @@ export async function limitFailures<Result>(
   try {
     return await attempt()
   } catch (error) {
-    isGuess = error instanceof WrongCredentials || error instanceof WrongCode
+    isGuess = GUESSES.some((kind) => error instanceof kind)
     throw error
   } finally {
     if (!isGuess) await failures.decrement(key)

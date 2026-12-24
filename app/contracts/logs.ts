@@ -23,6 +23,8 @@ export const SECURITY_EVENT_KINDS = [
   'password_changed',
   'password_refused',
   'sessions_closed',
+  'mfa_refused',
+  'backup_code_used',
   'right_lent',
   'right_returned',
   'setting_changed',

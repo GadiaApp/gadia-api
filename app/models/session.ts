@@ -28,6 +28,18 @@ export default class Session extends BaseModel {
   @column.dateTime()
   declare lastSeenAt: DateTime
 
+  /**
+   * Missing while the second step is awaited
+   */
+  @column.dateTime()
+  declare verifiedAt: DateTime | null
+
+  /**
+   * Last time the person proved who they are, with a password or a code
+   */
+  @column.dateTime()
+  declare provedAt: DateTime | null
+
   @column.dateTime()
   declare createdAt: DateTime
 

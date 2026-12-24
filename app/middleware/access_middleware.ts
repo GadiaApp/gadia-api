@@ -3,7 +3,9 @@ import type { NextFn } from '@adonisjs/core/types/http'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import vine from '@vinejs/vine'
 import type { Target } from '#contracts/logs'
+import type { SignInStep } from '#contracts/mfa'
 import type { Action, Grant } from '#contracts/rights'
+import { MfaRequired } from '#exceptions/mfa_exceptions'
 import { RightMissing } from '#exceptions/rights_exceptions'
 import { SignedOut } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
@@ -14,18 +16,18 @@ import type { Rights } from '#services/rights_service'
 import SessionService from '#services/session_service'
 
 /**
- * Who can use a route: anybody, people who are signed in, or only those who
- * have a right. A right alone does not tell on which pupils: the route filters
+ * Who can use a route: anybody, those who have only typed their password
+ * ("started"), people who are signed in, or only those who have a right. A right alone does not tell on which pupils: the route filters
  * them with "rights".
  */
-export type AccessRule = 'public' | 'signed_in' | Action
+export type AccessRule = 'public' | 'started' | 'signed_in' | Action
 
 declare module '@adonisjs/core/http' {
   export interface HttpContext {
     /**
      * Who sends the request. Missing on the public routes.
      */
-    signedIn: { session: Session; account: Account; rights: Rights }
+    signedIn: { session: Session; account: Account; rights: Rights; step: SignInStep }
 
     /**
      * Tells what the route shows, and the rights that allow it. Without any
@@ -49,6 +51,8 @@ export default class AccessMiddleware {
     if (rule === 'public') return next()
 
     ctx.signedIn = await this.findSession(ctx)
+    if (rule === 'started') return next()
+    if (ctx.signedIn.step !== 'done') throw new MfaRequired()
     if (rule === 'signed_in') return next()
 
     const { personId } = ctx.signedIn.account

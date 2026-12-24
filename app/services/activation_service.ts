@@ -7,6 +7,7 @@ import Account from '#models/account'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
+import MfaService from '#services/mfa_service'
 import { newPrintedCode, readPrintedCode } from '#services/printed_code'
 import PasswordService from '#services/password_service'
 import { keyedHash } from '#services/secret'
@@ -31,7 +32,8 @@ export default class ActivationService {
     private sessions = new SessionService(),
     private devices = new KnownDevices(),
     private attempts = new LoginAttempts(),
-    private log = new SecurityLog()
+    private log = new SecurityLog(),
+    private mfa = new MfaService()
   ) {}
 
   /**
@@ -94,7 +96,8 @@ export default class ActivationService {
 
   /**
    * Uses the code: the person chooses a password and is signed in. Whoever used
-   * the account before is signed out.
+   * the account before is signed out. A second step is still asked: the sheet
+   * may be stolen.
    */
   async activate({ login, code, password, ...browser }: Activation) {
     const account = await this.findAccount(login, code, browser)
@@ -115,7 +118,8 @@ export default class ActivationService {
       const { personId } = current
       const author = { actorId: personId, source: browser }
       await this.log.record({ kind: 'activated', personId, ...author }, trx)
-      return this.signIn.openSession(current, browser, trx)
+      const isVerified = !(await this.mfa.isProtected(id, trx))
+      return this.signIn.openSession(current, browser, trx, isVerified)
     })
   }
 
