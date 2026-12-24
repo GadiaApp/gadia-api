@@ -226,7 +226,7 @@ test.group('Pupils | hidden address', (group) => {
       for (const secret of Object.values(HOME)) assert.notInclude(response.text(), secret)
     }
     const { guardians } = await read(browser, `/api/pupils/${halfSister.id}`)
-    assert.include(JSON.stringify(guardians), other.phone!)
+    assert.notInclude(JSON.stringify(guardians), other.phone!)
 
     await Guardianship.query().where('guardianId', father.id).update({
       startsOn: '2025-09-01',

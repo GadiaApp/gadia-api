@@ -136,6 +136,16 @@ export default class PersonScope {
   }
 
   /**
+   * Allows to change the roles of a person. An administrator can take a role,
+   * which the management sees, but a colleague decides for their family: a role
+   * asks for a new password, and its end closes the sessions.
+   */
+  async forRoles(id: string): Promise<Grant[]> {
+    if (id !== this.rights.personId) await this.refuseFamily(id)
+    return this.rights.of('staff.manage')
+  }
+
+  /**
    * Refuses to act on oneself or on one's own family.
    */
   async refuseFamily(id: string) {

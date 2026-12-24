@@ -50,7 +50,8 @@ export default class DelegationService {
     if (actions.length === 0 || !actions.every(isLendable)) throw new RightNotLendable()
 
     return (outer ?? db).transaction(async (trx: TransactionClientContract) => {
-      await Person.query({ client: trx }).where('id', lenderId).forUpdate()
+      const both = Person.query({ client: trx }).whereIn('id', [lenderId, borrowerId])
+      await both.orderBy('id').forUpdate()
       const owned = await new RightsService().workGrants(lenderId, from, trx)
       const isOwned = (action: Action) => owned.some((grant) => grant.action === action)
       if (!actions.every(isOwned)) throw new RightNotOwned()

@@ -4,7 +4,7 @@ import { LastAdmin } from '#exceptions/management_exceptions'
 /**
  * Any constant works, as long as nothing else uses it
  */
-const ADMIN_LOCK = 4_711_002
+export const ADMIN_LOCK = 4_711_002
 
 /**
  * Someone who can sign in today, and whose role has no last day

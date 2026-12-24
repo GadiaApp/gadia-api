@@ -1,18 +1,21 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { DateTime } from 'luxon'
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
+import DataAccess from '#models/data_access'
 import Level from '#models/level'
 import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
 import StaffRole from '#models/staff_role'
 import { PASSWORD } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
-import { createFamilies, signInStaff } from '#tests/helpers/family'
+import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
 import { listEvents } from '#tests/helpers/logs'
+import { ADMIN_LOCK } from '#services/last_admin'
 import { onSchoolDay } from '#tests/helpers/school_day'
 import { createStaff, signInAs } from '#tests/helpers/signed_in'
 
@@ -142,6 +145,40 @@ test.group('Staff roles | given', (group) => {
     assert.equal(kept.status, 'active')
   })
 
+  test('wait for an activation that is not over', async ({ client, assert }) => {
+    const { admin, remi } = await setup(client)
+    await signInAs(client, remi.id)
+    const pending = { status: 'pending' as const, passwordHash: null }
+    await Account.query().where('personId', remi.id).update(pending)
+
+    const activation = await db.transaction()
+    const chosen = { status: 'active', password_hash: 'chosen by someone else' }
+    await activation.from('accounts').where('person_id', remi.id).update(chosen)
+    const giving = give(admin.browser, { personId: remi.id })
+    await delay(500)
+    await activation.commit()
+
+    assert.equal(await giving, 'done')
+    const { status, passwordHash } = await Account.findByOrFail('personId', remi.id)
+    assert.deepEqual({ status, passwordHash }, pending)
+  })
+
+  test('neither given to the own family, nor ended', async ({ client, assert }) => {
+    const { admin, lea, marc } = await setup(client)
+    await addGuardian(admin.person, lea)
+    const father = await signInAs(client, marc.id)
+    const later = { personId: marc.id, from: '2099-12-31' }
+    assert.equal(await give(admin.browser, later), 'E_OWN_FAMILY')
+    await StaffRole.create({ personId: marc.id, role: 'school_life', startsOn: TODAY })
+    assert.equal(await end(admin.browser, marc), 'E_OWN_FAMILY')
+    assert.isTrue(await isSignedIn(father))
+    const refusals = await DataAccess.query().where('isRefused', true)
+    assert.deepEqual(
+      refusals.map(({ targetId }) => targetId),
+      [marc.id, marc.id]
+    )
+  })
+
   test('leave a disabled account disabled', async ({ client, assert }) => {
     const { admin, remi } = await setup(client)
     await signInAs(client, remi.id)
@@ -266,11 +303,16 @@ test.group('Staff roles | last administrator', (group) => {
       await db.rawQuery('truncate people cascade')
       const one = await signInStaff(client, 'admin')
       const two = await signInStaff(client, 'admin')
-      const results = await Promise.all([
+      const gate = await db.transaction()
+      await gate.rawQuery('select pg_advisory_xact_lock(?)', [ADMIN_LOCK])
+      const requests = Promise.all([
         first(one.browser, two.person),
         second(two.browser, one.person),
       ])
-      assert.include(results, 'done')
+      await delay(500)
+      await gate.commit()
+      const results = await requests
+      assert.sameMembers(results, ['done', 'E_LAST_ADMIN'])
       const { rows } = await db.rawQuery(
         `select count(*)::int as total from staff_roles join accounts using (person_id)
          where status = 'active' and ends_on is null`

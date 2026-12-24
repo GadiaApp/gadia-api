@@ -135,6 +135,25 @@ test.group('Delegations', (group) => {
     assert.equal(await outcome(service.revoke(id, martin.id)), 'E_DELEGATION_NOT_FOUND')
   })
 
+  test('can cross each other', async ({ assert }) => {
+    const { martin, colleague } = await setup()
+    const lend = (lenderId: string, borrowerId: string) =>
+      outcome(
+        service.lend({
+          lenderId,
+          borrowerId,
+          actions: ['pupil.identity'],
+          from: FROM,
+          until: UNTIL,
+        })
+      )
+    for (let round = 0; round < 10; round++) {
+      await Delegation.query().update({ revokedAt: new Date() })
+      const both = await Promise.all([lend(martin.id, colleague.id), lend(colleague.id, martin.id)])
+      assert.deepEqual(both, ['done', 'done'])
+    }
+  })
+
   test('exist once for the same right, person and days', async ({ assert }) => {
     const { martin, colleague } = await setup()
     const manager = await giveRole('Anne', 'management')

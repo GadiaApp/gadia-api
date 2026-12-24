@@ -112,10 +112,12 @@ export default class StaffRoleService {
   }
 
   /**
-   * Keeps the session of an administrator who changes their own roles.
+   * Keeps the session of an administrator who changes their own roles. The
+   * account is locked: a sign-in or an activation is seen, or comes after.
    */
   private async closeSessions(personId: string) {
-    const account = await Account.query({ client: this.trx }).where({ personId }).first()
+    const query = Account.query({ client: this.trx }).where({ personId })
+    const account = await query.forUpdate().first()
     if (account) await new SessionService().closeAll(account.id, this.sessionId, this.trx)
     return account
   }

@@ -162,6 +162,46 @@ test.group('Guardians', (group) => {
     assert.equal(await setAccess(manager.browser, pupilOfMartin, remi, none), 'done')
   })
 
+  test('stay away from the whole family of each other', async ({ client, assert }) => {
+    const { manager, marc, lea, classmateOfPaul } = await setup(client)
+    await addGuardian(manager.person, lea)
+    const partner = await createPerson('Yves', 'Vidal')
+    await partner.merge({ postalAddress: '3 rue Neuve', isContactConfidential: true }).save()
+    await addGuardian(marc, classmateOfPaul)
+    await addGuardian(partner, classmateOfPaul)
+
+    const file = await manager.browser.send('GET', `/api/pupils/${classmateOfPaul.id}`)
+    const { guardians } = file.body().data
+    assert.lengthOf(guardians, 2)
+    for (const { postalAddress, isContactHidden } of guardians) {
+      assert.deepEqual(
+        { postalAddress, isContactHidden },
+        { postalAddress: null, isContactHidden: true }
+      )
+    }
+    const page = await manager.browser.send('GET', `/api/people/${partner.id}`)
+    assert.isNull(page.body().data.record)
+    assert.equal(await edit(manager.browser, partner, { phone: '06' }), 'E_OWN_FAMILY')
+    const personIds = [partner.id]
+    assert.equal(
+      await send(manager.browser, 'POST', '/api/accounts/codes', { personIds }),
+      'E_OWN_FAMILY'
+    )
+  })
+
+  test('stay away from a child who now works at the school', async ({ client, assert }) => {
+    const { manager, marc, lea, paul, remi } = await setup(client)
+    await addGuardian(marc, manager.person, 'full', {
+      startsOn: '2020-09-01',
+      endsOn: '2024-08-31',
+    })
+    for (const person of [marc, lea, paul]) {
+      assert.equal(await edit(manager.browser, person, { phone: '06' }), 'E_OWN_FAMILY')
+    }
+    assert.equal(await setAccess(manager.browser, lea, marc, { access: 'none' }), 'E_OWN_FAMILY')
+    assert.equal(await edit(manager.browser, remi, { phone: '06' }), 'done')
+  })
+
   test('refuse days that do not exist', async ({ client, assert }) => {
     const { manager, remi, pupilOfMartin } = await setup(client)
     for (const from of ['2027-02-30', '01/12/2026', '2026-12-01T10:00', '9999-01-01', '']) {

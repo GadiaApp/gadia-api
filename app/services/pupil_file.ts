@@ -94,17 +94,17 @@ export default class PupilFile {
   /**
    * Only the school life and the management see a hidden address, and who lost
    * their access. The teachers, when the school allows it, only see whom to
-   * reach. A guardian who works at the school never sees how to reach the
-   * others: a colleague answers in their place.
+   * reach. Someone who works at the school never sees how to reach their
+   * own family: a colleague answers in their place.
    */
   private async listGuardians(pupilId: string, grant: Grant) {
     const links = await this.guardiansOf(pupilId).preload('guardian')
-    const coParents = await this.family.coParentsOf(this.rights.personId)
+    const relatives = await this.family.relativesOf(this.rights.personId)
     return links
       .filter(({ access }) => isSchool(grant) || access !== 'none')
       .map(({ guardian, access }) => {
         const isContactHidden =
-          coParents.has(guardian.id) || (guardian.isContactConfidential && !isSchool(grant))
+          relatives.has(guardian.id) || (guardian.isContactConfidential && !isSchool(grant))
         const contact = contactOf(guardian)
         return {
           ...describeName(guardian),

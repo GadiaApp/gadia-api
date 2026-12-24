@@ -10,6 +10,7 @@ export default class extends BaseSchema {
     this.schema.alterTable('security_events', (table) => {
       table.string('detail').nullable()
       table.index(['person_id', 'created_at'])
+      table.index(['actor_id', 'created_at'])
     })
     this.schema.alterTable('data_accesses', (table) => {
       table.boolean('is_change').notNullable().defaultTo(false)
@@ -25,6 +26,7 @@ export default class extends BaseSchema {
       table.dropColumn('is_change')
     })
     this.schema.alterTable('security_events', (table) => {
+      table.dropIndex(['actor_id', 'created_at'])
       table.dropIndex(['person_id', 'created_at'])
       table.dropColumn('detail')
     })

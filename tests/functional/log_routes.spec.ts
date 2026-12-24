@@ -122,7 +122,7 @@ test.group('Logs | routes', (group) => {
       sizes.push(page.events.length)
       next = page.next
       await addEvents(3, DateTime.now())
-    } while (next)
+    } while (next && sizes.length < 5)
     assert.deepEqual(sizes, [50, 50, 20])
     assert.equal(new Set(seen).size, 120)
   })
