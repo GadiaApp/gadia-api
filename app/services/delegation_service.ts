@@ -7,10 +7,12 @@ import { InvalidLinkDates } from '#exceptions/people_exceptions'
 import {
   BorrowerRefused,
   DelegationNotFound,
+  LoanExists,
   RightNotLendable,
   RightNotOwned,
 } from '#exceptions/rights_exceptions'
 import Delegation from '#models/delegation'
+import Person from '#models/person'
 import RightsService from '#services/rights_service'
 import { rolesOf } from '#services/role_service'
 import SecurityLog from '#services/security_log'
@@ -38,6 +40,7 @@ export default class DelegationService {
     if (actions.length === 0 || !actions.every(isLendable)) throw new RightNotLendable()
 
     return (outer ?? db).transaction(async (trx: TransactionClientContract) => {
+      await Person.query({ client: trx }).where('id', lenderId).forUpdate()
       const owned = await new RightsService().workGrants(lenderId, from, trx)
       const isOwned = (action: Action) => owned.some((grant) => grant.action === action)
       if (!actions.every(isOwned)) throw new RightNotOwned()
@@ -45,6 +48,7 @@ export default class DelegationService {
       const roles = await rolesOf(borrowerId, from, trx)
       if (borrowerId === lenderId || !roles.some(isWork)) throw new BorrowerRefused()
 
+      await this.refuseSameLoan({ ...loan, actions }, trx)
       const dates = { startsOn: from, endsOn: until }
       const delegation = await Delegation.create(
         { lenderId, borrowerId, ...dates },
@@ -57,6 +61,24 @@ export default class DelegationService {
       await this.log.record({ kind: 'right_lent', ...entry }, trx)
       return delegation
     })
+  }
+
+  /**
+   * With two loans of the same right, taking one back would leave the other.
+   */
+  private async refuseSameLoan(loan: Loan, trx: TransactionClientContract) {
+    const { lenderId, borrowerId, actions, from, until } = loan
+    const same = await Delegation.query({ client: trx })
+      .where({ lenderId, borrowerId })
+      .whereNull('revokedAt')
+      .where('startsOn', '<=', until)
+      .where('endsOn', '>=', from)
+      .whereIn(
+        'id',
+        trx.from('delegation_actions').whereIn('action', actions).select('delegation_id')
+      )
+      .first()
+    if (same) throw new LoanExists()
   }
 
   /**

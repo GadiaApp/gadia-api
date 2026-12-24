@@ -135,6 +135,25 @@ test.group('Delegations', (group) => {
     assert.equal(await outcome(service.revoke(id, martin.id)), 'E_DELEGATION_NOT_FOUND')
   })
 
+  test('exist once for the same right, person and days', async ({ assert }) => {
+    const { martin, colleague } = await setup()
+    const manager = await giveRole('Anne', 'management')
+    const loan = { lenderId: manager.id, borrowerId: colleague.id, from: FROM, until: UNTIL }
+    const lend = (actions: Action[], change = {}) =>
+      outcome(service.lend({ ...loan, actions, ...change }))
+    const both = await Promise.all([lend(['pupil.record']), lend(['pupil.record'])])
+    assert.sameMembers(both, ['done', 'E_LOAN_EXISTS'])
+    assert.equal(await lend(['pupil.record', 'log.read'], { from: UNTIL }), 'E_LOAN_EXISTS')
+    assert.equal(await lend(['log.read']), 'done')
+    assert.equal(await lend(['pupil.record'], { borrowerId: martin.id }), 'done')
+    const next = { from: '2026-10-16', until: '2026-10-20' }
+    assert.equal(await lend(['pupil.record'], next), 'done')
+
+    const { id } = await Delegation.query().where('startsOn', '2026-10-16').firstOrFail()
+    await service.revoke(id, manager.id)
+    assert.equal(await lend(['pupil.record'], next), 'done')
+  })
+
   test('do not pass from one borrower to the next', async ({ assert }) => {
     const { colleague, martin } = await setup()
     const manager = await giveRole('Anne', 'management')

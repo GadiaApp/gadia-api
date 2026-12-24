@@ -49,7 +49,8 @@ export default class SessionService {
 
   /**
    * Returns the session of a token if it can still be used, and extends it. Its
-   * limits follow the roles of the day, not those of the day it was opened.
+   * limits follow the roles of the day, not those of the day it was opened. A
+   * session that is over is removed: the end of a role cannot bring it back.
    */
   async find(token: string, now: DateTime = DateTime.now()) {
     const session = await Session.query()
@@ -60,7 +61,10 @@ export default class SessionService {
 
     const { account } = session
     const rights = await new RightsService().load(account.personId, today(undefined, now))
-    if (isOver(session, rights.strictestRoles, now)) return null
+    if (isOver(session, rights.strictestRoles, now)) {
+      await Session.query().where('id', session.id).delete()
+      return null
+    }
 
     if (session.lastSeenAt.plus(LAST_SEEN_PRECISION) <= now) {
       await Session.query().where('id', session.id).update({ lastSeenAt: now.toJSDate() })

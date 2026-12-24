@@ -11,7 +11,7 @@ import Session from '#models/session'
 import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
 import AccountService from '#services/account_service'
-import { today } from '#services/calendar'
+import { dayBefore, today } from '#services/calendar'
 import { rolesOf as heldRolesOf } from '#services/role_service'
 import SessionService from '#services/session_service'
 import { createPerson, createStructure } from '#tests/helpers/people'
@@ -95,30 +95,35 @@ test.group('SessionService', (group) => {
     ])
     .run(async ({ assert }, { roles, shared, idle, total }) => {
       const { account } = await createAccount(...(roles as Role[]))
-      const { token, session } = await open(account, shared)
-      const isOpen = async () => (await service.find(token)) !== null
-
-      await age(session, { hours: idle }, { hours: idle, minutes: -1 })
-      assert.isTrue(await isOpen())
-      await age(session, { hours: idle }, { hours: idle })
-      assert.isFalse(await isOpen())
-      assert.isEmpty(await service.list(account.id))
-      await age(session, { hours: total, minutes: -1 }, { minutes: 1 })
-      assert.isTrue(await isOpen())
-      assert.lengthOf(await service.list(account.id), 1)
-      await age(session, { hours: total }, { minutes: 1 })
-      assert.isFalse(await isOpen())
+      const isOpenAfter = async (opened: DurationLikeObject, used: DurationLikeObject) => {
+        const { token, session } = await open(account, shared)
+        await age(session, opened, used)
+        const listed = await service.list(account.id)
+        const isOpen = (await service.find(token)) !== null
+        assert.lengthOf(listed, isOpen ? 1 : 0)
+        await Session.query().delete()
+        return isOpen
+      }
+      assert.isTrue(await isOpenAfter({ hours: idle }, { hours: idle, minutes: -1 }))
+      assert.isFalse(await isOpenAfter({ hours: idle }, { hours: idle }))
+      assert.isTrue(await isOpenAfter({ hours: total, minutes: -1 }, { minutes: 1 }))
+      assert.isFalse(await isOpenAfter({ hours: total }, { minutes: 1 }))
     })
 
   test('follows a role given or removed while it is open', async ({ assert }) => {
     const { person, account } = await createAccount('guardian')
     const { token, session } = await open(account)
     await age(session, { days: 3 }, { days: 1 })
-    const role = await give(person, 'admin')
-    assert.isNull(await service.find(token))
-    await role.merge({ endsOn: DateTime.fromISO(today()).minus({ days: 1 }).toISODate()! }).save()
+    const role = await give(person, 'management')
+    await role.merge({ endsOn: dayBefore(today()) }).save()
     const found = await service.find(token)
     assert.deepEqual(found?.rights.roles, ['guardian'])
+
+    await age(session, { days: 3 }, { days: 1 })
+    const admin = await give(person, 'admin')
+    assert.isNull(await service.find(token))
+    await admin.merge({ endsOn: dayBefore(today()) }).save()
+    assert.isNull(await service.find(token))
   })
 
   test('never stores the token', async ({ assert }) => {

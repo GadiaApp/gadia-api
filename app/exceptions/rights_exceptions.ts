@@ -18,6 +18,12 @@ export class BorrowerRefused extends Exception {
   static message = 'Rights can only be lent to another member of the staff'
 }
 
+export class LoanExists extends Exception {
+  static status = 409
+  static code = 'E_LOAN_EXISTS'
+  static message = 'This right is already lent to this person on some of these days'
+}
+
 export class DelegationNotFound extends Exception {
   static status = 404
   static code = 'E_DELEGATION_NOT_FOUND'

@@ -1,3 +1,4 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Target } from '#contracts/logs'
 import type { Action, Grant } from '#contracts/rights'
 import DataAccess from '#models/data_access'
@@ -10,14 +11,20 @@ interface Refusal {
 }
 
 /**
- * Log of those who read data about the pupils
+ * Log of those who read or change data about people
  */
 export default class AccessLog {
   /**
    * Writes one line for each right used, however many pupils were shown. A
-   * person who reads their own data leaves no line.
+   * person who reads their own data leaves no line. A change gives its
+   * transaction: both are written, or none.
    */
-  async record(personId: string, target: Target, grants: Grant[]) {
+  async record(
+    personId: string,
+    target: Target,
+    grants: Grant[],
+    change?: TransactionClientContract
+  ) {
     const used = new Map<string, Grant>()
     for (const grant of grants) {
       if (grant.scope.kind !== 'self') used.set(`${grant.action} ${grant.lentBy}`, grant)
@@ -30,7 +37,9 @@ export default class AccessLog {
         targetKind: target.kind,
         targetId: target.id,
         isRefused: false,
-      }))
+        isChange: change !== undefined,
+      })),
+      { client: change }
     )
   }
 
@@ -42,6 +51,7 @@ export default class AccessLog {
       targetKind: target?.kind ?? null,
       targetId,
       isRefused: true,
+      isChange: false,
     })
   }
 }

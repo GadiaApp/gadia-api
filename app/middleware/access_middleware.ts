@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import vine from '@vinejs/vine'
 import type { Target } from '#contracts/logs'
 import type { Action, Grant } from '#contracts/rights'
@@ -32,6 +33,12 @@ declare module '@adonisjs/core/http' {
      * right, and missing on the others.
      */
     accessed: (target: Target, grants: Grant[]) => void
+
+    /**
+     * Tells what the route changes, in the transaction of the change. It takes
+     * the place of "accessed".
+     */
+    changed: (trx: TransactionClientContract, target: Target, grants: Grant[]) => Promise<void>
   }
 }
 
@@ -62,13 +69,20 @@ export default class AccessMiddleware {
   private async logAccess(ctx: HttpContext, next: NextFn, action: Action) {
     const { personId } = ctx.signedIn.account
     let access: { target: Target; grants: Grant[] } | undefined
+    let isChangeLogged = false
     ctx.accessed = (target, grants) => {
       access = { target, grants }
+    }
+    ctx.changed = async (trx, target, grants) => {
+      if (grants.length === 0)
+        throw new Error(`The route ${ctx.route?.pattern} changes without a right`)
+      await this.log.record(personId, target, grants, trx)
+      isChangeLogged = true
     }
     await next()
 
     if (!access) {
-      if (ctx.response.getStatus() >= 400) return
+      if (isChangeLogged || ctx.response.getStatus() >= 400) return
       throw new Error(`The route ${ctx.route?.pattern} does not tell what it shows`)
     }
     const { target, grants } = access

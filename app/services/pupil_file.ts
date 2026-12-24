@@ -3,6 +3,7 @@ import Enrolment from '#models/enrolment'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
 import { activeOn } from '#services/calendar'
+import FamilyService from '#services/family_service'
 import { byLabel, byName, describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 
@@ -16,7 +17,10 @@ function contactOf({ contactEmail, phone, postalAddress }: Person) {
  * Reads what a person can see about a pupil, and nothing more.
  */
 export default class PupilFile {
-  constructor(private rights: Rights) {}
+  constructor(
+    private rights: Rights,
+    private family = new FamilyService()
+  ) {}
 
   /**
    * Returns no file for a pupil out of reach, as for one who does not exist. The
@@ -58,7 +62,8 @@ export default class PupilFile {
   private async readRecord(pupil: Person, grant: Grant) {
     const { birthDate, isContactConfidential } = pupil
     const contact = contactOf(pupil)
-    if (isSchool(grant) && !(await this.isRelatedTo(pupil.id))) {
+    const relatives = await this.family.relativesOf(this.rights.personId)
+    if (isSchool(grant) && !relatives.has(pupil.id)) {
       return { birthDate, ...contact, isContactHidden: false }
     }
 
@@ -94,7 +99,7 @@ export default class PupilFile {
    */
   private async listGuardians(pupilId: string, grant: Grant) {
     const links = await this.guardiansOf(pupilId).preload('guardian')
-    const coParents = await this.listCoParents()
+    const coParents = await this.family.coParentsOf(this.rights.personId)
     return links
       .filter(({ access }) => isSchool(grant) || access !== 'none')
       .map(({ guardian, access }) => {
@@ -111,30 +116,6 @@ export default class PupilFile {
         }
       })
       .sort(byName)
-  }
-
-  /**
-   * True for a child of the reader and for their half-siblings, whatever the
-   * access and the dates of the links: a parent who lost their access is the
-   * first one to hide an address from.
-   */
-  private async isRelatedTo(pupilId: string) {
-    const family = [this.rights.personId, ...(await this.listCoParents())]
-    const link = await Guardianship.query().where({ pupilId }).whereIn('guardianId', family).first()
-    return link !== null
-  }
-
-  /**
-   * Lists those who share a child with the reader, whatever the dates and the
-   * access. Their contact details stay hidden on the page of any pupil, such as
-   * a half-sibling.
-   */
-  private async listCoParents(): Promise<Set<string>> {
-    const guardianId = this.rights.personId
-    const links = await Guardianship.query()
-      .whereIn('pupilId', Guardianship.query().where({ guardianId }).select('pupilId'))
-      .whereNot({ guardianId })
-    return new Set(links.map((link) => link.guardianId))
   }
 
   private guardiansOf(pupilId: string) {
