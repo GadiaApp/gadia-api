@@ -1,0 +1,100 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "node"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "eqeqeq": ["error", "always"],
+    "no-cond-assign": ["error", "except-parens"],
+    "no-invalid-regexp": [
+      "error",
+      {
+        "allowConstructorFlags": ["u", "y"]
+      }
+    ],
+    "one-var": ["error", "never"],
+    "valid-typeof": [
+      "error",
+      {
+        "requireStringLiterals": true
+      }
+    ],
+    "node/handle-callback-err": ["error", "^(err|error)$"],
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "fixStyle": "inline-type-imports",
+        "disallowTypeAnnotations": false
+      }
+    ],
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "snakeCase"
+      }
+    ],
+    "no-array-constructor": "error",
+    "no-caller": "error",
+    "no-constant-condition": "error",
+    "no-control-regex": "error",
+    "no-debugger": "error",
+    "no-duplicate-case": "error",
+    "no-eval": "error",
+    "no-ex-assign": "error",
+    "no-extra-boolean-cast": "error",
+    "no-fallthrough": "error",
+    "no-inner-declarations": "error",
+    "no-irregular-whitespace": "error",
+    "no-new-wrappers": "error",
+    "no-proto": "error",
+    "no-regex-spaces": "error",
+    "no-self-assign": "error",
+    "no-self-compare": "error",
+    "no-shadow": "error",
+    "no-sparse-arrays": "error",
+    "no-this-before-super": "error",
+    "no-unreachable": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-negation": "error",
+    "no-with": "error",
+    "use-isnan": "error",
+    "unicorn/no-await-expression-member": "error",
+    "unicorn/no-instanceof-builtins": "error",
+    "unicorn/prefer-module": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/prefer-number-properties": "error",
+    "unicorn/no-useless-spread": "off",
+    "no-unused-vars": [
+      "error",
+      {
+        "ignoreRestSiblings": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["app/**/*.ts", "start/**/*.ts"],
+      "rules": {
+        "gadia/lazy-controllers": "error"
+      }
+    },
+    {
+      "files": ["**/*.mjs", "api.types.ts"],
+      "rules": {
+        "unicorn/filename-case": "off"
+      }
+    },
+    {
+      "files": [
+        "app/{controllers,jobs,listeners,middleware,models,services}/**/*.ts",
+        "commands/**/*.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-imports": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [".adonisjs", "build", "public"],
+  "jsPlugins": ["./scripts/lint_rules.mjs"]
+}

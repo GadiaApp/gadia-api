@@ -4,7 +4,7 @@ updates:
     directory: /
     schedule: { interval: weekly }
     # The types follow the version of Node, chosen in .nvmrc
-    ignore: [{ dependency-name: "@types/node", update-types: ["version-update:semver-major"] }]
+    ignore: [{ dependency-name: '@types/node', update-types: ['version-update:semver-major'] }]
     groups:
       minor: { update-types: [minor, patch] }
   - package-ecosystem: github-actions
