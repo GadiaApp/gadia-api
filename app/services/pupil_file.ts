@@ -58,9 +58,11 @@ export default class PupilFile {
   private async readRecord(pupil: Person, grant: Grant) {
     const { birthDate, isContactConfidential } = pupil
     const contact = contactOf(pupil)
-    const isFamily = !isSchool(grant) || (await this.isGuardianOf(pupil.id))
-    const isHidden =
-      (isFamily && isContactConfidential) || (await this.hasHiddenGuardian(pupil.id, isFamily))
+    if (isSchool(grant) && !(await this.isRelatedTo(pupil.id))) {
+      return { birthDate, ...contact, isContactHidden: false }
+    }
+
+    const isHidden = isContactConfidential || (await this.hasHiddenGuardian(pupil.id))
     if (!isHidden) return { birthDate, ...contact, isContactHidden: false }
     return {
       birthDate,
@@ -73,14 +75,12 @@ export default class PupilFile {
 
   /**
    * Counts the former and future links too: the pupil can already live with
-   * this guardian, or still do. Outside the family, only the other parent of
-   * the reader's own children hides the address of a pupil.
+   * this guardian, or still do.
    */
-  private async hasHiddenGuardian(pupilId: string, isFamily: boolean) {
-    const links = Guardianship.query().where({ pupilId })
-    if (isFamily) links.whereNot('guardianId', this.rights.personId)
-    else links.whereIn('guardianId', [...(await this.listCoParents())])
-    const link = await links
+  private async hasHiddenGuardian(pupilId: string) {
+    const link = await Guardianship.query()
+      .where({ pupilId })
+      .whereNot('guardianId', this.rights.personId)
       .whereHas('guardian', (guardian) => guardian.where('isContactConfidential', true))
       .first()
     return link !== null
@@ -114,12 +114,14 @@ export default class PupilFile {
   }
 
   /**
-   * True whatever the access and the dates of the link: a parent who lost their
-   * access is the first one to hide an address from.
+   * True for a child of the reader and for their half-siblings, whatever the
+   * access and the dates of the links: a parent who lost their access is the
+   * first one to hide an address from.
    */
-  private async isGuardianOf(pupilId: string) {
-    const guardianId = this.rights.personId
-    return (await Guardianship.query().where({ pupilId, guardianId }).first()) !== null
+  private async isRelatedTo(pupilId: string) {
+    const family = [this.rights.personId, ...(await this.listCoParents())]
+    const link = await Guardianship.query().where({ pupilId }).whereIn('guardianId', family).first()
+    return link !== null
   }
 
   /**

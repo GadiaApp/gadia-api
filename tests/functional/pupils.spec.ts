@@ -235,6 +235,11 @@ test.group('Pupils | hidden address', (group) => {
     const later = await browser.send('GET', `/api/pupils/${halfSister.id}`)
     for (const secret of Object.values(HOME)) assert.notInclude(later.text(), secret)
 
+    await martin.merge({ isContactConfidential: false }).save()
+    await halfSister.merge({ isContactConfidential: true }).save()
+    const flagged = await browser.send('GET', `/api/pupils/${halfSister.id}`)
+    for (const secret of Object.values(HOME)) assert.notInclude(flagged.text(), secret)
+
     const colleague = await signInStaff(client, 'management')
     const seen = await read(colleague, `/api/pupils/${halfSister.id}`)
     assert.deepInclude(seen.record, HOME)
