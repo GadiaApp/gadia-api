@@ -69,6 +69,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       status,
       code: own?.code || name.toUpperCase().replace(/[^A-Z]+/g, '_'),
       message: own?.message || name,
+      ...(own && 'fields' in own ? { fields: own.fields as FieldError[] } : {}),
     }
   }
 
