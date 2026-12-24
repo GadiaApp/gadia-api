@@ -5,6 +5,7 @@ import Account from '#models/account'
 import Person from '#models/person'
 import AccountService from '#services/account_service'
 import ActivationService from '#services/activation_service'
+import { keepAnAdmin } from '#services/last_admin'
 import { activeOn } from '#services/calendar'
 import { byLabel, byName, describeName } from '#services/names'
 import SecurityLog from '#services/security_log'
@@ -55,11 +56,11 @@ export default class AccountManager {
    * Signs the person out everywhere, and refuses them until the account is
    * enabled again.
    */
-  async disable(personId: string) {
+  async disable(personId: string, day: string) {
     const account = await this.find(personId)
     if (account.status === 'disabled') return
 
-    await account.merge({ status: 'disabled' }).save()
+    await keepAnAdmin(day, this.trx, () => account.merge({ status: 'disabled' }).save())
     await new SessionService().closeAll(account.id, undefined, this.trx)
     await new ActivationService().cancelCode(account.id, this.trx)
     await this.log('account_disabled', personId)

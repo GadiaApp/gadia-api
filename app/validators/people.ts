@@ -1,6 +1,50 @@
 import vine from '@vinejs/vine'
+import { day } from '#validators/day'
 
-const personId = () => vine.string().uuid().toLowerCase()
+/**
+ * PostgreSQL refuses some of the invisible characters.
+ */
+const line = (maxLength: number) =>
+  vine
+    .string()
+    .trim()
+    .minLength(1)
+    .maxLength(maxLength)
+    .regex(/^\P{C}+$/u)
+
+export const personId = () => vine.string().uuid().toLowerCase()
+
+const contact = () => ({
+  usageName: line(100).nullable().optional(),
+  contactEmail: vine.string().trim().email().maxLength(254).nullable().optional(),
+  phone: line(30).nullable().optional(),
+  postalAddress: vine
+    .string()
+    .trim()
+    .minLength(1)
+    .maxLength(500)
+    .regex(/^[\P{C}\n\r]+$/u)
+    .nullable()
+    .optional(),
+  isContactConfidential: vine.boolean({ strict: true }).optional(),
+})
+
+/**
+ * Someone who is not in the school yet
+ */
+export const newPerson = () =>
+  vine.object({ firstName: line(100), lastName: line(100), ...contact() })
+
+/**
+ * A missing field does not change, and null empties it.
+ */
+export const personChangeValidator = vine.create({
+  params: vine.object({ id: personId() }),
+  firstName: line(100).optional(),
+  lastName: line(100).optional(),
+  birthDate: day().nullable().optional(),
+  ...contact(),
+})
 
 export const searchValidator = vine.create({
   search: vine.string().trim().minLength(2).maxLength(100).optional(),

@@ -47,3 +47,27 @@ export class AccountNotFound extends PersonRefused {
   static code = 'E_ACCOUNT_NOT_FOUND'
   static message = 'This person has no account'
 }
+
+export class BirthDateRefused extends Exception {
+  static status = 422
+  static code = 'E_BIRTH_DATE'
+  static message = 'Only a pupil has a birth date'
+}
+
+export class PersonChoice extends Exception {
+  static status = 422
+  static code = 'E_PERSON_CHOICE'
+  static message = 'Give either a known person or a new one'
+}
+
+export class LastAdmin extends Exception {
+  static status = 409
+  static code = 'E_LAST_ADMIN'
+  static message = 'The school would have no administrator left'
+}
+
+export class LevelsRefused extends Exception {
+  static status = 422
+  static code = 'E_ROLE_LEVELS'
+  static message = 'Only the school life can be limited to some levels'
+}

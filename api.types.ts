@@ -97,6 +97,35 @@ export interface Api {
     body: {}
     response: Array<{ id: string; firstName: string; lastName: string }>
   }
+  'guardians.add': {
+    method: 'POST'
+    url: '/api/pupils/:id/guardians'
+    params: { id: string | number }
+    query: {}
+    body: {
+      personId?: string | null
+      person?: {
+        usageName?: string | null
+        contactEmail?: string | null
+        phone?: string | null
+        postalAddress?: string | null
+        isContactConfidential?: boolean | number | string | null
+        lastName: string
+        firstName: string
+      } | null
+      from: string
+      access: 'follow' | 'full' | 'none'
+    }
+    response: { id: string }
+  }
+  'guardians.change_access': {
+    method: 'PUT'
+    url: '/api/pupils/:id/guardians/:guardianId'
+    params: { id: string | number; guardianId: string | number }
+    query: {}
+    body: { from: string; access: 'follow' | 'full' | 'none' }
+    response: null
+  }
   'health.live': {
     method: 'GET'
     url: '/api/health/live'
@@ -202,6 +231,40 @@ export interface Api {
       lastName: string
     }
   }
+  'people.update': {
+    method: 'PATCH'
+    url: '/api/people/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      lastName?: string | null
+      firstName?: string | null
+      usageName?: string | null
+      birthDate?: string | null
+      contactEmail?: string | null
+      phone?: string | null
+      postalAddress?: string | null
+      isContactConfidential?: boolean | number | string | null
+    }
+    response: null
+  }
+  'people.update_staff': {
+    method: 'PATCH'
+    url: '/api/staff/people/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      lastName?: string | null
+      firstName?: string | null
+      usageName?: string | null
+      birthDate?: string | null
+      contactEmail?: string | null
+      phone?: string | null
+      postalAddress?: string | null
+      isContactConfidential?: boolean | number | string | null
+    }
+    response: null
+  }
   'pupils.show': {
     method: 'GET'
     url: '/api/pupils/:id'
@@ -265,5 +328,69 @@ export interface Api {
     query: {}
     body: {}
     response: null
+  }
+  'staff.alerts': {
+    method: 'GET'
+    url: '/api/staff/alerts'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      role: string | null
+      createdAt: string
+      person: { id: string; firstName: string; lastName: string } | null
+    }>
+  }
+  'staff.end': {
+    method: 'POST'
+    url: '/api/staff/:id/end'
+    params: { id: string | number }
+    query: {}
+    body: { on?: string | null }
+    response: null
+  }
+  'staff.give': {
+    method: 'POST'
+    url: '/api/staff'
+    params: {}
+    query: {}
+    body: {
+      personId?: string | null
+      person?: {
+        usageName?: string | null
+        contactEmail?: string | null
+        phone?: string | null
+        postalAddress?: string | null
+        isContactConfidential?: boolean | number | string | null
+        lastName: string
+        firstName: string
+      } | null
+      until?: string | null
+      levelIds?: Array<string> | null
+      from: string
+      role: 'admin' | 'management' | 'school_life'
+    }
+    response: { id: string; personId: string }
+  }
+  'staff.index': {
+    method: 'GET'
+    url: '/api/staff'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      role: 'admin' | 'management' | 'school_life'
+      startsOn: string
+      endsOn: string | null
+      levels: Array<{ id: string; name: string }>
+      person: {
+        status: 'active' | 'disabled' | 'pending'
+        id: string
+        firstName: string
+        lastName: string
+      }
+    }>
   }
 }

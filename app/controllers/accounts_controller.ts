@@ -22,7 +22,7 @@ export default class AccountsController {
   }
 
   async disable(ctx: HttpContext) {
-    await this.change(ctx, (manager, id) => manager.disable(id))
+    await this.change(ctx, (manager, id) => manager.disable(id, ctx.signedIn.rights.day))
     return null
   }
 

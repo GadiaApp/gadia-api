@@ -15,6 +15,8 @@ const HealthController = () => import('#controllers/health_controller')
 const GroupsController = () => import('#controllers/groups_controller')
 const PeopleController = () => import('#controllers/people_controller')
 const AccountsController = () => import('#controllers/accounts_controller')
+const GuardiansController = () => import('#controllers/guardians_controller')
+const StaffController = () => import('#controllers/staff_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -56,3 +58,26 @@ router
     router.post('/api/people/:id/account/enable', [AccountsController, 'enable'])
   })
   .use(middleware.access('family_account.manage'))
+
+router
+  .group(() => {
+    router.patch('/api/people/:id', [PeopleController, 'update'])
+    router.post('/api/pupils/:id/guardians', [GuardiansController, 'add'])
+    router.put('/api/pupils/:id/guardians/:guardianId', [GuardiansController, 'changeAccess'])
+  })
+  .use(middleware.access('person.update'))
+
+router
+  .group(() => {
+    router.get('/api/staff', [StaffController, 'index'])
+    router.post('/api/staff', [StaffController, 'give'])
+    router.post('/api/staff/:id/end', [StaffController, 'end'])
+    router.patch('/api/staff/people/:id', [PeopleController, 'updateStaff'])
+  })
+  .use(middleware.access('staff.manage'))
+
+router
+  .group(() => {
+    router.get('/api/staff/alerts', [StaffController, 'alerts'])
+  })
+  .use(middleware.access('log.read'))

@@ -20,8 +20,13 @@ interface Situation {
   id: string
 
   /**
-   * Only managed by the administrator: people who teach or have a role, now or
-   * later, and those without any link, whose next one can be a role
+   * Teaches or has a role, now or later
+   */
+  isWorker: boolean
+
+  /**
+   * Only managed by the administrator: those who work at the school, and those
+   * without any link, whose next one can be a role
    */
   isStaff: boolean
 
@@ -86,6 +91,34 @@ export default class PersonScope {
     if (!person.isStaff || person.pupilIds.length > 0) throw new PersonOutOfReach(id)
     await this.refuseFamily(id)
     return this.rights.of('staff.manage').slice(0, 1)
+  }
+
+  /**
+   * Allows to add a guardian to a pupil. The person must be new, already shown
+   * by the search, or work at the school: a teacher whose child arrives has no
+   * link with a pupil yet.
+   */
+  async forNewGuardian(pupilId: string, guardianId?: string): Promise<Grant[]> {
+    if (!guardianId) return this.forGuardian(pupilId)
+
+    const grants = await this.forGuardian(pupilId, guardianId)
+    const people = await this.describe([guardianId])
+    const reached = await this.reached('family_account.manage', people)
+    const isKnown = people[0].isWorker || reached.size > 0
+    if (!isKnown) throw new PersonOutOfReach(guardianId)
+    return grants
+  }
+
+  /**
+   * Allows to change the link between a pupil and a guardian.
+   */
+  async forGuardian(pupilId: string, guardianId?: string): Promise<Grant[]> {
+    const ids = guardianId ? [pupilId, guardianId] : [pupilId]
+    await this.lock(ids)
+    const grants = await this.rights.explainAll('person.update', [pupilId], this.trx)
+    if (grants.length === 0) throw new PersonOutOfReach(pupilId)
+    for (const id of ids) await this.refuseFamily(id)
+    return grants
   }
 
   /**
@@ -169,6 +202,7 @@ export default class PersonScope {
       const pupilIds = [...own, ...links.map(({ pupilId }) => pupilId)]
       return {
         id,
+        isWorker: workers.has(id),
         isStaff: workers.has(id) || pupilIds.length === 0,
         pupilIds,
         shownPupilIds: [...own, ...shown.map(({ pupilId }) => pupilId)],
