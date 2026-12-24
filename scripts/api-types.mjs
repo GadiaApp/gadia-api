@@ -1,6 +1,7 @@
 /**
- * Writes "api.types.ts": what each route receives and answers, in a file that
- * the frontend can use without the sources of the API.
+ * Writes what each route receives and answers in two files: "api.types.ts",
+ * that the frontend can use without the sources of the API, and "openapi.json",
+ * to import in a tool such as Bruno.
  *
  * Usage: node scripts/api-types.mjs [--check]
  *
@@ -13,14 +14,16 @@
  */
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import prettier from 'prettier'
 import ts from 'typescript'
+import { toOpenApi } from './openapi.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const output = join(root, 'api.types.ts')
+const openApiOutput = join(root, 'openapi.json')
 const MAX_LEVELS = 8
 
 class Refused extends Error {}
@@ -291,6 +294,8 @@ function printRoute({ name, pattern, methods, handler }) {
   }
 }
 
+const ruleOf = ({ middleware }) => middleware.find(({ name }) => name === 'access')?.args
+
 async function build() {
   const routes = readRoutes().sort((a, b) => (a.name < b.name ? -1 : 1))
   const handler = sourceFile(join(root, 'app/exceptions/handler.ts'))
@@ -317,15 +322,23 @@ export interface Api {
 }
 `
   const options = await prettier.resolveConfig(output)
-  return prettier.format(content, { ...options, parser: 'typescript' })
+  const types = await prettier.format(content, { ...options, parser: 'typescript' })
+  const rules = new Map(routes.map((route) => [route.name, ruleOf(route)]))
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const openApi = JSON.stringify(toOpenApi(types, rules, version), null, 2)
+  return [
+    [output, types],
+    [openApiOutput, await prettier.format(openApi, { ...options, parser: 'json' })],
+  ]
 }
 
 try {
-  const content = await build()
-  if (!process.argv.includes('--check')) {
-    writeFileSync(output, content)
-  } else if (content !== readFileSync(output, 'utf8')) {
-    throw new Refused('api.types.ts is not up to date: run "bun run api:types"')
+  for (const [file, content] of await build()) {
+    if (!process.argv.includes('--check')) {
+      writeFileSync(file, content)
+    } else if (!existsSync(file) || content !== readFileSync(file, 'utf8')) {
+      throw new Refused(`${basename(file)} is not up to date: run "bun run api:types"`)
+    }
   }
 } catch (error) {
   if (!(error instanceof Refused)) throw error
