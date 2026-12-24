@@ -1,5 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { Duration } from 'luxon'
 import security from '#config/security'
+import { CODE_WAIT, type SignInStep } from '#contracts/mfa'
 import { sessionLimits, type Role } from '#contracts/session'
 import { readSource } from '#services/request_source'
 import type { Browser } from '#services/sign_in_service'
@@ -58,11 +60,21 @@ interface SignedIn {
   deviceToken: string | null
   isShared: boolean
   roles: Role[]
+  step: SignInStep
+}
+
+/**
+ * The lifetime depends on the roles: it is the same for everybody while the code
+ * is awaited, or it would tell who the account belongs to.
+ */
+function lifetimeOf({ isShared, roles, step }: SignedIn) {
+  if (isShared) return undefined
+  if (step === 'code') return Duration.fromObject(CODE_WAIT).as('seconds')
+  return sessionLimits(roles, false).total.as('seconds')
 }
 
 export function writeCookies(ctx: HttpContext, signedIn: SignedIn) {
-  const { token, deviceToken, isShared, roles } = signedIn
-  const lifetime = isShared ? undefined : sessionLimits(roles, false).total.as('seconds')
-  write(ctx, 'session', token, lifetime)
+  const { token, deviceToken } = signedIn
+  write(ctx, 'session', token, lifetimeOf(signedIn))
   if (deviceToken) write(ctx, 'device', deviceToken, DEVICE_LIFETIME)
 }

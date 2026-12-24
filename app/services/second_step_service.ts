@@ -1,8 +1,8 @@
 import db from '@adonisjs/lucid/services/db'
 import { WrongSecondStep } from '#exceptions/mfa_exceptions'
-import { TooManyAttempts } from '#exceptions/sign_in_exceptions'
-import type Account from '#models/account'
-import type Session from '#models/session'
+import { SignedOut, TooManyAttempts } from '#exceptions/sign_in_exceptions'
+import Account from '#models/account'
+import Session from '#models/session'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
 import MfaService from '#services/mfa_service'
@@ -19,13 +19,19 @@ export default class SecondStepService {
 
   /**
    * Checks a code, with the same waits as a password. A known device has its own
-   * count: whoever stole the password cannot block the person.
+   * count: whoever stole the password cannot block the person. So do the proofs:
+   * whoever finds a computer left open cannot block the sign-in.
    */
-  async check(account: Account, code: string, browser: Omit<Browser, 'isShared'>) {
+  async check(
+    account: Account,
+    code: string,
+    browser: Browser,
+    purpose: 'second-step' | 'proof' = 'second-step'
+  ) {
     const { id, personId, login } = account
     const isKnown = await new KnownDevices().isKnown(login, browser.device)
     const value = isKnown ? `${id}\0${browser.device}` : id
-    const attempt = await this.attempts.reserveKey('second-step', value)
+    const attempt = await this.attempts.reserveKey(purpose, value)
     if (!attempt.allowed) throw new TooManyAttempts(attempt.retryAfter)
 
     const author = { actorId: personId, source: browser }
@@ -39,11 +45,15 @@ export default class SecondStepService {
   }
 
   /**
-   * Replaces the waiting session by an open one, with another token.
+   * Replaces the waiting session by an open one, with another token. The account
+   * is locked first, as in every other change: it can be disabled meanwhile.
    */
   async finish(account: Account, waiting: Session, code: string, browser: Browser) {
     await this.check(account, code, browser)
     return db.transaction(async (trx) => {
+      const current = await Account.query({ client: trx }).where('id', account.id).forUpdate()
+      const isWaiting = await Session.query({ client: trx }).where('id', waiting.id).first()
+      if (current[0]?.status !== 'active' || !isWaiting) throw new SignedOut()
       await new SessionService().close(account.id, waiting.id, trx)
       const { personId } = account
       const author = { actorId: personId, source: browser }

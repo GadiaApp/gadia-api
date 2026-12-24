@@ -11,6 +11,7 @@ import { dayBefore, refusePast } from '#services/calendar'
 import { keepAnAdmin } from '#services/last_admin'
 import { changeLinks } from '#services/link_transaction'
 import KnownDevices from '#services/known_devices'
+import MfaService from '#services/mfa_service'
 import { workersAmong } from '#services/role_service'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -85,10 +86,15 @@ export default class StaffRoleService {
     return held
   }
 
+  /**
+   * Someone else may have chosen the password, or added their phone, when the
+   * account only showed a family.
+   */
   private async forgetPassword(account: Account) {
     const status = account.status === 'disabled' ? 'disabled' : 'pending'
     await account.merge({ status, passwordHash: null }).save()
     await new KnownDevices().forgetAll(account.id, this.trx)
+    await new MfaService().remove(account.id, this.trx)
   }
 
   private async remove(held: StaffRole) {

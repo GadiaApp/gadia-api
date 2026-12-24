@@ -19,13 +19,14 @@ export async function completeSignIn(ctx: HttpContext, opened: Opened) {
   if (former) await new SessionService().closeToken(former)
 
   const rights = await new RightsService().load(account.personId, today())
+  const isProtected = await new MfaService().isProtected(account.id)
+  const step = stepOf(session.verifiedAt !== null, isProtected, rights.strictestRoles)
   writeCookies(ctx, {
     token,
     deviceToken,
     isShared: session.isShared,
     roles: rights.strictestRoles,
+    step,
   })
-  const isProtected = await new MfaService().isProtected(account.id)
-  const step = stepOf(session.verifiedAt !== null, isProtected, rights.strictestRoles)
   return describeSession(account, rights.roles, step)
 }

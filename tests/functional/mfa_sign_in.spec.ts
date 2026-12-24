@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout } from 'node:timers/promises'
 import { DateTime } from 'luxon'
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
+import limiter from '@adonisjs/limiter/services/main'
 import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
-import type Account from '#models/account'
+import Account from '#models/account'
 import Session from '#models/session'
 import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
@@ -14,6 +16,7 @@ import DelegationService from '#services/delegation_service'
 import SecondStepService from '#services/second_step_service'
 import SignInService from '#services/sign_in_service'
 import { createStructure } from '#tests/helpers/people'
+import { failureKey } from '#services/address_limit'
 import ActivationService from '#services/activation_service'
 import SessionService from '#services/session_service'
 import { BROWSER, PASSWORD, createActive, outcome } from '#tests/helpers/accounts'
@@ -71,6 +74,7 @@ test.group('Second step of the sign-in', (group) => {
     const { code } = await protect(account)
     const { browser, enter, data } = await start(client)
     assert.deepEqual(data, { step: 'code' })
+    assert.match(browser.setCookies.join(), /Max-Age=600;/)
     const session = await browser.send('GET', '/api/auth/session')
     assert.deepEqual(session.body().data, { step: 'code' })
     assert.deepEqual([...browser.cookies.keys()], ['gadia_session'])
@@ -234,8 +238,39 @@ test.group('Second step of the sign-in', (group) => {
     const { session } = await new SignInService().signIn({ ...LOGIN, ...BROWSER })
     await new SessionService().closeAll(account.id)
     const finished = new SecondStepService().finish(account, session, code(), BROWSER)
-    assert.equal(await outcome(finished), 'E_SESSION_NOT_FOUND')
+    assert.equal(await outcome(finished), 'E_SIGNED_OUT')
     assert.isEmpty(await Session.all())
+  })
+
+  test('ends well while the account is being disabled', async ({ assert }) => {
+    const account = await createActive()
+    const { code } = await protect(account)
+    const { session } = await new SignInService().signIn({ ...LOGIN, ...BROWSER })
+    const typed = code()
+    const trx = await db.transaction()
+    await Account.query({ client: trx }).where('id', account.id).forUpdate()
+    const finished = outcome(new SecondStepService().finish(account, session, typed, BROWSER))
+    await setTimeout(300)
+    await new SessionService().closeAll(account.id, undefined, trx)
+    await Account.query({ client: trx }).where('id', account.id).update({ status: 'disabled' })
+    await trx.commit()
+    assert.equal(await finished, 'E_SIGNED_OUT')
+    assert.isEmpty(await Session.all())
+  })
+
+  test('counts wrong codes for the whole address', async ({ client, assert }) => {
+    await protect(await createActive())
+    const browser = new TestBrowser(client, '198.51.100.20')
+    await browser.send('POST', '/api/auth/login', LOGIN)
+    const countFailures = async () => {
+      const failures = limiter.use({ requests: 300, duration: '15 mins' })
+      const found = await failures.get(failureKey('198.51.100.20'))
+      return found?.consumed ?? 0
+    }
+    const before = await countFailures()
+    await browser.send('POST', '/api/auth/mfa/code', { code: '000000' })
+    const after = await countFailures()
+    assert.equal(after - before, 1)
   })
 
   test('has nothing to do once it is done', async ({ client, assert }) => {

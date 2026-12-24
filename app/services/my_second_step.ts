@@ -6,6 +6,7 @@ import { canHaveSecondStep, needsSecondStep } from '#contracts/mfa'
 import { MfaCompulsory, MfaMissing, MfaNotOffered } from '#exceptions/mfa_exceptions'
 import Account from '#models/account'
 import type Session from '#models/session'
+import KnownDevices from '#services/known_devices'
 import MfaService from '#services/mfa_service'
 import type { Rights } from '#services/rights_service'
 import SecurityLog from '#services/security_log'
@@ -38,12 +39,14 @@ export default class MySecondStep {
   }
 
   /**
-   * The other sessions were opened without a code: they are closed.
+   * The other sessions were opened without a code: they are closed, and their
+   * browsers are no longer known.
    */
-  async confirm(code: string) {
+  async confirm(code: string, device: string | null) {
     return this.change('mfa_added', async (trx) => {
       const backupCodes = await this.mfa.finish(this.account.id, code, DateTime.now(), trx)
       await this.closeOthers(trx)
+      await new KnownDevices().keepOnly(this.account.id, device, trx)
       return { backupCodes }
     })
   }

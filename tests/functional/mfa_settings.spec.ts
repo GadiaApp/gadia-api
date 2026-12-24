@@ -4,6 +4,7 @@ import { test } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
+import KnownDevices from '#services/known_devices'
 import MfaMethod from '#models/mfa_method'
 import Session from '#models/session'
 import { codeAt } from '#services/totp'
@@ -69,6 +70,28 @@ test.group('Settings of the second step', (group) => {
     const again = await signInAgain(client, martin.id)
     assert.equal(again.step, 'code')
     assert.include(await listKinds(), 'mfa_added')
+  })
+
+  test('trust no browser that only had the password, except this one', async ({
+    client,
+    assert,
+  }) => {
+    const { martin } = await createFamilies()
+    const browser = await signInAs(client, martin.id)
+    const thief = await signInAgain(client, martin.id)
+    const { login } = await Account.findByOrFail('personId', martin.id)
+    const isKnown = (one: TestBrowser) =>
+      new KnownDevices().isKnown(login, one.cookies.get('gadia_device')!)
+    assert.isTrue(await isKnown(thief.browser))
+    await setUp(browser)
+    assert.isFalse(await isKnown(thief.browser))
+    assert.isTrue(await isKnown(browser))
+
+    const other = await signInAgain(client, martin.id)
+    assert.equal(other.step, 'code')
+    await browser.send('DELETE', URL)
+    const closed = await other.browser.send('GET', '/api/auth/session')
+    closed.assertStatus(401)
   })
 
   test('are what a member of the management meets first', async ({ client, assert }) => {
@@ -238,6 +261,19 @@ test.group('Recent proof', (group) => {
     assert.equal(answers.at(-2), 'E_WRONG_CREDENTIALS')
     assert.equal(answers.at(-1), 'E_TOO_MANY_ATTEMPTS')
     assert.include(await listKinds(), 'password_refused')
+  })
+
+  test('does not block the sign-in when it is guessed', async ({ client, assert }) => {
+    const { person, browser } = await signInStaff(client, 'admin')
+    await MfaMethod.query().delete()
+    const { code } = await protectPerson(person.id)
+    const prove = () => codeOf(browser.send('POST', '/api/auth/proof', { code: '000000' }))
+    for (let index = 0; index < 5; index++) await prove()
+    assert.equal(await prove(), 'E_TOO_MANY_ATTEMPTS')
+    const { login } = await Account.findByOrFail('personId', person.id)
+    await browser.send('POST', '/api/auth/login', { login, password: PASSWORD })
+    const entered = await browser.send('POST', '/api/auth/mfa/code', { code: code() })
+    entered.assertStatus(200)
   })
 
   test('only counts for the session where it is given', async ({ client, assert }) => {

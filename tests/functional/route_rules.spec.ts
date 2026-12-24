@@ -33,9 +33,6 @@ const WITHOUT_PROOF = [
   'PATCH /api/people/:id',
   'PATCH /api/staff/people/:id',
   'POST /api/people/:id/account/disable',
-  'POST /api/people/:id/account/enable',
-  'POST /api/pupils/:id/guardians',
-  'PUT /api/pupils/:id/guardians/:guardianId',
 ]
 
 /**

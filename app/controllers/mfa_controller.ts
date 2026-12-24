@@ -25,7 +25,8 @@ export default class MfaController {
 
   async confirm(ctx: HttpContext) {
     const { code } = await ctx.request.validateUsing(secondStepValidator)
-    return mine(ctx).confirm(code)
+    const { device } = readBrowser(ctx, ctx.signedIn.session.isShared)
+    return mine(ctx).confirm(code, device)
   }
 
   async renewBackupCodes(ctx: HttpContext) {
@@ -45,7 +46,8 @@ export default class MfaController {
     const { code = '', password = '' } = await ctx.request.validateUsing(proofValidator)
     const { account, session } = ctx.signedIn
     if ((await proofOf(account.id)) === 'code') {
-      await new SecondStepService().check(account, code, readBrowser(ctx, session.isShared))
+      const browser = readBrowser(ctx, session.isShared)
+      await new SecondStepService().check(account, code, browser, 'proof')
     } else {
       await new SignInService().checkPassword(account, password, readSource(ctx))
     }
