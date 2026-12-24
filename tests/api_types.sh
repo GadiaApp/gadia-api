@@ -19,7 +19,7 @@ generate() { node scripts/api-types.mjs "$@" >"$work/log" 2>&1; }
 
 # Writes the example controller: $1 is the body of its only method
 controller() {
-  cat >app/controllers/people_controller.ts <<TS
+  cat >app/controllers/api_types_example_controller.ts <<TS
 import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
 import { createMember, createPerson, namePerson } from '#validators/person'
@@ -28,7 +28,7 @@ export const unused = [DateTime, createMember, createPerson, namePerson]
 export enum Kind { Pupil = 'pupil', Teacher = 'teacher' }
 interface Tree { children: Tree[] }
 
-export default class PeopleController {
+export default class ApiTypesExampleController {
   async store({ request, response }: HttpContext) {
     $1
   }
@@ -40,7 +40,7 @@ TS
 refused() {
   controller "$1"
   if generate; then fail "this should be refused: $1"; fi
-  grep -q "people.store" "$work/log" || fail "the route should be named: $1"
+  grep -q "api_types_example.store" "$work/log" || fail "the route should be named: $1"
   grep -q "$2" "$work/log" || fail "the reason should be \"$2\""
 }
 
@@ -85,8 +85,8 @@ export const createMember = vine.create(
 export const namePerson = vine.create({ first_name: vine.string() })
 TS
 cat >>start/routes.ts <<'TS'
-const PeopleController = () => import('#controllers/people_controller')
-router.post('/api/schools/:id/people', [PeopleController, 'store']).use(middleware.access('person.update'))
+const ApiTypesExampleController = () => import('#controllers/api_types_example_controller')
+router.post('/api/schools/:id/people', [ApiTypesExampleController, 'store']).use(middleware.access('person.update'))
 TS
 
 echo "3. A route is described with what it receives and answers"
@@ -108,7 +108,7 @@ controller "
     }"
 generate || fail "the route should be accepted"
 tr -s ' \n' '  ' <api.types.ts | tr -d ';' >"$work/flat"
-expect "'people.store': {"
+expect "'api_types_example.store': {"
 expect "method: 'POST'"
 expect "url: '/api/schools/:id/people'"
 expect "params: { id: string | number }"
