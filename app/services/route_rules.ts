@@ -12,8 +12,10 @@ const isRule = (item: unknown) =>
  * twice. A forgotten rule would otherwise open the route to everybody.
  */
 export function assertRoutesHaveRules(routes: ListedRoute[]) {
-  const wrong = routes
-    .filter(({ pattern }) => /^\/api(\/|$)/.test(pattern))
+  const ofApi = routes.filter(({ pattern }) => /^\/api(\/|$)/.test(pattern))
+  if (ofApi.length === 0) throw new Error('The API has no route')
+
+  const wrong = ofApi
     .filter(({ middleware }) => [...middleware.all()].filter(isRule).length !== 1)
     .map(({ methods, pattern }) => `${methods.join(',')} ${pattern}`)
   if (wrong.length > 0) {

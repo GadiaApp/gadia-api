@@ -45,6 +45,10 @@ test.group('Rules of the routes', (group) => {
     }
   })
 
+  test('refuse to start before the routes are known', ({ assert }) => {
+    assert.throws(() => assertRoutesHaveRules([]), 'The API has no route')
+  })
+
   test('close every route that is not listed as public', async ({ client, assert }) => {
     const open: string[] = []
     for (const { methods, pattern } of listRoutes()) {
