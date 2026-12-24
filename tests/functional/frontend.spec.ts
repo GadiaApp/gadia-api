@@ -22,8 +22,15 @@ test.group('Frontend', (group) => {
     hashed.assertStatus(200)
     hashed.assertHeader('cache-control', 'public, max-age=31536000, immutable')
 
+    const chunk = await client.get('/chunk-0qP-j4Sr.js')
+    chunk.assertStatus(200)
+    chunk.assertHeader('cache-control', 'public, max-age=31536000, immutable')
+
     const plain = await client.get('/robots.txt')
     plain.assertHeader('cache-control', 'no-cache')
+    const picture = await client.get('/school-building.svg')
+    picture.assertStatus(200)
+    picture.assertHeader('cache-control', 'no-cache')
   })
 
   test('never confirms a page that a browser already holds: {$self}')

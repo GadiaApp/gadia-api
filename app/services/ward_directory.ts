@@ -17,9 +17,10 @@ export default class WardDirectory {
 
   async list(guardianId: string) {
     const { rights, trx: client } = this
-    const links = await activeOn(Guardianship.query({ client }).where({ guardianId }), rights.day)
-      .where(rights.pupils('family_account.manage', 'pupil_id'))
-      .preload('pupil')
+    const links = await activeOn(
+      Guardianship.query({ client }).where({ guardianId }),
+      rights.day
+    ).preload('pupil')
     const grants: Grant[] = []
     const children = []
     for (const { pupil, access } of links) {

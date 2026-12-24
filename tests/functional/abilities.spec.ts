@@ -26,6 +26,7 @@ const OPENED = {
   'person.update': ['PATCH', `/api/people/${randomUUID()}`],
   'staff.manage': ['GET', '/api/staff'],
   'log.read': ['GET', '/api/logs/security'],
+  'school.update': ['PUT', '/api/school'],
   'rights.adjust': ['GET', '/api/settings/rights'],
 } as const
 
@@ -37,7 +38,7 @@ async function codeOf(answer: ReturnType<TestBrowser['send']>): Promise<string |
 async function listOpened(browser: TestBrowser) {
   const opened: string[] = []
   for (const [action, [method, url]] of Object.entries(OPENED)) {
-    const body = method === 'PATCH' ? {} : undefined
+    const body = method === 'GET' ? undefined : {}
     if ((await codeOf(browser.send(method, url, body))) !== 'E_RIGHT_MISSING') opened.push(action)
   }
   return opened

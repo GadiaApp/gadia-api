@@ -47,6 +47,7 @@ function listClosedRoutes() {
     .filter(({ pattern }) => pattern.startsWith('/api') && !pattern.startsWith('/api/test/'))
     .filter(({ pattern }) => !isPublic(pattern))
     .map(({ methods, pattern }) => ({ method: methods[0] as 'GET', pattern }))
+    .filter(({ method, pattern }) => !(method === 'GET' && pattern.startsWith('/api/school')))
 }
 
 const PAST = { startsOn: '2020-01-01' }

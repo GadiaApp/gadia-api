@@ -91,6 +91,7 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'rights.adjust'
+            | 'school.update'
             | 'staff.manage'
           >
           canLend: boolean
@@ -128,6 +129,7 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'rights.adjust'
+        | 'school.update'
         | 'staff.manage'
       >
       given: Array<{
@@ -141,6 +143,7 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'rights.adjust'
+          | 'school.update'
           | 'staff.manage'
         >
         from: string
@@ -157,6 +160,7 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'rights.adjust'
+          | 'school.update'
           | 'staff.manage'
         >
         from: string
@@ -181,6 +185,7 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'rights.adjust'
+        | 'school.update'
         | 'staff.manage'
       >
     }
@@ -292,6 +297,7 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'rights.adjust'
+        | 'school.update'
         | 'staff.manage'
         | null
     }
@@ -307,6 +313,7 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'rights.adjust'
+          | 'school.update'
           | 'staff.manage'
         person:
           | { id: string; firstName: null; lastName: null }
@@ -357,6 +364,7 @@ export interface Api {
         | 'right_returned'
         | 'role_ended'
         | 'role_given'
+        | 'school_changed'
         | 'sessions_closed'
         | 'setting_changed'
         | 'sign_in_blocked'
@@ -388,6 +396,7 @@ export interface Api {
           | 'right_returned'
           | 'role_ended'
           | 'role_given'
+          | 'school_changed'
           | 'sessions_closed'
           | 'setting_changed'
           | 'sign_in_blocked'
@@ -510,6 +519,7 @@ export interface Api {
           | 'right_returned'
           | 'role_ended'
           | 'role_given'
+          | 'school_changed'
           | 'sessions_closed'
           | 'setting_changed'
           | 'sign_in_blocked'
@@ -677,6 +687,38 @@ export interface Api {
     body: { isEnabled: boolean | number | string }
     response: null
   }
+  'school.remove_logo': {
+    method: 'DELETE'
+    url: '/api/school/logo'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'school.replace_logo': {
+    method: 'PUT'
+    url: '/api/school/logo'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'school.show': {
+    method: 'GET'
+    url: '/api/school'
+    params: {}
+    query: {}
+    body: {}
+    response: { name: string | null; logo: string | null }
+  }
+  'school.update': {
+    method: 'PUT'
+    url: '/api/school'
+    params: {}
+    query: {}
+    body: { name: string }
+    response: null
+  }
   'second_step.enter': {
     method: 'POST'
     url: '/api/auth/mfa/code'
@@ -699,6 +741,7 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'rights.adjust'
+            | 'school.update'
             | 'staff.manage'
           >
           canLend: boolean
@@ -727,6 +770,7 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'rights.adjust'
+            | 'school.update'
             | 'staff.manage'
           >
           canLend: boolean
@@ -755,6 +799,7 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'rights.adjust'
+            | 'school.update'
             | 'staff.manage'
           >
           canLend: boolean

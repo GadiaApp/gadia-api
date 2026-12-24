@@ -52,6 +52,7 @@ test.group('People | filters', (group) => {
     await Enrolment.query().where({ pupilId: lea.id }).update({ endsOn: null })
     await marc.related('wards').query().update({ access: 'none' })
     assert.deepEqual(await list(manager, { groupId, kind: 'guardian' }), ['Claire', 'Rémi'])
+    assert.notInclude(await list(manager, { groupId }), 'Marc')
     assert.notInclude(await list(manager, { kind: 'guardian' }), 'Marc')
   })
 

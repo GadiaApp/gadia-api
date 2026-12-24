@@ -13,6 +13,8 @@ const PUBLIC = [
   'GET /api',
   'GET /api/health/live',
   'GET /api/health/ready',
+  'GET /api/school',
+  'GET /api/school/logo/:id',
   'POST /api/auth/activation',
   'POST /api/auth/activation/check',
   'POST /api/auth/login',
@@ -33,6 +35,9 @@ const WITHOUT_PROOF = [
   'PATCH /api/people/:id',
   'PATCH /api/staff/people/:id',
   'POST /api/people/:id/account/disable',
+  'PUT /api/school',
+  'PUT /api/school/logo',
+  'DELETE /api/school/logo',
 ]
 
 /**

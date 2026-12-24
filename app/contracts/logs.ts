@@ -31,6 +31,7 @@ export const SECURITY_EVENT_KINDS = [
   'right_lent',
   'right_returned',
   'setting_changed',
+  'school_changed',
 ] as const
 
 export type SecurityEventKind = (typeof SECURITY_EVENT_KINDS)[number]

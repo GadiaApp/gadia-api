@@ -5,7 +5,7 @@ import { day } from '#validators/day'
 /**
  * PostgreSQL refuses some of the invisible characters.
  */
-const line = (maxLength: number) =>
+export const line = (maxLength: number) =>
   vine
     .string()
     .trim()
