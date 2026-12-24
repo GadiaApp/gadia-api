@@ -5,7 +5,7 @@ import { SessionNotFound } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
 import Session from '#models/session'
 import { today } from '#services/calendar'
-import { rolesOf } from '#services/role_service'
+import RightsService from '#services/rights_service'
 import { hashToken, newToken } from '#services/secret'
 
 interface Device {
@@ -56,13 +56,13 @@ export default class SessionService {
     if (session?.account.status !== 'active') return null
 
     const { account } = session
-    const roles = await rolesOf(account.personId, today(undefined, now))
-    if (isOver(session, roles, now)) return null
+    const rights = await new RightsService().load(account.personId, today(undefined, now))
+    if (isOver(session, rights.strictestRoles, now)) return null
 
     if (session.lastSeenAt.plus(LAST_SEEN_PRECISION) <= now) {
       await Session.query().where('id', session.id).update({ lastSeenAt: now.toJSDate() })
     }
-    return { session, account, roles }
+    return { session, account, rights }
   }
 
   async list(accountId: string, now: DateTime = DateTime.now()) {
@@ -72,8 +72,9 @@ export default class SessionService {
       .orderBy('lastSeenAt', 'desc')
     if (sessions.length === 0) return []
 
-    const roles = await rolesOf(sessions[0].account.personId, today(undefined, now))
-    return sessions.filter((session) => !isOver(session, roles, now))
+    const { personId } = sessions[0].account
+    const { strictestRoles } = await new RightsService().load(personId, today(undefined, now))
+    return sessions.filter((session) => !isOver(session, strictestRoles, now))
   }
 
   async close(accountId: string, id: string) {

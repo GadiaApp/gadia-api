@@ -19,7 +19,7 @@ export default class SignInController {
   }
 
   async show({ signedIn }: HttpContext) {
-    return describeAccount(signedIn.account, signedIn.roles)
+    return describeAccount(signedIn.account, signedIn.rights.roles)
   }
 
   async signOut(ctx: HttpContext) {

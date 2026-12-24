@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { readSessionToken, writeCookies } from '#services/browser_cookies'
 import { today } from '#services/calendar'
-import { rolesOf } from '#services/role_service'
+import RightsService from '#services/rights_service'
 import SessionService from '#services/session_service'
 import type SignInService from '#services/sign_in_service'
 import { describeAccount } from '#services/signed_in_account'
@@ -16,7 +16,12 @@ export async function completeSignIn(ctx: HttpContext, opened: Opened) {
   const former = readSessionToken(ctx)
   if (former) await new SessionService().closeToken(former)
 
-  const roles = await rolesOf(account.personId, today())
-  writeCookies(ctx, { token, deviceToken, isShared: session.isShared, roles })
-  return describeAccount(account, roles)
+  const rights = await new RightsService().load(account.personId, today())
+  writeCookies(ctx, {
+    token,
+    deviceToken,
+    isShared: session.isShared,
+    roles: rights.strictestRoles,
+  })
+  return describeAccount(account, rights.roles)
 }

@@ -1,10 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import type { Role } from '#contracts/session'
 import { SignedOut } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
 import type Session from '#models/session'
 import { forgetSession, readSessionToken } from '#services/browser_cookies'
+import type { Rights } from '#services/rights_service'
 import SessionService from '#services/session_service'
 
 declare module '@adonisjs/core/http' {
@@ -12,7 +12,7 @@ declare module '@adonisjs/core/http' {
     /**
      * Who sends the request. Only on the routes for signed in people.
      */
-    signedIn: { session: Session; account: Account; roles: Role[] }
+    signedIn: { session: Session; account: Account; rights: Rights }
   }
 }
 

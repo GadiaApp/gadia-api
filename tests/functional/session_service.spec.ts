@@ -12,12 +12,17 @@ import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
 import AccountService from '#services/account_service'
 import { today } from '#services/calendar'
-import { rolesOf } from '#services/role_service'
+import { rolesOf as heldRolesOf } from '#services/role_service'
 import SessionService from '#services/session_service'
 import { createPerson, createStructure } from '#tests/helpers/people'
 
 const service = new SessionService()
 const START = '2020-01-01'
+
+async function rolesOf(person: string, day: string) {
+  const held = await heldRolesOf(person, day)
+  return held.map(({ role }) => role)
+}
 
 async function give(person: Person, role: Role) {
   if (role === 'pupil' || role === 'teacher') {
@@ -110,7 +115,7 @@ test.group('SessionService', (group) => {
     assert.isNull(await service.find(token))
     await role.merge({ endsOn: DateTime.fromISO(today()).minus({ days: 1 }).toISODate()! }).save()
     const found = await service.find(token)
-    assert.deepEqual(found?.roles, ['guardian'])
+    assert.deepEqual(found?.rights.roles, ['guardian'])
   })
 
   test('never stores the token', async ({ assert }) => {
