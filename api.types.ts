@@ -20,6 +20,7 @@ export interface ApiError {
     message: string
     fields?: Array<{ field: string; rule: string; message: string }>
     needs?: 'code' | 'password'
+    personId?: string
   }
   requestId: string
 }
@@ -580,6 +581,9 @@ export interface Api {
     body: {}
     response: {
       record: {
+        firstName: string
+        lastName: string
+        usageName: string | null
         birthDate: string | null
         contactEmail: string | null
         phone: string | null

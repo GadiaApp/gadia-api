@@ -27,6 +27,11 @@ export interface ErrorResponse extends BasicResponse {
      * What to send to prove who you are, before trying again
      */
     needs?: Proof
+
+    /**
+     * Who stops a change that is about several people
+     */
+    personId?: string
   }
 }
 
@@ -77,6 +82,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       message: own?.message || name,
       ...(own && 'fields' in own ? { fields: own.fields as FieldError[] } : {}),
       ...(own && 'needs' in own ? { needs: own.needs as Proof } : {}),
+      ...(own && 'personId' in own ? { personId: own.personId as string } : {}),
     }
   }
 
