@@ -1,8 +1,16 @@
 import db from '@adonisjs/lucid/services/db'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
-import { type Action, type Grant, grantsOf } from '#contracts/rights'
+import {
+  type Action,
+  type Grant,
+  type RightSetting,
+  grantsOf,
+  isLendable,
+  isWork,
+} from '#contracts/rights'
 import type { Role } from '#contracts/session'
 import { type Fragment, groupsOf, pupilsOf } from '#services/pupil_scope'
+import RightSettings from '#services/right_settings'
 import { rolesOf } from '#services/role_service'
 
 interface Filterable {
@@ -101,6 +109,15 @@ export class Rights {
   }
 }
 
+const LOANS = `
+  select d.lender_id, array_agg(distinct a.action) as actions
+  from delegations d
+  join delegation_actions a on a.delegation_id = d.id
+  join accounts on accounts.person_id = d.lender_id and accounts.status = 'active'
+  where d.borrower_id = :person and d.revoked_at is null and :day between d.starts_on and d.ends_on
+  group by d.lender_id
+`
+
 export default class RightsService {
   async load(
     personId: string,
@@ -108,7 +125,50 @@ export default class RightsService {
     client: QueryClientContract = db.connection()
   ): Promise<Rights> {
     const held = await rolesOf(personId, day, client)
+    const enabled = await new RightSettings().enabled(client)
     const roles = held.map(({ role }) => role)
-    return new Rights(personId, day, roles, roles, grantsOf(personId, held, new Set()), client)
+    const own = grantsOf(personId, held, enabled)
+    const lent = held.some(isWork) ? await this.loansTo(personId, day, enabled, client) : []
+
+    const strictestRoles = [...roles, ...lent.flatMap((loan) => loan.roles)]
+    const grants = [...own, ...lent.flatMap((loan) => loan.grants)]
+    return new Rights(personId, day, roles, strictestRoles, grants, client)
+  }
+
+  /**
+   * Lists the rights that a person has through their work, without those lent to
+   * them, nor those they have as a parent.
+   */
+  async workGrants(
+    personId: string,
+    day: string,
+    client: QueryClientContract = db.connection()
+  ): Promise<Grant[]> {
+    const held = await rolesOf(personId, day, client)
+    return grantsOf(personId, held.filter(isWork), await new RightSettings().enabled(client))
+  }
+
+  /**
+   * Computes each loan from the links that the lender has on the day. The roles
+   * behind it also count for the length of the session of the borrower.
+   */
+  private async loansTo(
+    personId: string,
+    day: string,
+    enabled: Set<RightSetting>,
+    client: QueryClientContract
+  ) {
+    const { rows } = await client.rawQuery(LOANS, { person: personId, day })
+    const loans: { roles: Role[]; grants: Grant[] }[] = []
+    for (const { lender_id: lender, actions } of rows) {
+      const held = await rolesOf(lender, day, client)
+      for (const role of held.filter(isWork)) {
+        const grants = grantsOf(lender, [role], enabled)
+          .filter(({ action }) => isLendable(action) && actions.includes(action))
+          .map((grant) => ({ ...grant, lentBy: lender }))
+        if (grants.length > 0) loans.push({ roles: [role.role], grants })
+      }
+    }
+    return loans
   }
 }

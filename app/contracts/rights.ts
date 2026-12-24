@@ -77,6 +77,13 @@ const RIGHTS: Record<Role, readonly Action[]> = {
  */
 export const isWork = ({ role }: HeldRole) => role !== 'pupil' && role !== 'guardian'
 
+/**
+ * Rights that decide on those of other people: they stay with their holder.
+ */
+const NEVER_LENT: Action[] = ['staff.manage', 'rights.adjust']
+
+export const isLendable = (action: Action) => !NEVER_LENT.includes(action)
+
 function scopeOf({ role, levelIds }: HeldRole): Scope {
   if (role === 'pupil') return { kind: 'self' }
   if (role === 'guardian') return { kind: 'children', access: ['full', 'follow'] }
