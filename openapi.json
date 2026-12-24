@@ -359,9 +359,36 @@
                                   "teacher"
                                 ]
                               }
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "family_account.manage",
+                                  "log.read",
+                                  "person.update",
+                                  "pupil.guardians",
+                                  "pupil.identity",
+                                  "pupil.record",
+                                  "rights.adjust",
+                                  "staff.manage"
+                                ]
+                              }
+                            },
+                            "canLend": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["step", "login", "firstName", "lastName", "roles"]
+                          "required": [
+                            "step",
+                            "login",
+                            "firstName",
+                            "lastName",
+                            "roles",
+                            "actions",
+                            "canLend"
+                          ]
                         },
                         {
                           "type": "object",
@@ -1307,6 +1334,61 @@
                         }
                       },
                       "required": ["name", "version"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/levels": {
+      "get": {
+        "operationId": "levels.index",
+        "summary": "levels.index",
+        "description": "Needs the right \"staff.manage\".",
+        "tags": ["levels"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "name"]
+                      }
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -2585,11 +2667,40 @@
         "tags": ["people"],
         "parameters": [
           {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["active", "disabled", "none", "pending", null],
+              "nullable": true
+            }
+          },
+          {
             "name": "search",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["guardian", "pupil", "staff", null],
               "nullable": true
             }
           },
@@ -2765,6 +2876,54 @@
                           ],
                           "nullable": true
                         },
+                        "wards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "access": {
+                                "type": "string",
+                                "enum": ["follow", "full", "none"]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["access", "id", "firstName", "lastName"]
+                          }
+                        },
+                        "blocked": {
+                          "type": "object",
+                          "properties": {
+                            "account": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "record": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "staffRecord": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "roles": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": ["account", "record", "staffRecord", "roles"]
+                        },
+                        "hasSecondStep": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
                         "roles": {
                           "type": "array",
                           "items": {
@@ -2803,7 +2962,17 @@
                           "type": "string"
                         }
                       },
-                      "required": ["record", "roles", "account", "id", "firstName", "lastName"]
+                      "required": [
+                        "record",
+                        "wards",
+                        "blocked",
+                        "hasSecondStep",
+                        "roles",
+                        "account",
+                        "id",
+                        "firstName",
+                        "lastName"
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -3115,6 +3284,20 @@
                                 "enum": ["follow", "full", "none", null],
                                 "nullable": true
                               },
+                              "next": {
+                                "type": "object",
+                                "properties": {
+                                  "access": {
+                                    "type": "string",
+                                    "enum": ["follow", "full", "none"]
+                                  },
+                                  "from": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["access", "from"],
+                                "nullable": true
+                              },
                               "contactEmail": {
                                 "type": "string",
                                 "nullable": true
@@ -3142,6 +3325,7 @@
                             },
                             "required": [
                               "access",
+                              "next",
                               "contactEmail",
                               "phone",
                               "postalAddress",
@@ -3389,9 +3573,36 @@
                                   "teacher"
                                 ]
                               }
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "family_account.manage",
+                                  "log.read",
+                                  "person.update",
+                                  "pupil.guardians",
+                                  "pupil.identity",
+                                  "pupil.record",
+                                  "rights.adjust",
+                                  "staff.manage"
+                                ]
+                              }
+                            },
+                            "canLend": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["step", "login", "firstName", "lastName", "roles"]
+                          "required": [
+                            "step",
+                            "login",
+                            "firstName",
+                            "lastName",
+                            "roles",
+                            "actions",
+                            "canLend"
+                          ]
                         },
                         {
                           "type": "object",
@@ -3489,9 +3700,36 @@
                                   "teacher"
                                 ]
                               }
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "family_account.manage",
+                                  "log.read",
+                                  "person.update",
+                                  "pupil.guardians",
+                                  "pupil.identity",
+                                  "pupil.record",
+                                  "rights.adjust",
+                                  "staff.manage"
+                                ]
+                              }
+                            },
+                            "canLend": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["step", "login", "firstName", "lastName", "roles"]
+                          "required": [
+                            "step",
+                            "login",
+                            "firstName",
+                            "lastName",
+                            "roles",
+                            "actions",
+                            "canLend"
+                          ]
                         },
                         {
                           "type": "object",
@@ -3613,9 +3851,36 @@
                                   "teacher"
                                 ]
                               }
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "family_account.manage",
+                                  "log.read",
+                                  "person.update",
+                                  "pupil.guardians",
+                                  "pupil.identity",
+                                  "pupil.record",
+                                  "rights.adjust",
+                                  "staff.manage"
+                                ]
+                              }
+                            },
+                            "canLend": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["step", "login", "firstName", "lastName", "roles"]
+                          "required": [
+                            "step",
+                            "login",
+                            "firstName",
+                            "lastName",
+                            "roles",
+                            "actions",
+                            "canLend"
+                          ]
                         },
                         {
                           "type": "object",

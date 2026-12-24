@@ -82,7 +82,14 @@ test.group('Second step of the sign-in', (group) => {
     const former = browser.cookies.get('gadia_session')!
 
     const done = await enter(code())
-    const expected = { login: 'paul.martin', firstName: 'Paul', lastName: 'Martin', roles: [] }
+    const expected = {
+      login: 'paul.martin',
+      firstName: 'Paul',
+      lastName: 'Martin',
+      roles: [],
+      actions: [],
+      canLend: false,
+    }
     assert.deepEqual(done.body().data, { step: 'done', ...expected })
     assert.sameMembers([...browser.cookies.keys()], ['gadia_session', 'gadia_device'])
     assert.notEqual(browser.cookies.get('gadia_session'), former)

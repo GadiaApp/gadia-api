@@ -18,6 +18,7 @@ const GroupsController = () => import('#controllers/groups_controller')
 const PeopleController = () => import('#controllers/people_controller')
 const AccountsController = () => import('#controllers/accounts_controller')
 const GuardiansController = () => import('#controllers/guardians_controller')
+const LevelsController = () => import('#controllers/levels_controller')
 const StaffController = () => import('#controllers/staff_controller')
 const DelegationsController = () => import('#controllers/delegations_controller')
 const RightSettingsController = () => import('#controllers/right_settings_controller')
@@ -97,6 +98,7 @@ router
 
 router
   .group(() => {
+    router.get('/api/levels', [LevelsController, 'index'])
     router.get('/api/staff', [StaffController, 'index'])
     router.post('/api/staff', [StaffController, 'give'])
     router.post('/api/staff/:id/end', [StaffController, 'end'])

@@ -1,12 +1,17 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import type { AccountState, PeopleFilters, PersonKind } from '#contracts/people'
 import type Account from '#models/account'
 import Person from '#models/person'
+import { activeOn } from '#services/calendar'
 import { matchNames } from '#services/name_search'
 import { describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 import { rolesOfAll } from '#services/role_service'
 
 const PER_PAGE = 50
+
+type PeopleQuery = ModelQueryBuilderContract<typeof Person>
 
 const describeAccount = (account: Account | null) =>
   account && { login: account.login, status: account.status }
@@ -18,9 +23,12 @@ const describeAccount = (account: Account | null) =>
 export default class PeopleDirectory {
   constructor(private rights: Rights) {}
 
-  async search(typed: string, page: number) {
+  async search({ search = '', groupId, kind, status }: PeopleFilters, page: number) {
     const query = this.visible()
-    matchNames(query, typed)
+    matchNames(query, search)
+    if (groupId) this.keepGroup(query, groupId)
+    if (kind) this.keepKind(query, kind)
+    if (status) this.keepStatus(query, status)
     const found = await query
       .preload('account')
       .orderByRaw("unaccent(lower(coalesce(nullif(usage_name, ''), last_name)))")
@@ -40,6 +48,45 @@ export default class PeopleDirectory {
       roles: roles.get(person.id) ?? [],
       account: describeAccount(person.account),
     }))
+  }
+
+  /**
+   * Keeps the pupils of a class and their guardians. The caller has checked that
+   * the class can be seen, but a pupil of another level can be in a group.
+   */
+  private keepGroup(query: PeopleQuery, groupId: string) {
+    const { day } = this.rights
+    query.where((either) => {
+      either.whereHas('enrolments', (link) => activeOn(link.where({ groupId }), day))
+      either.orWhereHas('wards', (link) =>
+        activeOn(link.whereNot('access', 'none'), day)
+          .where(this.rights.pupils('family_account.manage', 'pupil_id'))
+          .whereHas('pupil', (pupil) =>
+            pupil.whereHas('enrolments', (own) => activeOn(own.where({ groupId }), day))
+          )
+      )
+    })
+  }
+
+  /**
+   * Counts the links that have not started: the codes are printed before the
+   * first day of school.
+   */
+  private keepKind(query: PeopleQuery, kind: PersonKind) {
+    const isOpen = (link: any) =>
+      link.where((end: any) => end.whereNull('ends_on').orWhere('ends_on', '>=', this.rights.day))
+    if (kind === 'pupil') query.whereHas('enrolments', isOpen)
+    if (kind === 'guardian') {
+      query.whereHas('wards', (link) => isOpen(link.whereNot('access', 'none')))
+    }
+    if (kind === 'staff') {
+      query.where((either) => either.whereHas('staffRoles', isOpen).orWhereHas('teachings', isOpen))
+    }
+  }
+
+  private keepStatus(query: PeopleQuery, status: AccountState) {
+    if (status === 'none') query.whereDoesntHave('account', () => {})
+    else query.whereHas('account', (account) => account.where({ status }))
   }
 
   private visible() {

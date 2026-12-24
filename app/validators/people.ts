@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { ACCOUNT_STATES, PERSON_KINDS } from '#contracts/people'
 import { day } from '#validators/day'
 
 /**
@@ -48,6 +49,9 @@ export const personChangeValidator = vine.create({
 
 export const searchValidator = vine.create({
   search: vine.string().trim().minLength(2).maxLength(100).optional(),
+  groupId: vine.string().uuid().toLowerCase().optional(),
+  kind: vine.enum(PERSON_KINDS).optional(),
+  status: vine.enum(ACCOUNT_STATES).optional(),
   page: vine.number().withoutDecimals().range([1, 10_000]).optional(),
 })
 

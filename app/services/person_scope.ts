@@ -4,6 +4,7 @@ import {
   OutOfScope,
   OwnFamily,
   PersonOutOfReach,
+  PersonRefused,
   StaffAccount,
 } from '#exceptions/management_exceptions'
 import Enrolment from '#models/enrolment'
@@ -53,6 +54,11 @@ export default class PersonScope {
    */
   async forAccounts(ids: string[]): Promise<Grant[]> {
     const people = await this.lock(ids)
+    await this.checkAccounts(people)
+    return this.explain('family_account.manage', people)
+  }
+
+  private async checkAccounts(people: Situation[]) {
     const reached = await this.reached('family_account.manage', people)
     const relatives = await this.relatives()
     for (const { id, isStaff, pupilIds, shownPupilIds } of people) {
@@ -63,14 +69,17 @@ export default class PersonScope {
       if (isStaff) continue
       if (!shownPupilIds.every((pupilId) => reached.has(pupilId))) throw new OutOfScope(id)
     }
-    return this.explain('family_account.manage', people)
   }
 
   /**
    * Allows to change the record of a pupil or of a guardian.
    */
   async forRecord(id: string): Promise<Grant[]> {
-    const people = await this.lock([id])
+    return this.checkRecord(await this.lock([id]))
+  }
+
+  private async checkRecord(people: Situation[]) {
+    const [{ id }] = people
     const grants = await this.explain('person.update', people, false)
     if (grants.length === 0) throw new PersonOutOfReach(id)
     await this.refuseFamily(id)
@@ -83,7 +92,11 @@ export default class PersonScope {
    */
   async forStaffRecord(id: string): Promise<Grant[]> {
     const [person] = await this.lock([id])
-    if (!person.isStaff || person.pupilIds.length > 0) throw new PersonOutOfReach(id)
+    return this.checkStaffRecord(person)
+  }
+
+  private async checkStaffRecord({ id, isStaff, pupilIds }: Situation) {
+    if (!isStaff || pupilIds.length > 0) throw new PersonOutOfReach(id)
     await this.refuseFamily(id)
     return this.rights.of('staff.manage').slice(0, 1)
   }
@@ -114,6 +127,31 @@ export default class PersonScope {
     if (grants.length === 0) throw new PersonOutOfReach(pupilId)
     for (const id of ids) await this.refuseFamily(id)
     return grants
+  }
+
+  /**
+   * Tells what each change would answer about this person, or null when it is
+   * allowed. Nothing is locked: the change checks again.
+   */
+  async blockedOn(id: string) {
+    const people = await this.describe([id])
+    return {
+      account: await this.refusalOf('family_account.manage', () => this.checkAccounts(people)),
+      record: await this.refusalOf('person.update', () => this.checkRecord(people)),
+      staffRecord: await this.refusalOf('staff.manage', () => this.checkStaffRecord(people[0])),
+      roles: await this.refusalOf('staff.manage', () => this.forRoles(id)),
+    }
+  }
+
+  private async refusalOf(action: Action, check: () => Promise<unknown>) {
+    if (!this.rights.can(action)) return 'E_RIGHT_MISSING'
+    try {
+      await check()
+      return null
+    } catch (error) {
+      if (error instanceof PersonRefused) return error.code!
+      throw error
+    }
   }
 
   /**
