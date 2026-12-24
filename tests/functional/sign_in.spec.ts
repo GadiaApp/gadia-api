@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises'
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
@@ -6,9 +7,10 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import security from '#config/security'
 import Session from '#models/session'
 import StaffRole from '#models/staff_role'
-import { failureKey } from '#services/address_limit'
+import { WrongCredentials } from '#exceptions/sign_in_exceptions'
+import { failureKey, limitFailures } from '#services/address_limit'
 import { TestBrowser } from '#tests/helpers/browser'
-import { PASSWORD, createActive, createPending } from '#tests/helpers/accounts'
+import { PASSWORD, createActive, createPending, outcome } from '#tests/helpers/accounts'
 
 const LOGIN = { login: 'paul.martin', password: PASSWORD }
 
@@ -200,13 +202,30 @@ test.group('Sign in | limit by address', (group) => {
     accepted.assertStatus(200)
   })
 
+  test('counts the guesses made at the same time', async ({ assert }) => {
+    await failures.set(failureKey(ADDRESS), 290, '15 mins')
+    const source = { address: ADDRESS, login: 'nobody.here', device: null }
+    const guess = () =>
+      limitFailures(source, async () => {
+        await setTimeout(50)
+        throw new WrongCredentials()
+      })
+    const results = await Promise.all(Array.from({ length: 40 }, () => outcome(guess())))
+    assert.lengthOf(
+      results.filter((code) => code === 'E_WRONG_CREDENTIALS'),
+      10
+    )
+  })
+
   test('only counts the guesses', async ({ client, assert }) => {
     const { code } = await createPending()
     const browser = new TestBrowser(client, ADDRESS)
     await browser.send('POST', '/api/auth/activation', { ...LOGIN, code, password: 'short' })
     await browser.send('POST', '/api/auth/login', {})
     assert.equal(await failures.remaining(failureKey(ADDRESS)), 300)
-    await browser.send('POST', '/api/auth/login', LOGIN)
+    await browser.send('POST', '/api/auth/activation', { ...LOGIN, code })
+    assert.equal(await failures.remaining(failureKey(ADDRESS)), 300)
+    await browser.send('POST', '/api/auth/login', { ...LOGIN, password: 'wrong' })
     assert.equal(await failures.remaining(failureKey(ADDRESS)), 299)
   })
 })
