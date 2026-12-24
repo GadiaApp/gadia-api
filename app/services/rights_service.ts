@@ -1,0 +1,194 @@
+import db from '@adonisjs/lucid/services/db'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import {
+  type Action,
+  type Grant,
+  type RightSetting,
+  grantsOf,
+  isLendable,
+  isWork,
+} from '#contracts/rights'
+import type { Role } from '#contracts/session'
+import { type Fragment, groupsOf, pupilsOf } from '#services/pupil_scope'
+import RightSettings from '#services/right_settings'
+import { rolesOf } from '#services/role_service'
+
+interface Filterable {
+  whereRaw(sql: string, bindings?: any): unknown
+}
+
+/**
+ * What a person can do on a day. It is read again for each request.
+ */
+export class Rights {
+  constructor(
+    readonly personId: string,
+    readonly day: string,
+    readonly roles: Role[],
+    readonly strictestRoles: Role[],
+    private grants: Grant[],
+    private client: QueryClientContract
+  ) {}
+
+  can(action: Action): boolean {
+    return this.grants.some((grant) => grant.action === action)
+  }
+
+  /**
+   * Keeps the people whom an action applies to, in a query on "people".
+   */
+  pupils(action: Action) {
+    return this.filter(
+      'people.id',
+      this.of(action).map((grant) => pupilsOf(grant, this.day))
+    )
+  }
+
+  /**
+   * Keeps the classes and groups whose pupils can be listed, in a query on
+   * "groups".
+   */
+  groups(action: Action) {
+    const fragments = this.of(action).map((grant) => groupsOf(grant, this.day))
+    return this.filter(
+      'groups.id',
+      fragments.filter((fragment) => fragment !== null)
+    )
+  }
+
+  /**
+   * Tells why an action is allowed on a pupil, or null when it is not. A right
+   * of the person comes before a right that was lent to them.
+   */
+  async explain(action: Action, pupilId: string): Promise<Grant | null> {
+    return this.firstThatCovers(this.of(action), pupilId, (grant) => pupilsOf(grant, this.day))
+  }
+
+  /**
+   * Tells why the pupils of a class or group can be listed, or null.
+   */
+  async explainGroup(action: Action, groupId: string): Promise<Grant | null> {
+    return this.firstThatCovers(this.of(action), groupId, (grant) => groupsOf(grant, this.day))
+  }
+
+  /**
+   * Tells which rights show these pupils. A lent right only counts for those
+   * that the own rights of the person do not show.
+   */
+  async explainAll(action: Action, pupilIds: string[]): Promise<Grant[]> {
+    const used: Grant[] = []
+    const left = new Set(pupilIds)
+    for (const grant of this.of(action)) {
+      if (left.size === 0) break
+      const { sql, bindings } = pupilsOf(grant, this.day)
+      const { rows } = await this.client.rawQuery(
+        `select distinct pupil_id from (${sql}) shown where pupil_id = any(?)`,
+        [...bindings, [...left]] as any
+      )
+      if (rows.length > 0) used.push(grant)
+      for (const { pupil_id: id } of rows) left.delete(id)
+    }
+    return used
+  }
+
+  /**
+   * Lists the reasons to do something, the own rights of the person first.
+   */
+  of(action: Action): Grant[] {
+    const grants = this.grants.filter((grant) => grant.action === action)
+    return [
+      ...grants.filter(({ lentBy }) => lentBy === null),
+      ...grants.filter(({ lentBy }) => lentBy !== null),
+    ]
+  }
+
+  private filter(column: string, fragments: Fragment[]) {
+    const sql = fragments.map((fragment) => fragment.sql).join(' union all ')
+    const bindings = fragments.flatMap((fragment) => fragment.bindings)
+    return (query: Filterable) => {
+      if (fragments.length === 0) query.whereRaw('false')
+      else query.whereRaw(`${column} in (${sql})`, bindings)
+    }
+  }
+
+  private async firstThatCovers(
+    grants: Grant[],
+    id: string,
+    listOf: (grant: Grant) => Fragment | null
+  ): Promise<Grant | null> {
+    for (const grant of grants) {
+      const list = listOf(grant)
+      if (!list) continue
+      const { rows } = await this.client.rawQuery(`select ?::uuid in (${list.sql}) as covered`, [
+        id,
+        ...list.bindings,
+      ] as any)
+      if (rows[0].covered) return grant
+    }
+    return null
+  }
+}
+
+const LOANS = `
+  select d.lender_id, array_agg(distinct a.action) as actions
+  from delegations d
+  join delegation_actions a on a.delegation_id = d.id
+  join accounts on accounts.person_id = d.lender_id and accounts.status = 'active'
+  where d.borrower_id = :person and d.revoked_at is null and :day between d.starts_on and d.ends_on
+  group by d.lender_id
+`
+
+export default class RightsService {
+  async load(
+    personId: string,
+    day: string,
+    client: QueryClientContract = db.connection()
+  ): Promise<Rights> {
+    const held = await rolesOf(personId, day, client)
+    const enabled = await new RightSettings().enabled(client)
+    const roles = held.map(({ role }) => role)
+    const own = grantsOf(personId, held, enabled)
+    const lent = held.some(isWork) ? await this.loansTo(personId, day, enabled, client) : []
+
+    const strictestRoles = [...roles, ...lent.flatMap((loan) => loan.roles)]
+    const grants = [...own, ...lent.flatMap((loan) => loan.grants)]
+    return new Rights(personId, day, roles, strictestRoles, grants, client)
+  }
+
+  /**
+   * Lists the rights that a person has through their work, without those lent to
+   * them, nor those they have as a parent.
+   */
+  async workGrants(
+    personId: string,
+    day: string,
+    client: QueryClientContract = db.connection()
+  ): Promise<Grant[]> {
+    const held = await rolesOf(personId, day, client)
+    return grantsOf(personId, held.filter(isWork), await new RightSettings().enabled(client))
+  }
+
+  /**
+   * Computes each loan from the links that the lender has on the day. The roles
+   * behind it also count for the length of the session of the borrower.
+   */
+  private async loansTo(
+    personId: string,
+    day: string,
+    enabled: Set<RightSetting>,
+    client: QueryClientContract
+  ) {
+    const { rows } = await client.rawQuery(LOANS, { person: personId, day })
+    const loans: { roles: Role[]; grants: Grant[] }[] = []
+    for (const { lender_id: lender, actions } of rows) {
+      const held = await rolesOf(lender, day, client)
+      for (const role of held.filter(isWork)) {
+        const grants = grantsOf(lender, [role], enabled)
+          .filter(({ action }) => isLendable(action) && actions.includes(action))
+          .map((grant) => ({ ...grant, lentBy: lender }))
+        if (grants.length > 0) loans.push({ roles: [role.role], grants })
+      }
+    }
+    return loans
+  }
+}

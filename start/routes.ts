@@ -1,7 +1,7 @@
 /**
  * Every route lives under /api: the frontend is served from the same address.
- * Run "bun run api:types" after a change: it updates the types used by the
- * frontend.
+ * Each one says who can use it, or the server refuses to start. Run "bun run
+ * api:types" after a change: it updates the types used by the frontend.
  */
 import { HEALTH_PATHS } from '#contracts/health'
 import router from '@adonisjs/core/services/router'
@@ -12,15 +12,20 @@ const SignInController = () => import('#controllers/sign_in_controller')
 const ActivationController = () => import('#controllers/activation_controller')
 const MyAccountController = () => import('#controllers/my_account_controller')
 const HealthController = () => import('#controllers/health_controller')
+const GroupsController = () => import('#controllers/groups_controller')
+const PupilsController = () => import('#controllers/pupils_controller')
 
-router.get(HEALTH_PATHS.live, [HealthController, 'live'])
-router.get(HEALTH_PATHS.ready, [HealthController, 'ready'])
-router.get('/api', [InfoController, 'show'])
-
-router.post('/api/auth/login', [SignInController, 'signIn'])
-router.post('/api/auth/logout', [SignInController, 'signOut'])
-router.post('/api/auth/activation/check', [ActivationController, 'check'])
-router.post('/api/auth/activation', [ActivationController, 'activate'])
+router
+  .group(() => {
+    router.get(HEALTH_PATHS.live, [HealthController, 'live'])
+    router.get(HEALTH_PATHS.ready, [HealthController, 'ready'])
+    router.get('/api', [InfoController, 'show'])
+    router.post('/api/auth/login', [SignInController, 'signIn'])
+    router.post('/api/auth/logout', [SignInController, 'signOut'])
+    router.post('/api/auth/activation/check', [ActivationController, 'check'])
+    router.post('/api/auth/activation', [ActivationController, 'activate'])
+  })
+  .use(middleware.access('public'))
 
 router
   .group(() => {
@@ -30,4 +35,12 @@ router
     router.delete('/api/account/sessions/:id', [MyAccountController, 'closeSession'])
     router.delete('/api/account/sessions', [MyAccountController, 'closeOtherSessions'])
   })
-  .use(middleware.signedIn())
+  .use(middleware.access('signed_in'))
+
+router
+  .group(() => {
+    router.get('/api/groups', [GroupsController, 'index'])
+    router.get('/api/groups/:id/pupils', [GroupsController, 'pupils'])
+    router.get('/api/pupils/:id', [PupilsController, 'show'])
+  })
+  .use(middleware.access('pupil.identity'))

@@ -1,0 +1,106 @@
+import type { Role } from '#contracts/session'
+import type { GuardianAccess } from '#models/guardianship'
+
+/**
+ * - pupil.identity: name, class and groups
+ * - pupil.record: birth date and contact details
+ * - pupil.guardians: who is responsible for a pupil, and how to reach them
+ */
+export const ACTIONS = [
+  'pupil.identity',
+  'pupil.record',
+  'pupil.guardians',
+  'person.update',
+  'family_account.manage',
+  'staff.manage',
+  'log.read',
+  'rights.adjust',
+] as const
+
+export type Action = (typeof ACTIONS)[number]
+
+/**
+ * Which pupils an action applies to. Without levels, the whole school.
+ */
+export type Scope =
+  | { kind: 'self' }
+  | { kind: 'children'; access: GuardianAccess[] }
+  | { kind: 'taught' }
+  | { kind: 'school'; levelIds: string[] | null }
+
+export interface Grant {
+  action: Action
+  scope: Scope
+
+  /**
+   * Person whose links count: the lender, when the right is lent
+   */
+  personId: string
+  lentBy: string | null
+}
+
+export interface HeldRole {
+  role: Role
+  levelIds: string[] | null
+}
+
+/**
+ * Rights that the school can give or remove. The code decides the others.
+ */
+export const ADJUSTABLE = ['teacher.pupil.guardians'] as const
+export type RightSetting = (typeof ADJUSTABLE)[number]
+
+const RIGHTS: Record<Role, readonly Action[]> = {
+  pupil: ['pupil.identity', 'pupil.record'],
+  guardian: ['pupil.identity', 'pupil.record'],
+  teacher: ['pupil.identity'],
+  school_life: [
+    'pupil.identity',
+    'pupil.record',
+    'pupil.guardians',
+    'person.update',
+    'family_account.manage',
+  ],
+  management: [
+    'pupil.identity',
+    'pupil.record',
+    'pupil.guardians',
+    'person.update',
+    'family_account.manage',
+    'log.read',
+  ],
+  admin: ['pupil.identity', 'family_account.manage', 'staff.manage', 'log.read', 'rights.adjust'],
+}
+
+/**
+ * Roles held for work: only their rights can be lent.
+ */
+export const isWork = ({ role }: HeldRole) => role !== 'pupil' && role !== 'guardian'
+
+/**
+ * Rights that decide on those of other people: they stay with their holder.
+ */
+const NEVER_LENT: Action[] = ['staff.manage', 'rights.adjust']
+
+export const isLendable = (action: Action) => !NEVER_LENT.includes(action)
+
+function scopeOf({ role, levelIds }: HeldRole): Scope {
+  if (role === 'pupil') return { kind: 'self' }
+  if (role === 'guardian') return { kind: 'children', access: ['full', 'follow'] }
+  if (role === 'teacher') return { kind: 'taught' }
+  return { kind: 'school', levelIds }
+}
+
+/**
+ * Lists the rights that a person has through their own roles.
+ */
+export function grantsOf(personId: string, roles: HeldRole[], enabled: Set<RightSetting>): Grant[] {
+  return roles.flatMap((held) => {
+    const actions = [...RIGHTS[held.role]]
+    if (held.role === 'teacher' && enabled.has('teacher.pupil.guardians')) {
+      actions.push('pupil.guardians')
+    }
+    const scope = scopeOf(held)
+    return actions.map((action) => ({ action, scope, personId, lentBy: null }))
+  })
+}

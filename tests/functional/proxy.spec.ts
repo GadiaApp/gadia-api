@@ -4,7 +4,7 @@
  */
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import AuditLog from '#models/audit_log'
+import SecurityEvent from '#models/security_event'
 
 test.group('Behind a proxy', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -22,12 +22,14 @@ test.group('Behind a proxy', (group) => {
     other.assertStatus(200)
   })
 
-  test('audits the address of the client, without its last part', async ({ client, assert }) => {
-    await client.get('/api').header('X-Forwarded-For', '198.51.100.7')
-    await client.get('/api').header('X-Forwarded-For', '2001:db8:1234:5678::1')
-    const rows = await AuditLog.query().orderBy('id')
+  test('logs the address of the client, without its last part', async ({ client, assert }) => {
+    const wrong = { login: 'nobody.here', password: 'wrong' }
+    for (const address of ['198.51.100.7', '2001:db8:1234:5678::1']) {
+      await client.post('/api/auth/login').header('X-Forwarded-For', address).json(wrong)
+    }
+    const rows = await SecurityEvent.query().orderBy('createdAt')
     assert.deepEqual(
-      rows.map(({ meta }) => (meta as { ip: string }).ip),
+      rows.map(({ address }) => address),
       ['198.51.100.0', '2001:db8:1234::']
     )
   })

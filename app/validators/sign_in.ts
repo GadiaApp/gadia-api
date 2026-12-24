@@ -27,10 +27,3 @@ export const passwordChangeValidator = vine.create({
   currentPassword: password(),
   newPassword: password(),
 })
-
-/**
- * PostgreSQL writes the identifiers in lowercase
- */
-export const sessionIdValidator = vine.create({
-  params: vine.object({ id: vine.string().uuid().toLowerCase() }),
-})

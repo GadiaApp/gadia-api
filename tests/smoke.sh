@@ -57,6 +57,7 @@ DB_PASSWORD= expect_refusal "DB_PASSWORD" bin/server.js
 TZ=Foo expect_refusal "TZ" ace.js worker
 RATE_GLOBAL_POINTS=0 expect_refusal "RATE_GLOBAL_POINTS" bin/server.js
 RATE_GLOBAL_DURATION=0 expect_refusal "RATE_GLOBAL_DURATION" bin/server.js
+LOG_RETENTION_DAYS=90 expect_refusal "LOG_RETENTION_DAYS" bin/server.js
 TRUSTED_PROXIES=caddy expect_refusal "TRUSTED_PROXIES" bin/server.js
 APP_URL=https://gadia.example.org/school expect_refusal "APP_URL" bin/server.js
 
@@ -103,6 +104,15 @@ people=$(node --input-type=module -e "
 
 echo "   The list of common passwords is delivered"
 grep -qx motdepasse resources/common_passwords.txt || fail "the list of common passwords is missing"
+
+echo "   A route without a rule, or with two, is refused by name"
+cp start/routes.js "$log.routes"
+printf '\n%s\n' "router.get('/api/forgotten', () => 1)" >>start/routes.js
+PORT=$((PORT + 2)) expect_refusal "GET,HEAD /api/forgotten" bin/server.js
+cp "$log.routes" start/routes.js
+printf '\n%s\n' "router.get('/api/twice', () => 1).use([middleware.access('public'), middleware.access('signed_in')])" >>start/routes.js
+PORT=$((PORT + 2)) expect_refusal "GET,HEAD /api/twice" bin/server.js
+mv "$log.routes" start/routes.js
 
 echo "6. A port already in use stops the second server"
 expect_refusal "EADDRINUSE" bin/server.js

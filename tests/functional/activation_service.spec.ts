@@ -34,7 +34,7 @@ test.group('ActivationService', (group) => {
     assert.notInclude(JSON.stringify(rows), code)
     const days = (rows[0].expires_at - Date.now()) / 86_400_000
     assert.closeTo(days, 60, 0.01)
-    assert.deepEqual(await service.check('paul.martin', code), { firstName: 'Paul' })
+    assert.deepEqual(await service.check('paul.martin', code, BROWSER), { firstName: 'Paul' })
     assert.equal(account.status, 'pending')
     assert.deepEqual(await service.issue([]), [])
   })
@@ -66,10 +66,10 @@ test.group('ActivationService', (group) => {
     const { code: foreign } = await createPending('Anne')
     const [{ code: latest }] = await service.issue([account.id])
     for (const wrong of ['', 'ABCD-EFGH-JKLM', code, foreign]) {
-      assert.equal(await outcome(service.check('paul.martin', wrong)), 'E_WRONG_CODE')
+      assert.equal(await outcome(service.check('paul.martin', wrong, BROWSER)), 'E_WRONG_CODE')
       assert.equal(await outcome(activate('paul.martin', wrong)), 'E_WRONG_CODE')
     }
-    assert.equal(await outcome(service.check('nobody.here', latest)), 'E_WRONG_CODE')
+    assert.equal(await outcome(service.check('nobody.here', latest, BROWSER)), 'E_WRONG_CODE')
     await db.from('activation_codes').update({ expires_at: new Date() })
     assert.equal(await outcome(activate('paul.martin', latest)), 'E_WRONG_CODE')
   })
@@ -84,7 +84,7 @@ test.group('ActivationService', (group) => {
   test('never enables a disabled account', async ({ assert }) => {
     const { account, code } = await createPending()
     await account.merge({ status: 'disabled' }).save()
-    assert.equal(await outcome(service.check('paul.martin', code)), 'E_WRONG_CODE')
+    assert.equal(await outcome(service.check('paul.martin', code, BROWSER)), 'E_WRONG_CODE')
     assert.equal(await outcome(activate('paul.martin', code)), 'E_WRONG_CODE')
     await account.refresh()
     assert.equal(account.status, 'disabled')
@@ -138,7 +138,7 @@ test.group('ActivationService', (group) => {
     })
     const work = async (login: string) => {
       const before = queries
-      await outcome(service.check(login, 'ABCD-EFGH-JKLM'))
+      await outcome(service.check(login, 'ABCD-EFGH-JKLM', BROWSER))
       return queries - before
     }
     const known = await work('paul.martin')
@@ -159,7 +159,7 @@ test.group('ActivationService', (group) => {
     assert.equal(passwordHash, account.passwordHash)
     assert.lengthOf(await Session.all(), 1)
     assert.lengthOf(await db.from('known_devices'), 1)
-    assert.equal(await outcome(service.check('paul.martin', code)), 'done')
+    assert.equal(await outcome(service.check('paul.martin', code, BROWSER)), 'done')
   })
 })
 
@@ -170,7 +170,7 @@ test.group('account:code', (group) => {
     const { code } = await createPending()
     const command = await ace.exec('account:code', ['Paul.Martin'])
     assert.equal(command.exitCode, 0)
-    assert.equal(await outcome(service.check('paul.martin', code)), 'E_WRONG_CODE')
+    assert.equal(await outcome(service.check('paul.martin', code, BROWSER)), 'E_WRONG_CODE')
   })
 
   test('refuses an unknown or disabled account', async ({ assert }) => {

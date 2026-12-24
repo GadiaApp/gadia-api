@@ -5,7 +5,6 @@ import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
-import AuditLog from '#models/audit_log'
 import SchemaService from '#services/schema_service'
 import { startSilentServer } from '#tests/helpers/silent_server'
 
@@ -139,10 +138,9 @@ test.group('Health', (group) => {
     }
 
     assert.deepEqual([...new Set(statuses)], [200])
-    assert.lengthOf(await AuditLog.all(), 0)
   })
 
-  test('is neither limited nor audited', async ({ client, assert }) => {
+  test('is not limited', async ({ client, assert }) => {
     const statuses: number[] = []
     for (let i = 0; i < 10; i++) {
       const live = await client.get(LIVE)
@@ -151,6 +149,5 @@ test.group('Health', (group) => {
     }
 
     assert.deepEqual([...new Set(statuses)], [200])
-    assert.lengthOf(await AuditLog.all(), 0)
   })
 })

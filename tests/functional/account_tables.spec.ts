@@ -76,13 +76,13 @@ async function createOldDatabase(cleanup: (callback: () => Promise<void>) => voi
 }
 
 test.group('Unused account tables', () => {
-  test('are gone, unlike the audit log and the files', async ({ assert }) => {
+  test('are gone, unlike the files', async ({ assert }) => {
     const names = await tables()
     assert.deepEqual(
       names.filter((name) => REMOVED.includes(name)),
       []
     )
-    assert.includeMembers(names, ['audit_logs', 'stored_files'])
+    assert.include(names, 'stored_files')
   })
 
   test('are removed from an older database, which keeps its audit log', async ({

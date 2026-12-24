@@ -48,7 +48,7 @@ function ipv6Network(address: string, groups: number) {
 }
 
 /**
- * Keeps the network only, for the audit log
+ * Keeps the network only, for the logs
  */
 export function anonymizeAddress(address: string): string {
   if (isIPv4(address)) return address.replace(/\d+$/, '0')

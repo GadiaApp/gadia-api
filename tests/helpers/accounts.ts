@@ -7,7 +7,12 @@ import PasswordService from '#services/password_service'
 import { createPerson } from '#tests/helpers/people'
 
 export const PASSWORD = 'kj4 zqv8 wxm'
-export const BROWSER = { device: null, userAgent: 'Firefox', isShared: false }
+export const BROWSER = {
+  device: null,
+  address: '203.0.113.77',
+  userAgent: 'Firefox',
+  isShared: false,
+}
 
 export async function createPending(firstName = 'Paul') {
   const { id } = await createPerson(firstName, 'Martin')

@@ -132,6 +132,7 @@ test.group('SignInService | sign in', (group) => {
           sessionId: session.id,
           currentPassword: PASSWORD,
           newPassword: NEW_PASSWORD,
+          source: BROWSER,
         })
       )
     )
@@ -166,6 +167,7 @@ test.group('SignInService | change of password', (group) => {
         sessionId: current.session.id,
         currentPassword,
         newPassword,
+        source: BROWSER,
       })
     return { current, other, change }
   }

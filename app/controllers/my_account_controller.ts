@@ -1,17 +1,35 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { forgetSession } from '#services/browser_cookies'
+import { readSource } from '#services/request_source'
+import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 import SignInService from '#services/sign_in_service'
-import { passwordChangeValidator, sessionIdValidator } from '#validators/sign_in'
+import { idValidator } from '#validators/id'
+import { passwordChangeValidator } from '#validators/sign_in'
+
+async function closeAndLog(
+  ctx: HttpContext,
+  close: (trx: TransactionClientContract) => Promise<void>
+) {
+  const { personId } = ctx.signedIn.account
+  const author = { actorId: personId, source: readSource(ctx) }
+  await db.transaction(async (trx) => {
+    await close(trx)
+    await new SecurityLog().record({ kind: 'sessions_closed', personId, ...author }, trx)
+  })
+}
 
 export default class MyAccountController {
-  async changePassword({ request, signedIn }: HttpContext) {
-    const passwords = await request.validateUsing(passwordChangeValidator)
-    const { account, session } = signedIn
+  async changePassword(ctx: HttpContext) {
+    const passwords = await ctx.request.validateUsing(passwordChangeValidator)
+    const { account, session } = ctx.signedIn
     await new SignInService().changePassword({
       accountId: account.id,
       sessionId: session.id,
       ...passwords,
+      source: readSource(ctx),
     })
     return null
   }
@@ -29,15 +47,16 @@ export default class MyAccountController {
   }
 
   async closeSession(ctx: HttpContext) {
-    const { params } = await ctx.request.validateUsing(sessionIdValidator)
+    const { params } = await ctx.request.validateUsing(idValidator)
     const { account, session } = ctx.signedIn
-    await new SessionService().close(account.id, params.id)
+    await closeAndLog(ctx, (trx) => new SessionService().close(account.id, params.id, trx))
     if (params.id === session.id) forgetSession(ctx)
     return null
   }
 
-  async closeOtherSessions({ signedIn }: HttpContext) {
-    await new SessionService().closeAll(signedIn.account.id, signedIn.session.id)
+  async closeOtherSessions(ctx: HttpContext) {
+    const { account, session } = ctx.signedIn
+    await closeAndLog(ctx, (trx) => new SessionService().closeAll(account.id, session.id, trx))
     return null
   }
 }

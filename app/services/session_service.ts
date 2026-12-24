@@ -1,12 +1,15 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Role, sessionLimits } from '#contracts/session'
+import type { Source } from '#contracts/logs'
 import { SessionNotFound } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
 import Session from '#models/session'
 import { today } from '#services/calendar'
-import { rolesOf } from '#services/role_service'
+import RightsService from '#services/rights_service'
 import { hashToken, newToken } from '#services/secret'
+import SecurityLog from '#services/security_log'
 
 interface Device {
   isShared: boolean
@@ -56,13 +59,13 @@ export default class SessionService {
     if (session?.account.status !== 'active') return null
 
     const { account } = session
-    const roles = await rolesOf(account.personId, today(undefined, now))
-    if (isOver(session, roles, now)) return null
+    const rights = await new RightsService().load(account.personId, today(undefined, now))
+    if (isOver(session, rights.strictestRoles, now)) return null
 
     if (session.lastSeenAt.plus(LAST_SEEN_PRECISION) <= now) {
       await Session.query().where('id', session.id).update({ lastSeenAt: now.toJSDate() })
     }
-    return { session, account, roles }
+    return { session, account, rights }
   }
 
   async list(accountId: string, now: DateTime = DateTime.now()) {
@@ -72,12 +75,33 @@ export default class SessionService {
       .orderBy('lastSeenAt', 'desc')
     if (sessions.length === 0) return []
 
-    const roles = await rolesOf(sessions[0].account.personId, today(undefined, now))
-    return sessions.filter((session) => !isOver(session, roles, now))
+    const { personId } = sessions[0].account
+    const { strictestRoles } = await new RightsService().load(personId, today(undefined, now))
+    return sessions.filter((session) => !isOver(session, strictestRoles, now))
   }
 
-  async close(accountId: string, id: string) {
-    const [closed] = await Session.query().where({ accountId, id }).delete()
+  /**
+   * Closes the session at the request of the person who uses it. Closing one
+   * that is already gone does nothing.
+   */
+  async signOut(token: string, source: Source) {
+    await db.transaction(async (trx) => {
+      const session = await Session.query({ client: trx })
+        .where('tokenHash', hashToken(token))
+        .preload('account')
+        .forUpdate()
+        .first()
+      if (!session) return
+
+      await session.delete()
+      const { personId } = session.account
+      const entry = { personId, actorId: personId, source }
+      await new SecurityLog().record({ kind: 'signed_out', ...entry }, trx)
+    })
+  }
+
+  async close(accountId: string, id: string, trx?: TransactionClientContract) {
+    const [closed] = await Session.query({ client: trx }).where({ accountId, id }).delete()
     if (Number(closed) === 0) throw new SessionNotFound()
   }
 

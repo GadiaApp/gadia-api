@@ -8,9 +8,9 @@ import { activationValidator, codeValidator } from '#validators/sign_in'
 export default class ActivationController {
   async check(ctx: HttpContext) {
     const { login, code } = await ctx.request.validateUsing(codeValidator)
-    const { device } = readBrowser(ctx, false)
-    const source = { address: ctx.request.ip(), login, device }
-    return limitFailures(source, () => new ActivationService().check(login, code))
+    const browser = readBrowser(ctx, false)
+    const source = { address: ctx.request.ip(), login, device: browser.device }
+    return limitFailures(source, () => new ActivationService().check(login, code, browser))
   }
 
   async activate(ctx: HttpContext) {

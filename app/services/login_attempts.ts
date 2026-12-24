@@ -5,7 +5,17 @@ import KnownDevices from '#services/known_devices'
 import { normalizeLogin } from '#services/login_name'
 import { keyedHash } from '#services/secret'
 
-type Attempt = { allowed: true; key: string } | { allowed: false; retryAfter: number }
+type Attempt =
+  | {
+      allowed: true
+      key: string
+
+      /**
+       * Tells that the next attempts are refused, unless this one succeeds
+       */
+      startsWait: boolean
+    }
+  | { allowed: false; retryAfter: number }
 
 /**
  * Counts an attempt, unless the key is waiting: no row is returned then. The
@@ -59,7 +69,7 @@ export default class LoginAttempts {
     const key = keyedHash(purpose, value)
     const dates = { now: now.toJSDate(), dayAgo: now.minus({ hours: 24 }).toJSDate() }
     const { rows } = await db.rawQuery(RESERVE, { key, ...dates })
-    if (rows.length > 0) return { allowed: true, key }
+    if (rows.length > 0) return { allowed: true, key, startsWait: rows[0].count >= 5 }
 
     const row = await db.from('login_attempts').where({ key }).first()
     const seconds = row?.blocked_until ? (row.blocked_until - now.toMillis()) / 1000 : 0

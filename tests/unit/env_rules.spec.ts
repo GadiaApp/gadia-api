@@ -4,6 +4,7 @@ import {
   atLeastOne,
   base64Certificates,
   base64Key,
+  logRetention,
   publicUrl,
   timeZone,
   trustedProxies,
@@ -68,15 +69,31 @@ test.group('Environment rules | base64Certificates', () => {
 
 test.group('Environment rules | atLeastOne', () => {
   test('accepts a missing value and whole numbers from 1', ({ assert }) => {
-    assert.isUndefined(atLeastOne('GDPR_RETENTION_DAYS', undefined))
-    assert.isUndefined(atLeastOne('GDPR_RETENTION_DAYS', ''))
-    assert.equal(atLeastOne('GDPR_RETENTION_DAYS', '180'), 180)
+    assert.isUndefined(atLeastOne('RATE_GLOBAL_POINTS', undefined))
+    assert.isUndefined(atLeastOne('RATE_GLOBAL_POINTS', ''))
+    assert.equal(atLeastOne('RATE_GLOBAL_POINTS', '180'), 180)
   })
 
   test('refuses {$self}')
     .with(['0', '-5', '1.5', 'never'])
     .run(({ assert }, value) => {
-      assert.throws(() => atLeastOne('GDPR_RETENTION_DAYS', value), /GDPR_RETENTION_DAYS/)
+      assert.throws(() => atLeastOne('RATE_GLOBAL_POINTS', value), /RATE_GLOBAL_POINTS/)
+    })
+})
+
+test.group('Environment rules | logRetention', () => {
+  test('accepts a missing value and from 6 to 12 months', ({ assert }) => {
+    assert.isUndefined(logRetention('LOG_RETENTION_DAYS', undefined))
+    assert.isUndefined(logRetention('LOG_RETENTION_DAYS', ''))
+    for (const days of [183, 365, 366]) {
+      assert.equal(logRetention('LOG_RETENTION_DAYS', String(days)), days)
+    }
+  })
+
+  test('refuses {$self}')
+    .with(['0', '182', '367', '200.5', 'never'])
+    .run(({ assert }, value) => {
+      assert.throws(() => logRetention('LOG_RETENTION_DAYS', value), /LOG_RETENTION_DAYS/)
     })
 })
 

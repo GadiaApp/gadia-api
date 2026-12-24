@@ -68,8 +68,7 @@ export function publicUrl(name: string, value?: string): string {
 }
 
 /**
- * Accepts a whole number from 1. Zero is refused rather than guessed: for a
- * retention period, it could mean "keep nothing" or "keep forever". For a
+ * Accepts a whole number from 1. Zero is refused rather than guessed: as a
  * limit, it would refuse every request.
  */
 export function atLeastOne(name: string, value?: string): number | undefined {
@@ -80,6 +79,19 @@ export function atLeastOne(name: string, value?: string): number | undefined {
     throw new Error(`"${name}" must be a whole number of at least 1`)
   }
   return number
+}
+
+/**
+ * Accepts from 6 to 12 months, the time that the CNIL recommends for logs.
+ */
+export function logRetention(name: string, value?: string): number | undefined {
+  if (!value) return undefined
+
+  const days = Number(value)
+  if (!Number.isInteger(days) || days < 183 || days > 366) {
+    throw new Error(`"${name}" must be a whole number of days from 183 to 366`)
+  }
+  return days
 }
 
 /**

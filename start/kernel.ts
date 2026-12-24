@@ -10,7 +10,6 @@ server.use([
   () => import('@adonisjs/static/static_middleware'),
   () => import('#middleware/force_json_response_middleware'),
   () => import('#middleware/response_formatter_middleware'),
-  () => import('#middleware/audit_middleware'),
   () => import('#middleware/rate_limit_middleware'),
   () => import('#middleware/origin_middleware'),
 ])
@@ -18,5 +17,5 @@ server.use([
 router.use([() => import('@adonisjs/core/bodyparser_middleware')])
 
 export const middleware = router.named({
-  signedIn: () => import('#middleware/signed_in_middleware'),
+  access: () => import('#middleware/access_middleware'),
 })
