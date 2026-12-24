@@ -9,7 +9,8 @@ import Level from '#models/level'
 import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
 import StaffRole from '#models/staff_role'
-import type { TestBrowser } from '#tests/helpers/browser'
+import { PASSWORD } from '#tests/helpers/accounts'
+import { TestBrowser } from '#tests/helpers/browser'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { listEvents } from '#tests/helpers/logs'
 import { onSchoolDay } from '#tests/helpers/school_day'
@@ -117,6 +118,38 @@ test.group('Staff roles | given', (group) => {
     assert.isFalse(await isSignedIn(father))
     const check = await father.send('POST', '/api/auth/activation/check', { login, code })
     assert.notEqual(check.status(), 200)
+  })
+
+  test('ask for a new password, unless they already work here', async ({ client, assert }) => {
+    const { admin, manager, remi } = await setup(client)
+    await signInAs(client, remi.id)
+    const accountOf = ({ id }: Person) => Account.findByOrFail('personId', id)
+    const { login } = await accountOf(remi)
+    const signIn = async () => {
+      const browser = new TestBrowser(client)
+      const body = { login, password: PASSWORD }
+      const response = await browser.send('POST', '/api/auth/login', body)
+      return response.status()
+    }
+    assert.equal(await signIn(), 200)
+    assert.equal(await give(admin.browser, { personId: remi.id }), 'done')
+    assert.equal(await signIn(), 401)
+    const { status, passwordHash } = await accountOf(remi)
+    assert.deepEqual({ status, passwordHash }, { status: 'pending', passwordHash: null })
+
+    await give(admin.browser, { personId: manager.person.id })
+    const kept = await accountOf(manager.person)
+    assert.equal(kept.status, 'active')
+  })
+
+  test('leave a disabled account disabled', async ({ client, assert }) => {
+    const { admin, remi } = await setup(client)
+    await signInAs(client, remi.id)
+    await Account.query().where('personId', remi.id).update({ status: 'disabled' })
+    await give(admin.browser, { personId: remi.id })
+    const account = await Account.findByOrFail('personId', remi.id)
+    assert.equal(account.status, 'disabled')
+    assert.isNull(account.passwordHash)
   })
 
   test('only by an administrator', async ({ client, assert }) => {

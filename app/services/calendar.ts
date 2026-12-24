@@ -26,6 +26,10 @@ export function dayBefore(day: string): string {
   return DateTime.fromISO(day, { zone: 'utc' }).minus({ days: 1 }).toISODate()!
 }
 
+export function yearAfter(day: string): string {
+  return DateTime.fromISO(day, { zone: 'utc' }).plus({ years: 1 }).toISODate()!
+}
+
 /**
  * Keeps the links that are active on a day, their first and last days included.
  */

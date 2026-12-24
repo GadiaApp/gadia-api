@@ -4,6 +4,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
+import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
@@ -98,7 +99,7 @@ test.group('Guardians', (group) => {
     assert.equal(await add(manager.browser, lea, { personId: remi.id }), 'E_LINK_OVERLAP')
   })
 
-  test('must be people that the search shows, or colleagues', async ({ client, assert }) => {
+  test('must be people that the search shows', async ({ client, assert }) => {
     const { cpe, lea, paul, substitute, classmateOfPaul } = await setup(client)
     const other = await createPerson('Olga', 'Vidal')
     await addGuardian(other, classmateOfPaul)
@@ -108,9 +109,10 @@ test.group('Guardians', (group) => {
     const { groupId, subject } = teaching
     await Teaching.create({ groupId, subject, teacherId: teacher.id, startsOn: TODAY })
 
-    for (const person of [other, former, paul]) {
+    for (const person of [other, former, paul, teacher]) {
       assert.equal(await add(cpe.browser, lea, { personId: person.id }), 'E_PERSON_NOT_FOUND')
     }
+    await StaffRole.create({ personId: cpe.person.id, role: 'admin', startsOn: TODAY })
     assert.equal(await add(cpe.browser, lea, { personId: teacher.id }), 'done')
   })
 

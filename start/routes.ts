@@ -17,6 +17,9 @@ const PeopleController = () => import('#controllers/people_controller')
 const AccountsController = () => import('#controllers/accounts_controller')
 const GuardiansController = () => import('#controllers/guardians_controller')
 const StaffController = () => import('#controllers/staff_controller')
+const DelegationsController = () => import('#controllers/delegations_controller')
+const RightSettingsController = () => import('#controllers/right_settings_controller')
+const LogsController = () => import('#controllers/logs_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -38,6 +41,11 @@ router
     router.get('/api/account/sessions', [MyAccountController, 'listSessions'])
     router.delete('/api/account/sessions/:id', [MyAccountController, 'closeSession'])
     router.delete('/api/account/sessions', [MyAccountController, 'closeOtherSessions'])
+    router.get('/api/account/events', [MyAccountController, 'listEvents'])
+    router.get('/api/colleagues', [DelegationsController, 'colleagues'])
+    router.get('/api/delegations', [DelegationsController, 'index'])
+    router.post('/api/delegations', [DelegationsController, 'lend'])
+    router.delete('/api/delegations/:id', [DelegationsController, 'revoke'])
   })
   .use(middleware.access('signed_in'))
 
@@ -79,5 +87,14 @@ router
 router
   .group(() => {
     router.get('/api/staff/alerts', [StaffController, 'alerts'])
+    router.get('/api/logs/security', [LogsController, 'security'])
+    router.get('/api/logs/accesses', [LogsController, 'accesses'])
   })
   .use(middleware.access('log.read'))
+
+router
+  .group(() => {
+    router.get('/api/settings/rights', [RightSettingsController, 'index'])
+    router.put('/api/settings/rights/:key', [RightSettingsController, 'update'])
+  })
+  .use(middleware.access('rights.adjust'))

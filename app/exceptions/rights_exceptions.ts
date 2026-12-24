@@ -50,3 +50,9 @@ export class GroupNotFound extends Exception {
   static code = 'E_GROUP_NOT_FOUND'
   static message = 'This class or group does not exist'
 }
+
+export class SettingNotFound extends Exception {
+  static status = 404
+  static code = 'E_SETTING_NOT_FOUND'
+  static message = 'This setting does not exist'
+}

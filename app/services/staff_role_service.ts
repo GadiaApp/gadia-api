@@ -10,6 +10,8 @@ import ActivationService from '#services/activation_service'
 import { dayBefore, refusePast } from '#services/calendar'
 import { keepAnAdmin } from '#services/last_admin'
 import { changeLinks } from '#services/link_transaction'
+import KnownDevices from '#services/known_devices'
+import { workersAmong } from '#services/role_service'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 
@@ -33,14 +35,17 @@ export default class StaffRoleService {
   ) {}
 
   /**
-   * Someone else may hold a code printed when the account only showed a
-   * family: it is cancelled, and the sessions are closed.
+   * Whoever managed the account of a family may hold its code, or even have
+   * chosen its password. Someone who starts to work at the school needs a new
+   * code, that only an administrator can give.
    */
   async give({ personId, role, levelIds, from, until }: NewRole): Promise<StaffRole> {
     refusePast(from, this.day)
     if (until && until < from) throw new InvalidLinkDates()
     if (levelIds.length > 0 && role !== 'school_life') throw new LevelsRefused()
 
+    await Person.query({ client: this.trx }).where('id', personId).forUpdate()
+    const workers = await workersAmong([personId], this.day, this.trx)
     const given = await changeLinks(
       personId,
       async (client) => {
@@ -55,6 +60,7 @@ export default class StaffRoleService {
     )
     const account = await this.closeSessions(personId)
     if (account) await new ActivationService().cancelCode(account.id, this.trx)
+    if (account && !workers.has(personId)) await this.forgetPassword(account)
     await this.log('role_given', given)
     return given
   }
@@ -77,6 +83,12 @@ export default class StaffRoleService {
     if (!on) await this.closeSessions(held.personId)
     await this.log('role_ended', held)
     return held
+  }
+
+  private async forgetPassword(account: Account) {
+    const status = account.status === 'disabled' ? 'disabled' : 'pending'
+    await account.merge({ status, passwordHash: null }).save()
+    await new KnownDevices().forgetAll(account.id, this.trx)
   }
 
   private async remove(held: StaffRole) {

@@ -380,6 +380,375 @@
         }
       }
     },
+    "/api/colleagues": {
+      "get": {
+        "operationId": "delegations.colleagues",
+        "summary": "delegations.colleagues",
+        "description": "For any person who is signed in.",
+        "tags": ["delegations"],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "firstName", "lastName"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delegations": {
+      "get": {
+        "operationId": "delegations.index",
+        "summary": "delegations.index",
+        "description": "For any person who is signed in.",
+        "tags": ["delegations"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lendable": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "family_account.manage",
+                              "log.read",
+                              "person.update",
+                              "pupil.guardians",
+                              "pupil.identity",
+                              "pupil.record",
+                              "rights.adjust",
+                              "staff.manage"
+                            ]
+                          }
+                        },
+                        "given": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "person": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "family_account.manage",
+                                    "log.read",
+                                    "person.update",
+                                    "pupil.guardians",
+                                    "pupil.identity",
+                                    "pupil.record",
+                                    "rights.adjust",
+                                    "staff.manage"
+                                  ]
+                                }
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "until": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "person", "actions", "from", "until"]
+                          }
+                        },
+                        "received": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "person": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "family_account.manage",
+                                    "log.read",
+                                    "person.update",
+                                    "pupil.guardians",
+                                    "pupil.identity",
+                                    "pupil.record",
+                                    "rights.adjust",
+                                    "staff.manage"
+                                  ]
+                                }
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "until": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "person", "actions", "from", "until"]
+                          }
+                        }
+                      },
+                      "required": ["lendable", "given", "received"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "delegations.lend",
+        "summary": "delegations.lend",
+        "description": "For any person who is signed in.",
+        "tags": ["delegations"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "type": "string"
+                  },
+                  "borrowerId": {
+                    "type": "string"
+                  },
+                  "actions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "family_account.manage",
+                        "log.read",
+                        "person.update",
+                        "pupil.guardians",
+                        "pupil.identity",
+                        "pupil.record",
+                        "rights.adjust",
+                        "staff.manage"
+                      ]
+                    }
+                  }
+                },
+                "required": ["from", "until", "borrowerId", "actions"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delegations/{id}": {
+      "delete": {
+        "operationId": "delegations.revoke",
+        "summary": "delegations.revoke",
+        "description": "For any person who is signed in.",
+        "tags": ["delegations"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups": {
       "get": {
         "operationId": "groups.index",
@@ -872,6 +1241,550 @@
         }
       }
     },
+    "/api/logs/accesses": {
+      "get": {
+        "operationId": "logs.accesses",
+        "summary": "logs.accesses",
+        "description": "Needs the right \"log.read\".",
+        "tags": ["logs"],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "personId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "family_account.manage",
+                "log.read",
+                "person.update",
+                "pupil.guardians",
+                "pupil.identity",
+                "pupil.record",
+                "rights.adjust",
+                "staff.manage",
+                null
+              ],
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "accesses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "family_account.manage",
+                                  "log.read",
+                                  "person.update",
+                                  "pupil.guardians",
+                                  "pupil.identity",
+                                  "pupil.record",
+                                  "rights.adjust",
+                                  "staff.manage"
+                                ]
+                              },
+                              "person": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      },
+                                      "lastName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  }
+                                ],
+                                "nullable": true
+                              },
+                              "lentBy": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      },
+                                      "lastName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  }
+                                ],
+                                "nullable": true
+                              },
+                              "targetKind": {
+                                "type": "string",
+                                "enum": [
+                                  "group",
+                                  "list",
+                                  "log",
+                                  "person",
+                                  "pupil",
+                                  "setting",
+                                  null
+                                ],
+                                "nullable": true
+                              },
+                              "targetPerson": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      },
+                                      "lastName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  }
+                                ],
+                                "nullable": true
+                              },
+                              "targetGroup": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "isRefused": {
+                                "type": "boolean"
+                              },
+                              "isChange": {
+                                "type": "boolean"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "action",
+                              "person",
+                              "lentBy",
+                              "targetKind",
+                              "targetPerson",
+                              "targetGroup",
+                              "isRefused",
+                              "isChange",
+                              "createdAt"
+                            ]
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["accesses", "next"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logs/security": {
+      "get": {
+        "operationId": "logs.security",
+        "summary": "logs.security",
+        "description": "Needs the right \"log.read\".",
+        "tags": ["logs"],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "personId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "account_disabled",
+                "account_enabled",
+                "activated",
+                "code_issued",
+                "code_refused",
+                "confidentiality_changed",
+                "guardian_access_changed",
+                "password_changed",
+                "password_refused",
+                "right_lent",
+                "right_returned",
+                "role_ended",
+                "role_given",
+                "sessions_closed",
+                "setting_changed",
+                "sign_in_blocked",
+                "sign_in_failed",
+                "signed_in",
+                "signed_out",
+                null
+              ],
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "account_disabled",
+                                  "account_enabled",
+                                  "activated",
+                                  "code_issued",
+                                  "code_refused",
+                                  "confidentiality_changed",
+                                  "guardian_access_changed",
+                                  "password_changed",
+                                  "password_refused",
+                                  "right_lent",
+                                  "right_returned",
+                                  "role_ended",
+                                  "role_given",
+                                  "sessions_closed",
+                                  "setting_changed",
+                                  "sign_in_blocked",
+                                  "sign_in_failed",
+                                  "signed_in",
+                                  "signed_out"
+                                ]
+                              },
+                              "detail": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "person": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      },
+                                      "lastName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  }
+                                ],
+                                "nullable": true
+                              },
+                              "actor": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      },
+                                      "lastName": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  }
+                                ],
+                                "nullable": true
+                              },
+                              "address": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "userAgent": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "detail",
+                              "person",
+                              "actor",
+                              "address",
+                              "userAgent",
+                              "createdAt"
+                            ]
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["events", "next"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/account/password": {
       "post": {
         "operationId": "my_account.change_password",
@@ -1089,6 +2002,124 @@
                       "type": "object",
                       "nullable": true,
                       "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/events": {
+      "get": {
+        "operationId": "my_account.list_events",
+        "summary": "my_account.list_events",
+        "description": "For any person who is signed in.",
+        "tags": ["my_account"],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "account_disabled",
+                                  "account_enabled",
+                                  "activated",
+                                  "code_issued",
+                                  "code_refused",
+                                  "confidentiality_changed",
+                                  "guardian_access_changed",
+                                  "password_changed",
+                                  "password_refused",
+                                  "right_lent",
+                                  "right_returned",
+                                  "role_ended",
+                                  "role_given",
+                                  "sessions_closed",
+                                  "setting_changed",
+                                  "sign_in_blocked",
+                                  "sign_in_failed",
+                                  "signed_in",
+                                  "signed_out"
+                                ]
+                              },
+                              "isByOther": {
+                                "type": "boolean"
+                              },
+                              "address": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "userAgent": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "isByOther",
+                              "address",
+                              "userAgent",
+                              "createdAt"
+                            ]
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["events", "next"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -1696,6 +2727,133 @@
                         }
                       },
                       "required": ["groups", "record", "guardians", "id", "firstName", "lastName"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/rights": {
+      "get": {
+        "operationId": "right_settings.index",
+        "summary": "right_settings.index",
+        "description": "Needs the right \"rights.adjust\".",
+        "tags": ["right_settings"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": ["teacher.pupil.guardians"]
+                          },
+                          "isEnabled": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["key", "isEnabled"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/rights/{key}": {
+      "put": {
+        "operationId": "right_settings.update",
+        "summary": "right_settings.update",
+        "description": "Needs the right \"rights.adjust\".",
+        "tags": ["right_settings"],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isEnabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isEnabled"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]

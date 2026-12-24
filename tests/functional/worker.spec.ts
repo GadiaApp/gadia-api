@@ -29,8 +29,8 @@ async function createLines(daysAgo: number) {
 async function listAges() {
   const events = await SecurityEvent.query().orderBy('createdAt')
   const accesses = await DataAccess.all()
-  if (accesses.length !== events.length) throw new Error('Both logs should be purged')
-  return events.map(({ userAgent }) => userAgent)
+  const ages = events.map(({ userAgent }) => userAgent)
+  return accesses.length === events.length ? ages : [...ages, 'the other log differs']
 }
 
 test.group('Log purge', (group) => {
@@ -80,7 +80,10 @@ test.group('Worker', (group) => {
 
     const schedule = await Schedule.find('purge-logs')
     await schedule!.trigger()
-    await waitFor(async () => (await SecurityEvent.findBy('userAgent', '400 days ago')) === null)
+    await waitFor(async () => {
+      const ages = await listAges()
+      return ages.length === 1
+    })
 
     assert.deepEqual(await listAges(), ['1 days ago'])
     assert.equal(await worker.stop(), 0)

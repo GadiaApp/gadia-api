@@ -1,6 +1,9 @@
 import type { DateTime } from 'luxon'
-import { column } from '@adonisjs/lucid/orm'
+import { belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { dayColumn } from '#models/day_column'
+import DelegationAction from '#models/delegation_action'
+import Person from '#models/person'
 import UuidModel from '#models/uuid_model'
 
 /**
@@ -12,6 +15,15 @@ export default class Delegation extends UuidModel {
 
   @column()
   declare borrowerId: string
+
+  @belongsTo(() => Person, { foreignKey: 'lenderId' })
+  declare lender: BelongsTo<typeof Person>
+
+  @belongsTo(() => Person, { foreignKey: 'borrowerId' })
+  declare borrower: BelongsTo<typeof Person>
+
+  @hasMany(() => DelegationAction)
+  declare actions: HasMany<typeof DelegationAction>
 
   @dayColumn()
   declare startsOn: string

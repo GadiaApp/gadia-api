@@ -2,11 +2,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { forgetSession } from '#services/browser_cookies'
+import LogReader from '#services/log_reader'
 import { readSource } from '#services/request_source'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 import SignInService from '#services/sign_in_service'
 import { idValidator } from '#validators/id'
+import { ownEventsValidator } from '#validators/logs'
 import { passwordChangeValidator } from '#validators/sign_in'
 
 async function closeAndLog(
@@ -44,6 +46,11 @@ export default class MyAccountController {
       lastSeenAt: lastSeenAt.toUTC().toISO()!,
       isCurrent: id === signedIn.session.id,
     }))
+  }
+
+  async listEvents({ request, signedIn }: HttpContext) {
+    const { before } = await request.validateUsing(ownEventsValidator)
+    return new LogReader().own(signedIn.account.personId, before)
   }
 
   async closeSession(ctx: HttpContext) {

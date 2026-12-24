@@ -13,6 +13,7 @@ import {
 } from '#exceptions/rights_exceptions'
 import Delegation from '#models/delegation'
 import Person from '#models/person'
+import { refusePast, yearAfter } from '#services/calendar'
 import RightsService from '#services/rights_service'
 import { rolesOf } from '#services/role_service'
 import SecurityLog from '#services/security_log'
@@ -28,6 +29,15 @@ interface Loan {
 
 export default class DelegationService {
   constructor(private log = new SecurityLog()) {}
+
+  /**
+   * Lends from today at the earliest, and for a year at most.
+   */
+  async lendFrom(day: string, loan: Loan) {
+    refusePast(loan.from, day)
+    if (loan.until > yearAfter(loan.from)) throw new InvalidLinkDates()
+    return this.lend(loan)
+  }
 
   /**
    * Lends some rights to a colleague. What they give is computed each day from

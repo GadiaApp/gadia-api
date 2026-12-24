@@ -20,11 +20,6 @@ interface Situation {
   id: string
 
   /**
-   * Teaches or has a role, now or later
-   */
-  isWorker: boolean
-
-  /**
    * Only managed by the administrator: those who work at the school, and those
    * without any link, whose next one can be a role
    */
@@ -94,9 +89,9 @@ export default class PersonScope {
   }
 
   /**
-   * Allows to add a guardian to a pupil. The person must be new, already shown
-   * by the search, or work at the school: a teacher whose child arrives has no
-   * link with a pupil yet.
+   * Allows to add a guardian to a pupil. The person must be new, or already
+   * shown by the search: the link would otherwise open the record of a
+   * colleague to whoever creates it.
    */
   async forNewGuardian(pupilId: string, guardianId?: string): Promise<Grant[]> {
     if (!guardianId) return this.forGuardian(pupilId)
@@ -104,7 +99,7 @@ export default class PersonScope {
     const grants = await this.forGuardian(pupilId, guardianId)
     const people = await this.describe([guardianId])
     const reached = await this.reached('family_account.manage', people)
-    const isKnown = people[0].isWorker || reached.size > 0
+    const isKnown = reached.size > 0 || (people[0].isStaff && this.isAdmin)
     if (!isKnown) throw new PersonOutOfReach(guardianId)
     return grants
   }
@@ -202,7 +197,6 @@ export default class PersonScope {
       const pupilIds = [...own, ...links.map(({ pupilId }) => pupilId)]
       return {
         id,
-        isWorker: workers.has(id),
         isStaff: workers.has(id) || pupilIds.length === 0,
         pupilIds,
         shownPupilIds: [...own, ...shown.map(({ pupilId }) => pupilId)],

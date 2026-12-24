@@ -50,6 +50,9 @@ export interface HeldRole {
 export const ADJUSTABLE = ['teacher.pupil.guardians'] as const
 export type RightSetting = (typeof ADJUSTABLE)[number]
 
+export const isAdjustable = (key: string): key is RightSetting =>
+  (ADJUSTABLE as readonly string[]).includes(key)
+
 const RIGHTS: Record<Role, readonly Action[]> = {
   pupil: ['pupil.identity', 'pupil.record'],
   guardian: ['pupil.identity', 'pupil.record'],
@@ -75,7 +78,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
 /**
  * Roles held for work: only their rights can be lent.
  */
-export const isWork = ({ role }: HeldRole) => role !== 'pupil' && role !== 'guardian'
+export const isWorkRole = (role: Role) => role !== 'pupil' && role !== 'guardian'
+export const isWork = ({ role }: HeldRole) => isWorkRole(role)
 
 /**
  * Rights that decide on those of other people: they stay with their holder.

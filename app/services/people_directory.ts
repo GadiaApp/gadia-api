@@ -1,15 +1,12 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type Account from '#models/account'
 import Person from '#models/person'
-import { withoutAccents } from '#services/login_name'
+import { matchNames } from '#services/name_search'
 import { describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 import { rolesOfAll } from '#services/role_service'
 
 const PER_PAGE = 50
-
-const FULL_NAME = `unaccent(lower(
-  first_name || ' ' || last_name || ' ' || coalesce(usage_name, '')))`
 
 const describeAccount = (account: Account | null) =>
   account && { login: account.login, status: account.status }
@@ -23,9 +20,7 @@ export default class PeopleDirectory {
 
   async search(typed: string, page: number) {
     const query = this.visible()
-    for (const word of withoutAccents(typed).split(/[\s\p{C}]+/u)) {
-      query.whereRaw(`${FULL_NAME} like ?`, [`%${word.replace(/[\\%_]/g, String.raw`\$&`)}%`])
-    }
+    matchNames(query, typed)
     const found = await query
       .preload('account')
       .orderByRaw("unaccent(lower(coalesce(nullif(usage_name, ''), last_name)))")
