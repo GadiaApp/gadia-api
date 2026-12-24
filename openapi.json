@@ -215,6 +215,61 @@
         }
       }
     },
+    "/api/people/{id}/account/mfa": {
+      "delete": {
+        "operationId": "accounts.remove_second_step",
+        "summary": "accounts.remove_second_step",
+        "description": "Needs the right \"family_account.manage\".",
+        "tags": ["accounts"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/activation": {
       "post": {
         "operationId": "activation.activate",
@@ -233,17 +288,17 @@
                     "type": "boolean",
                     "nullable": true
                   },
-                  "login": {
-                    "type": "string"
-                  },
                   "code": {
                     "type": "string"
                   },
                   "password": {
                     "type": "string"
+                  },
+                  "login": {
+                    "type": "string"
                   }
                 },
-                "required": ["login", "code", "password"]
+                "required": ["code", "password", "login"]
               }
             }
           }
@@ -264,33 +319,64 @@
                       "type": "string"
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "login": {
-                          "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["code"]
+                            }
+                          },
+                          "required": ["step"]
                         },
-                        "firstName": {
-                          "type": "string"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["done"]
+                            },
+                            "login": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            },
+                            "roles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "teacher"
+                                ]
+                              }
+                            }
+                          },
+                          "required": ["step", "login", "firstName", "lastName", "roles"]
                         },
-                        "lastName": {
-                          "type": "string"
-                        },
-                        "roles": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "enum": [
-                              "admin",
-                              "guardian",
-                              "management",
-                              "pupil",
-                              "school_life",
-                              "teacher"
-                            ]
-                          }
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["setup"]
+                            },
+                            "firstName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "firstName"]
                         }
-                      },
-                      "required": ["login", "firstName", "lastName", "roles"]
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -325,14 +411,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "login": {
+                  "code": {
                     "type": "string"
                   },
-                  "code": {
+                  "login": {
                     "type": "string"
                   }
                 },
-                "required": ["login", "code"]
+                "required": ["code", "login"]
               }
             }
           }
@@ -1581,10 +1667,15 @@
                 "account_disabled",
                 "account_enabled",
                 "activated",
+                "backup_code_used",
+                "backup_codes_renewed",
                 "code_issued",
                 "code_refused",
                 "confidentiality_changed",
                 "guardian_access_changed",
+                "mfa_added",
+                "mfa_refused",
+                "mfa_removed",
                 "password_changed",
                 "password_refused",
                 "right_lent",
@@ -1635,10 +1726,15 @@
                                   "account_disabled",
                                   "account_enabled",
                                   "activated",
+                                  "backup_code_used",
+                                  "backup_codes_renewed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",
                                   "guardian_access_changed",
+                                  "mfa_added",
+                                  "mfa_refused",
+                                  "mfa_removed",
                                   "password_changed",
                                   "password_refused",
                                   "right_lent",
@@ -1765,6 +1861,342 @@
                         }
                       },
                       "required": ["events", "next"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/mfa/confirm": {
+      "post": {
+        "operationId": "mfa.confirm",
+        "summary": "mfa.confirm",
+        "description": "Needs the right \"setup\".",
+        "tags": ["mfa"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": ["code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "backupCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["backupCodes"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/proof": {
+      "post": {
+        "operationId": "mfa.prove",
+        "summary": "mfa.prove",
+        "description": "Needs the right \"setup\".",
+        "tags": ["mfa"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "password": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/mfa": {
+      "delete": {
+        "operationId": "mfa.remove",
+        "summary": "mfa.remove",
+        "description": "Needs the right \"setup\".",
+        "tags": ["mfa"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "mfa.show",
+        "summary": "mfa.show",
+        "description": "Needs the right \"setup\".",
+        "tags": ["mfa"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "isEnabled": {
+                          "type": "boolean"
+                        },
+                        "isRequired": {
+                          "type": "boolean"
+                        },
+                        "isOffered": {
+                          "type": "boolean"
+                        },
+                        "backupCodes": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["isEnabled", "isRequired", "isOffered", "backupCodes"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "mfa.start",
+        "summary": "mfa.start",
+        "description": "Needs the right \"setup\".",
+        "tags": ["mfa"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "secret": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["secret", "uri"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/mfa/backup-codes": {
+      "post": {
+        "operationId": "mfa.renew_backup_codes",
+        "summary": "mfa.renew_backup_codes",
+        "description": "Needs the right \"setup\".",
+        "tags": ["mfa"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "backupCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["backupCodes"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -2071,10 +2503,15 @@
                                   "account_disabled",
                                   "account_enabled",
                                   "activated",
+                                  "backup_code_used",
+                                  "backup_codes_renewed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",
                                   "guardian_access_changed",
+                                  "mfa_added",
+                                  "mfa_refused",
+                                  "mfa_removed",
                                   "password_changed",
                                   "password_refused",
                                   "right_lent",
@@ -2874,11 +3311,127 @@
         }
       }
     },
+    "/api/auth/mfa/code": {
+      "post": {
+        "operationId": "second_step.enter",
+        "summary": "second_step.enter",
+        "description": "Needs the right \"started\".",
+        "tags": ["second_step"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": ["code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["code"]
+                            }
+                          },
+                          "required": ["step"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["done"]
+                            },
+                            "login": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            },
+                            "roles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "teacher"
+                                ]
+                              }
+                            }
+                          },
+                          "required": ["step", "login", "firstName", "lastName", "roles"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["setup"]
+                            },
+                            "firstName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "firstName"]
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/session": {
       "get": {
         "operationId": "sign_in.show",
         "summary": "sign_in.show",
-        "description": "For any person who is signed in.",
+        "description": "Needs the right \"started\".",
         "tags": ["sign_in"],
         "responses": {
           "200": {
@@ -2896,33 +3449,64 @@
                       "type": "string"
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "login": {
-                          "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["code"]
+                            }
+                          },
+                          "required": ["step"]
                         },
-                        "firstName": {
-                          "type": "string"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["done"]
+                            },
+                            "login": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            },
+                            "roles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "teacher"
+                                ]
+                              }
+                            }
+                          },
+                          "required": ["step", "login", "firstName", "lastName", "roles"]
                         },
-                        "lastName": {
-                          "type": "string"
-                        },
-                        "roles": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "enum": [
-                              "admin",
-                              "guardian",
-                              "management",
-                              "pupil",
-                              "school_life",
-                              "teacher"
-                            ]
-                          }
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["setup"]
+                            },
+                            "firstName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "firstName"]
                         }
-                      },
-                      "required": ["login", "firstName", "lastName", "roles"]
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -2961,14 +3545,14 @@
                     "type": "boolean",
                     "nullable": true
                   },
-                  "login": {
+                  "password": {
                     "type": "string"
                   },
-                  "password": {
+                  "login": {
                     "type": "string"
                   }
                 },
-                "required": ["login", "password"]
+                "required": ["password", "login"]
               }
             }
           }
@@ -2989,33 +3573,64 @@
                       "type": "string"
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "login": {
-                          "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["code"]
+                            }
+                          },
+                          "required": ["step"]
                         },
-                        "firstName": {
-                          "type": "string"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["done"]
+                            },
+                            "login": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            },
+                            "roles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "teacher"
+                                ]
+                              }
+                            }
+                          },
+                          "required": ["step", "login", "firstName", "lastName", "roles"]
                         },
-                        "lastName": {
-                          "type": "string"
-                        },
-                        "roles": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "enum": [
-                              "admin",
-                              "guardian",
-                              "management",
-                              "pupil",
-                              "school_life",
-                              "teacher"
-                            ]
-                          }
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["setup"]
+                            },
+                            "firstName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "firstName"]
                         }
-                      },
-                      "required": ["login", "firstName", "lastName", "roles"]
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -3482,6 +4097,10 @@
                   },
                   "required": ["field", "rule", "message"]
                 }
+              },
+              "needs": {
+                "type": "string",
+                "enum": ["code", "password"]
               }
             },
             "required": ["status", "code", "message"]

@@ -19,6 +19,7 @@ export interface ApiError {
     code: string
     message: string
     fields?: Array<{ field: string; rule: string; message: string }>
+    needs?: 'code' | 'password'
   }
   requestId: string
 }
@@ -55,6 +56,14 @@ export interface Api {
       lastName: string
     }>
   }
+  'accounts.remove_second_step': {
+    method: 'DELETE'
+    url: '/api/people/:id/account/mfa'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'activation.activate': {
     method: 'POST'
     url: '/api/auth/activation'
@@ -62,23 +71,27 @@ export interface Api {
     query: {}
     body: {
       isShared?: boolean | number | string | null
-      login: string
       code: string
       password: string
-    }
-    response: {
       login: string
-      firstName: string
-      lastName: string
-      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
     }
+    response:
+      | { step: 'code' }
+      | {
+          step: 'done'
+          login: string
+          firstName: string
+          lastName: string
+          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+        }
+      | { step: 'setup'; firstName: string }
   }
   'activation.check': {
     method: 'POST'
     url: '/api/auth/activation/check'
     params: {}
     query: {}
-    body: { login: string; code: string }
+    body: { code: string; login: string }
     response: { firstName: string }
   }
   'delegations.colleagues': {
@@ -310,10 +323,15 @@ export interface Api {
         | 'account_disabled'
         | 'account_enabled'
         | 'activated'
+        | 'backup_code_used'
+        | 'backup_codes_renewed'
         | 'code_issued'
         | 'code_refused'
         | 'confidentiality_changed'
         | 'guardian_access_changed'
+        | 'mfa_added'
+        | 'mfa_refused'
+        | 'mfa_removed'
         | 'password_changed'
         | 'password_refused'
         | 'right_lent'
@@ -336,10 +354,15 @@ export interface Api {
           | 'account_disabled'
           | 'account_enabled'
           | 'activated'
+          | 'backup_code_used'
+          | 'backup_codes_renewed'
           | 'code_issued'
           | 'code_refused'
           | 'confidentiality_changed'
           | 'guardian_access_changed'
+          | 'mfa_added'
+          | 'mfa_refused'
+          | 'mfa_removed'
           | 'password_changed'
           | 'password_refused'
           | 'right_lent'
@@ -367,6 +390,54 @@ export interface Api {
       }>
       next: string | null
     }
+  }
+  'mfa.confirm': {
+    method: 'POST'
+    url: '/api/account/mfa/confirm'
+    params: {}
+    query: {}
+    body: { code: string }
+    response: { backupCodes: Array<string> }
+  }
+  'mfa.prove': {
+    method: 'POST'
+    url: '/api/auth/proof'
+    params: {}
+    query: {}
+    body: { code?: string | null; password?: string | null }
+    response: null
+  }
+  'mfa.remove': {
+    method: 'DELETE'
+    url: '/api/account/mfa'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'mfa.renew_backup_codes': {
+    method: 'POST'
+    url: '/api/account/mfa/backup-codes'
+    params: {}
+    query: {}
+    body: {}
+    response: { backupCodes: Array<string> }
+  }
+  'mfa.show': {
+    method: 'GET'
+    url: '/api/account/mfa'
+    params: {}
+    query: {}
+    body: {}
+    response: { isEnabled: boolean; isRequired: boolean; isOffered: boolean; backupCodes: number }
+  }
+  'mfa.start': {
+    method: 'POST'
+    url: '/api/account/mfa'
+    params: {}
+    query: {}
+    body: {}
+    response: { secret: string; uri: string }
   }
   'my_account.change_password': {
     method: 'POST'
@@ -405,10 +476,15 @@ export interface Api {
           | 'account_disabled'
           | 'account_enabled'
           | 'activated'
+          | 'backup_code_used'
+          | 'backup_codes_renewed'
           | 'code_issued'
           | 'code_refused'
           | 'confidentiality_changed'
           | 'guardian_access_changed'
+          | 'mfa_added'
+          | 'mfa_refused'
+          | 'mfa_removed'
           | 'password_changed'
           | 'password_refused'
           | 'right_lent'
@@ -562,31 +638,56 @@ export interface Api {
     body: { isEnabled: boolean | number | string }
     response: null
   }
+  'second_step.enter': {
+    method: 'POST'
+    url: '/api/auth/mfa/code'
+    params: {}
+    query: {}
+    body: { code: string }
+    response:
+      | { step: 'code' }
+      | {
+          step: 'done'
+          login: string
+          firstName: string
+          lastName: string
+          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+        }
+      | { step: 'setup'; firstName: string }
+  }
   'sign_in.show': {
     method: 'GET'
     url: '/api/auth/session'
     params: {}
     query: {}
     body: {}
-    response: {
-      login: string
-      firstName: string
-      lastName: string
-      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
-    }
+    response:
+      | { step: 'code' }
+      | {
+          step: 'done'
+          login: string
+          firstName: string
+          lastName: string
+          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+        }
+      | { step: 'setup'; firstName: string }
   }
   'sign_in.sign_in': {
     method: 'POST'
     url: '/api/auth/login'
     params: {}
     query: {}
-    body: { isShared?: boolean | number | string | null; login: string; password: string }
-    response: {
-      login: string
-      firstName: string
-      lastName: string
-      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
-    }
+    body: { isShared?: boolean | number | string | null; password: string; login: string }
+    response:
+      | { step: 'code' }
+      | {
+          step: 'done'
+          login: string
+          firstName: string
+          lastName: string
+          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+        }
+      | { step: 'setup'; firstName: string }
   }
   'sign_in.sign_out': {
     method: 'POST'

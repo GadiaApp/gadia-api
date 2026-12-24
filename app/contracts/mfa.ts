@@ -23,3 +23,35 @@ export function stepOf(isVerified: boolean, isProtected: boolean, roles: Role[])
   if (isProtected) return isVerified ? 'done' : 'code'
   return needsSecondStep(roles) ? 'setup' : 'done'
 }
+
+/**
+ * A pupil has no phone at school: nothing is asked or offered
+ */
+export const canHaveSecondStep = (roles: Role[]) => roles.some((role) => role !== 'pupil')
+
+/**
+ * Time during which a password or a code counts as a proof
+ */
+export const PROOF_LIFETIME = { minutes: 10 }
+
+/**
+ * What a person gives to prove who they are
+ */
+export type Proof = 'code' | 'password'
+
+/**
+ * Changes that need a recent proof: whoever finds a computer left open cannot
+ * make them. The server refuses to start when one of them does not exist.
+ */
+export const GRAVE_ROUTES = [
+  'POST /api/account/mfa',
+  'POST /api/account/mfa/confirm',
+  'POST /api/account/mfa/backup-codes',
+  'DELETE /api/account/mfa',
+  'DELETE /api/people/:id/account/mfa',
+  'POST /api/accounts/codes',
+  'POST /api/staff',
+  'POST /api/staff/:id/end',
+  'POST /api/delegations',
+  'PUT /api/settings/rights/:key',
+]

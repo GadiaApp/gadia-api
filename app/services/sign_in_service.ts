@@ -105,23 +105,29 @@ export default class SignInService {
   }
 
   /**
+   * Asks the password again to someone who is signed in, with the same waits as
+   * a sign-in.
+   */
+  async checkPassword({ id, personId, passwordHash }: Account, typed: string, source: Source) {
+    const attempt = await this.attempts.reserveKey('password', id)
+    if (!attempt.allowed) throw new TooManyAttempts(attempt.retryAfter)
+
+    if (!(await this.passwords.verify(passwordHash, typed))) {
+      const entry = { personId, actorId: personId, source }
+      await this.log.record({ kind: 'password_refused', ...entry })
+      throw new WrongCredentials()
+    }
+    await this.attempts.clear(attempt.key)
+  }
+
+  /**
    * Keeps the session used for the change and closes the others.
    */
   async changePassword(change: PasswordChange) {
     const { accountId, sessionId, currentPassword, newPassword, source } = change
-    const attempt = await this.attempts.reserveKey('password', accountId)
-    if (!attempt.allowed) throw new TooManyAttempts(attempt.retryAfter)
-
     const account = await Account.query().where('id', accountId).preload('person').firstOrFail()
     const stored = account.passwordHash
-    const author = { actorId: account.personId, source }
-    if (!(await this.passwords.verify(stored, currentPassword))) {
-      const { personId } = account
-      await this.log.record({ kind: 'password_refused', personId, ...author })
-      throw new WrongCredentials()
-    }
-
-    await this.attempts.clear(attempt.key)
+    await this.checkPassword(account, currentPassword, source)
     const problem = this.passwords.check(newPassword, account.login, account.person)
     if (problem) throw new WeakPassword('newPassword', problem)
 
@@ -131,6 +137,7 @@ export default class SignInService {
       await current.merge({ passwordHash }).save()
       await this.sessions.closeAll(accountId, sessionId, trx)
       const { personId } = current
+      const author = { actorId: personId, source }
       await this.log.record({ kind: 'password_changed', personId, ...author }, trx)
     })
   }

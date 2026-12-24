@@ -12,15 +12,18 @@ import type Account from '#models/account'
 import type Session from '#models/session'
 import AccessLog from '#services/access_log'
 import { forgetSession, readSessionToken } from '#services/browser_cookies'
+import { requireProof } from '#services/recent_proof'
 import type { Rights } from '#services/rights_service'
 import SessionService from '#services/session_service'
 
 /**
  * Who can use a route: anybody, those who have only typed their password
- * ("started"), people who are signed in, or only those who have a right. A right alone does not tell on which pupils: the route filters
- * them with "rights".
+ * ("started"), those who have to set up a second step ("setup"), people who are
+ * signed in, or only those who have a right. Each rule also accepts the next
+ * ones. A right alone does not tell on which pupils: the route filters them with
+ * "rights".
  */
-export type AccessRule = 'public' | 'started' | 'signed_in' | Action
+export type AccessRule = 'public' | 'started' | 'setup' | 'signed_in' | Action
 
 declare module '@adonisjs/core/http' {
   export interface HttpContext {
@@ -52,8 +55,12 @@ export default class AccessMiddleware {
 
     ctx.signedIn = await this.findSession(ctx)
     if (rule === 'started') return next()
-    if (ctx.signedIn.step !== 'done') throw new MfaRequired()
-    if (rule === 'signed_in') return next()
+    const { step } = ctx.signedIn
+    if (step !== 'done' && step !== rule) throw new MfaRequired()
+    if (rule === 'setup' || rule === 'signed_in') {
+      await requireProof(ctx)
+      return next()
+    }
 
     const { personId } = ctx.signedIn.account
     if (!ctx.signedIn.rights.can(rule)) {
@@ -62,6 +69,7 @@ export default class AccessMiddleware {
       await this.log.recordRefusal({ personId, action: rule, target: null, targetId })
       throw new RightMissing()
     }
+    await requireProof(ctx)
     return this.logAccess(ctx, next, rule)
   }
 

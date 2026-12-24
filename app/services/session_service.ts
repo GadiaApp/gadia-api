@@ -117,6 +117,13 @@ export default class SessionService {
     })
   }
 
+  /**
+   * Remembers that the person has just proved who they are
+   */
+  async prove(id: string) {
+    await Session.query().where({ id }).update({ provedAt: DateTime.now().toJSDate() })
+  }
+
   async close(accountId: string, id: string, trx?: TransactionClientContract) {
     const [closed] = await Session.query({ client: trx }).where({ accountId, id }).delete()
     if (Number(closed) === 0) throw new SessionNotFound()
