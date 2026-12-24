@@ -29,7 +29,7 @@ let unusableHash: Promise<string> | undefined
  */
 function isCommon(password: string) {
   commonPasswords ??= new Set(
-    readFileSync(app.makePath('resources/common_passwords.txt'), 'utf8').split('\n')
+    readFileSync(app.makePath('resources/common_passwords.txt'), 'utf8').trim().split('\n')
   )
   const plain = password.toLowerCase()
   return commonPasswords.has(plain) || commonPasswords.has(plain.replace(/[^\p{L}]+$/u, ''))
