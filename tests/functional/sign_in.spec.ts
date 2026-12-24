@@ -79,8 +79,8 @@ test.group('Sign in', (group) => {
     const still = await browser.send('GET', '/api/auth/session')
     still.assertStatus(200)
 
-    const { rows } = await db.rawQuery('select a::text as line from audit_logs a')
-    assert.isAbove(rows.length, 5)
+    const { rows } = await db.rawQuery('select e::text as line from security_events e')
+    assert.isAtLeast(rows.length, 5)
     const logs = JSON.stringify(rows)
     for (const secret of [code, PASSWORD, 'another one 42', ...browser.cookies.values()]) {
       assert.notInclude(logs, secret)

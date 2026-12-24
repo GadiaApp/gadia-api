@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { limitFailures } from '#services/address_limit'
 import { forgetSession, readBrowser, readSessionToken } from '#services/browser_cookies'
+import { readSource } from '#services/request_source'
 import SessionService from '#services/session_service'
 import SignInService from '#services/sign_in_service'
 import { describeAccount } from '#services/signed_in_account'
@@ -24,7 +25,7 @@ export default class SignInController {
 
   async signOut(ctx: HttpContext) {
     const token = readSessionToken(ctx)
-    if (token) await new SessionService().closeToken(token)
+    if (token) await new SessionService().signOut(token, readSource(ctx))
     forgetSession(ctx)
     return null
   }

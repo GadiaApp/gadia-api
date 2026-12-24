@@ -4,9 +4,10 @@ import PupilFile from '#services/pupil_file'
 import { idValidator } from '#validators/id'
 
 export default class PupilsController {
-  async show({ request, signedIn }: HttpContext) {
+  async show({ request, signedIn, accessed }: HttpContext) {
     const { params } = await request.validateUsing(idValidator)
-    const file = await new PupilFile(signedIn.rights).read(params.id)
+    const { file, grants } = await new PupilFile(signedIn.rights).read(params.id)
+    accessed({ kind: 'pupil', id: params.id }, grants)
     if (!file) throw new PupilNotFound()
     return file
   }

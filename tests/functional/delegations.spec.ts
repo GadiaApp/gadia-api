@@ -16,7 +16,12 @@ import { outcome } from '#tests/helpers/accounts'
 import { createPerson } from '#tests/helpers/people'
 import { createReferenceSchool } from '#tests/helpers/school'
 
-const service = new DelegationService()
+const delegations = new DelegationService()
+type Loan = Omit<Parameters<DelegationService['lend']>[0], 'source'>
+const service = {
+  lend: (loan: Loan) => delegations.lend({ ...loan, source: null }),
+  revoke: (id: string, lenderId: string) => delegations.revoke(id, lenderId, null),
+}
 const rights = new RightsService()
 const FROM = '2026-10-01'
 const UNTIL = '2026-10-15'

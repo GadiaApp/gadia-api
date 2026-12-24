@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Action, isLendable, isWork } from '#contracts/rights'
+import type { Source } from '#contracts/logs'
 import { InvalidLinkDates } from '#exceptions/people_exceptions'
 import {
   BorrowerRefused,
@@ -12,6 +13,7 @@ import {
 import Delegation from '#models/delegation'
 import RightsService from '#services/rights_service'
 import { rolesOf } from '#services/role_service'
+import SecurityLog from '#services/security_log'
 
 interface Loan {
   lenderId: string
@@ -19,9 +21,12 @@ interface Loan {
   actions: Action[]
   from: string
   until: string
+  source: Source | null
 }
 
 export default class DelegationService {
+  constructor(private log = new SecurityLog()) {}
+
   /**
    * Lends some rights to a colleague. What they give is computed each day from
    * the links of the lender: they stop as soon as the lender loses them.
@@ -48,6 +53,8 @@ export default class DelegationService {
       await trx
         .table('delegation_actions')
         .multiInsert(actions.map((action) => ({ delegation_id: delegation.id, action })))
+      const entry = { personId: borrowerId, actorId: lenderId, source: loan.source }
+      await this.log.record({ kind: 'right_lent', ...entry }, trx)
       return delegation
     })
   }
@@ -55,12 +62,23 @@ export default class DelegationService {
   /**
    * Takes the rights back at once.
    */
-  async revoke(id: string, lenderId: string, trx?: TransactionClientContract) {
-    const delegation = await Delegation.query({ client: trx })
-      .where({ id, lenderId })
-      .whereNull('revokedAt')
-      .first()
-    if (!delegation) throw new DelegationNotFound()
-    return delegation.merge({ revokedAt: DateTime.now() }).save()
+  async revoke(
+    id: string,
+    lenderId: string,
+    source: Source | null,
+    outer?: TransactionClientContract
+  ) {
+    await (outer ?? db).transaction(async (trx: TransactionClientContract) => {
+      const delegation = await Delegation.query({ client: trx })
+        .where({ id, lenderId })
+        .whereNull('revokedAt')
+        .forUpdate()
+        .first()
+      if (!delegation) throw new DelegationNotFound()
+
+      await delegation.merge({ revokedAt: DateTime.now() }).save()
+      const entry = { personId: delegation.borrowerId, actorId: lenderId, source }
+      await this.log.record({ kind: 'right_returned', ...entry }, trx)
+    })
   }
 }

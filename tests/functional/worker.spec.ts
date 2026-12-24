@@ -1,40 +1,56 @@
+import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import { Schedule } from '@adonisjs/queue'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
-import AuditLog from '#models/audit_log'
+import DataAccess from '#models/data_access'
+import SecurityEvent from '#models/security_event'
 import StoredFile from '#models/stored_file'
-import AuditPurgeService from '#services/audit_purge_service'
 import FileService from '#services/file_service'
+import LogPurgeService from '#services/log_purge_service'
 import SchemaService from '#services/schema_service'
 import { registerSchedules } from '#start/scheduler'
 import { startSilentServer } from '#tests/helpers/silent_server'
 import { startWorker, waitFor } from '#tests/helpers/worker'
 
-function createLog(daysAgo: number) {
-  return AuditLog.create({
-    action: `${daysAgo} days ago`,
-    createdAt: DateTime.now().minus({ days: daysAgo }),
-  })
+/**
+ * Writes a line in each log
+ */
+async function createLines(daysAgo: number) {
+  const createdAt = DateTime.now().minus({ days: daysAgo })
+  const userAgent = `${daysAgo} days ago`
+  await SecurityEvent.create({ kind: 'signed_in', userAgent, createdAt })
+  const access = { personId: randomUUID(), action: 'pupil.identity' as const, isRefused: false }
+  await DataAccess.create({ ...access, createdAt })
 }
 
-async function listActions() {
-  const logs = await AuditLog.all()
-  return logs.map(({ action }) => action)
+async function listAges() {
+  const events = await SecurityEvent.query().orderBy('createdAt')
+  const accesses = await DataAccess.all()
+  if (accesses.length !== events.length) throw new Error('Both logs should be purged')
+  return events.map(({ userAgent }) => userAgent)
 }
 
-test.group('Audit purge', (group) => {
+test.group('Log purge', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 
-  test('removes logs older than the retention period', async ({ assert }) => {
-    await createLog(181)
-    await createLog(179)
+  test('removes the lines older than {days} days')
+    .with([{ days: 183 }, { days: 365 }, { days: 366 }])
+    .run(async ({ assert }, { days }) => {
+      await createLines(days + 1)
+      await createLines(days - 1)
+      const one = { securityEvents: 1, dataAccesses: 1 }
+      assert.deepEqual(await new LogPurgeService().run(undefined, days), one)
+      assert.deepEqual(await listAges(), [`${days - 1} days ago`])
+    })
 
-    assert.equal(await new AuditPurgeService().run(), 1)
-    assert.deepEqual(await listActions(), ['179 days ago'])
-    assert.equal(await new AuditPurgeService().run(), 0)
+  test('keeps the lines for a year by default', async ({ assert }) => {
+    await createLines(366)
+    await createLines(364)
+    await new LogPurgeService().run()
+    assert.deepEqual(await listAges(), ['364 days ago'])
   })
 })
 
@@ -49,7 +65,7 @@ test.group('Worker', (group) => {
     assert.sameDeepMembers(
       schedules.map(({ id, cronExpression }) => ({ id, cronExpression })),
       [
-        { id: 'purge-audit-logs', cronExpression: '30 3 * * *' },
+        { id: 'purge-logs', cronExpression: '30 3 * * *' },
         { id: 'purge-deleted-files', cronExpression: '45 3 * * *' },
         { id: 'purge-sign-in-data', cronExpression: '0 4 * * *' },
       ]
@@ -57,16 +73,16 @@ test.group('Worker', (group) => {
   })
 
   test('runs the scheduled purge', async ({ assert, cleanup }) => {
-    await createLog(181)
-    await createLog(1)
+    await createLines(400)
+    await createLines(1)
     const worker = startWorker(cleanup, 'worker')
-    await waitFor(async () => (await Schedule.find('purge-audit-logs')) !== null)
+    await waitFor(async () => (await Schedule.find('purge-logs')) !== null)
 
-    const schedule = await Schedule.find('purge-audit-logs')
+    const schedule = await Schedule.find('purge-logs')
     await schedule!.trigger()
-    await waitFor(async () => (await AuditLog.findBy('action', '181 days ago')) === null)
+    await waitFor(async () => (await SecurityEvent.findBy('userAgent', '400 days ago')) === null)
 
-    assert.deepEqual(await listActions(), ['1 days ago'])
+    assert.deepEqual(await listAges(), ['1 days ago'])
     assert.equal(await worker.stop(), 0)
   }).timeout(20_000)
 

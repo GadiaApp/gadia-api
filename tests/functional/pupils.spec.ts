@@ -2,33 +2,20 @@ import { randomUUID } from 'node:crypto'
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import Account from '#models/account'
 import Person from '#models/person'
-import StaffRole, { type StaffRoleName } from '#models/staff_role'
+import type { StaffRoleName } from '#models/staff_role'
 import Teaching from '#models/teaching'
-import AccountService from '#services/account_service'
 import { today } from '#services/calendar'
 import GuardianshipService from '#services/guardianship_service'
-import PasswordService from '#services/password_service'
 import RightSettings from '#services/right_settings'
-import { PASSWORD } from '#tests/helpers/accounts'
-import { TestBrowser } from '#tests/helpers/browser'
+import type { TestBrowser } from '#tests/helpers/browser'
 import { createPerson } from '#tests/helpers/people'
 import { createReferenceSchool } from '#tests/helpers/school'
 import { onSchoolDay } from '#tests/helpers/school_day'
-
-async function signInAs(client: ApiClient, personId: string) {
-  const [account] = await new AccountService().create([personId])
-  const passwordHash = await new PasswordService().hash(PASSWORD)
-  await Account.query().where('id', account.id).update({ status: 'active', passwordHash })
-  const browser = new TestBrowser(client)
-  await browser.send('POST', '/api/auth/login', { login: account.login, password: PASSWORD })
-  return browser
-}
+import { createStaff, signInAs } from '#tests/helpers/signed_in'
 
 async function signInStaff(client: ApiClient, role: StaffRoleName) {
-  const { id } = await createPerson('Staff', role.replace('_', ''))
-  await StaffRole.create({ personId: id, role, startsOn: '2020-01-01' })
+  const { id } = await createStaff(role)
   return signInAs(client, id)
 }
 

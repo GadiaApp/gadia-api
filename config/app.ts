@@ -7,7 +7,7 @@ import security from '#config/security'
  * Settings of the HTTP server.
  *
  * Only the trusted proxies may announce the address of a client, used by the
- * rate limit and the audit log. Cookies have no domain: they stay on the exact
+ * rate limit and the logs. Cookies have no domain: they stay on the exact
  * host, so that one school never receives the cookies of another one.
  */
 export const http = defineConfig({

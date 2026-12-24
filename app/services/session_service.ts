@@ -1,12 +1,15 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Role, sessionLimits } from '#contracts/session'
+import type { Source } from '#contracts/logs'
 import { SessionNotFound } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
 import Session from '#models/session'
 import { today } from '#services/calendar'
 import RightsService from '#services/rights_service'
 import { hashToken, newToken } from '#services/secret'
+import SecurityLog from '#services/security_log'
 
 interface Device {
   isShared: boolean
@@ -77,8 +80,28 @@ export default class SessionService {
     return sessions.filter((session) => !isOver(session, strictestRoles, now))
   }
 
-  async close(accountId: string, id: string) {
-    const [closed] = await Session.query().where({ accountId, id }).delete()
+  /**
+   * Closes the session at the request of the person who uses it. Closing one
+   * that is already gone does nothing.
+   */
+  async signOut(token: string, source: Source) {
+    await db.transaction(async (trx) => {
+      const session = await Session.query({ client: trx })
+        .where('tokenHash', hashToken(token))
+        .preload('account')
+        .forUpdate()
+        .first()
+      if (!session) return
+
+      await session.delete()
+      const { personId } = session.account
+      const entry = { personId, actorId: personId, source }
+      await new SecurityLog().record({ kind: 'signed_out', ...entry }, trx)
+    })
+  }
+
+  async close(accountId: string, id: string, trx?: TransactionClientContract) {
+    const [closed] = await Session.query({ client: trx }).where({ accountId, id }).delete()
     if (Number(closed) === 0) throw new SessionNotFound()
   }
 

@@ -3,7 +3,6 @@
  */
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import AuditLog from '#models/audit_log'
 
 test.group('Frontend', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -69,7 +68,7 @@ test.group('Frontend', (group) => {
     response.assertStatus(404)
   })
 
-  test('is neither limited nor audited', async ({ client, assert }) => {
+  test('is not limited', async ({ client, assert }) => {
     const statuses = new Set<number>()
     for (let i = 0; i < 10; i++) {
       for (const url of ['/', '/eleve/notes', '/main-ABCD1234.js']) {
@@ -78,7 +77,6 @@ test.group('Frontend', (group) => {
       }
     }
     assert.deepEqual([...statuses], [200])
-    assert.lengthOf(await AuditLog.all(), 0)
   })
 
   test('protects {$self} with security headers')

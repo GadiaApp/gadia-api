@@ -7,7 +7,7 @@ import { isApi } from '#contracts/paths'
 
 /**
  * Answers with the application on every address that is neither the API nor
- * a file: Angular then shows the right page. Runs before the audit log and
+ * a file: Angular then shows the right page. Runs before the logs and
  * the rate limit, like the other files of the frontend.
  *
  * The page carries no ETag: the one of static files only compares size and

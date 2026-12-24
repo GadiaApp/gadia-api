@@ -3,6 +3,7 @@ import {
   atLeastOne,
   base64Certificates,
   base64Key,
+  logRetention,
   publicUrl,
   timeZone,
   trustedProxies,
@@ -45,5 +46,5 @@ export default await Env.create(new URL('../', import.meta.url), {
   S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
   S3_FORCE_PATH_STYLE: Env.schema.boolean.optional(),
 
-  GDPR_RETENTION_DAYS: atLeastOne,
+  LOG_RETENTION_DAYS: logRetention,
 })

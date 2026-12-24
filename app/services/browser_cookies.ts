@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import security from '#config/security'
 import { sessionLimits, type Role } from '#contracts/session'
+import { readSource } from '#services/request_source'
 import type { Browser } from '#services/sign_in_service'
 
 type Cookie = 'session' | 'device'
@@ -45,8 +46,7 @@ export function forgetSession(ctx: HttpContext) {
 }
 
 export function readBrowser(ctx: HttpContext, isShared: boolean): Browser {
-  const userAgent = ctx.request.header('user-agent') ?? null
-  return { device: read(ctx, 'device'), userAgent, isShared }
+  return { device: read(ctx, 'device'), isShared, ...readSource(ctx) }
 }
 
 interface SignedIn {

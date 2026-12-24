@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { type Author, SERVER, type Source } from '#contracts/logs'
 import { WeakPassword, WrongCode } from '#exceptions/sign_in_exceptions'
 import Account from '#models/account'
 import KnownDevices from '#services/known_devices'
@@ -9,6 +10,7 @@ import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
 import PasswordService from '#services/password_service'
 import { keyedHash } from '#services/secret'
+import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
@@ -39,7 +41,8 @@ export default class ActivationService {
     private passwords = new PasswordService(),
     private sessions = new SessionService(),
     private devices = new KnownDevices(),
-    private attempts = new LoginAttempts()
+    private attempts = new LoginAttempts(),
+    private log = new SecurityLog()
   ) {}
 
   /**
@@ -47,8 +50,17 @@ export default class ActivationService {
    * password still works until the code is used. Only this answer contains the
    * codes: the database keeps their fingerprints.
    */
-  async issue(accountIds: string[], trx?: TransactionClientContract) {
-    const client = trx ?? db.connection()
+  async issue(accountIds: string[], author: Author = SERVER, outer?: TransactionClientContract) {
+    return (outer ?? db).transaction((trx: TransactionClientContract) =>
+      this.issueWithin(accountIds, author, trx)
+    )
+  }
+
+  private async issueWithin(
+    accountIds: string[],
+    author: Author,
+    client: TransactionClientContract
+  ) {
     const accounts = await Account.query({ client }).whereIn('id', accountIds)
     const codes = accounts.map(({ id, login }) => ({ accountId: id, login, code: newCode() }))
     if (codes.length === 0) return []
@@ -69,14 +81,17 @@ export default class ActivationService {
       )
       .onConflict('account_id')
       .merge()
+    for (const { personId } of accounts) {
+      await this.log.record({ kind: 'code_issued', personId, ...author }, client)
+    }
     return codes
   }
 
   /**
    * Tells whose code it is, before a password is chosen
    */
-  async check(login: string, code: string) {
-    const { person } = await this.findAccount(login, code)
+  async check(login: string, code: string, source: Source) {
+    const { person } = await this.findAccount(login, code, source)
     return { firstName: person.firstName }
   }
 
@@ -85,7 +100,7 @@ export default class ActivationService {
    * the account before is signed out.
    */
   async activate({ login, code, password, ...browser }: Activation) {
-    const account = await this.findAccount(login, code)
+    const account = await this.findAccount(login, code, browser)
     const { id, person } = account
     const problem = this.passwords.check(password, account.login, person)
     if (problem) throw new WeakPassword('password', problem)
@@ -100,23 +115,30 @@ export default class ActivationService {
       await this.attempts.clearLogin(current.login, browser.device, trx)
       await this.devices.forgetAll(id, trx)
       await this.sessions.closeAll(id, undefined, trx)
+      const { personId } = current
+      const author = { actorId: personId, source: browser }
+      await this.log.record({ kind: 'activated', personId, ...author }, trx)
       return this.signIn.openSession(current, browser, trx)
     })
   }
 
   /**
-   * Makes a single query: the time of the answer does not tell whether the login
-   * exists.
+   * Makes the same queries for any wrong pair: the time of the answer does not
+   * tell whether the login exists.
    */
-  private async findAccount(login: string, code: string) {
+  private async findAccount(login: string, code: string, source: Source) {
     const account = await Account.query()
       .where('login', normalizeLogin(login))
       .whereNot('status', 'disabled')
       .whereIn('id', this.validCodes(code).select('account_id'))
       .preload('person')
       .first()
-    if (!account) throw new WrongCode()
-    return account
+    if (account) return account
+
+    const target = await Account.findBy('login', normalizeLogin(login))
+    const personId = target?.personId ?? null
+    await this.log.record({ kind: 'code_refused', personId, actorId: null, source })
+    throw new WrongCode()
   }
 
   private validCodes(code: string, trx?: TransactionClientContract) {

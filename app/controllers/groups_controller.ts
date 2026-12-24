@@ -10,7 +10,8 @@ import { idValidator } from '#validators/id'
 const nameOf = (level: Level | null) => level?.name ?? null
 
 export default class GroupsController {
-  async index({ signedIn }: HttpContext) {
+  async index({ signedIn, accessed }: HttpContext) {
+    accessed({ kind: 'list', id: null }, signedIn.rights.of('pupil.identity'))
     const groups = await Group.query()
       .where(signedIn.rights.groups('pupil.identity'))
       .preload('level')
@@ -19,10 +20,11 @@ export default class GroupsController {
       .sort((a, b) => a.kind.localeCompare(b.kind) || byLabel(a, b))
   }
 
-  async pupils({ request, signedIn }: HttpContext) {
+  async pupils({ request, signedIn, accessed }: HttpContext) {
     const { params } = await request.validateUsing(idValidator)
     const { rights } = signedIn
     const grant = await rights.explainGroup('pupil.identity', params.id)
+    accessed({ kind: 'group', id: params.id }, grant ? [grant] : [])
     if (!grant) throw new GroupNotFound()
 
     const pupils = await Person.query()

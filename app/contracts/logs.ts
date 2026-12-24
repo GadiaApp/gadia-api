@@ -1,0 +1,35 @@
+/**
+ * Where a request comes from
+ */
+export interface Source {
+  address: string | null
+  userAgent: string | null
+}
+
+export type SecurityEventKind =
+  | 'signed_in'
+  | 'sign_in_failed'
+  | 'sign_in_blocked'
+  | 'signed_out'
+  | 'code_issued'
+  | 'code_refused'
+  | 'activated'
+  | 'password_changed'
+  | 'sessions_closed'
+  | 'right_lent'
+  | 'right_returned'
+
+/**
+ * Who does something, and from where. A command of the server has neither.
+ */
+export interface Author {
+  actorId: string | null
+  source: Source | null
+}
+
+export const SERVER: Author = { actorId: null, source: null }
+
+export interface Target {
+  kind: 'pupil' | 'group' | 'list'
+  id: string | null
+}

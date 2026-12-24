@@ -1,10 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import type { Action } from '#contracts/rights'
+import vine from '@vinejs/vine'
+import type { Target } from '#contracts/logs'
+import type { Action, Grant } from '#contracts/rights'
 import { RightMissing } from '#exceptions/rights_exceptions'
 import { SignedOut } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
 import type Session from '#models/session'
+import AccessLog from '#services/access_log'
 import { forgetSession, readSessionToken } from '#services/browser_cookies'
 import type { Rights } from '#services/rights_service'
 import SessionService from '#services/session_service'
@@ -22,16 +25,55 @@ declare module '@adonisjs/core/http' {
      * Who sends the request. Missing on the public routes.
      */
     signedIn: { session: Session; account: Account; rights: Rights }
+
+    /**
+     * Tells what the route shows, and the rights that allow it. Without any
+     * right, the access is logged as refused. Required on the routes that need a
+     * right, and missing on the others.
+     */
+    accessed: (target: Target, grants: Grant[]) => void
   }
 }
 
 export default class AccessMiddleware {
+  constructor(private log = new AccessLog()) {}
+
   async handle(ctx: HttpContext, next: NextFn, rule: AccessRule) {
     if (rule === 'public') return next()
 
     ctx.signedIn = await this.findSession(ctx)
-    if (rule !== 'signed_in' && !ctx.signedIn.rights.can(rule)) throw new RightMissing()
-    return next()
+    if (rule === 'signed_in') return next()
+
+    const { personId } = ctx.signedIn.account
+    if (!ctx.signedIn.rights.can(rule)) {
+      const { id } = ctx.params
+      const targetId = vine.helpers.isUUID(id ?? '') ? id.toLowerCase() : null
+      await this.log.recordRefusal({ personId, action: rule, target: null, targetId })
+      throw new RightMissing()
+    }
+    return this.logAccess(ctx, next, rule)
+  }
+
+  /**
+   * The answer is only sent after the middleware: when the log cannot be
+   * written, the error takes its place and nothing is shown. An error of the
+   * route is already an answer here, and does not reach this code.
+   */
+  private async logAccess(ctx: HttpContext, next: NextFn, action: Action) {
+    const { personId } = ctx.signedIn.account
+    let access: { target: Target; grants: Grant[] } | undefined
+    ctx.accessed = (target, grants) => {
+      access = { target, grants }
+    }
+    await next()
+
+    if (!access) {
+      if (ctx.response.getStatus() >= 400) return
+      throw new Error(`The route ${ctx.route?.pattern} does not tell what it shows`)
+    }
+    const { target, grants } = access
+    if (grants.length > 0) await this.log.record(personId, target, grants)
+    else await this.log.recordRefusal({ personId, action, target, targetId: target.id })
   }
 
   private async findSession(ctx: HttpContext) {

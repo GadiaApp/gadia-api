@@ -19,19 +19,23 @@ export default class PupilFile {
   constructor(private rights: Rights) {}
 
   /**
-   * Returns null for a pupil out of reach, as for one who does not exist.
+   * Returns no file for a pupil out of reach, as for one who does not exist. The
+   * grants are the rights that allowed each part, for the log.
    */
   async read(pupilId: string) {
-    const grant = await this.rights.explain('pupil.identity', pupilId)
-    if (!grant) return null
+    const identity = await this.rights.explain('pupil.identity', pupilId)
+    if (!identity) return { file: null, grants: [] }
 
+    const record = await this.rights.explain('pupil.record', pupilId)
+    const guardians = await this.rights.explain('pupil.guardians', pupilId)
     const pupil = await Person.findOrFail(pupilId)
-    return {
+    const file = {
       ...describeName(pupil),
       groups: await this.listGroups(pupilId),
-      record: await this.readRecord(pupil),
-      guardians: await this.listGuardians(pupilId),
+      record: record && (await this.readRecord(pupil, record)),
+      guardians: guardians && (await this.listGuardians(pupilId, guardians)),
     }
+    return { file, grants: [identity, record, guardians].filter((grant) => grant !== null) }
   }
 
   private async listGroups(pupilId: string) {
@@ -51,10 +55,7 @@ export default class PupilFile {
    * then see no address. A family can share the session of the pupil, so the
    * pupil does not see it either.
    */
-  private async readRecord(pupil: Person) {
-    const grant = await this.rights.explain('pupil.record', pupil.id)
-    if (!grant) return null
-
+  private async readRecord(pupil: Person, grant: Grant) {
     const { birthDate, isContactConfidential } = pupil
     const contact = contactOf(pupil)
     if (isSchool(grant)) return { birthDate, ...contact, isContactHidden: false }
@@ -83,10 +84,7 @@ export default class PupilFile {
    * their access. The teachers, when the school allows it, only see whom to
    * reach.
    */
-  private async listGuardians(pupilId: string) {
-    const grant = await this.rights.explain('pupil.guardians', pupilId)
-    if (!grant) return null
-
+  private async listGuardians(pupilId: string, grant: Grant) {
     const links = await this.guardiansOf(pupilId).preload('guardian')
     return links
       .filter(({ access }) => isSchool(grant) || access !== 'none')
