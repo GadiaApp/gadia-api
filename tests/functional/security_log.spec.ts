@@ -102,6 +102,21 @@ test.group('Security log', (group) => {
     assert.notInclude(await listKinds(), 'sign_in_blocked')
   })
 
+  test('tells a wrong current password', async ({ assert }) => {
+    const { id, personId } = await createActive()
+    const { session } = await signIn.signIn({ ...LOGIN, ...BROWSER })
+    const change = signIn.changePassword({
+      accountId: id,
+      sessionId: session.id,
+      currentPassword: 'wrong',
+      newPassword: NEW_PASSWORD,
+      source: BROWSER,
+    })
+    assert.equal(await outcome(change), 'E_WRONG_CREDENTIALS')
+    const events = await listEvents()
+    assert.deepEqual(events.at(-1), { kind: 'password_refused', personId, actorId: personId })
+  })
+
   test('tells the loans, with the lender and the borrower', async ({ assert }) => {
     const { martin } = await createReferenceSchool()
     const manager = await createStaff('management')

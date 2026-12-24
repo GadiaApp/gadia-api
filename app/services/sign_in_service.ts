@@ -103,7 +103,12 @@ export default class SignInService {
 
     const account = await Account.query().where('id', accountId).preload('person').firstOrFail()
     const stored = account.passwordHash
-    if (!(await this.passwords.verify(stored, currentPassword))) throw new WrongCredentials()
+    const author = { actorId: account.personId, source }
+    if (!(await this.passwords.verify(stored, currentPassword))) {
+      const { personId } = account
+      await this.log.record({ kind: 'password_refused', personId, ...author })
+      throw new WrongCredentials()
+    }
 
     await this.attempts.clear(attempt.key)
     const problem = this.passwords.check(newPassword, account.login, account.person)
@@ -115,7 +120,6 @@ export default class SignInService {
       await current.merge({ passwordHash }).save()
       await this.sessions.closeAll(accountId, sessionId, trx)
       const { personId } = current
-      const author = { actorId: personId, source }
       await this.log.record({ kind: 'password_changed', personId, ...author }, trx)
     })
   }

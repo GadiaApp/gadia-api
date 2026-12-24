@@ -39,9 +39,12 @@ test.group('Rules of the routes', (group) => {
 
   test('are required, once', ({ assert }) => {
     assertRoutesHaveRules(listRoutes())
-    assertRoutesHaveRules([rule('access'), { ...rule(), pattern: '/apiculture' }])
+    assertRoutesHaveRules([rule('access'), { ...rule('access'), pattern: '/pupils' }])
     for (const wrong of [rule(), rule('other'), rule('access', 'access')]) {
       assert.throws(() => assertRoutesHaveRules([wrong]), /GET \/api\/example/)
+    }
+    for (const pattern of ['*', '/:area/pupils', '/pupils']) {
+      assert.throws(() => assertRoutesHaveRules([{ ...rule(), pattern }]), /one access rule/)
     }
   })
 

@@ -24,12 +24,17 @@ export default class GroupsController {
     const { params } = await request.validateUsing(idValidator)
     const { rights } = signedIn
     const grant = await rights.explainGroup('pupil.identity', params.id)
-    accessed({ kind: 'group', id: params.id }, grant ? [grant] : [])
-    if (!grant) throw new GroupNotFound()
+    const target = { kind: 'group' as const, id: params.id }
+    if (!grant) {
+      accessed(target, [])
+      throw new GroupNotFound()
+    }
 
     const pupils = await Person.query()
       .where(rights.pupils('pupil.identity'))
       .whereHas('enrolments', (link) => activeOn(link.where('groupId', params.id), rights.day))
+    const pupilIds = pupils.map(({ id }) => id)
+    accessed(target, [grant, ...(await rights.explainAll('pupil.identity', pupilIds))])
     return pupils.map(describeName).sort(byName)
   }
 }

@@ -8,7 +8,10 @@ import { bulkInsert } from '#services/bulk_insert'
 import DelegationService from '#services/delegation_service'
 import EnrolmentService from '#services/enrolment_service'
 import Enrolment from '#models/enrolment'
+import Group from '#models/group'
+import Level from '#models/level'
 import Person from '#models/person'
+import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
 import { middleware } from '#start/kernel'
 import { breakLog, listAccesses } from '#tests/helpers/logs'
@@ -92,6 +95,45 @@ test.group('Access log', (group) => {
         { action: 'pupil.record', lentBy: manager.id, targetId: pupilOfMartin.id },
       ]
     )
+  })
+
+  test('tells the loan that adds pupils to a list', async ({ client, assert }) => {
+    const { lea, classmateOfPaul } = await createReferenceSchool()
+    const spanish = await Group.findByOrFail('name', 'Espagnol 1')
+    for (const { id: pupilId } of [lea, classmateOfPaul]) {
+      await new EnrolmentService().enrol({ pupilId, groupId: spanish.id, from: '2026-09-01' })
+    }
+    const manager = await createStaff('management')
+    await signInAs(client, manager.id)
+    const counsellor = await createStaff('school_life')
+    const role = await StaffRole.findByOrFail('personId', counsellor.id)
+    const level = await Level.findByOrFail('name', 'Seconde')
+    await role.related('levels').attach([level.id])
+    const browser = await signInAs(client, counsellor.id)
+    const read = async () => {
+      await DataAccess.query().delete()
+      const response = await browser.send('GET', `/api/groups/${spanish.id}/pupils`)
+      const lines = await listAccesses()
+      return { shown: response.body().data.length, lenders: lines.map(({ lentBy }) => lentBy) }
+    }
+    assert.deepEqual(await read(), { shown: 1, lenders: [null] })
+    await new DelegationService().lend({
+      lenderId: manager.id,
+      borrowerId: counsellor.id,
+      actions: ['pupil.identity'],
+      from: '2026-09-01',
+      until: '2026-12-01',
+      source: null,
+    })
+    const { shown, lenders } = await read()
+    assert.equal(shown, 2)
+    assert.sameMembers(lenders, [null, manager.id])
+    await new EnrolmentService().leave({
+      pupilId: classmateOfPaul.id,
+      groupId: spanish.id,
+      on: '2026-09-30',
+    })
+    assert.deepEqual(await read(), { shown: 1, lenders: [null] })
   })
 
   test('tells what was refused, with the identifier asked for', async ({ client, assert }) => {

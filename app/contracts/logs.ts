@@ -15,6 +15,7 @@ export type SecurityEventKind =
   | 'code_refused'
   | 'activated'
   | 'password_changed'
+  | 'password_refused'
   | 'sessions_closed'
   | 'right_lent'
   | 'right_returned'

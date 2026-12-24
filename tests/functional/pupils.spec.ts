@@ -3,7 +3,8 @@ import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Person from '#models/person'
-import type { StaffRoleName } from '#models/staff_role'
+import Guardianship from '#models/guardianship'
+import StaffRole, { type StaffRoleName } from '#models/staff_role'
 import Teaching from '#models/teaching'
 import { today } from '#services/calendar'
 import GuardianshipService from '#services/guardianship_service'
@@ -187,5 +188,39 @@ test.group('Pupils | hidden address', (group) => {
     )
     assert.notInclude(response.text(), former.id)
     assert.isNull(guardians[0].access)
+  })
+
+  test('stays hidden from a father who also works at the school', async ({ client, assert }) => {
+    const { father, martin, lea, url } = await setup()
+    await StaffRole.create({ personId: father.id, role: 'management', startsOn: '2020-01-01' })
+    const browser = await signInAs(client, father.id)
+    for (const isConfidential of [true, false]) {
+      await martin.merge({ isContactConfidential: isConfidential }).save()
+      const response = await browser.send('GET', url)
+      const { guardians, record } = response.body().data
+      const mother = guardians.find(({ id }: { id: string }) => id === martin.id)
+      assert.deepInclude(mother, { postalAddress: null, phone: null, isContactHidden: true })
+      assert.equal(record.isContactHidden, isConfidential)
+      const own = guardians.find(({ id }: { id: string }) => id === father.id)
+      assert.isFalse(own.isContactHidden)
+    }
+    await Guardianship.query().where({ guardianId: father.id, pupilId: lea.id }).delete()
+    const { guardians } = await read(browser, url)
+    assert.include(JSON.stringify(guardians), HOME.postalAddress)
+  })
+
+  test('stays hidden before and after the link of the mother', async ({ client, assert }) => {
+    const { father, martin, lea, url } = await setup()
+    const browser = await signInAs(client, father.id)
+    const link = Guardianship.query().where({ guardianId: martin.id, pupilId: lea.id })
+    for (const dates of [
+      { startsOn: '2026-10-05', endsOn: null },
+      { startsOn: '2026-09-01', endsOn: '2026-09-30' },
+    ]) {
+      await link.clone().update(dates)
+      const response = await browser.send('GET', url)
+      response.assertStatus(200)
+      for (const secret of Object.values(HOME)) assert.notInclude(response.text(), secret)
+    }
   })
 })

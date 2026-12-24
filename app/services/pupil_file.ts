@@ -58,7 +58,8 @@ export default class PupilFile {
   private async readRecord(pupil: Person, grant: Grant) {
     const { birthDate, isContactConfidential } = pupil
     const contact = contactOf(pupil)
-    if (isSchool(grant)) return { birthDate, ...contact, isContactHidden: false }
+    if (isSchool(grant) && !(await this.isGuardianOf(pupil.id)))
+      return { birthDate, ...contact, isContactHidden: false }
 
     const isHidden = isContactConfidential || (await this.hasHiddenGuardian(pupil.id))
     if (!isHidden) return { birthDate, ...contact, isContactHidden: false }
@@ -71,8 +72,13 @@ export default class PupilFile {
     }
   }
 
+  /**
+   * Counts the former and future links too: the pupil can already live with
+   * this guardian, or still do.
+   */
   private async hasHiddenGuardian(pupilId: string) {
-    const link = await this.guardiansOf(pupilId)
+    const link = await Guardianship.query()
+      .where({ pupilId })
       .whereNot('guardianId', this.rights.personId)
       .whereHas('guardian', (guardian) => guardian.where('isContactConfidential', true))
       .first()
@@ -82,14 +88,17 @@ export default class PupilFile {
   /**
    * Only the school life and the management see a hidden address, and who lost
    * their access. The teachers, when the school allows it, only see whom to
-   * reach.
+   * reach. A guardian who works at the school never sees how to reach the
+   * others: a colleague answers in their place.
    */
   private async listGuardians(pupilId: string, grant: Grant) {
     const links = await this.guardiansOf(pupilId).preload('guardian')
+    const isFamily = await this.isGuardianOf(pupilId)
     return links
       .filter(({ access }) => isSchool(grant) || access !== 'none')
       .map(({ guardian, access }) => {
-        const isContactHidden = guardian.isContactConfidential && !isSchool(grant)
+        const isOther = isFamily && guardian.id !== this.rights.personId
+        const isContactHidden = isOther || (guardian.isContactConfidential && !isSchool(grant))
         const contact = contactOf(guardian)
         return {
           ...describeName(guardian),
@@ -101,6 +110,15 @@ export default class PupilFile {
         }
       })
       .sort(byName)
+  }
+
+  /**
+   * True whatever the access and the dates of the link: a parent who lost their
+   * access is the first one to hide an address from.
+   */
+  private async isGuardianOf(pupilId: string) {
+    const guardianId = this.rights.personId
+    return (await Guardianship.query().where({ pupilId, guardianId }).first()) !== null
   }
 
   private guardiansOf(pupilId: string) {

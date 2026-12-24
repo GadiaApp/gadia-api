@@ -72,6 +72,26 @@ export class Rights {
   }
 
   /**
+   * Tells which rights show these pupils. A lent right only counts for those
+   * that the own rights of the person do not show.
+   */
+  async explainAll(action: Action, pupilIds: string[]): Promise<Grant[]> {
+    const used: Grant[] = []
+    const left = new Set(pupilIds)
+    for (const grant of this.of(action)) {
+      if (left.size === 0) break
+      const { sql, bindings } = pupilsOf(grant, this.day)
+      const { rows } = await this.client.rawQuery(
+        `select distinct pupil_id from (${sql}) shown where pupil_id = any(?)`,
+        [...bindings, [...left]] as any
+      )
+      if (rows.length > 0) used.push(grant)
+      for (const { pupil_id: id } of rows) left.delete(id)
+    }
+    return used
+  }
+
+  /**
    * Lists the reasons to do something, the own rights of the person first.
    */
   of(action: Action): Grant[] {
