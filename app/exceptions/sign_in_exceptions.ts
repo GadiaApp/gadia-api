@@ -59,3 +59,15 @@ export class WeakPassword extends Exception {
     this.fields = [{ field, rule: problem, message: PROBLEMS[problem] }]
   }
 }
+
+export class SignedOut extends Exception {
+  static status = 401
+  static code = 'E_SIGNED_OUT'
+  static message = 'Sign in first'
+}
+
+export class WrongOrigin extends Exception {
+  static status = 403
+  static code = 'E_WRONG_ORIGIN'
+  static message = 'This request comes from another site'
+}

@@ -24,6 +24,32 @@ export interface ApiError {
 }
 
 export interface Api {
+  'activation.activate': {
+    method: 'POST'
+    url: '/api/auth/activation'
+    params: {}
+    query: {}
+    body: {
+      isShared?: boolean | number | string | null
+      login: string
+      code: string
+      password: string
+    }
+    response: {
+      login: string
+      firstName: string
+      lastName: string
+      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+    }
+  }
+  'activation.check': {
+    method: 'POST'
+    url: '/api/auth/activation/check'
+    params: {}
+    query: {}
+    body: { login: string; code: string }
+    response: { firstName: string }
+  }
   'health.live': {
     method: 'GET'
     url: '/api/health/live'
@@ -51,5 +77,78 @@ export interface Api {
     query: {}
     body: {}
     response: { name: string; version: string }
+  }
+  'my_account.change_password': {
+    method: 'POST'
+    url: '/api/account/password'
+    params: {}
+    query: {}
+    body: { currentPassword: string; newPassword: string }
+    response: null
+  }
+  'my_account.close_other_sessions': {
+    method: 'DELETE'
+    url: '/api/account/sessions'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'my_account.close_session': {
+    method: 'DELETE'
+    url: '/api/account/sessions/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'my_account.list_sessions': {
+    method: 'GET'
+    url: '/api/account/sessions'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      userAgent: string | null
+      isShared: boolean
+      createdAt: string
+      lastSeenAt: string
+      isCurrent: boolean
+    }>
+  }
+  'sign_in.show': {
+    method: 'GET'
+    url: '/api/auth/session'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      login: string
+      firstName: string
+      lastName: string
+      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+    }
+  }
+  'sign_in.sign_in': {
+    method: 'POST'
+    url: '/api/auth/login'
+    params: {}
+    query: {}
+    body: { isShared?: boolean | number | string | null; login: string; password: string }
+    response: {
+      login: string
+      firstName: string
+      lastName: string
+      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+    }
+  }
+  'sign_in.sign_out': {
+    method: 'POST'
+    url: '/api/auth/logout'
+    params: {}
+    query: {}
+    body: {}
+    response: null
   }
 }
