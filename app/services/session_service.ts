@@ -29,7 +29,7 @@ export default class SessionService {
    */
   async open(account: Account, device: Device, trx: TransactionClientContract) {
     const token = newToken()
-    const now = DateTime.now()
+    const now: DateTime = DateTime.now()
     const session = await Session.create(
       {
         accountId: account.id,
@@ -48,7 +48,7 @@ export default class SessionService {
    * Returns the session of a token if it can still be used, and extends it. Its
    * limits follow the roles of the day, not those of the day it was opened.
    */
-  async find(token: string, now = DateTime.now()) {
+  async find(token: string, now: DateTime = DateTime.now()) {
     const session = await Session.query()
       .where('tokenHash', hashToken(token))
       .preload('account')
@@ -65,7 +65,7 @@ export default class SessionService {
     return { session, account, roles }
   }
 
-  async list(accountId: string, now = DateTime.now()) {
+  async list(accountId: string, now: DateTime = DateTime.now()) {
     const sessions = await Session.query()
       .where({ accountId })
       .preload('account')

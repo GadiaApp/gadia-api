@@ -1,0 +1,39 @@
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { hashToken } from '#services/secret'
+
+/**
+ * Remembers which browsers each account has used. A family computer has a
+ * single token, known by several accounts.
+ */
+export default class KnownDevices {
+  async isKnown(login: string, token: string | null): Promise<boolean> {
+    const row = await db
+      .from('known_devices')
+      .join('accounts', 'accounts.id', 'known_devices.account_id')
+      .where({ login, device_hash: hashToken(token ?? '') })
+      .select('login')
+      .first()
+    return row !== null
+  }
+
+  /**
+   * Tells whether Gadia gave this token, to any account
+   */
+  async exists(token: string | null): Promise<boolean> {
+    const deviceHash = hashToken(token ?? '')
+    return (await db.from('known_devices').where({ device_hash: deviceHash }).first()) !== null
+  }
+
+  async remember(accountId: string, token: string, trx: TransactionClientContract) {
+    await trx
+      .table('known_devices')
+      .insert({ account_id: accountId, device_hash: hashToken(token), last_used_at: new Date() })
+      .knexQuery.onConflict(['account_id', 'device_hash'])
+      .merge()
+  }
+
+  async forgetAll(accountId: string, trx: TransactionClientContract) {
+    await trx.from('known_devices').where({ account_id: accountId }).delete()
+  }
+}

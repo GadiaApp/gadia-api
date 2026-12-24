@@ -45,3 +45,11 @@ export function loginBase({ firstName, lastName, usageName }: Named): string {
   const login = parts.join('.').slice(0, MAX_LENGTH)
   return login.replace(/[.-]+$/, '') || 'user'
 }
+
+/**
+ * Reads a login as people type it: a phone adds a capital letter or a space,
+ * and many write their accents.
+ */
+export function normalizeLogin(typed: string): string {
+  return withoutAccents(typed).replace(/\s/g, '')
+}
