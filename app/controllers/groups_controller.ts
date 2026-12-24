@@ -1,0 +1,33 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import { GroupNotFound } from '#exceptions/rights_exceptions'
+import Group from '#models/group'
+import type Level from '#models/level'
+import Person from '#models/person'
+import { activeOn } from '#services/calendar'
+import { byLabel, byName, describeName } from '#services/names'
+import { idValidator } from '#validators/id'
+
+const nameOf = (level: Level | null) => level?.name ?? null
+
+export default class GroupsController {
+  async index({ signedIn }: HttpContext) {
+    const groups = await Group.query()
+      .where(signedIn.rights.groups('pupil.identity'))
+      .preload('level')
+    return groups
+      .map(({ id, kind, name, level }) => ({ id, kind, name, level: nameOf(level) }))
+      .sort((a, b) => a.kind.localeCompare(b.kind) || byLabel(a, b))
+  }
+
+  async pupils({ request, signedIn }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    const { rights } = signedIn
+    const grant = await rights.explainGroup('pupil.identity', params.id)
+    if (!grant) throw new GroupNotFound()
+
+    const pupils = await Person.query()
+      .where(rights.pupils('pupil.identity'))
+      .whereHas('enrolments', (link) => activeOn(link.where('groupId', params.id), rights.day))
+    return pupils.map(describeName).sort(byName)
+  }
+}

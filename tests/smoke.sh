@@ -104,6 +104,15 @@ people=$(node --input-type=module -e "
 echo "   The list of common passwords is delivered"
 grep -qx motdepasse resources/common_passwords.txt || fail "the list of common passwords is missing"
 
+echo "   A route without a rule, or with two, is refused by name"
+cp start/routes.js "$log.routes"
+echo "router.get('/api/forgotten', () => 1)" >>start/routes.js
+PORT=$((PORT + 2)) expect_refusal "GET,HEAD /api/forgotten" bin/server.js
+cp "$log.routes" start/routes.js
+echo "router.get('/api/twice', () => 1).use([middleware.access('public'), middleware.access('signed_in')])" >>start/routes.js
+PORT=$((PORT + 2)) expect_refusal "GET,HEAD /api/twice" bin/server.js
+mv "$log.routes" start/routes.js
+
 echo "6. A port already in use stops the second server"
 expect_refusal "EADDRINUSE" bin/server.js
 

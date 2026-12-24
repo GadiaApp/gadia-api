@@ -15,6 +15,7 @@ import { today } from '#services/calendar'
 import { rolesOf as heldRolesOf } from '#services/role_service'
 import SessionService from '#services/session_service'
 import { createPerson, createStructure } from '#tests/helpers/people'
+import { onSchoolDay } from '#tests/helpers/school_day'
 
 const service = new SessionService()
 const START = '2020-01-01'
@@ -61,6 +62,7 @@ async function age(session: Session, opened: DurationLikeObject, used: DurationL
 
 test.group('Roles', (group) => {
   group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
 
   test('come from the links of the day', async ({ assert }) => {
     const { person } = await createAccount('teacher', 'guardian', 'admin')
@@ -76,6 +78,7 @@ test.group('Roles', (group) => {
 
 test.group('SessionService', (group) => {
   group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
 
   test('ends after {idle} hours without use, or {total} hours ({name})')
     .with([
@@ -152,7 +155,7 @@ test.group('SessionService', (group) => {
     assert.equal(await lastSeen(), before)
     await age(session, { hours: 1 }, { minutes: 6 })
     await service.find(token)
-    assert.closeTo(await lastSeen(), Date.now(), 5000)
+    assert.closeTo(await lastSeen(), DateTime.now().toMillis(), 5000)
   })
 
   test('only closes the sessions of the account', async ({ assert }) => {

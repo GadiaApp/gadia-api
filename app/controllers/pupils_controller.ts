@@ -1,0 +1,13 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import { PupilNotFound } from '#exceptions/rights_exceptions'
+import PupilFile from '#services/pupil_file'
+import { idValidator } from '#validators/id'
+
+export default class PupilsController {
+  async show({ request, signedIn }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    const file = await new PupilFile(signedIn.rights).read(params.id)
+    if (!file) throw new PupilNotFound()
+    return file
+  }
+}

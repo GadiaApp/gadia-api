@@ -1,0 +1,111 @@
+import type { Grant } from '#contracts/rights'
+import Enrolment from '#models/enrolment'
+import Guardianship from '#models/guardianship'
+import Person from '#models/person'
+import { activeOn } from '#services/calendar'
+import { byLabel, byName, describeName } from '#services/names'
+import type { Rights } from '#services/rights_service'
+
+const isSchool = ({ scope }: Grant) => scope.kind === 'school'
+
+function contactOf({ contactEmail, phone, postalAddress }: Person) {
+  return { contactEmail, phone, postalAddress }
+}
+
+/**
+ * Reads what a person can see about a pupil, and nothing more.
+ */
+export default class PupilFile {
+  constructor(private rights: Rights) {}
+
+  /**
+   * Returns null for a pupil out of reach, as for one who does not exist.
+   */
+  async read(pupilId: string) {
+    const grant = await this.rights.explain('pupil.identity', pupilId)
+    if (!grant) return null
+
+    const pupil = await Person.findOrFail(pupilId)
+    return {
+      ...describeName(pupil),
+      groups: await this.listGroups(pupilId),
+      record: await this.readRecord(pupil),
+      guardians: await this.listGuardians(pupilId),
+    }
+  }
+
+  private async listGroups(pupilId: string) {
+    const { day } = this.rights
+    const links = await activeOn(Enrolment.query().where({ pupilId }), day)
+      .whereHas('group', (group) =>
+        group.whereHas('schoolYear', (year) =>
+          year.where('startsOn', '<=', day).where('endsOn', '>=', day)
+        )
+      )
+      .preload('group')
+    return links.map(({ group: { id, kind, name } }) => ({ id, kind, name })).sort(byLabel)
+  }
+
+  /**
+   * A pupil often lives at the address of a guardian who hides it: families
+   * then see no address. A family can share the session of the pupil, so the
+   * pupil does not see it either.
+   */
+  private async readRecord(pupil: Person) {
+    const grant = await this.rights.explain('pupil.record', pupil.id)
+    if (!grant) return null
+
+    const { birthDate, isContactConfidential } = pupil
+    const contact = contactOf(pupil)
+    if (isSchool(grant)) return { birthDate, ...contact, isContactHidden: false }
+
+    const isHidden = isContactConfidential || (await this.hasHiddenGuardian(pupil.id))
+    if (!isHidden) return { birthDate, ...contact, isContactHidden: false }
+    return {
+      birthDate,
+      contactEmail: null,
+      phone: null,
+      postalAddress: null,
+      isContactHidden: true,
+    }
+  }
+
+  private async hasHiddenGuardian(pupilId: string) {
+    const link = await this.guardiansOf(pupilId)
+      .whereNot('guardianId', this.rights.personId)
+      .whereHas('guardian', (guardian) => guardian.where('isContactConfidential', true))
+      .first()
+    return link !== null
+  }
+
+  /**
+   * Only the school life and the management see a hidden address, and who lost
+   * their access. The teachers, when the school allows it, only see whom to
+   * reach.
+   */
+  private async listGuardians(pupilId: string) {
+    const grant = await this.rights.explain('pupil.guardians', pupilId)
+    if (!grant) return null
+
+    const links = await this.guardiansOf(pupilId).preload('guardian')
+    return links
+      .filter(({ access }) => isSchool(grant) || access !== 'none')
+      .map(({ guardian, access }) => {
+        const isContactHidden = guardian.isContactConfidential && !isSchool(grant)
+        const contact = contactOf(guardian)
+        return {
+          ...describeName(guardian),
+          access: isSchool(grant) ? access : null,
+          contactEmail: isContactHidden ? null : contact.contactEmail,
+          phone: isContactHidden ? null : contact.phone,
+          postalAddress: isContactHidden ? null : contact.postalAddress,
+          isContactHidden,
+        }
+      })
+      .sort(byName)
+  }
+
+  private guardiansOf(pupilId: string) {
+    return activeOn(Guardianship.query().where({ pupilId }), this.rights.day)
+  }
+}

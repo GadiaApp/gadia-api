@@ -31,7 +31,11 @@ export default defineConfig({
     },
   ],
 
-  preloads: [() => import('#start/routes'), () => import('#start/kernel')],
+  preloads: [
+    () => import('#start/routes'),
+    () => import('#start/kernel'),
+    { file: () => import('#start/route_guard'), environment: ['web'] },
+  ],
 
   metaFiles: [{ pattern: 'resources/**/*', reloadServer: false }],
 

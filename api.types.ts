@@ -50,6 +50,22 @@ export interface Api {
     body: { login: string; code: string }
     response: { firstName: string }
   }
+  'groups.index': {
+    method: 'GET'
+    url: '/api/groups'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{ id: string; kind: 'class' | 'group'; name: string; level: string | null }>
+  }
+  'groups.pupils': {
+    method: 'GET'
+    url: '/api/groups/:id/pupils'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{ id: string; firstName: string; lastName: string }>
+  }
   'health.live': {
     method: 'GET'
     url: '/api/health/live'
@@ -116,6 +132,36 @@ export interface Api {
       lastSeenAt: string
       isCurrent: boolean
     }>
+  }
+  'pupils.show': {
+    method: 'GET'
+    url: '/api/pupils/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+      record: {
+        isContactHidden: boolean
+        contactEmail: string | null
+        phone: string | null
+        postalAddress: string | null
+        birthDate: string | null
+      } | null
+      guardians: Array<{
+        access: 'follow' | 'full' | 'none' | null
+        contactEmail: string | null
+        phone: string | null
+        postalAddress: string | null
+        isContactHidden: boolean
+        id: string
+        firstName: string
+        lastName: string
+      }> | null
+      id: string
+      firstName: string
+      lastName: string
+    }
   }
   'sign_in.show': {
     method: 'GET'

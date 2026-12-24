@@ -2,7 +2,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { forgetSession } from '#services/browser_cookies'
 import SessionService from '#services/session_service'
 import SignInService from '#services/sign_in_service'
-import { passwordChangeValidator, sessionIdValidator } from '#validators/sign_in'
+import { idValidator } from '#validators/id'
+import { passwordChangeValidator } from '#validators/sign_in'
 
 export default class MyAccountController {
   async changePassword({ request, signedIn }: HttpContext) {
@@ -29,7 +30,7 @@ export default class MyAccountController {
   }
 
   async closeSession(ctx: HttpContext) {
-    const { params } = await ctx.request.validateUsing(sessionIdValidator)
+    const { params } = await ctx.request.validateUsing(idValidator)
     const { account, session } = ctx.signedIn
     await new SessionService().close(account.id, params.id)
     if (params.id === session.id) forgetSession(ctx)

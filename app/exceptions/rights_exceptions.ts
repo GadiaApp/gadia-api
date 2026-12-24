@@ -23,3 +23,24 @@ export class DelegationNotFound extends Exception {
   static code = 'E_DELEGATION_NOT_FOUND'
   static message = 'This loan of rights does not exist'
 }
+
+export class RightMissing extends Exception {
+  static status = 403
+  static code = 'E_RIGHT_MISSING'
+  static message = 'You do not have this right'
+}
+
+/**
+ * Says the same thing for a pupil out of reach and one who does not exist
+ */
+export class PupilNotFound extends Exception {
+  static status = 404
+  static code = 'E_PUPIL_NOT_FOUND'
+  static message = 'This pupil does not exist'
+}
+
+export class GroupNotFound extends Exception {
+  static status = 404
+  static code = 'E_GROUP_NOT_FOUND'
+  static message = 'This class or group does not exist'
+}

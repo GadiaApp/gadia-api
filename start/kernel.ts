@@ -18,5 +18,5 @@ server.use([
 router.use([() => import('@adonisjs/core/bodyparser_middleware')])
 
 export const middleware = router.named({
-  signedIn: () => import('#middleware/signed_in_middleware'),
+  access: () => import('#middleware/access_middleware'),
 })
