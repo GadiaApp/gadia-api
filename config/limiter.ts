@@ -1,21 +1,17 @@
 import env from '#start/env'
 import { defineConfig, stores } from '@adonisjs/limiter'
 
+/**
+ * The database store is shared by every process of an instance, without any
+ * service other than PostgreSQL. The memory store is for the tests.
+ */
 const limiterConfig = defineConfig({
   default: env.get('LIMITER_STORE'),
   stores: {
-    /**
-     * Shared between every process of an instance, without
-     * requiring any service other than PostgreSQL.
-     */
     database: stores.database({
       tableName: 'rate_limits',
     }),
 
-    /**
-     * Memory store could be used during
-     * testing
-     */
     memory: stores.memory({}),
   },
 })

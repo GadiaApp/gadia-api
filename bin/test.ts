@@ -1,20 +1,8 @@
-/*
- |--------------------------------------------------------------------------
- | Test runner entrypoint
- |--------------------------------------------------------------------------
- |
- | The "test.ts" file is the entrypoint for running tests using Japa.
- |
- | Either you can run this file directly or use the "test"
- | command to run this file and monitor file changes.
- |
+/**
+ * Runs the tests. They empty the storage, hence a folder of their own.
  */
-
 process.env.NODE_ENV = 'test'
 
-/**
- * The tests empty the storage: never the folder used in development
- */
 process.env.STORAGE_PATH = 'tmp/test-storage'
 
 import 'reflect-metadata'

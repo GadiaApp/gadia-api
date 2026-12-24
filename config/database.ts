@@ -2,6 +2,10 @@ import env from '#start/env'
 import { defineConfig } from '@adonisjs/lucid'
 import { databaseTls } from '#services/database_tls'
 
+/**
+ * The connection has a time limit: without it, a frozen server keeps the process
+ * waiting forever. Models are written by hand, not generated.
+ */
 const dbConfig = defineConfig({
   connection: 'postgres',
   connections: {
@@ -19,9 +23,6 @@ const dbConfig = defineConfig({
           ca: env.get('DB_SSL_CA_BASE64'),
         }),
 
-        /**
-         * Without it, a frozen server keeps the process waiting forever
-         */
         connectionTimeoutMillis: 5000,
       },
       migrations: {
@@ -29,9 +30,6 @@ const dbConfig = defineConfig({
         paths: ['database/migrations'],
       },
 
-      /**
-       * Models are written by hand
-       */
       schemaGeneration: { enabled: false },
     },
   },

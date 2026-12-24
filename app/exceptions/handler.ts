@@ -80,12 +80,13 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     }
   }
 
+  /**
+   * Sends the headers that an error carries, such as Retry-After for a rate
+   * limit.
+   */
   async handle(error: any, ctx: HttpContext) {
     const body = this.toBody(error, ctx.request.id() as string, this.debug)
 
-    /**
-     * Rate limit errors carry the Retry-After header
-     */
     if (error instanceof Exception && body.error.status < 500) {
       const { headers, getDefaultHeaders } = error as any
       const values = headers ?? getDefaultHeaders?.call(error) ?? {}

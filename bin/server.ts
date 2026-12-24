@@ -1,14 +1,3 @@
-/*
- |--------------------------------------------------------------------------
- | HTTP server entrypoint
- |--------------------------------------------------------------------------
- |
- | The "server.ts" file is the entrypoint for starting the AdonisJS HTTP
- | server. Either you can run this file directly or use the "serve"
- | command to run this file and monitor file changes
- |
- */
-
 import 'reflect-metadata'
 import { Ignitor, prettyPrintError } from '@adonisjs/core'
 
@@ -29,6 +18,15 @@ const IMPORTER = (filePath: string) => {
   return import(filePath)
 }
 
+/**
+ * Exits at once: open database connections would keep a failed process alive,
+ * and it would never be restarted.
+ */
+async function stopAfterFailure(error: unknown) {
+  await prettyPrintError(error)
+  process.exit(1)
+}
+
 new Ignitor(APP_ROOT, { importer: IMPORTER })
   .tap((app) => {
     app.booting(async () => {
@@ -39,11 +37,4 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
   })
   .httpServer()
   .start()
-  .catch(async (error) => {
-    /**
-     * Open database connections would keep a failed process alive, and it
-     * would never be restarted
-     */
-    await prettyPrintError(error)
-    process.exit(1)
-  })
+  .catch(stopAfterFailure)

@@ -18,14 +18,15 @@ function flatten(error: unknown, found = new Set<AnyError>()) {
   return found
 }
 
+/**
+ * Separates the message from the frames. A value on several lines can look like
+ * frames: the lines that come from the message are left out.
+ */
 function splitStack(error: Error) {
   const stack = error.stack ?? ''
   const start = stack.search(/(\n\s+at [^\n]+)+\s*$/)
   if (start === -1) return { header: stack, frames: '' }
 
-  /**
-   * A value on several lines can look like the lines of a stack
-   */
   const frames = stack
     .slice(start)
     .split('\n')

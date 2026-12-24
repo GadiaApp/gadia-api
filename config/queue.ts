@@ -4,6 +4,9 @@ import { defineConfig, drivers, exponentialBackoff } from '@adonisjs/queue'
 /**
  * Workers poll PostgreSQL. LISTEN/NOTIFY is left off on purpose: it does not
  * work behind a connection pooler.
+ *
+ * The folders of the jobs are absolute: relative ones would depend on where the
+ * worker is started from.
  */
 export default defineConfig({
   default: 'database',
@@ -27,10 +30,6 @@ export default defineConfig({
     removeOnFail: { age: '30d' },
   },
 
-  /**
-   * Absolute: relative paths would depend on the folder the worker is
-   * started from
-   */
   locations: [
     app.makePath('app/jobs/**/*.{ts,js}'),
     ...(app.inTest ? [app.makePath('tests/fixtures/jobs/**/*.{ts,js}')] : []),

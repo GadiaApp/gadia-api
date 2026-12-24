@@ -1,11 +1,11 @@
-import { test } from '@japa/runner'
-import testUtils from '@adonisjs/core/services/test_utils'
-import AuditLog from '#models/audit_log'
-
 /**
  * The tests connect from the local machine, a trusted proxy by default. The
  * smoke test covers an unknown proxy.
  */
+import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import AuditLog from '#models/audit_log'
+
 test.group('Behind a proxy', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 

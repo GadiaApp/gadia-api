@@ -1,10 +1,10 @@
+/**
+ * The frontend is replaced by tests/fixtures/public (see bin/test.ts).
+ */
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import AuditLog from '#models/audit_log'
 
-/**
- * The frontend is replaced by tests/fixtures/public (see bin/test.ts)
- */
 test.group('Frontend', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 

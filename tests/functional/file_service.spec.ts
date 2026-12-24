@@ -1,3 +1,6 @@
+/**
+ * Runs on the disk set by STORAGE_DISK. The CI runs it twice.
+ */
 import { createHash } from 'node:crypto'
 import type { Readable } from 'node:stream'
 import { buffer } from 'node:stream/consumers'
@@ -30,9 +33,6 @@ async function readAll(stream: Readable) {
   return new Uint8Array(await buffer(stream))
 }
 
-/**
- * This suite runs on the disk set by STORAGE_DISK. The CI runs it twice.
- */
 test.group(`File service | ${env.get('STORAGE_DISK')}`, (group) => {
   group.setup(async () => {
     if (env.get('STORAGE_DISK') !== 's3') return

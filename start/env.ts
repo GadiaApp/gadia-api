@@ -1,14 +1,3 @@
-/*
- |--------------------------------------------------------------------------
- | Environment variables service
- |--------------------------------------------------------------------------
- |
- | The `Env.create` method creates an instance of the Env service. The
- | service validates the environment variables and also cast values
- | to JavaScript data types.
- |
- */
-
 import { Env } from '@adonisjs/core/env'
 import {
   atLeastOne,
@@ -33,11 +22,6 @@ export default await Env.create(new URL('../', import.meta.url), {
   TRUSTED_PROXIES: trustedProxies,
   LOG_LEVEL: Env.schema.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
 
-  /*
-   |----------------------------------------------------------
-   | Database
-   |----------------------------------------------------------
-   */
   DB_HOST: Env.schema.string({ format: 'host' }),
   DB_PORT: Env.schema.number(),
   DB_USER: Env.schema.string(),
@@ -46,27 +30,12 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_SSL: Env.schema.enum.optional(['on', 'off'] as const),
   DB_SSL_CA_BASE64: base64Certificates(() => process.env.DB_SSL === 'on'),
 
-  /*
-   |----------------------------------------------------------
-   | Rate limiting
-   |----------------------------------------------------------
-   */
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
   RATE_GLOBAL_POINTS: atLeastOne,
   RATE_GLOBAL_DURATION: atLeastOne,
 
-  /*
-   |----------------------------------------------------------
-   | Second factor
-   |----------------------------------------------------------
-   */
   MFA_KEY_BASE64: base64Key(32),
 
-  /*
-   |----------------------------------------------------------
-   | File storage
-   |----------------------------------------------------------
-   */
   STORAGE_DISK: Env.schema.enum(['local', 's3'] as const),
   STORAGE_PATH: Env.schema.string.optionalWhen(usesS3),
   S3_REGION: onlyForS3,
@@ -76,10 +45,5 @@ export default await Env.create(new URL('../', import.meta.url), {
   S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
   S3_FORCE_PATH_STYLE: Env.schema.boolean.optional(),
 
-  /*
-   |----------------------------------------------------------
-   | Audit log
-   |----------------------------------------------------------
-   */
   GDPR_RETENTION_DAYS: atLeastOne,
 })

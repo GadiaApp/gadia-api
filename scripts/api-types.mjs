@@ -107,7 +107,8 @@ function members(type) {
 
 /**
  * Writes a type as it is once sent in JSON, without any reference to the
- * sources
+ * sources. Objects such as dates choose how they are sent. JSON cannot leave out
+ * an item of a list: it writes null.
  */
 function print(type, node, path, level = 0) {
   if (level > MAX_LEVELS) throw new Refused(`${path}: more than ${MAX_LEVELS} levels`)
@@ -138,9 +139,6 @@ function print(type, node, path, level = 0) {
 
   if (type.symbol?.name === 'Buffer') return refuse('a Buffer')
 
-  /**
-   * Dates, among others, choose how they are sent
-   */
   const toJson = checker.getPropertyOfType(type, 'toJSON')
   if (toJson) {
     const [signature] = checker.getTypeOfSymbolAtLocation(toJson, node).getCallSignatures()
@@ -152,9 +150,6 @@ function print(type, node, path, level = 0) {
     const items = checker.getTypeArguments(type)
     const printed = items.map((item) => {
       const text = print(item, node, `${path}[]`, level + 1)
-      /**
-       * JSON cannot leave out an item: it writes null
-       */
       const hasHole = item.isUnion() && item.types.some(isVoid)
       return hasHole && !/\bnull$/.test(text) ? `${text} | null` : text
     })
@@ -180,7 +175,8 @@ function print(type, node, path, level = 0) {
 }
 
 /**
- * Finds the type accepted by the validator used in a method, or undefined
+ * Finds the type accepted by the validator used in a method, or undefined.
+ * VineJS keeps this type under a symbol.
  */
 function readInput(method) {
   const found = []
@@ -198,9 +194,6 @@ function readInput(method) {
   if (found.length > 1) throw new Refused('use only one validator')
   if (found.length === 0) return undefined
 
-  /**
-   * VineJS keeps the accepted type under a symbol
-   */
   const input = checker
     .getPropertiesOfType(checker.getTypeAtLocation(found[0]))
     .find(({ name }) => name.startsWith('__@ITYPE@'))
@@ -213,10 +206,11 @@ function readInput(method) {
  */
 const OTHER_PARTS = ['params', 'headers', 'cookies']
 
+/**
+ * Writes the accepted data. A conditional validator accepts one shape among
+ * several.
+ */
 function printInput(type, node, path) {
-  /**
-   * A conditional validator accepts one shape among several
-   */
   if (type.isUnion()) return type.types.map((item) => printInput(item, node, path)).join(' | ')
 
   const lines = checker
