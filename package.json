@@ -68,7 +68,7 @@
     "@aws-sdk/s3-request-presigner": "^3.884.0",
     "@vinejs/vine": "^4.4.0",
     "luxon": "^3.7.2",
-    "otplib": "^12.0.1",
+    "otplib": "^13.6.0",
     "pg": "^8.23.1",
     "proxy-addr": "^2.0.8",
     "reflect-metadata": "^0.2.2"
