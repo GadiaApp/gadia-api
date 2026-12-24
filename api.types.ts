@@ -20,6 +20,7 @@ export interface ApiError {
     message: string
     fields?: Array<{ field: string; rule: string; message: string }>
     needs?: 'code' | 'password'
+    personId?: string
   }
   requestId: string
 }

@@ -95,7 +95,10 @@ test.group('Accounts | codes', (group) => {
   })
 
   test('of the staff are left to the administrator', async ({ client, assert }) => {
-    const { admin, manager, cpe, martin, substitute, remi } = await setup(client)
+    const { admin, manager, cpe, martin, substitute, remi, lea } = await setup(client)
+    const personIds = [lea.id, martin.id]
+    const refused = await cpe.browser.send('POST', '/api/accounts/codes', { personIds })
+    assert.equal(refused.body().error.personId, martin.id)
     assert.equal(await tryCode(cpe.browser, martin), 'E_STAFF_ACCOUNT')
     assert.equal(await tryCode(manager.browser, martin), 'E_STAFF_ACCOUNT')
     assert.equal(await tryCode(admin.browser, martin), 'done')

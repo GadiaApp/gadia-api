@@ -4581,6 +4581,9 @@
               "needs": {
                 "type": "string",
                 "enum": ["code", "password"]
+              },
+              "personId": {
+                "type": "string"
               }
             },
             "required": ["status", "code", "message"]
