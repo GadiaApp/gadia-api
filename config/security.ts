@@ -5,7 +5,8 @@ export default {
     secure: env.get('APP_URL').startsWith('https://'),
   },
   mfa: {
-    issuer: 'GADIA',
+    issuer: 'Gadia',
+    host: new URL(env.get('APP_URL')).host,
     key: Buffer.from(env.get('MFA_KEY_BASE64'), 'base64'),
   },
 }

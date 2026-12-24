@@ -1,4 +1,3 @@
-import { randomInt } from 'node:crypto'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -8,6 +7,7 @@ import Account from '#models/account'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
+import { newPrintedCode, readPrintedCode } from '#services/printed_code'
 import PasswordService from '#services/password_service'
 import { keyedHash } from '#services/secret'
 import SecurityLog from '#services/security_log'
@@ -20,20 +20,9 @@ interface Activation extends Browser {
   password: string
 }
 
-/**
- * Neither 0 nor O, neither 1 nor I: a printed code has a single reading
- */
-const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
-const LENGTH = 12
 const VALID_DAYS = 60
 
-function newCode() {
-  const letters = Array.from({ length: LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)])
-  return letters.join('').replace(/(.{4})(?=.)/g, '$1-')
-}
-
-const hashCode = (typed: string) =>
-  keyedHash('activation-code', typed.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+const hashCode = (typed: string) => keyedHash('activation-code', readPrintedCode(typed))
 
 export default class ActivationService {
   constructor(
@@ -62,7 +51,11 @@ export default class ActivationService {
     client: TransactionClientContract
   ) {
     const accounts = await Account.query({ client }).whereIn('id', accountIds)
-    const codes = accounts.map(({ id, login }) => ({ accountId: id, login, code: newCode() }))
+    const codes = accounts.map(({ id, login }) => ({
+      accountId: id,
+      login,
+      code: newPrintedCode(3, 4),
+    }))
     if (codes.length === 0) return []
 
     const now = DateTime.now()

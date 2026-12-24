@@ -5,8 +5,8 @@ import { LONGEST_SESSION } from '#contracts/session'
 export default class SignInPurgeService {
   /**
    * Removes the sessions that no role can use any more, the expired codes, the
-   * devices unused for as long as a session can last, and the attempts of
-   * former days. Returns how many of each.
+   * devices unused for as long as a session can last, and the attempts and
+   * the unfinished second steps of former days. Returns how many of each.
    */
   async run(now: DateTime = DateTime.now()) {
     const { idle, total } = LONGEST_SESSION
@@ -24,6 +24,11 @@ export default class SignInPurgeService {
     const attempts = await db
       .from('login_attempts')
       .where('started_at', '<=', now.minus({ hours: 24 }).toJSDate())
+      .delete()
+    await db
+      .from('mfa_methods')
+      .whereNull('confirmed_at')
+      .where('updated_at', '<=', now.minus({ hours: 24 }).toJSDate())
       .delete()
     return {
       sessions,
