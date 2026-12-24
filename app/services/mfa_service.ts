@@ -19,7 +19,7 @@ export default class MfaService {
    * Returns "iv.tag.ciphertext" (base64url). The account id is authenticated,
    * so a secret copied to another account cannot be decrypted.
    */
-  static encryptSecret(accountId: number, secret: string) {
+  static encryptSecret(accountId: string, secret: string) {
     const iv = randomBytes(12)
     const cipher = createCipheriv('aes-256-gcm', security.mfa.key, iv)
     cipher.setAAD(Buffer.from(`totp:${accountId}`))
@@ -27,7 +27,7 @@ export default class MfaService {
     return [iv, cipher.getAuthTag(), enc].map((part) => part.toString('base64url')).join('.')
   }
 
-  static decryptSecret(accountId: number, stored: string) {
+  static decryptSecret(accountId: string, stored: string) {
     const [iv, tag, enc] = stored.split('.').map((part) => Buffer.from(part, 'base64url'))
     const decipher = createDecipheriv('aes-256-gcm', security.mfa.key, iv, { authTagLength: 16 })
     decipher.setAAD(Buffer.from(`totp:${accountId}`))
