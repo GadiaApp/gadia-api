@@ -14,7 +14,7 @@ export default class SecondStepController {
   async enter(ctx: HttpContext) {
     const { code } = await ctx.request.validateUsing(secondStepValidator)
     const { account, session, step, rights } = ctx.signedIn
-    if (step !== 'code') return describeSession(account, rights.roles, step)
+    if (step !== 'code') return describeSession(account, rights, step)
 
     const browser = readBrowser(ctx, session.isShared)
     const source = { address: ctx.request.ip(), login: account.login, device: browser.device }

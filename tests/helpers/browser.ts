@@ -1,4 +1,4 @@
-import type { ApiClient } from '@japa/api-client'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -23,14 +23,26 @@ export class TestBrowser {
   ) {}
 
   async send(method: Method, url: string, body?: object, headers: Record<string, string> = {}) {
+    const request = this.prepare(method, url)
+    for (const [name, value] of Object.entries(headers)) request.header(name, value)
+    if (body) request.json(body)
+    return this.finish(request)
+  }
+
+  async upload(method: Method, url: string, field: string, content: Buffer, filename: string) {
+    return this.finish(this.prepare(method, url).file(field, content, { filename }))
+  }
+
+  private prepare(method: Method, url: string) {
     requests++
     const address = this.address ?? `203.0.${requests >> 8}.${requests & 255}`
     const request = this.client.request(url, method).header('X-Forwarded-For', address)
     const cookies = [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ')
     if (cookies) request.header('Cookie', cookies)
-    for (const [name, value] of Object.entries(headers)) request.header(name, value)
-    if (body) request.json(body)
+    return request
+  }
 
+  private async finish(request: ApiRequest) {
     const response = await request
     this.setCookies = [response.headers()['set-cookie'] ?? []].flat()
     for (const line of this.setCookies) this.store(line)

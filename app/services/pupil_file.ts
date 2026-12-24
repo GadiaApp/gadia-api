@@ -93,22 +93,27 @@ export default class PupilFile {
 
   /**
    * Only the school life and the management see a hidden address, and who lost
-   * their access. The teachers, when the school allows it, only see whom to
+   * their access or will. The teachers, when the school allows it, only see whom to
    * reach. Someone who works at the school never sees how to reach their
    * own family: a colleague answers in their place.
    */
   private async listGuardians(pupilId: string, grant: Grant) {
+    const { day } = this.rights
     const links = await this.guardiansOf(pupilId).preload('guardian')
+    const later = isSchool(grant) ? await this.plannedFor(pupilId) : []
+    const known = new Set(links.map(({ guardianId }) => guardianId))
     const relatives = await this.family.relativesOf(this.rights.personId)
-    return links
+    return [...links, ...later.filter(({ guardianId }) => !known.has(guardianId))]
       .filter(({ access }) => isSchool(grant) || access !== 'none')
-      .map(({ guardian, access }) => {
+      .map(({ guardian, access, startsOn }) => {
+        const planned = later.find(({ guardianId }) => guardianId === guardian.id)
         const isContactHidden =
           relatives.has(guardian.id) || (guardian.isContactConfidential && !isSchool(grant))
         const contact = contactOf(guardian)
         return {
           ...describeName(guardian),
-          access: isSchool(grant) ? access : null,
+          access: isSchool(grant) && startsOn <= day ? access : null,
+          next: planned ? { access: planned.access, from: planned.startsOn } : null,
           contactEmail: isContactHidden ? null : contact.contactEmail,
           phone: isContactHidden ? null : contact.phone,
           postalAddress: isContactHidden ? null : contact.postalAddress,
@@ -116,6 +121,22 @@ export default class PupilFile {
         }
       })
       .sort(byName)
+  }
+
+  /**
+   * Finds the next change of each guardian, those to come included
+   */
+  private async plannedFor(pupilId: string) {
+    const links = await Guardianship.query()
+      .where({ pupilId })
+      .where('startsOn', '>', this.rights.day)
+      .preload('guardian')
+      .orderBy('startsOn')
+    const first = new Map<string, Guardianship>()
+    for (const link of links) {
+      if (!first.has(link.guardianId)) first.set(link.guardianId, link)
+    }
+    return [...first.values()]
   }
 
   private guardiansOf(pupilId: string) {

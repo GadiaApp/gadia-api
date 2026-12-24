@@ -1,38 +1,60 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { Grant } from '#contracts/rights'
+import { GroupNotFound } from '#exceptions/rights_exceptions'
 import Person from '#models/person'
 import { changePeople, readAuthor } from '#services/managed_change'
+import MfaService from '#services/mfa_service'
 import PeopleDirectory from '#services/people_directory'
 import PersonScope from '#services/person_scope'
 import PersonService, { type PersonChange } from '#services/person_service'
+import WardDirectory from '#services/ward_directory'
 import { idValidator } from '#validators/id'
 import { personChangeValidator, searchValidator } from '#validators/people'
 
 export default class PeopleController {
   async index({ request, signedIn, accessed }: HttpContext) {
-    const { search = '', page = 1 } = await request.validateUsing(searchValidator)
-    accessed({ kind: 'list', id: null }, signedIn.rights.of('family_account.manage'))
-    return new PeopleDirectory(signedIn.rights).search(search, page)
+    const { page = 1, ...filters } = await request.validateUsing(searchValidator)
+    const { rights } = signedIn
+    if (filters.groupId) {
+      const target = { kind: 'group' as const, id: filters.groupId }
+      const grant = await rights.explainGroup('family_account.manage', filters.groupId)
+      accessed(target, grant ? [grant] : [])
+      if (!grant) throw new GroupNotFound()
+    } else accessed({ kind: 'list', id: null }, rights.of('family_account.manage'))
+    return new PeopleDirectory(rights).search(filters, page)
   }
 
   /**
-   * Shows the contact details only to those who can change them.
+   * Shows the contact details only to those who can change them, and says why
+   * the other routes would refuse a change.
    */
   async show(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(idValidator)
     const { rights } = ctx.signedIn
     return changePeople(ctx, async (trx) => {
-      const { grants, record } = await new PersonScope(rights, trx).forReading(params.id)
+      const scope = new PersonScope(rights, trx)
+      const { grants, record } = await scope.forReading(params.id)
+      const blocked = await scope.blockedOn(params.id)
       const person = await Person.query({ client: trx })
         .where('id', params.id)
         .preload('account')
         .firstOrFail()
-      ctx.accessed({ kind: 'person', id: person.id }, [...grants, ...record])
+      const wards = await new WardDirectory(rights, trx).list(person.id)
+      const used = [...grants, ...record, ...wards.grants]
+      ctx.accessed({ kind: 'person', id: person.id }, used)
 
       const [identity] = await new PeopleDirectory(rights).describe([person], trx)
       const { birthDate, contactEmail, phone, postalAddress, isContactConfidential } = person
       const details = { birthDate, contactEmail, phone, postalAddress, isContactConfidential }
-      return { ...identity, record: record.length > 0 ? details : null }
+      return {
+        ...identity,
+        record: record.length > 0 ? details : null,
+        wards: wards.children,
+        blocked,
+        hasSecondStep: blocked.account
+          ? null
+          : person.account !== null && (await new MfaService().isProtected(person.account.id, trx)),
+      }
     })
   }
 

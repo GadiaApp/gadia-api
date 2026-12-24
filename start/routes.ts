@@ -18,9 +18,11 @@ const GroupsController = () => import('#controllers/groups_controller')
 const PeopleController = () => import('#controllers/people_controller')
 const AccountsController = () => import('#controllers/accounts_controller')
 const GuardiansController = () => import('#controllers/guardians_controller')
+const LevelsController = () => import('#controllers/levels_controller')
 const StaffController = () => import('#controllers/staff_controller')
 const DelegationsController = () => import('#controllers/delegations_controller')
 const RightSettingsController = () => import('#controllers/right_settings_controller')
+const SchoolController = () => import('#controllers/school_controller')
 const LogsController = () => import('#controllers/logs_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
@@ -29,6 +31,8 @@ router
     router.get(HEALTH_PATHS.live, [HealthController, 'live'])
     router.get(HEALTH_PATHS.ready, [HealthController, 'ready'])
     router.get('/api', [InfoController, 'show'])
+    router.get('/api/school', [SchoolController, 'show'])
+    router.get('/api/school/logo/:id', [SchoolController, 'showLogo'])
     router.post('/api/auth/login', [SignInController, 'signIn'])
     router.post('/api/auth/logout', [SignInController, 'signOut'])
     router.post('/api/auth/activation/check', [ActivationController, 'check'])
@@ -97,6 +101,7 @@ router
 
 router
   .group(() => {
+    router.get('/api/levels', [LevelsController, 'index'])
     router.get('/api/staff', [StaffController, 'index'])
     router.post('/api/staff', [StaffController, 'give'])
     router.post('/api/staff/:id/end', [StaffController, 'end'])
@@ -111,6 +116,14 @@ router
     router.get('/api/logs/accesses', [LogsController, 'accesses'])
   })
   .use(middleware.access('log.read'))
+
+router
+  .group(() => {
+    router.put('/api/school', [SchoolController, 'update'])
+    router.put('/api/school/logo', [SchoolController, 'replaceLogo'])
+    router.delete('/api/school/logo', [SchoolController, 'removeLogo'])
+  })
+  .use(middleware.access('school.update'))
 
 router
   .group(() => {

@@ -26,6 +26,11 @@ const output = join(root, 'api.types.ts')
 const openApiOutput = join(root, 'openapi.json')
 const MAX_LEVELS = 8
 
+/**
+ * Routes that answer with a file, whose address comes from another route
+ */
+const FILE_ROUTES = new Set(['/api/school/logo/:id'])
+
 class Refused extends Error {}
 
 /**
@@ -307,7 +312,9 @@ async function formatAs(file, content) {
 }
 
 async function build() {
-  const routes = readRoutes().sort((a, b) => (a.name < b.name ? -1 : 1))
+  const routes = readRoutes()
+    .filter(({ pattern }) => !FILE_ROUTES.has(pattern))
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
   const handler = sourceFile(join(root, 'app/exceptions/handler.ts'))
   const apiError = checker.getDeclaredTypeOfSymbol(exportOf(handler, 'ErrorResponse'))
 

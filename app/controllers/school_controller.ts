@@ -1,0 +1,55 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { readImage } from '#services/image_upload'
+import { readAuthor } from '#services/managed_change'
+import SchoolIdentity from '#services/school_identity'
+import { schoolValidator } from '#validators/school'
+
+const TARGET = { kind: 'setting', id: null } as const
+
+export default class SchoolController {
+  async show() {
+    const { name, logoId } = await new SchoolIdentity().read()
+    return { name, logo: logoId && `/api/school/logo/${logoId}` }
+  }
+
+  /**
+   * The address changes with the image, so browsers can keep it. The image can
+   * do nothing by itself, even opened alone.
+   */
+  async showLogo({ params, response }: HttpContext) {
+    const { type, content } = await new SchoolIdentity().openLogo(String(params.id))
+    response.header('Content-Type', type)
+    response.header('Cache-Control', 'public, max-age=31536000, immutable')
+    response.header('Content-Security-Policy', "default-src 'none'; sandbox")
+    response.stream(content)
+  }
+
+  async update(ctx: HttpContext) {
+    const { name } = await ctx.request.validateUsing(schoolValidator)
+    await this.change(ctx, (school, trx) => school.rename(name, readAuthor(ctx), trx))
+    return null
+  }
+
+  async replaceLogo(ctx: HttpContext) {
+    const content = await readImage(ctx, 'logo')
+    await this.change(ctx, (school, trx) => school.changeLogo(content, readAuthor(ctx), trx))
+    return null
+  }
+
+  async removeLogo(ctx: HttpContext) {
+    await this.change(ctx, (school, trx) => school.changeLogo(null, readAuthor(ctx), trx))
+    return null
+  }
+
+  private async change(
+    ctx: HttpContext,
+    apply: (school: SchoolIdentity, trx: TransactionClientContract) => Promise<void>
+  ) {
+    await db.transaction(async (trx) => {
+      await ctx.changed(trx, TARGET, ctx.signedIn.rights.of('school.update'))
+      await apply(new SchoolIdentity(), trx)
+    })
+  }
+}

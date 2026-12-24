@@ -1,6 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import {
+  ACTIONS,
   type Action,
   type Grant,
   type RightSetting,
@@ -29,6 +30,13 @@ export class Rights {
     private grants: Grant[],
     private client: QueryClientContract
   ) {}
+
+  /**
+   * Every action allowed on somebody, once
+   */
+  get actions(): Action[] {
+    return ACTIONS.filter((action) => this.can(action))
+  }
 
   can(action: Action): boolean {
     return this.grants.some((grant) => grant.action === action)

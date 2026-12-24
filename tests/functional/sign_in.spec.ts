@@ -58,7 +58,14 @@ test.group('Sign in', (group) => {
     })
 
     const name = { firstName: 'Paul', lastName: 'Martin' }
-    const account = { step: 'done', login: 'paul.martin', ...name, roles: [] }
+    const account = {
+      step: 'done',
+      login: 'paul.martin',
+      ...name,
+      roles: [],
+      actions: [],
+      canLend: false,
+    }
     const activated = await browser.send('POST', '/api/auth/activation', { ...LOGIN, code })
     assert.deepEqual(dataOf(activated), account)
     const session = await browser.send('GET', '/api/auth/session')

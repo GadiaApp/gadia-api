@@ -47,6 +47,7 @@ function listClosedRoutes() {
     .filter(({ pattern }) => pattern.startsWith('/api') && !pattern.startsWith('/api/test/'))
     .filter(({ pattern }) => !isPublic(pattern))
     .map(({ methods, pattern }) => ({ method: methods[0] as 'GET', pattern }))
+    .filter(({ method, pattern }) => !(method === 'GET' && pattern.startsWith('/api/school')))
 }
 
 const PAST = { startsOn: '2020-01-01' }
@@ -82,7 +83,14 @@ test.group('Second step of the sign-in', (group) => {
     const former = browser.cookies.get('gadia_session')!
 
     const done = await enter(code())
-    const expected = { login: 'paul.martin', firstName: 'Paul', lastName: 'Martin', roles: [] }
+    const expected = {
+      login: 'paul.martin',
+      firstName: 'Paul',
+      lastName: 'Martin',
+      roles: [],
+      actions: [],
+      canLend: false,
+    }
     assert.deepEqual(done.body().data, { step: 'done', ...expected })
     assert.sameMembers([...browser.cookies.keys()], ['gadia_session', 'gadia_device'])
     assert.notEqual(browser.cookies.get('gadia_session'), former)

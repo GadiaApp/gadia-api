@@ -5,6 +5,7 @@ import type { GuardianAccess } from '#models/guardianship'
  * - pupil.identity: name, class and groups
  * - pupil.record: birth date and contact details
  * - pupil.guardians: who is responsible for a pupil, and how to reach them
+ * - school.update: name and logo of the school
  */
 export const ACTIONS = [
   'pupil.identity',
@@ -14,6 +15,7 @@ export const ACTIONS = [
   'family_account.manage',
   'staff.manage',
   'log.read',
+  'school.update',
   'rights.adjust',
 ] as const
 
@@ -71,8 +73,16 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'person.update',
     'family_account.manage',
     'log.read',
+    'school.update',
   ],
-  admin: ['pupil.identity', 'family_account.manage', 'staff.manage', 'log.read', 'rights.adjust'],
+  admin: [
+    'pupil.identity',
+    'family_account.manage',
+    'staff.manage',
+    'log.read',
+    'school.update',
+    'rights.adjust',
+  ],
 }
 
 /**

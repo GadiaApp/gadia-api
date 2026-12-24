@@ -64,12 +64,14 @@ test.group('Rights | table', (group) => {
       'person.update': ALL,
       'family_account.manage': ALL,
       'log.read': true,
+      'school.update': true,
     },
     'admin': {
       'pupil.identity': ALL,
       'family_account.manage': ALL,
       'staff.manage': true,
       'log.read': true,
+      'school.update': true,
       'rights.adjust': true,
     },
   }

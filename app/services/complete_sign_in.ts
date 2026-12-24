@@ -28,5 +28,5 @@ export async function completeSignIn(ctx: HttpContext, opened: Opened) {
     roles: rights.strictestRoles,
     step,
   })
-  return describeSession(account, rights.roles, step)
+  return describeSession(account, rights, step)
 }

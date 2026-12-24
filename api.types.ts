@@ -83,6 +83,18 @@ export interface Api {
           firstName: string
           lastName: string
           roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          actions: Array<
+            | 'family_account.manage'
+            | 'log.read'
+            | 'person.update'
+            | 'pupil.guardians'
+            | 'pupil.identity'
+            | 'pupil.record'
+            | 'rights.adjust'
+            | 'school.update'
+            | 'staff.manage'
+          >
+          canLend: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -117,6 +129,7 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'rights.adjust'
+        | 'school.update'
         | 'staff.manage'
       >
       given: Array<{
@@ -130,6 +143,7 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'rights.adjust'
+          | 'school.update'
           | 'staff.manage'
         >
         from: string
@@ -146,6 +160,7 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'rights.adjust'
+          | 'school.update'
           | 'staff.manage'
         >
         from: string
@@ -170,6 +185,7 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'rights.adjust'
+        | 'school.update'
         | 'staff.manage'
       >
     }
@@ -256,6 +272,14 @@ export interface Api {
     body: {}
     response: { name: string; version: string }
   }
+  'levels.index': {
+    method: 'GET'
+    url: '/api/levels'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{ id: string; name: string }>
+  }
   'logs.accesses': {
     method: 'GET'
     url: '/api/logs/accesses'
@@ -273,6 +297,7 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'rights.adjust'
+        | 'school.update'
         | 'staff.manage'
         | null
     }
@@ -288,6 +313,7 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'rights.adjust'
+          | 'school.update'
           | 'staff.manage'
         person:
           | { id: string; firstName: null; lastName: null }
@@ -338,6 +364,7 @@ export interface Api {
         | 'right_returned'
         | 'role_ended'
         | 'role_given'
+        | 'school_changed'
         | 'sessions_closed'
         | 'setting_changed'
         | 'sign_in_blocked'
@@ -369,6 +396,7 @@ export interface Api {
           | 'right_returned'
           | 'role_ended'
           | 'role_given'
+          | 'school_changed'
           | 'sessions_closed'
           | 'setting_changed'
           | 'sign_in_blocked'
@@ -491,6 +519,7 @@ export interface Api {
           | 'right_returned'
           | 'role_ended'
           | 'role_given'
+          | 'school_changed'
           | 'sessions_closed'
           | 'setting_changed'
           | 'sign_in_blocked'
@@ -524,7 +553,13 @@ export interface Api {
     method: 'GET'
     url: '/api/people'
     params: {}
-    query: { search?: string | null; page?: number | string | null }
+    query: {
+      status?: 'active' | 'disabled' | 'none' | 'pending' | null
+      search?: string | null
+      groupId?: string | null
+      kind?: 'guardian' | 'pupil' | 'staff' | null
+      page?: number | string | null
+    }
     body: {}
     response: {
       total: number
@@ -551,6 +586,19 @@ export interface Api {
         postalAddress: string | null
         isContactConfidential: boolean
       } | null
+      wards: Array<{
+        access: 'follow' | 'full' | 'none'
+        id: string
+        firstName: string
+        lastName: string
+      }>
+      blocked: {
+        account: string | null
+        record: string | null
+        staffRecord: string | null
+        roles: string | null
+      }
+      hasSecondStep: boolean | null
       roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
       account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
       id: string
@@ -609,6 +657,7 @@ export interface Api {
       } | null
       guardians: Array<{
         access: 'follow' | 'full' | 'none' | null
+        next: { access: 'follow' | 'full' | 'none'; from: string } | null
         contactEmail: string | null
         phone: string | null
         postalAddress: string | null
@@ -638,6 +687,38 @@ export interface Api {
     body: { isEnabled: boolean | number | string }
     response: null
   }
+  'school.remove_logo': {
+    method: 'DELETE'
+    url: '/api/school/logo'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'school.replace_logo': {
+    method: 'PUT'
+    url: '/api/school/logo'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'school.show': {
+    method: 'GET'
+    url: '/api/school'
+    params: {}
+    query: {}
+    body: {}
+    response: { name: string | null; logo: string | null }
+  }
+  'school.update': {
+    method: 'PUT'
+    url: '/api/school'
+    params: {}
+    query: {}
+    body: { name: string }
+    response: null
+  }
   'second_step.enter': {
     method: 'POST'
     url: '/api/auth/mfa/code'
@@ -652,6 +733,18 @@ export interface Api {
           firstName: string
           lastName: string
           roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          actions: Array<
+            | 'family_account.manage'
+            | 'log.read'
+            | 'person.update'
+            | 'pupil.guardians'
+            | 'pupil.identity'
+            | 'pupil.record'
+            | 'rights.adjust'
+            | 'school.update'
+            | 'staff.manage'
+          >
+          canLend: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -669,6 +762,18 @@ export interface Api {
           firstName: string
           lastName: string
           roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          actions: Array<
+            | 'family_account.manage'
+            | 'log.read'
+            | 'person.update'
+            | 'pupil.guardians'
+            | 'pupil.identity'
+            | 'pupil.record'
+            | 'rights.adjust'
+            | 'school.update'
+            | 'staff.manage'
+          >
+          canLend: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -686,6 +791,18 @@ export interface Api {
           firstName: string
           lastName: string
           roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          actions: Array<
+            | 'family_account.manage'
+            | 'log.read'
+            | 'person.update'
+            | 'pupil.guardians'
+            | 'pupil.identity'
+            | 'pupil.record'
+            | 'rights.adjust'
+            | 'school.update'
+            | 'staff.manage'
+          >
+          canLend: boolean
         }
       | { step: 'setup'; firstName: string }
   }

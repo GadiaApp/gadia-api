@@ -1,5 +1,9 @@
 import { defineConfig } from '@adonisjs/core/bodyparser'
 
+/**
+ * A file is only read by the route that wants one, once the right to send it is
+ * checked. Nobody else can fill the disk.
+ */
 const bodyParserConfig = defineConfig({
   allowedMethods: ['POST', 'PUT', 'PATCH', 'DELETE'],
 
@@ -19,7 +23,7 @@ const bodyParserConfig = defineConfig({
   },
 
   multipart: {
-    autoProcess: true,
+    autoProcess: false,
     convertEmptyStringsToNull: true,
     processManually: [],
 
