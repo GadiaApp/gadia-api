@@ -58,10 +58,9 @@ export default class PupilFile {
   private async readRecord(pupil: Person, grant: Grant) {
     const { birthDate, isContactConfidential } = pupil
     const contact = contactOf(pupil)
-    if (isSchool(grant) && !(await this.isGuardianOf(pupil.id)))
-      return { birthDate, ...contact, isContactHidden: false }
-
-    const isHidden = isContactConfidential || (await this.hasHiddenGuardian(pupil.id))
+    const isFamily = !isSchool(grant) || (await this.isGuardianOf(pupil.id))
+    const isHidden =
+      (isFamily && isContactConfidential) || (await this.hasHiddenGuardian(pupil.id, isFamily))
     if (!isHidden) return { birthDate, ...contact, isContactHidden: false }
     return {
       birthDate,
@@ -74,12 +73,14 @@ export default class PupilFile {
 
   /**
    * Counts the former and future links too: the pupil can already live with
-   * this guardian, or still do.
+   * this guardian, or still do. Outside the family, only the other parent of
+   * the reader's own children hides the address of a pupil.
    */
-  private async hasHiddenGuardian(pupilId: string) {
-    const link = await Guardianship.query()
-      .where({ pupilId })
-      .whereNot('guardianId', this.rights.personId)
+  private async hasHiddenGuardian(pupilId: string, isFamily: boolean) {
+    const links = Guardianship.query().where({ pupilId })
+    if (isFamily) links.whereNot('guardianId', this.rights.personId)
+    else links.whereIn('guardianId', [...(await this.listCoParents())])
+    const link = await links
       .whereHas('guardian', (guardian) => guardian.where('isContactConfidential', true))
       .first()
     return link !== null
@@ -93,12 +94,12 @@ export default class PupilFile {
    */
   private async listGuardians(pupilId: string, grant: Grant) {
     const links = await this.guardiansOf(pupilId).preload('guardian')
-    const isFamily = await this.isGuardianOf(pupilId)
+    const coParents = await this.listCoParents()
     return links
       .filter(({ access }) => isSchool(grant) || access !== 'none')
       .map(({ guardian, access }) => {
-        const isOther = isFamily && guardian.id !== this.rights.personId
-        const isContactHidden = isOther || (guardian.isContactConfidential && !isSchool(grant))
+        const isContactHidden =
+          coParents.has(guardian.id) || (guardian.isContactConfidential && !isSchool(grant))
         const contact = contactOf(guardian)
         return {
           ...describeName(guardian),
@@ -119,6 +120,19 @@ export default class PupilFile {
   private async isGuardianOf(pupilId: string) {
     const guardianId = this.rights.personId
     return (await Guardianship.query().where({ pupilId, guardianId }).first()) !== null
+  }
+
+  /**
+   * Lists those who share a child with the reader, whatever the dates and the
+   * access. Their contact details stay hidden on the page of any pupil, such as
+   * a half-sibling.
+   */
+  private async listCoParents(): Promise<Set<string>> {
+    const guardianId = this.rights.personId
+    const links = await Guardianship.query()
+      .whereIn('pupilId', Guardianship.query().where({ guardianId }).select('pupilId'))
+      .whereNot({ guardianId })
+    return new Set(links.map((link) => link.guardianId))
   }
 
   private guardiansOf(pupilId: string) {

@@ -209,6 +209,37 @@ test.group('Pupils | hidden address', (group) => {
     assert.include(JSON.stringify(guardians), HOME.postalAddress)
   })
 
+  test('stays hidden on the page of a half-sibling', async ({ client, assert }) => {
+    const { father, martin, pupilOfMartin: halfSister, paul } = await setup()
+    await StaffRole.create({ personId: father.id, role: 'management', startsOn: '2020-01-01' })
+    await halfSister.merge(HOME).save()
+    const link = { pupilId: halfSister.id, access: 'full' as const, from: '2026-09-01' }
+    await new GuardianshipService().setAccess({ ...link, guardianId: martin.id })
+    const other = await createPerson('Zoé', 'Tante')
+    await other.merge({ phone: '+33639981111' }).save()
+    await new GuardianshipService().setAccess({ ...link, guardianId: other.id })
+
+    const browser = await signInAs(client, father.id)
+    for (const { id } of [halfSister, paul]) {
+      const response = await browser.send('GET', `/api/pupils/${id}`)
+      response.assertStatus(200)
+      for (const secret of Object.values(HOME)) assert.notInclude(response.text(), secret)
+    }
+    const { guardians } = await read(browser, `/api/pupils/${halfSister.id}`)
+    assert.include(JSON.stringify(guardians), other.phone!)
+
+    await Guardianship.query().where('guardianId', father.id).update({
+      startsOn: '2025-09-01',
+      endsOn: '2025-09-02',
+    })
+    const later = await browser.send('GET', `/api/pupils/${halfSister.id}`)
+    for (const secret of Object.values(HOME)) assert.notInclude(later.text(), secret)
+
+    const colleague = await signInStaff(client, 'management')
+    const seen = await read(colleague, `/api/pupils/${halfSister.id}`)
+    assert.deepInclude(seen.record, HOME)
+  })
+
   test('stays hidden before and after the link of the mother', async ({ client, assert }) => {
     const { father, martin, lea, url } = await setup()
     const browser = await signInAs(client, father.id)
