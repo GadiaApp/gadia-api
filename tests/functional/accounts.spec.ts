@@ -240,6 +240,8 @@ test.group('Accounts | disabled', (group) => {
       return response.status()
     }
     assert.isTrue(await isIn())
+    const tablet = new TestBrowser(client)
+    await tablet.send('POST', '/api/auth/login', { login, password: PASSWORD })
 
     assert.equal(await change(manager.browser, lea, 'disable'), 'done')
     assert.isFalse(await isIn())
@@ -248,7 +250,8 @@ test.group('Accounts | disabled', (group) => {
     assert.equal(await tryCode(manager.browser, lea), 'E_ACCOUNT_DISABLED')
 
     assert.equal(await change(manager.browser, lea, 'enable'), 'done')
-    assert.isFalse(await isIn())
+    const unused = await tablet.send('GET', '/api/auth/session')
+    assert.equal(unused.status(), 401)
     const check = await new TestBrowser(client).send('POST', '/api/auth/activation/check', {
       login,
       code,
