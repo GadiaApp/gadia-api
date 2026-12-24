@@ -87,6 +87,10 @@ export default class ActivationService {
     return codes
   }
 
+  async cancelCode(accountId: string, trx: TransactionClientContract) {
+    await trx.from('activation_codes').where({ account_id: accountId }).delete()
+  }
+
   /**
    * Tells whose code it is, before a password is chosen
    */
@@ -145,6 +149,6 @@ export default class ActivationService {
     return (trx ?? db)
       .from('activation_codes')
       .where({ code_hash: hashCode(code) })
-      .where('expires_at', '>', new Date())
+      .where('expires_at', '>', DateTime.now().toJSDate())
   }
 }

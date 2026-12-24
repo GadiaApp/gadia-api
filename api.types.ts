@@ -24,6 +24,37 @@ export interface ApiError {
 }
 
 export interface Api {
+  'accounts.disable': {
+    method: 'POST'
+    url: '/api/people/:id/account/disable'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'accounts.enable': {
+    method: 'POST'
+    url: '/api/people/:id/account/enable'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'accounts.issue_codes': {
+    method: 'POST'
+    url: '/api/accounts/codes'
+    params: {}
+    query: {}
+    body: { personIds: Array<string> }
+    response: Array<{
+      login: string
+      code: string
+      classes: Array<string>
+      id: string
+      firstName: string
+      lastName: string
+    }>
+  }
   'activation.activate': {
     method: 'POST'
     url: '/api/auth/activation'
@@ -132,6 +163,44 @@ export interface Api {
       lastSeenAt: string
       isCurrent: boolean
     }>
+  }
+  'people.index': {
+    method: 'GET'
+    url: '/api/people'
+    params: {}
+    query: { search?: string | null; page?: number | string | null }
+    body: {}
+    response: {
+      total: number
+      people: Array<{
+        roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+        account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+    }
+  }
+  'people.show': {
+    method: 'GET'
+    url: '/api/people/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      record: {
+        birthDate: string | null
+        contactEmail: string | null
+        phone: string | null
+        postalAddress: string | null
+        isContactConfidential: boolean
+      } | null
+      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+      account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
+      id: string
+      firstName: string
+      lastName: string
+    }
   }
   'pupils.show': {
     method: 'GET'

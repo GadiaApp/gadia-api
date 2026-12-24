@@ -16,8 +16,9 @@ export async function signInAs(client: ApiClient, personId: string) {
   return browser
 }
 
-export async function createStaff(role: StaffRoleName) {
+export async function createStaff(role: StaffRoleName, levelIds: string[] = []) {
   const person = await createPerson('Staff', role.replace('_', ''))
-  await StaffRole.create({ personId: person.id, role, startsOn: '2020-01-01' })
+  const held = await StaffRole.create({ personId: person.id, role, startsOn: '2020-01-01' })
+  await held.related('levels').attach(levelIds)
   return person
 }

@@ -1,0 +1,112 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { Author } from '#contracts/logs'
+import { AccountDisabled, AccountNotFound } from '#exceptions/management_exceptions'
+import Account from '#models/account'
+import Person from '#models/person'
+import AccountService from '#services/account_service'
+import ActivationService from '#services/activation_service'
+import { activeOn } from '#services/calendar'
+import { byLabel, byName, describeName } from '#services/names'
+import SecurityLog from '#services/security_log'
+import SessionService from '#services/session_service'
+
+/**
+ * Changes the accounts of other people. The caller has already checked that they
+ * can be managed.
+ */
+export default class AccountManager {
+  constructor(
+    private author: Author,
+    private trx: TransactionClientContract
+  ) {}
+
+  /**
+   * Gives a code to each person, and an account to those who have none. Returns
+   * what is printed on each sheet: the codes cannot be read again.
+   */
+  async issueCodes(personIds: string[], day: string) {
+    const { trx: client } = this
+    const existing = await Account.query({ client }).whereIn('personId', personIds)
+    const disabled = existing.find(({ status }) => status === 'disabled')
+    if (disabled) throw new AccountDisabled(disabled.personId)
+
+    const known = new Set(existing.map(({ personId }) => personId))
+    const missing = personIds.filter((id) => !known.has(id))
+    const created = await new AccountService().create(missing, client)
+    const accounts = [...existing, ...created]
+    const issued = await new ActivationService().issue(
+      accounts.map(({ id }) => id),
+      this.author,
+      client
+    )
+    const described = await this.withClasses(personIds, day)
+    const people = new Map(described.map((row) => [row.id, row]))
+    const personOf = new Map(accounts.map(({ id, personId }) => [id, personId]))
+    return issued
+      .map(({ accountId, login, code }) => ({
+        ...people.get(personOf.get(accountId)!)!,
+        login,
+        code,
+      }))
+      .sort(byName)
+  }
+
+  /**
+   * Signs the person out everywhere, and refuses them until the account is
+   * enabled again.
+   */
+  async disable(personId: string) {
+    const account = await this.find(personId)
+    if (account.status === 'disabled') return
+
+    await account.merge({ status: 'disabled' }).save()
+    await new SessionService().closeAll(account.id, undefined, this.trx)
+    await new ActivationService().cancelCode(account.id, this.trx)
+    await this.log('account_disabled', personId)
+  }
+
+  /**
+   * Gives back the former password, if there was one.
+   */
+  async enable(personId: string) {
+    const account = await this.find(personId)
+    if (account.status !== 'disabled') return
+
+    await account.merge({ status: account.passwordHash ? 'active' : 'pending' }).save()
+    await this.log('account_enabled', personId)
+  }
+
+  private log(kind: 'account_disabled' | 'account_enabled', personId: string) {
+    return new SecurityLog().record({ kind, personId, ...this.author }, this.trx)
+  }
+
+  private async find(personId: string) {
+    const query = Account.query({ client: this.trx }).where({ personId })
+    const account = await query.forUpdate().first()
+    if (!account) throw new AccountNotFound(personId)
+    return account
+  }
+
+  /**
+   * Names people with their classes, or those of their children, to sort the
+   * sheets.
+   */
+  private async withClasses(ids: string[], day: string) {
+    const people = await Person.query({ client: this.trx })
+      .whereIn('id', ids)
+      .preload('enrolments', (link) => activeOn(link.where('kind', 'class'), day).preload('group'))
+      .preload('wards', (ward) =>
+        activeOn(ward.whereNot('access', 'none'), day).preload('pupil', (pupil) =>
+          pupil.preload('enrolments', (link) =>
+            activeOn(link.where('kind', 'class'), day).preload('group')
+          )
+        )
+      )
+    return people.map((person) => {
+      const pupils = [person, ...person.wards.map(({ pupil }) => pupil)]
+      const groups = pupils.flatMap(({ enrolments }) => enrolments.map(({ group }) => group))
+      const classes = [...new Map(groups.map(({ id, name }) => [id, { name }])).values()]
+      return { ...describeName(person), classes: classes.sort(byLabel).map(({ name }) => name) }
+    })
+  }
+}

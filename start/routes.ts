@@ -13,6 +13,8 @@ const ActivationController = () => import('#controllers/activation_controller')
 const MyAccountController = () => import('#controllers/my_account_controller')
 const HealthController = () => import('#controllers/health_controller')
 const GroupsController = () => import('#controllers/groups_controller')
+const PeopleController = () => import('#controllers/people_controller')
+const AccountsController = () => import('#controllers/accounts_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -44,3 +46,13 @@ router
     router.get('/api/pupils/:id', [PupilsController, 'show'])
   })
   .use(middleware.access('pupil.identity'))
+
+router
+  .group(() => {
+    router.get('/api/people', [PeopleController, 'index'])
+    router.get('/api/people/:id', [PeopleController, 'show'])
+    router.post('/api/accounts/codes', [AccountsController, 'issueCodes'])
+    router.post('/api/people/:id/account/disable', [AccountsController, 'disable'])
+    router.post('/api/people/:id/account/enable', [AccountsController, 'enable'])
+  })
+  .use(middleware.access('family_account.manage'))

@@ -1,0 +1,178 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { Action, Grant } from '#contracts/rights'
+import {
+  OutOfScope,
+  OwnFamily,
+  PersonOutOfReach,
+  StaffAccount,
+} from '#exceptions/management_exceptions'
+import Enrolment from '#models/enrolment'
+import Guardianship from '#models/guardianship'
+import Person from '#models/person'
+import FamilyService from '#services/family_service'
+import type { Rights } from '#services/rights_service'
+import { workersAmong } from '#services/role_service'
+
+/**
+ * What decides who can manage a person
+ */
+interface Situation {
+  id: string
+
+  /**
+   * Only managed by the administrator: people who teach or have a role, now or
+   * later, and those without any link, whose next one can be a role
+   */
+  isStaff: boolean
+
+  /**
+   * The person, if they are or were a pupil, and every pupil they were given
+   */
+  pupilIds: string[]
+
+  /**
+   * Those that their account shows, now or later
+   */
+  shownPupilIds: string[]
+}
+
+/**
+ * Decides on which people the rights of a person apply, beyond the pupils. This
+ * is the only place that tells whose account can be managed: whoever prints a
+ * code can use the account.
+ */
+export default class PersonScope {
+  constructor(
+    private rights: Rights,
+    private trx: TransactionClientContract
+  ) {}
+
+  /**
+   * Allows to manage the accounts of all these people, or of none. Returns the
+   * rights that allow it.
+   */
+  async forAccounts(ids: string[]): Promise<Grant[]> {
+    const people = await this.lock(ids)
+    const reached = await this.reached('family_account.manage', people)
+    const relatives = await this.relatives()
+    for (const { id, isStaff, pupilIds, shownPupilIds } of people) {
+      const isReached = pupilIds.some((pupilId) => reached.has(pupilId))
+      if (!isReached && !(isStaff && this.isAdmin)) throw new PersonOutOfReach(id)
+      if (relatives.has(id)) throw new OwnFamily(id)
+      if (isStaff && !this.isAdmin) throw new StaffAccount(id)
+      if (isStaff) continue
+      if (!shownPupilIds.every((pupilId) => reached.has(pupilId))) throw new OutOfScope(id)
+    }
+    return this.explain('family_account.manage', people)
+  }
+
+  /**
+   * Allows to change the record of a pupil or of a guardian.
+   */
+  async forRecord(id: string): Promise<Grant[]> {
+    const people = await this.lock([id])
+    const grants = await this.explain('person.update', people, false)
+    if (grants.length === 0) throw new PersonOutOfReach(id)
+    await this.refuseFamily(id)
+    return grants
+  }
+
+  /**
+   * Allows to change the record of someone who only works at the school. The
+   * school life and the management take care of those who are also guardians.
+   */
+  async forStaffRecord(id: string): Promise<Grant[]> {
+    const [person] = await this.lock([id])
+    if (!person.isStaff || person.pupilIds.length > 0) throw new PersonOutOfReach(id)
+    await this.refuseFamily(id)
+    return this.rights.of('staff.manage').slice(0, 1)
+  }
+
+  /**
+   * Tells which rights show a person, and those that also show how to reach
+   * them.
+   */
+  async forReading(id: string) {
+    const people = await this.describe([id])
+    const [person] = people
+    const grants = person ? await this.explain('family_account.manage', people) : []
+    if (grants.length === 0) throw new PersonOutOfReach(id)
+
+    const relatives = await this.relatives()
+    if (relatives.has(id)) return { grants, record: [] }
+    const isOnlyStaff = person.isStaff && person.pupilIds.length === 0
+    const record = isOnlyStaff
+      ? this.rights.of('staff.manage').slice(0, 1)
+      : await this.explain('person.update', people, false)
+    return { grants, record }
+  }
+
+  /**
+   * Refuses to act on oneself or on one's own family.
+   */
+  async refuseFamily(id: string) {
+    const relatives = await this.relatives()
+    if (relatives.has(id)) throw new OwnFamily(id)
+  }
+
+  private get isAdmin() {
+    return this.rights.can('staff.manage')
+  }
+
+  private async relatives() {
+    const { personId } = this.rights
+    const relatives = await new FamilyService(this.trx).relativesOf(personId)
+    return relatives.add(personId)
+  }
+
+  private async explain(action: Action, people: Situation[], withStaff = true): Promise<Grant[]> {
+    const pupilIds = people.flatMap((person) => person.pupilIds)
+    const grants = await this.rights.explainAll(action, pupilIds, this.trx)
+    const hasStaff = withStaff && people.some(({ isStaff }) => isStaff)
+    return hasStaff ? [...grants, ...this.rights.of('staff.manage').slice(0, 1)] : grants
+  }
+
+  private async reached(action: Action, people: Situation[]): Promise<Set<string>> {
+    const pupilIds = people.flatMap((person) => person.pupilIds)
+    const reached = await Person.query({ client: this.trx })
+      .whereIn('id', pupilIds)
+      .where(this.rights.pupils(action))
+      .select('id')
+    return new Set(reached.map(({ id }) => id))
+  }
+
+  /**
+   * Locks these people, so that nobody becomes a member of the staff before the
+   * end of the change.
+   */
+  private async lock(ids: string[]): Promise<Situation[]> {
+    await Person.query({ client: this.trx }).whereIn('id', ids).orderBy('id').forUpdate()
+    const people = await this.describe(ids)
+    const missing = ids.find((id) => !people.some((person) => person.id === id))
+    if (missing) throw new PersonOutOfReach(missing)
+    return people
+  }
+
+  private async describe(ids: string[]): Promise<Situation[]> {
+    const { trx: client, rights } = this
+    const people = await Person.query({ client }).whereIn('id', ids).select('id')
+    const enrolments = await Enrolment.query({ client }).whereIn('pupilId', ids)
+    const wards = await Guardianship.query({ client }).whereIn('guardianId', ids)
+    const workers = await workersAmong(ids, rights.day, client)
+
+    return people.map(({ id }) => {
+      const own = enrolments.some(({ pupilId }) => pupilId === id) ? [id] : []
+      const links = wards.filter(({ guardianId }) => guardianId === id)
+      const shown = links.filter(
+        ({ access, endsOn }) => access !== 'none' && (endsOn === null || endsOn >= rights.day)
+      )
+      const pupilIds = [...own, ...links.map(({ pupilId }) => pupilId)]
+      return {
+        id,
+        isStaff: workers.has(id) || pupilIds.length === 0,
+        pupilIds,
+        shownPupilIds: [...own, ...shown.map(({ pupilId }) => pupilId)],
+      }
+    })
+  }
+}

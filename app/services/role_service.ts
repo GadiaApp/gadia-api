@@ -14,17 +14,17 @@ const IN_YEAR = `
     and :day between school_years.starts_on and school_years.ends_on
 `
 
-const ROLES_OF_PERSON = `
+const rolesQuery = (person: string) => `
   select 'pupil' as role, null::uuid[] as levels where exists
-    (select from enrolments link ${IN_YEAR} where pupil_id = :person and ${isActive('link')})
+    (select from enrolments link ${IN_YEAR} where pupil_id = ${person} and ${isActive('link')})
   union all select 'guardian', null where exists
     (select from guardianships link
-      where guardian_id = :person and access <> 'none' and ${isActive('link')})
+      where guardian_id = ${person} and access <> 'none' and ${isActive('link')})
   union all select 'teacher', null where exists
-    (select from teachings link ${IN_YEAR} where teacher_id = :person and ${isActive('link')})
+    (select from teachings link ${IN_YEAR} where teacher_id = ${person} and ${isActive('link')})
   union all select role,
     (select array_agg(level_id) from staff_role_levels where staff_role_id = link.id)
-    from staff_roles link where person_id = :person and ${isActive('link')}
+    from staff_roles link where person_id = ${person} and ${isActive('link')}
 `
 
 /**
@@ -36,9 +36,50 @@ export async function rolesOf(
   day: string,
   client: QueryClientContract = db.connection()
 ): Promise<HeldRole[]> {
-  const { rows } = await client.rawQuery(ROLES_OF_PERSON, { person, day })
+  const { rows } = await client.rawQuery(rolesQuery(':person'), { person, day })
   return rows.map(({ role, levels }: { role: HeldRole['role']; levels: string[] | null }) => ({
     role,
     levelIds: levels,
   }))
+}
+
+/**
+ * Same as rolesOf for many people, without the levels
+ */
+export async function rolesOfAll(
+  people: string[],
+  day: string,
+  client: QueryClientContract = db.connection()
+): Promise<Map<string, HeldRole['role'][]>> {
+  const { rows } = await client.rawQuery(
+    `select p.id, array_agg(held.role) as roles
+     from unnest(:people::uuid[]) as p(id), lateral (${rolesQuery('p.id')}) held
+     group by p.id`,
+    { people, day }
+  )
+  return new Map(
+    rows.map(({ id, roles }: { id: string; roles: HeldRole['role'][] }) => [id, roles])
+  )
+}
+
+const WORKERS = `
+  select person_id as id from staff_roles
+    where person_id = any(:people) and (ends_on is null or ends_on >= :day)
+  union select teacher_id from teachings
+    join groups on groups.id = group_id
+    join school_years on school_years.id = school_year_id
+    where teacher_id = any(:people) and school_years.ends_on >= :day
+      and (teachings.ends_on is null or teachings.ends_on >= :day)
+`
+
+/**
+ * Keeps those who teach or have a role, on this day or later
+ */
+export async function workersAmong(
+  people: string[],
+  day: string,
+  client: QueryClientContract
+): Promise<Set<string>> {
+  const { rows } = await client.rawQuery(WORKERS, { people, day })
+  return new Set(rows.map(({ id }: { id: string }) => id))
 }
