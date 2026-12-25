@@ -18,6 +18,15 @@ export default class KnownDevices {
   }
 
   /**
+   * Tells whether this account is the only one to use the browser: the children
+   * also use the computer of a family
+   */
+  async isOwn(accountId: string, token: string | null, trx: TransactionClientContract) {
+    const accounts = await trx.from('known_devices').where({ device_hash: hashToken(token ?? '') })
+    return accounts.length === 1 && accounts[0].account_id === accountId
+  }
+
+  /**
    * Tells whether Gadia gave this token, to any account
    */
   async exists(token: string | null, trx: TransactionClientContract): Promise<boolean> {

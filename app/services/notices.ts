@@ -9,15 +9,17 @@ import { inTransaction } from '#services/queue_service'
 
 /**
  * Tells the person what happened to their account, at the address that they
- * chose. Nothing is sent when the change is cancelled.
+ * chose. Nothing is sent when the change is cancelled. Returns whether a mail
+ * leaves.
  */
 export async function warnOwner(
   { login, recoveryEmail }: Account,
   notice: AccountNotice,
   trx: TransactionClientContract
 ) {
-  if (!recoveryEmail || !new Mailer().isReady) return
+  if (!recoveryEmail || !new Mailer().isReady) return false
   await SendNoticeJob.dispatch({ to: recoveryEmail, notice, login }).with(inTransaction(trx))
+  return true
 }
 
 /**

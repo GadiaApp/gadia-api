@@ -115,18 +115,18 @@ export default class SignInService {
   }
 
   /**
-   * Checks later that the code was given, unless the browser is already known
+   * Checks later that the code was given
    */
   private async watch(
-    { id, login }: Account,
+    { id }: Account,
     sessionId: string,
     { device, address, userAgent }: Browser,
     trx: TransactionClientContract
   ) {
-    if (await this.devices.isKnown(login, device)) return
     await trx.table('unfinished_sign_ins').insert({
       session_id: sessionId,
       account_id: id,
+      is_own_browser: await this.devices.isOwn(id, device, trx),
       address: anonymizeAddress(address ?? '') || null,
       user_agent: userAgent?.slice(0, 255) ?? null,
       created_at: DateTime.now().toJSDate(),

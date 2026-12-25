@@ -1,6 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import type Person from '#models/person'
@@ -170,6 +171,42 @@ test.group('Notices | password without the code', (group) => {
     assert.lengthOf(mail.messages, 2)
   })
 
+  test('cannot silence the next mail by trying every day', async ({ client, assert, cleanup }) => {
+    const { account, thief } = await start(client)
+    const mail = await useMail(cleanup)
+    const age = (hours: number) =>
+      db.rawQuery(`update security_events set created_at = created_at - interval '${hours} hours'`)
+    for (let index = 0; index < 4; index++) {
+      await signIn(thief, account.login)
+      await runJobs()
+      await age(13)
+    }
+    assert.lengthOf(mail.messages, 2)
+  })
+
+  test('send the mail once there is an address', async ({ client, assert, cleanup }) => {
+    const { account, thief } = await start(client)
+    const mail = await useMail(cleanup)
+    await account.merge({ recoveryEmail: null }).save()
+    await signIn(thief, account.login)
+    await runJobs()
+    await account.merge({ recoveryEmail: 'marc@famille.example' }).save()
+    await signIn(thief, account.login)
+    await runJobs()
+    assert.lengthOf(mail.messages, 1)
+  })
+
+  test('are told from the computer of the family', async ({ client, assert, cleanup }) => {
+    const { account, browser, remi } = await start(client)
+    const mail = await useMail(cleanup)
+    await signInAs(client, remi.id)
+    const { login } = await Account.findByOrFail('personId', remi.id)
+    await signIn(browser, login)
+    await signIn(browser, account.login)
+    await runJobs()
+    assert.lengthOf(mail.messages, 1)
+  })
+
   test('are seen when the thief signs out', async ({ client, assert, cleanup }) => {
     const { account, thief } = await start(client)
     const mail = await useMail(cleanup)
@@ -201,13 +238,17 @@ test.group('Notices | password without the code', (group) => {
     assert.notInclude(await listKinds(), 'second_step_abandoned')
   })
 
-  test('are not told from a known browser', async ({ client, assert, cleanup }) => {
+  test('are only in the log from the browser of the person', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
     const { account, browser } = await start(client)
     const mail = await useMail(cleanup)
     await signIn(browser, account.login)
     await runJobs()
     assert.isEmpty(mail.messages)
-    assert.notInclude(await listKinds(), 'second_step_abandoned')
+    assert.include(await listKinds(), 'second_step_abandoned')
   })
 
   test('wait for the end of the time given to type the code', async ({

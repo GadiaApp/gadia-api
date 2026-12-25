@@ -30,6 +30,7 @@ export default class extends BaseSchema {
       table.uuid('session_id').primary()
       table.uuid('account_id').notNullable()
       table.foreign('account_id').references('id').inTable('accounts').onDelete('CASCADE')
+      table.boolean('is_own_browser').notNullable()
       table.string('address').nullable()
       table.string('user_agent').nullable()
       table.timestamp('created_at').notNullable()
