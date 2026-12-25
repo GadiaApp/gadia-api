@@ -12,7 +12,6 @@ import LoginAttempts from '#services/login_attempts'
 import Mailer from '#services/mailer'
 import { warnOwner } from '#services/notices'
 import { inTransaction } from '#services/queue_service'
-import { keyedHash } from '#services/secret'
 import SecurityLog from '#services/security_log'
 
 const CODE_LIFETIME = { minutes: 30 }
@@ -36,15 +35,30 @@ export async function forgetRecovery(account: Account, trx: TransactionClientCon
   await warnOwner(account, 'recovery_email_removed', trx)
   account.useTransaction(trx)
   await account.merge({ recoveryEmail: null, recoveryEmailVerifiedAt: null }).save()
-  await trx.from('email_checks').where({ account_id: account.id }).delete()
   await cancelLinks(account.id, trx)
 }
 
 /**
- * Refuses the links already sent to choose another password
+ * After a new password, forgets an address that is still waiting: a thief may
+ * have added it. Returns whether there was one.
+ */
+export async function forgetRecent(account: Account, trx: TransactionClientContract) {
+  const { recoveryEmailVerifiedAt } = account
+  await cancelLinks(account.id, trx)
+  if (!recoveryEmailVerifiedAt || usableFrom(recoveryEmailVerifiedAt) <= DateTime.now()) {
+    return false
+  }
+  await forgetRecovery(account, trx)
+  return true
+}
+
+/**
+ * Refuses the links already sent to choose another password, and the code sent
+ * to an address that is not verified yet
  */
 export async function cancelLinks(accountId: string, trx: TransactionClientContract) {
   await trx.from('password_resets').where({ account_id: accountId }).delete()
+  await trx.from('email_checks').where({ account_id: accountId }).delete()
 }
 
 /**
@@ -76,7 +90,7 @@ export default class RecoveryEmail {
 
   /**
    * Counts the requests of the person, and those for the address: nobody can
-   * flood someone else.
+   * flood someone else. A confirmed address does not reset the count.
    */
   async ask(address: string) {
     if (!new Mailer().isReady) throw new MailUnset()
@@ -126,7 +140,6 @@ export default class RecoveryEmail {
       account.merge({ recoveryEmail: check.address, recoveryEmailVerifiedAt: verifiedAt })
       await account.save()
     })
-    await this.attempts.clear(keyedHash('recovery-email', this.account.id))
   }
 
   async remove() {

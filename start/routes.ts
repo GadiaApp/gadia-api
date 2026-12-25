@@ -40,6 +40,7 @@ router
     router.post('/api/auth/activation/check', [ActivationController, 'check'])
     router.post('/api/auth/activation', [ActivationController, 'activate'])
     router.post('/api/auth/password/forgotten', [PasswordResetController, 'ask'])
+    router.post('/api/auth/password/check', [PasswordResetController, 'check'])
     router.post('/api/auth/password/reset', [PasswordResetController, 'reset'])
   })
   .use(middleware.access('public'))

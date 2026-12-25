@@ -13,7 +13,7 @@ import { normalizeLogin } from '#services/login_name'
 import MfaService from '#services/mfa_service'
 import PasswordService from '#services/password_service'
 import { warnOwner } from '#services/notices'
-import { cancelLinks } from '#services/recovery_email'
+import { forgetRecent } from '#services/recovery_email'
 import { inTransaction } from '#services/queue_service'
 import { newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
@@ -153,7 +153,8 @@ export default class SignInService {
   }
 
   /**
-   * Keeps the session used for the change and closes the others.
+   * Keeps the session used for the change and closes the others. An address
+   * added a few days ago is forgotten.
    */
   async changePassword(change: PasswordChange) {
     const { accountId, sessionId, currentPassword, newPassword, source } = change
@@ -168,11 +169,14 @@ export default class SignInService {
       const current = await this.lockUnchanged(accountId, stored, trx)
       await current.merge({ passwordHash }).save()
       await this.sessions.closeAll(accountId, sessionId, trx)
-      await cancelLinks(accountId, trx)
       await warnOwner(current, 'password_changed', trx)
       const { personId } = current
       const author = { actorId: personId, source }
       await this.log.record({ kind: 'password_changed', personId, ...author }, trx)
+      if (await forgetRecent(current, trx)) {
+        const entry = { kind: 'recovery_email_changed' as const, personId, detail: 'removed' }
+        await this.log.record({ ...entry, ...author }, trx)
+      }
     })
   }
 

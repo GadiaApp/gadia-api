@@ -1,7 +1,9 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { SERVER } from '#contracts/logs'
 import Account from '#models/account'
+import SecurityEvent from '#models/security_event'
 import { passwordLinkText } from '#services/mail_texts'
 import Mailer from '#services/mailer'
 import { usableFrom } from '#services/recovery_email'
@@ -11,6 +13,18 @@ import env from '#start/env'
 
 const LIFETIME = { hours: 1 }
 const MAX_PER_HOUR = 3
+const MAX_PER_DAY = 10
+
+/**
+ * Counts the links sent since yesterday. The log keeps them: the links
+ * themselves are removed as soon as one is used.
+ */
+async function countToday(personId: string, client: TransactionClientContract) {
+  const sent = await SecurityEvent.query({ client })
+    .where({ kind: 'password_link_sent', personId })
+    .where('createdAt', '>', DateTime.now().minus({ days: 1 }).toJSDate())
+  return sent.length
+}
 
 /**
  * Prepares a link for an account whose address can be used. The account is
@@ -31,6 +45,7 @@ async function prepare(accountId: string) {
       .where({ account_id: accountId })
       .where('created_at', '>', now.minus({ hours: 1 }).toJSDate())
     if (recent.length >= MAX_PER_HOUR) return null
+    if ((await countToday(account.personId, trx)) >= MAX_PER_DAY) return null
 
     const token = newToken()
     await trx.table('password_resets').insert({

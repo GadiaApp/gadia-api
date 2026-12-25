@@ -7,6 +7,8 @@ export const recoveryEmailValidator = vine.create({
 
 export const forgottenPasswordValidator = vine.create({ login: vine.string().maxLength(200) })
 
+export const passwordLinkValidator = vine.create({ token: vine.string().maxLength(200) })
+
 export const passwordResetValidator = vine.create({
   token: vine.string().maxLength(200),
   password: vine.string().maxLength(1000),

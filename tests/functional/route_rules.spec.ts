@@ -19,6 +19,7 @@ const PUBLIC = [
   'POST /api/auth/activation/check',
   'POST /api/auth/login',
   'POST /api/auth/logout',
+  'POST /api/auth/password/check',
   'POST /api/auth/password/forgotten',
   'POST /api/auth/password/reset',
 ]

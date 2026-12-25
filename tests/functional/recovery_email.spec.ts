@@ -5,6 +5,7 @@ import type { TestContext } from '@japa/runner/core'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
+import { PASSWORD } from '#tests/helpers/accounts'
 import Session from '#models/session'
 import { codeOfSheet, useSheet } from '#tests/helpers/sheets'
 import type { TestBrowser } from '#tests/helpers/browser'
@@ -107,6 +108,52 @@ test.group('Recovery address', (group) => {
     const changed = await read(browser)
     assert.equal(changed.address, 'marc@travail.example')
     assert.isAbove(DateTime.fromISO(changed.usableFrom).toMillis(), DateTime.now().toMillis())
+  })
+
+  test('is forgotten with a new password during its first week', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, mail, account, marc } = await setup(client, cleanup)
+    const change = (currentPassword: string, newPassword: string) =>
+      outcome(browser.send('POST', '/api/account/password', { currentPassword, newPassword }))
+    await choose(browser, mail)
+    await ask(browser, 'eve@mal.example')
+    await runJobs()
+    const code = codeIn(mail.messages.at(-1)!.text)
+    assert.equal(await change(PASSWORD, 'encore une autre phrase'), 'done')
+    const { address, pending } = await read(browser)
+    assert.deepEqual({ address, pending }, { address: null, pending: null })
+    assert.equal(await confirm(browser, code), 'E_WRONG_EMAIL_CODE')
+    const events = await listEvents()
+    const removed = events.filter(({ kind }) => kind === 'recovery_email_changed')
+    assert.lengthOf(removed, 2)
+    assert.equal(removed[1].personId, marc.id)
+
+    const recoveryEmailVerifiedAt = DateTime.now().minus({ days: 8 })
+    const former = await Account.findOrFail(account.id)
+    await former.merge({ recoveryEmail: ADDRESS, recoveryEmailVerifiedAt }).save()
+    assert.equal(await change('encore une autre phrase', PASSWORD), 'done')
+    const kept = await read(browser)
+    assert.equal(kept.address, ADDRESS)
+  })
+
+  test('is not asked without end by confirming each time', async ({ client, assert, cleanup }) => {
+    const { browser, mail } = await setup(client, cleanup)
+    const answers: string[] = []
+    for (let index = 0; index < 6; index++) {
+      const target = `marc+${index}@famille.example`
+      const answer = await ask(browser, target)
+      answers.push(answer)
+      if (answer !== 'done') break
+      await runJobs()
+      const received = mail.messages.find(
+        ({ to, text }) => to[0] === target && /\d{3} \d{3}/.test(text)
+      )
+      assert.equal(await confirm(browser, codeIn(received!.text)), 'done')
+    }
+    assert.equal(answers.at(-1), 'E_TOO_MANY_ATTEMPTS')
   })
 
   test('does not wait again when it is verified twice', async ({ client, assert, cleanup }) => {

@@ -6,20 +6,21 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import type Person from '#models/person'
 import SecurityEvent from '#models/security_event'
+import { codeAt } from '#services/totp'
 import { PASSWORD } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { listJobs, runJobs } from '#tests/helpers/jobs'
 import { breakLog, listKinds } from '#tests/helpers/logs'
 import { onSchoolDay } from '#tests/helpers/school_day'
-import { protectPerson } from '#tests/helpers/second_step'
+import { currentStep, protectPerson } from '#tests/helpers/second_step'
 import { codeOfSheet, useSheet } from '#tests/helpers/sheets'
 import { signInAs } from '#tests/helpers/signed_in'
 import { useMail } from '#tests/helpers/smtp_server'
 
-async function giveAddress({ id }: Person, address: string) {
+async function giveAddress({ id }: Person, address: string, days = 8) {
   const account = await Account.findByOrFail('personId', id)
-  const recoveryEmailVerifiedAt = DateTime.now().minus({ minutes: 1 })
+  const recoveryEmailVerifiedAt = DateTime.now().minus({ days })
   return account.merge({ recoveryEmail: address, recoveryEmailVerifiedAt }).save()
 }
 
@@ -59,7 +60,6 @@ test.group('Notices | about an account', (group) => {
   test('tell a password chosen with a link', async ({ client, assert, cleanup }) => {
     const { account } = await setup(client)
     const mail = await useMail(cleanup)
-    await account.merge({ recoveryEmailVerifiedAt: DateTime.now().minus({ days: 8 }) }).save()
     await new TestBrowser(client).send('POST', '/api/auth/password/forgotten', {
       login: account.login,
     })
@@ -71,6 +71,22 @@ test.group('Notices | about an account', (group) => {
     })
     await runJobs()
     assert.equal(mail.messages.at(-1)!.subject, 'Votre mot de passe a été changé')
+  })
+
+  test('tell a second step and new backup codes', async ({ client, assert, cleanup }) => {
+    const { browser } = await setup(client)
+    const mail = await useMail(cleanup)
+    const started = await browser.send('POST', '/api/account/mfa')
+    const code = codeAt(started.body().data.secret, currentStep())
+    const added = await browser.send('POST', '/api/account/mfa/confirm', { code })
+    added.assertStatus(200)
+    const renewed = await browser.send('POST', '/api/account/mfa/backup-codes')
+    renewed.assertStatus(200)
+    await runJobs()
+    assert.sameMembers(
+      mail.messages.map(({ subject }) => subject),
+      ['La double authentification a été ajoutée', 'De nouveaux codes de secours ont été créés']
+    )
   })
 
   test('tell the end of the second step, whoever ends it', async ({ client, assert, cleanup }) => {

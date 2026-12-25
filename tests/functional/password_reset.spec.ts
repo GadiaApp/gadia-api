@@ -3,6 +3,7 @@ import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
 import Account from '#models/account'
 import Session from '#models/session'
@@ -16,6 +17,7 @@ import { currentStep, protect } from '#tests/helpers/second_step'
 import { signInAs } from '#tests/helpers/signed_in'
 import { useMail } from '#tests/helpers/smtp_server'
 import { startWorker, waitFor } from '#tests/helpers/worker'
+import { rateLimitKey } from '#services/client_address'
 import { sendPasswordLink } from '#services/password_links'
 import { codeAt } from '#services/totp'
 
@@ -101,6 +103,22 @@ test.group('Forgotten password | link', (group) => {
     const events = await listEvents()
     assert.deepInclude(events, { kind: 'password_link_sent', personId: marc.id, actorId: null })
     assert.deepInclude(events, { kind: 'password_reset', personId: marc.id, actorId: marc.id })
+  })
+
+  test('says whose account it is before the choice', async ({ client, assert, cleanup }) => {
+    const { account } = await setup(client)
+    const mail = await useMail(cleanup)
+    const token = await getToken(client, mail, 'marc.martin')
+    const check = async (value: string) => {
+      const response = await new TestBrowser(client).send('POST', '/api/auth/password/check', {
+        token: value,
+      })
+      return response.body().error?.code ?? response.body().data
+    }
+    assert.deepEqual(await check(token), { login: account.login })
+    assert.equal(await check('x'), 'E_WRONG_LINK')
+    assert.equal(await reset(new TestBrowser(client), token), 'done')
+    assert.equal(await check(token), 'E_WRONG_LINK')
   })
 
   test('answers the same thing for every login', async ({ client, assert, cleanup }) => {
@@ -264,6 +282,22 @@ test.group('Forgotten password | mail', (group) => {
     assert.lengthOf(mail.messages, 4)
   })
 
+  test('is sent ten times a day at most', async ({ client, assert, cleanup }) => {
+    await setup(client)
+    const mail = await useMail(cleanup)
+    for (let index = 0; index < 12; index++) {
+      await forget(client, 'marc.martin')
+      await runJobs()
+      await db.from('password_resets').delete()
+    }
+    assert.lengthOf(mail.messages, 10)
+    const past = DateTime.now().minus({ hours: 25 }).toJSDate()
+    await db.from('security_events').update({ created_at: past })
+    await forget(client, 'marc.martin')
+    await runJobs()
+    assert.lengthOf(mail.messages, 11)
+  })
+
   test('is limited when several workers send at once', async ({ client, assert, cleanup }) => {
     const { account } = await setup(client)
     const mail = await useMail(cleanup)
@@ -330,6 +364,25 @@ test.group('Forgotten password | mail', (group) => {
     const response = await forget(client, 'marc.martin')
     assert.equal(response.body().error.code, 'E_MAIL_UNSET')
     assert.isEmpty(await listJobs())
+  })
+
+  test('is still asked from a browser of the account when others ask too much', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, account } = await setup(client)
+    await useMail(cleanup)
+    const limits = limiter.use({ requests: 100, duration: '15 mins' })
+    const address = '198.51.100.8'
+    await limits.set(`password_link_${rateLimitKey(address)}`, 100, '15 mins')
+    const stranger = new TestBrowser(client, address)
+    const others = await stranger.send('POST', FORGOTTEN, { login: account.login })
+    assert.equal(others.status(), 429)
+    const known = new TestBrowser(client, address)
+    for (const [name, value] of browser.cookies) known.cookies.set(name, value)
+    const own = await known.send('POST', FORGOTTEN, { login: account.login })
+    assert.equal(own.status(), 200)
   })
 
   test('is not asked without end from the same address', async ({ client, assert, cleanup }) => {

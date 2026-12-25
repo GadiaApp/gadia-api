@@ -54,11 +54,14 @@ export async function limitFailures<Result>(
 }
 
 /**
- * Limits the requests of a link from the same address, whatever the login
+ * Limits the requests of a link from the same address. The browsers already
+ * used by the account still pass: a pupil cannot block the whole school.
  */
-export async function limitLinks(address: string) {
+export async function limitLinks({ address, login, device }: Source) {
   const links = limiter.use(LINKS)
   const key = `password_link_${rateLimitKey(address)}`
   const { consumed, limit } = await links.increment(key)
-  if (consumed > limit) throw new TooManyAttempts(await links.availableIn(key))
+  if (consumed <= limit) return
+  const isKnown = await new KnownDevices().isKnown(normalizeLogin(login), device)
+  if (!isKnown) throw new TooManyAttempts(await links.availableIn(key))
 }

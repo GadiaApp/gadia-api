@@ -41,6 +41,18 @@ export const ACCOUNT_NOTICES = {
       `Le mot de passe du compte ${login} vient d’être changé.`,
       WARNING
     ),
+  second_step_added: (login: string) =>
+    write(
+      'La double authentification a été ajoutée',
+      `Le compte ${login} demande maintenant un code à la connexion.`,
+      WARNING
+    ),
+  backup_codes_renewed: (login: string) =>
+    write(
+      'De nouveaux codes de secours ont été créés',
+      `Les anciens codes de secours du compte ${login} ne marchent plus.`,
+      WARNING
+    ),
   second_step_removed: (login: string) =>
     write(
       'La double authentification a été retirée',

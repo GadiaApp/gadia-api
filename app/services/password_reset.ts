@@ -41,16 +41,20 @@ export default class PasswordReset {
   }
 
   /**
+   * Tells whose account the link opens: a link sent by someone else must not
+   * pass for one's own
+   */
+  async check(token: string) {
+    const { login } = await this.findAccount(token)
+    return { login }
+  }
+
+  /**
    * Whoever used the account before is signed out. A second step is still
    * asked: the mailbox may be stolen.
    */
   async reset({ token, password, ...browser }: Reset) {
-    const found = await this.validLinks(token).first()
-    const account = await Account.query()
-      .where({ id: found?.account_id ?? null, status: 'active' })
-      .preload('person')
-      .first()
-    if (!account) throw new WrongLink()
+    const account = await this.findAccount(token)
     const problem = this.passwords.check(password, account.login, account.person)
     if (problem) throw new WeakPassword('password', problem)
 
@@ -73,6 +77,16 @@ export default class PasswordReset {
       const isVerified = !(await new MfaService().isProtected(id, trx))
       return new SignInService().openSession(current, browser, trx, isVerified)
     })
+  }
+
+  private async findAccount(token: string) {
+    const found = await this.validLinks(token).first()
+    const account = await Account.query()
+      .where({ id: found?.account_id ?? null, status: 'active' })
+      .preload('person')
+      .first()
+    if (!account) throw new WrongLink()
+    return account
   }
 
   private validLinks(token: string, trx?: TransactionClientContract) {
