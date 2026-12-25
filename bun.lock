@@ -14,6 +14,7 @@
         "@aws-sdk/client-s3": "^3.884.0",
         "@aws-sdk/s3-request-presigner": "^3.884.0",
         "@vinejs/vine": "^4.4.0",
+        "csv-parse": "7.0.3",
         "luxon": "^3.7.2",
         "nodemailer": "10.6.7",
         "pg": "^8.23.1",
@@ -484,6 +485,8 @@
     "cookiejar": ["cookiejar@2.1.4", "", {}, "sha512-LDx6oHrK+PhzLKJU9j5S7/Y3jM/mUHvD/DeI1WQmJn652iPC5Y4TBzC9l+5OMOXlyTTA+SmVUPm0HQUwpD5Jqw=="],
 
     "cron-parser": ["cron-parser@5.11.0", "", { "dependencies": { "luxon": "^3.7.2" } }, "sha512-xdyeE3iQWwgRPaS3DJfVD/ZJ5doAdR6xZ8nSXxwWhfupKAUJ32kJKSYGycYl7BWNWoZUXsXKnizs/GcR2DkHyA=="],
+
+    "csv-parse": ["csv-parse@7.0.3", "", {}, "sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw=="],
 
     "dateformat": ["dateformat@4.6.3", "", {}, "sha512-2P0p0pFGzHS5EMnhdxQi7aJN+iMheud0UhG4dlE1DLAlvL8JHjJJTX/CSm4JXwV0Ka5nGk3zC5mcb5bUQUxxMA=="],
 

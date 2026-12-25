@@ -37,6 +37,8 @@ const ClosuresController = () => import('#controllers/closures_controller')
 const LogsController = () => import('#controllers/logs_controller')
 const RecoveryEmailController = () => import('#controllers/recovery_email_controller')
 const PasswordResetController = () => import('#controllers/password_reset_controller')
+const ImportsController = () => import('#controllers/imports_controller')
+const ImportFilesController = () => import('#controllers/import_files_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -89,6 +91,7 @@ router
     router.get('/api/delegations', [DelegationsController, 'index'])
     router.post('/api/delegations', [DelegationsController, 'lend'])
     router.delete('/api/delegations/:id', [DelegationsController, 'revoke'])
+    router.get('/api/import-templates/:kind', [ImportFilesController, 'showTemplate'])
   })
   .use(middleware.access('signed_in'))
 
@@ -221,3 +224,15 @@ router
     router.post('/api/class-changes', [EnrolmentsController, 'changeClass'])
   })
   .use(middleware.access('pupil.enrol'))
+
+router
+  .group(() => {
+    router.get('/api/imports', [ImportsController, 'index'])
+    router.post('/api/imports', [ImportsController, 'create'])
+    router.get('/api/imports/:id', [ImportsController, 'show'])
+    router.delete('/api/imports/:id', [ImportsController, 'cancel'])
+    router.post('/api/imports/:id/files', [ImportFilesController, 'add'])
+    router.delete('/api/imports/:id/files/:fileId', [ImportFilesController, 'remove'])
+    router.put('/api/imports/:id/files/:fileId/columns', [ImportFilesController, 'chooseColumns'])
+  })
+  .use(middleware.access('import.run'))

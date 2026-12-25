@@ -367,6 +367,7 @@
                                 "enum": [
                                   "class.manage",
                                   "family_account.manage",
+                                  "import.run",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -1504,6 +1505,7 @@
                             "enum": [
                               "class.manage",
                               "family_account.manage",
+                              "import.run",
                               "log.read",
                               "person.update",
                               "pupil.enrol",
@@ -1548,6 +1550,7 @@
                                   "enum": [
                                     "class.manage",
                                     "family_account.manage",
+                                    "import.run",
                                     "log.read",
                                     "person.update",
                                     "pupil.enrol",
@@ -1602,6 +1605,7 @@
                                   "enum": [
                                     "class.manage",
                                     "family_account.manage",
+                                    "import.run",
                                     "log.read",
                                     "person.update",
                                     "pupil.enrol",
@@ -1675,6 +1679,7 @@
                       "enum": [
                         "class.manage",
                         "family_account.manage",
+                        "import.run",
                         "log.read",
                         "person.update",
                         "pupil.enrol",
@@ -3215,6 +3220,758 @@
         }
       }
     },
+    "/api/imports/{id}/files": {
+      "post": {
+        "operationId": "import_files.add",
+        "summary": "import_files.add",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["import_files"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "courses",
+                            "groups",
+                            "guardians",
+                            "memberships",
+                            "pupils",
+                            "rooms",
+                            "teachers"
+                          ]
+                        },
+                        "rowCount": {
+                          "type": "number"
+                        },
+                        "columns": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "header": {
+                                "type": "string"
+                              },
+                              "examples": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "field": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["header", "examples", "field"]
+                          }
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "isRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["field", "isRequired"]
+                          }
+                        },
+                        "mistake": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": ["E_COLUMN_MISSING", "E_COLUMN_TWICE", "E_COLUMN_UNKNOWN"]
+                            },
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": ["code", "fields"],
+                          "nullable": true
+                        }
+                      },
+                      "required": ["id", "name", "kind", "rowCount", "columns", "fields", "mistake"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/files/{fileId}/columns": {
+      "put": {
+        "operationId": "import_files.choose_columns",
+        "summary": "import_files.choose_columns",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["import_files"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "courses",
+                      "groups",
+                      "guardians",
+                      "memberships",
+                      "pupils",
+                      "rooms",
+                      "teachers"
+                    ]
+                  }
+                },
+                "required": ["columns", "kind"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "courses",
+                            "groups",
+                            "guardians",
+                            "memberships",
+                            "pupils",
+                            "rooms",
+                            "teachers"
+                          ]
+                        },
+                        "rowCount": {
+                          "type": "number"
+                        },
+                        "columns": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "header": {
+                                "type": "string"
+                              },
+                              "examples": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "field": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["header", "examples", "field"]
+                          }
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "isRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["field", "isRequired"]
+                          }
+                        },
+                        "mistake": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": ["E_COLUMN_MISSING", "E_COLUMN_TWICE", "E_COLUMN_UNKNOWN"]
+                            },
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": ["code", "fields"],
+                          "nullable": true
+                        }
+                      },
+                      "required": ["id", "name", "kind", "rowCount", "columns", "fields", "mistake"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/files/{fileId}": {
+      "delete": {
+        "operationId": "import_files.remove",
+        "summary": "import_files.remove",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["import_files"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}": {
+      "delete": {
+        "operationId": "imports.cancel",
+        "summary": "imports.cancel",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "imports.show",
+        "summary": "imports.show",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "courses",
+                                  "groups",
+                                  "guardians",
+                                  "memberships",
+                                  "pupils",
+                                  "rooms",
+                                  "teachers"
+                                ]
+                              },
+                              "rowCount": {
+                                "type": "number"
+                              },
+                              "columns": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "header": {
+                                      "type": "string"
+                                    },
+                                    "examples": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "field": {
+                                      "type": "string",
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": ["header", "examples", "field"]
+                                }
+                              },
+                              "fields": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "isRequired": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": ["field", "isRequired"]
+                                }
+                              },
+                              "mistake": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "E_COLUMN_MISSING",
+                                      "E_COLUMN_TWICE",
+                                      "E_COLUMN_UNKNOWN"
+                                    ]
+                                  },
+                                  "fields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": ["code", "fields"],
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "kind",
+                              "rowCount",
+                              "columns",
+                              "fields",
+                              "mistake"
+                            ]
+                          }
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "yearId": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["cancelled", "draft", "expired"]
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "firstName", "lastName"]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "files",
+                        "id",
+                        "yearId",
+                        "state",
+                        "author",
+                        "createdAt",
+                        "expiresAt"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports": {
+      "post": {
+        "operationId": "imports.create",
+        "summary": "imports.create",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "yearId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["yearId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "imports.index",
+        "summary": "imports.index",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "yearId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["cancelled", "draft", "expired"]
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "firstName", "lastName"]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "yearId", "state", "author", "createdAt", "expiresAt"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api": {
       "get": {
         "operationId": "info.show",
@@ -3626,6 +4383,7 @@
               "enum": [
                 "class.manage",
                 "family_account.manage",
+                "import.run",
                 "log.read",
                 "person.update",
                 "pupil.enrol",
@@ -3674,6 +4432,7 @@
                                 "enum": [
                                   "class.manage",
                                   "family_account.manage",
+                                  "import.run",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -3771,6 +4530,7 @@
                                   "alerts",
                                   "course",
                                   "group",
+                                  "import",
                                   "list",
                                   "log",
                                   "person",
@@ -5088,6 +5848,7 @@
                                 "enum": [
                                   "class.manage",
                                   "family_account.manage",
+                                  "import.run",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -6529,10 +7290,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "siteId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "capacity": {
                     "anyOf": [
                       {
@@ -6542,6 +7299,10 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "siteId": {
+                    "type": "string",
                     "nullable": true
                   },
                   "typeIds": {
@@ -6765,10 +7526,6 @@
                     "type": "boolean",
                     "nullable": true
                   },
-                  "siteId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "capacity": {
                     "anyOf": [
                       {
@@ -6778,6 +7535,10 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "siteId": {
+                    "type": "string",
                     "nullable": true
                   },
                   "typeIds": {
@@ -7532,6 +8293,7 @@
                                 "enum": [
                                   "class.manage",
                                   "family_account.manage",
+                                  "import.run",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -7664,6 +8426,7 @@
                                 "enum": [
                                   "class.manage",
                                   "family_account.manage",
+                                  "import.run",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -7820,6 +8583,7 @@
                                 "enum": [
                                   "class.manage",
                                   "family_account.manage",
+                                  "import.run",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",

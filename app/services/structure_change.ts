@@ -4,6 +4,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
 import type { Target } from '#contracts/logs'
 import type { Action } from '#contracts/rights'
+import { ImportOpen } from '#exceptions/import_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
 import {
   CodeTaken,
@@ -22,6 +23,7 @@ import {
 const FOREIGN_KEY = '23503'
 
 const REFUSALS: Record<string, new () => Error> = {
+  imports_one_open: ImportOpen,
   subjects_code_unique: CodeTaken,
   term_plan_levels_school_year_id_level_id_unique: LevelTaken,
   school_years_overlap: YearsOverlap,

@@ -32,6 +32,7 @@ const OPENED = {
   'class.manage': ['GET', '/api/teachers'],
   'structure.view': ['GET', '/api/levels'],
   'structure.manage': ['POST', '/api/levels'],
+  'import.run': ['GET', '/api/imports'],
 } as const
 
 async function codeOf(answer: ReturnType<TestBrowser['send']>): Promise<string | null> {

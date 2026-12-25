@@ -27,9 +27,9 @@ const openApiOutput = join(root, 'openapi.json')
 const MAX_LEVELS = 8
 
 /**
- * Routes that answer with a file, whose address comes from another route
+ * Routes that answer with a file, which the browser opens by itself
  */
-const FILE_ROUTES = new Set(['/api/school/logo/:id'])
+const FILE_ROUTES = new Set(['/api/school/logo/:id', '/api/import-templates/:kind'])
 
 class Refused extends Error {}
 

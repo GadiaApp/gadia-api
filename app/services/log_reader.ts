@@ -15,7 +15,7 @@ const PER_PAGE = 50
 /**
  * Targets that are not people
  */
-const THINGS = ['group', 'course', 'structure']
+const THINGS = ['group', 'course', 'structure', 'import']
 
 interface Filters {
   personId?: string

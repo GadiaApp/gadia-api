@@ -73,6 +73,7 @@ test.group('Rights | table', (group) => {
       'school.update': true,
       'structure.view': true,
       'structure.manage': true,
+      'import.run': true,
     },
     'admin': {
       'pupil.identity': ALL,

@@ -1,5 +1,6 @@
 import env from '#start/env'
 import PurgeDeletedFilesJob from '#jobs/purge_deleted_files_job'
+import PurgeImportsJob from '#jobs/purge_imports_job'
 import PurgeLogsJob from '#jobs/purge_logs_job'
 import PurgeSignInDataJob from '#jobs/purge_sign_in_data_job'
 
@@ -19,4 +20,5 @@ export async function registerSchedules() {
     .id('purge-sign-in-data')
     .cron('0 4 * * *')
     .timezone(timeZone)
+  await PurgeImportsJob.schedule({}).id('purge-imports').cron('15 4 * * *').timezone(timeZone)
 }
