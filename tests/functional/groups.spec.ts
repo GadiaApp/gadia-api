@@ -335,4 +335,14 @@ test.group('Groups | dates of the year', (group) => {
     assert.equal(await codeOf(browser, 'PATCH', url, { endsOn: '2026-12-01' }), 'E_OUT_OF_YEAR')
     assert.equal(await endOf(lea.id), '2027-08-31')
   })
+
+  test('do not move with a lent right', async ({ client, assert }) => {
+    const { yearId, manager, martin } = await setup(client)
+    await lendRights(manager.id, martin.id, 'structure.manage')
+    const borrower = await signInAs(client, martin.id)
+    const url = `/api/years/${yearId}`
+    const year = await SchoolYear.findOrFail(yearId)
+    assert.isNull(await codeOf(borrower, 'PATCH', url, { name: 'Année', endsOn: year.endsOn }))
+    assert.equal(await codeOf(borrower, 'PATCH', url, { endsOn: '2027-09-30' }), 'E_LASTING_GAIN')
+  })
 })

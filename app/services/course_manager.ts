@@ -37,15 +37,28 @@ export interface CourseInput {
   teachers: TeachingInput[]
 }
 
+/**
+ * What a course gives to its teachers. The names are for the log only: a class
+ * and a group can have the same one.
+ */
+interface Content {
+  subjectId: string
+  groupIds: string[]
+  names: string
+}
+
+const isSame = (one: Content, other: Content) =>
+  one.subjectId === other.subjectId && one.groupIds.join() === other.groupIds.join()
+
 interface Written {
   year: SchoolYear
   current: Teaching[]
   teachers: TeachingInput[]
 
   /**
-   * The subject and the groups before the change
+   * What was taught before the change
    */
-  former: string
+  former: Content
 }
 
 /**
@@ -161,7 +174,7 @@ export default class CourseManager {
         endsOn: input.endsOn === undefined ? endsOn : input.endsOn,
       })
       const isNew = !teaching.$isPersisted
-      const isWider = place !== former && !this.isOver(teaching)
+      const isWider = !isSame(place, former) && !this.isOver(teaching)
       if (!teaching.$isDirty && !isWider) continue
       if (teaching.$isDirty) {
         checkInside({ startsOn: teaching.startsOn, endsOn: teaching.endsOn ?? year.endsOn }, year)
@@ -185,14 +198,18 @@ export default class CourseManager {
   /**
    * Names the subject and the groups: this is what a teacher gets.
    */
-  private async describe({ id }: Course) {
+  private async describe({ id }: Course): Promise<Content> {
     const course = await Course.query({ client: this.trx })
       .where({ id })
       .preload('subject')
       .preload('groups')
       .firstOrFail()
     const names = course.groups.map(({ name }) => name).sort()
-    return `${course.subject.name} | ${names.join(', ')}`
+    return {
+      subjectId: course.subjectId,
+      groupIds: course.groups.map((group) => group.id).sort(),
+      names: `${course.subject.name} | ${names.join(', ')}`,
+    }
   }
 
   /**
@@ -202,14 +219,14 @@ export default class CourseManager {
   private async note(
     kind: 'teaching_given' | 'teaching_changed' | 'teaching_ended',
     { teacherId: personId, startsOn, endsOn }: Teaching,
-    place: string,
+    { names }: Content,
     year?: SchoolYear
   ) {
     if (personId !== this.rights.personId) {
       await new PersonScope(this.rights, this.trx).refuseFamily(personId)
     }
     const last = endsOn ?? year?.endsOn
-    const detail = [place, last ? `${startsOn} / ${last}` : startsOn].join(' | ')
+    const detail = [names, last ? `${startsOn} / ${last}` : startsOn].join(' | ')
     await new SecurityLog().record({ kind, personId, detail, ...this.author }, this.trx)
   }
 }

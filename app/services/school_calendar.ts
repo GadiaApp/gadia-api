@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
+  LastingGain,
   ChangedMeanwhile,
   InvalidPeriod,
   NameTaken,
@@ -74,7 +75,6 @@ const LINKS = {
  * which must stay inside the year. Older links outside the year are left alone.
  */
 async function moveLinks(year: SchoolYear, former: Period, client: TransactionClientContract) {
-  if (former.startsOn === year.startsOn && former.endsOn === year.endsOn) return
   const days = {
     from: former.startsOn,
     until: former.endsOn,
@@ -114,17 +114,27 @@ export default class SchoolCalendar {
     return SchoolYear.create(values, { client: this.client })
   }
 
-  async changeYear(id: string, values: Partial<Period & { name: string }>) {
+  /**
+   * Teachers see their pupils until the end of the year: its dates do not change
+   * with a lent right.
+   */
+  async changeYear(
+    id: string,
+    values: Partial<Period & { name: string }>,
+    { isLent }: { isLent: boolean }
+  ) {
     const year = await this.openYear(id)
     const former = { startsOn: year.startsOn, endsOn: year.endsOn }
     year.merge(values)
+    const isMoved = former.startsOn !== year.startsOn || former.endsOn !== year.endsOn
+    if (isMoved && isLent) throw new LastingGain(id)
     checkYear(year)
     for (const { terms } of await year.related('termPlans').query().preload('terms')) {
       for (const term of terms) checkInside(term, year)
     }
     for (const closure of await year.related('closures').query()) checkInside(closure, year)
     await year.save()
-    await moveLinks(year, former, this.client)
+    if (isMoved) await moveLinks(year, former, this.client)
   }
 
   /**

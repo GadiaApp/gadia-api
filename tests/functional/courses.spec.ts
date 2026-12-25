@@ -335,6 +335,25 @@ test.group('Courses | teachers', (group) => {
     assert.isFalse(await isSignedIn(father))
   })
 
+  test('are followed when a group has the name of a class', async ({ client, assert }) => {
+    const { browser, manager, classB, marc, subjectId, yearId, lea } = await setup(client)
+    const { id: courseId } = await Course.create({ schoolYearId: yearId, subjectId })
+    await Teaching.create({ courseId, teacherId: marc.id, startsOn: START })
+    const input = { schoolYearId: yearId, kind: 'group', name: classB.name } as const
+    const twin = await Group.create(input)
+    const { teachers } = await dataOf(browser, 'GET', `/api/courses/${courseId}`)
+    const change = (version: number, groupId: string) =>
+      codeOf(browser, 'PUT', `/api/courses/${courseId}`, {
+        version,
+        subjectId,
+        groupIds: [groupId],
+        teachers: [{ id: teachers[0].id, teacherId: marc.id }],
+      })
+    assert.isNull(await change(1, twin.id))
+    await addGuardian(manager, lea)
+    assert.equal(await change(2, classB.id), 'E_OWN_FAMILY')
+  })
+
   test('are chosen by a colleague within a family', async ({ client, assert }) => {
     const { browser, manager, yearId, subjectId, marc, substitute, lea } = await setup(client)
     await addGuardian(manager, lea)
