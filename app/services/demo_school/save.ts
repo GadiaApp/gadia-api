@@ -1,15 +1,47 @@
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import ClosedPeriod from '#models/closed_period'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
 import Level from '#models/level'
 import Person from '#models/person'
+import Room from '#models/room'
+import RoomType from '#models/room_type'
 import SchoolYear from '#models/school_year'
+import Site from '#models/site'
 import StaffRole from '#models/staff_role'
+import Subject from '#models/subject'
 import Teaching from '#models/teaching'
+import Term from '#models/term'
+import TermPlan from '#models/term_plan'
 import AccountService from '#services/account_service'
 import { bulkInsert } from '#services/bulk_insert'
 import { buildDemoSchool } from '#services/demo_school/build'
+import type { DemoStructure } from '#services/demo_school/structure'
+
+async function saveStructure(structure: DemoStructure, trx: TransactionClientContract) {
+  await bulkInsert(TermPlan, structure.termPlans, trx)
+  await bulkInsert(Term, structure.terms, trx)
+  await bulkInsert(ClosedPeriod, structure.closures, trx)
+  await bulkInsert(Site, structure.sites, trx)
+  await bulkInsert(RoomType, structure.roomTypes, trx)
+  await bulkInsert(Room, structure.rooms, trx)
+  await bulkInsert(Subject, structure.subjects, trx)
+  await trx.table('term_plan_levels').multiInsert(
+    structure.termPlanLevels.map(({ termPlanId, schoolYearId, levelId }) => ({
+      term_plan_id: termPlanId,
+      school_year_id: schoolYearId,
+      level_id: levelId,
+    }))
+  )
+  await trx.table('room_type_links').multiInsert(
+    structure.roomTypeLinks.map(({ roomId, roomTypeId }) => ({
+      room_id: roomId,
+      room_type_id: roomTypeId,
+    }))
+  )
+}
 
 /**
  * Saves the fictional school in an empty database, with an account for each
@@ -23,6 +55,7 @@ export async function saveDemoSchool(day: string) {
     }
     await bulkInsert(SchoolYear, [school.schoolYear], trx)
     await bulkInsert(Level, school.levels, trx)
+    await saveStructure(school.structure, trx)
     await bulkInsert(Group, school.groups, trx)
     await bulkInsert(Person, school.people, trx)
     await bulkInsert(Enrolment, school.enrolments, trx)

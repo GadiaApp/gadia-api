@@ -28,6 +28,8 @@ const OPENED = {
   'log.read': ['GET', '/api/logs/security'],
   'school.update': ['PUT', '/api/school'],
   'rights.adjust': ['GET', '/api/settings/rights'],
+  'structure.view': ['GET', '/api/levels'],
+  'structure.manage': ['POST', '/api/levels'],
 } as const
 
 async function codeOf(answer: ReturnType<TestBrowser['send']>): Promise<string | null> {
@@ -256,7 +258,7 @@ test.group('Levels', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   onSchoolDay(group)
 
-  test('are listed in their order, to the administrator', async ({ client, assert }) => {
+  test('are listed in their order', async ({ client, assert }) => {
     await createFamilies()
     await Level.create({ name: 'Première', position: 2 })
     await Level.create({ name: 'Troisième', position: 0 })
@@ -268,7 +270,5 @@ test.group('Levels', (group) => {
       ['Troisième', 'Seconde', 'Première']
     )
     assert.sameMembers(Object.keys(levels[0]), ['id', 'name'])
-    const manager = await signInStaff(client, 'management')
-    assert.equal(await codeOf(manager.browser.send('GET', '/api/levels')), 'E_RIGHT_MISSING')
   })
 })

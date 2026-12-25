@@ -7,7 +7,10 @@ import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
+import Room from '#models/room'
+import SchoolYear from '#models/school_year'
 import StaffRole from '#models/staff_role'
+import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import { activeOn, today } from '#services/calendar'
 import { buildDemoSchool } from '#services/demo_school/build'
@@ -91,6 +94,38 @@ test.group('Fictional school | content', () => {
 
 test.group('Fictional school | database', (group) => {
   group.each.setup(() => testUtils.db().truncate())
+
+  test('has a calendar, subjects and rooms', async ({ assert }) => {
+    await saveDemoSchool(DAY)
+    const year = await SchoolYear.query()
+      .preload('termPlans', (plans) => plans.preload('terms').preload('levels'))
+      .preload('closures')
+      .firstOrFail()
+    const plans = year.termPlans.map(({ name, terms, levels }) => [
+      name,
+      terms.length,
+      levels.length,
+    ])
+    assert.sameDeepMembers(plans, [
+      ['Trimestres', 3, 2],
+      ['Semestres', 2, 1],
+    ])
+    const periods = [...year.closures, ...year.termPlans.flatMap(({ terms }) => terms)]
+    for (const { startsOn, endsOn } of periods) {
+      assert.isTrue(year.startsOn <= startsOn && endsOn <= year.endsOn)
+    }
+    assert.lengthOf(year.closures, 7)
+
+    const subjects = await Subject.all()
+    const taught = await Teaching.query().distinct('subject')
+    assert.includeMembers(
+      subjects.map(({ name }) => name),
+      taught.map(({ subject }) => subject)
+    )
+    const rooms = await Room.query().preload('types')
+    assert.lengthOf(rooms, 30)
+    for (const { types } of rooms) assert.lengthOf(types, 1)
+  })
 
   test('is saved with an account for everyone', async ({ assert }) => {
     const start = Date.now()

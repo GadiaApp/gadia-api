@@ -6,6 +6,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - pupil.record: birth date and contact details
  * - pupil.guardians: who is responsible for a pupil, and how to reach them
  * - school.update: name and logo of the school
+ * - structure.view: school years, levels, subjects and rooms
+ * - structure.manage: change them
  */
 export const ACTIONS = [
   'pupil.identity',
@@ -17,6 +19,8 @@ export const ACTIONS = [
   'log.read',
   'school.update',
   'rights.adjust',
+  'structure.view',
+  'structure.manage',
 ] as const
 
 export type Action = (typeof ACTIONS)[number]
@@ -58,13 +62,14 @@ export const isAdjustable = (key: string): key is RightSetting =>
 const RIGHTS: Record<Role, readonly Action[]> = {
   pupil: ['pupil.identity', 'pupil.record'],
   guardian: ['pupil.identity', 'pupil.record'],
-  teacher: ['pupil.identity'],
+  teacher: ['pupil.identity', 'structure.view'],
   school_life: [
     'pupil.identity',
     'pupil.record',
     'pupil.guardians',
     'person.update',
     'family_account.manage',
+    'structure.view',
   ],
   management: [
     'pupil.identity',
@@ -74,6 +79,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'family_account.manage',
     'log.read',
     'school.update',
+    'structure.view',
+    'structure.manage',
   ],
   admin: [
     'pupil.identity',
@@ -82,6 +89,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'log.read',
     'school.update',
     'rights.adjust',
+    'structure.view',
+    'structure.manage',
   ],
 }
 
@@ -92,11 +101,17 @@ export const isWorkRole = (role: Role) => role !== 'pupil' && role !== 'guardian
 export const isWork = ({ role }: HeldRole) => isWorkRole(role)
 
 /**
- * Rights that decide on those of other people: they stay with their holder.
+ * Rights that decide on those of other people stay with their holder. All the
+ * staff already has the last one.
  */
-const NEVER_LENT: Action[] = ['staff.manage', 'rights.adjust']
+const NEVER_LENT: Action[] = ['staff.manage', 'rights.adjust', 'structure.view']
 
 export const isLendable = (action: Action) => !NEVER_LENT.includes(action)
+
+/**
+ * Reading a list of rooms tells nothing about anybody: the log would only grow.
+ */
+export const isReadingLogged = (action: Action) => action !== 'structure.view'
 
 function scopeOf({ role, levelIds }: HeldRole): Scope {
   if (role === 'pupil') return { kind: 'self' }

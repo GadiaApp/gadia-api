@@ -3,6 +3,11 @@ import type { GroupKind } from '#models/group'
 import type { GuardianAccess } from '#models/guardianship'
 import type { StaffRoleName } from '#models/staff_role'
 import { FIRST_NAMES, LAST_NAMES } from '#services/demo_school/names'
+import {
+  buildDemoStructure,
+  type DemoStructure,
+  SUBJECT_NAMES,
+} from '#services/demo_school/structure'
 
 interface Period {
   startsOn: string
@@ -31,6 +36,7 @@ export interface DemoGroup {
 export interface DemoSchool {
   schoolYear: { id: string; name: string; startsOn: string; endsOn: string }
   levels: { id: string; name: string; position: number }[]
+  structure: DemoStructure
   groups: DemoGroup[]
   people: DemoPerson[]
   enrolments: ({ id: string; pupilId: string; groupId: string; kind: GroupKind } & Period)[]
@@ -57,18 +63,6 @@ const LEVELS = [
 const PUPILS_PER_CLASS = 30
 const PUPILS = 600
 const REPEATING_PUPILS = 10
-const SUBJECTS = [
-  'Mathématiques',
-  'Français',
-  'Histoire-géographie',
-  'Anglais',
-  'Espagnol',
-  'Physique-chimie',
-  'SVT',
-  'SES',
-  'Philosophie',
-  'EPS',
-]
 const TEACHERS_PER_SUBJECT = 5
 const GROUPS_PER_LEVEL = 4
 
@@ -124,13 +118,17 @@ export function buildDemoSchool(day: string): DemoSchool {
   const { first, last } = yearOf(day)
   const wholeYear = { startsOn: `${first}-09-01`, endsOn: `${last}-08-31` }
   const always = { startsOn: `${first}-09-01`, endsOn: null }
+  const schoolYear = { id: idOf('year', first), name: `${first}-${last}`, ...wholeYear }
+  const levels = LEVELS.map(({ name }, index) => ({
+    id: idOf('level', index),
+    name,
+    position: index + 1,
+  }))
+  const levelIds = levels.map(({ id }) => id)
   const school: DemoSchool = {
-    schoolYear: { id: idOf('year', first), name: `${first}-${last}`, ...wholeYear },
-    levels: LEVELS.map(({ name }, index) => ({
-      id: idOf('level', index),
-      name,
-      position: index + 1,
-    })),
+    schoolYear,
+    levels,
+    structure: buildDemoStructure({ id: schoolYear.id, first, last }, levelIds, idOf),
     groups: [],
     people: [],
     enrolments: [],
@@ -196,7 +194,7 @@ export function buildDemoSchool(day: string): DemoSchool {
     school.teachings.push({ id: idOf('teaching', key), teacherId, groupId, subject, ...period })
   }
 
-  const teachers = SUBJECTS.map((subject, subjectIndex) =>
+  const teachers = SUBJECT_NAMES.map((subject, subjectIndex) =>
     Array.from({ length: TEACHERS_PER_SUBJECT }, (_, index) => {
       const isReference = subjectIndex === 0 && index === leaClass
       const names = isReference ? { firstName: 'Claire', lastName: 'Martin' } : {}
@@ -210,12 +208,12 @@ export function buildDemoSchool(day: string): DemoSchool {
   )
   const martin = teachers[0][leaClass]
   mixedGroups.flat().forEach(({ id }, index) => {
-    const spanish = teachers[SUBJECTS.indexOf('Espagnol')]
+    const spanish = teachers[SUBJECT_NAMES.indexOf('Espagnol')]
     teach(spanish[index % spanish.length].id, id, 'Espagnol', wholeYear)
   })
 
   const substitute = addPerson('substitute', addContact('substitute', school.people.length))
-  teach(substitute.id, classes[leaClass].id, SUBJECTS[0], {
+  teach(substitute.id, classes[leaClass].id, SUBJECT_NAMES[0], {
     startsOn: `${last}-03-03`,
     endsOn: `${last}-03-21`,
   })

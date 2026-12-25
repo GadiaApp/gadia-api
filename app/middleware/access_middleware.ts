@@ -4,7 +4,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import vine from '@vinejs/vine'
 import type { Target } from '#contracts/logs'
 import type { SignInStep } from '#contracts/mfa'
-import type { Action, Grant } from '#contracts/rights'
+import { type Action, type Grant, isReadingLogged } from '#contracts/rights'
 import { MfaRequired } from '#exceptions/mfa_exceptions'
 import { RightMissing } from '#exceptions/rights_exceptions'
 import { SignedOut } from '#exceptions/sign_in_exceptions'
@@ -35,7 +35,7 @@ declare module '@adonisjs/core/http' {
     /**
      * Tells what the route shows, and the rights that allow it. Without any
      * right, the access is logged as refused. Required on the routes that need a
-     * right, and missing on the others.
+     * right, and missing on the others and on those that only show the structure.
      */
     accessed: (target: Target, grants: Grant[]) => void
 
@@ -70,7 +70,7 @@ export default class AccessMiddleware {
       throw new RightMissing()
     }
     await requireProof(ctx)
-    return this.logAccess(ctx, next, rule)
+    return isReadingLogged(rule) ? this.logAccess(ctx, next, rule) : next()
   }
 
   /**

@@ -1,0 +1,100 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
+import {
+  CodeTaken,
+  InUse,
+  LevelTaken,
+  NameTaken,
+  ReferenceNotFound,
+  StructureNotFound,
+  TermsOverlap,
+  YearsOverlap,
+} from '#exceptions/structure_exceptions'
+
+const FOREIGN_KEY = '23503'
+
+const REFUSALS: Record<string, new () => Error> = {
+  subjects_code_unique: CodeTaken,
+  term_plan_levels_school_year_id_level_id_unique: LevelTaken,
+  school_years_overlap: YearsOverlap,
+  terms_overlap: TermsOverlap,
+}
+
+/**
+ * Turns the refusal of PostgreSQL into one that the screens understand
+ */
+function translate(error: any, MissingLink: new () => Error): unknown {
+  const constraint = String(error?.constraint ?? '')
+  const Refusal = /_name_(any_case|unique)$/.test(constraint) ? NameTaken : REFUSALS[constraint]
+  if (Refusal) return new Refusal()
+  return error?.code === FOREIGN_KEY ? new MissingLink() : error
+}
+
+/**
+ * Writes a part of the structure of the school with its line in the log, or
+ * nothing at all. Without an identifier, the line is about several rows.
+ */
+export async function changeStructure<Result extends { id: string | null }>(
+  ctx: HttpContext,
+  write: (trx: TransactionClientContract) => Promise<Result>,
+  MissingLink: new () => Error = ReferenceNotFound
+): Promise<Result> {
+  try {
+    return await db.transaction(async (trx) => {
+      const result = await write(trx)
+      const grants = ctx.signedIn.rights.of('structure.manage')
+      await ctx.changed(trx, { kind: 'structure', id: result.id }, grants)
+      return result
+    })
+  } catch (error) {
+    throw translate(error, MissingLink)
+  }
+}
+
+/**
+ * Two changes of the same row wait for each other.
+ */
+export async function lockRow<Model extends LucidModel>(
+  model: Model,
+  id: string,
+  client: TransactionClientContract
+): Promise<InstanceType<Model>> {
+  const row = await model.query({ client }).where('id', id).forUpdate().first()
+  if (!row) throw new StructureNotFound()
+  return row as InstanceType<Model>
+}
+
+/**
+ * Changes the given fields of a row, and leaves the others.
+ */
+export async function updateRow<Model extends LucidModel>(
+  ctx: HttpContext,
+  model: Model,
+  id: string,
+  values: Partial<ModelAttributes<InstanceType<Model>>>
+) {
+  await changeStructure(ctx, async (trx) => {
+    const row = await lockRow(model, id, trx)
+    await row.merge(values as any).save()
+    return { id }
+  })
+  return null
+}
+
+/**
+ * Deletes a row that nothing uses.
+ */
+export async function removeRow(ctx: HttpContext, model: LucidModel, id: string) {
+  await changeStructure(
+    ctx,
+    async (trx) => {
+      const row = await lockRow(model, id, trx)
+      await row.delete()
+      return { id }
+    },
+    InUse
+  )
+  return null
+}

@@ -94,6 +94,8 @@ export interface Api {
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
+            | 'structure.manage'
+            | 'structure.view'
           >
           canLend: boolean
         }
@@ -106,6 +108,30 @@ export interface Api {
     query: {}
     body: { code: string; login: string }
     response: { firstName: string }
+  }
+  'closures.create': {
+    method: 'POST'
+    url: '/api/years/:id/closures'
+    params: { id: string | number }
+    query: {}
+    body: { name: string; startsOn: string; endsOn: string }
+    response: { id: string }
+  }
+  'closures.remove': {
+    method: 'DELETE'
+    url: '/api/closures/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'closures.update': {
+    method: 'PATCH'
+    url: '/api/closures/:id'
+    params: { id: string | number }
+    query: {}
+    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
+    response: null
   }
   'delegations.colleagues': {
     method: 'GET'
@@ -132,6 +158,8 @@ export interface Api {
         | 'rights.adjust'
         | 'school.update'
         | 'staff.manage'
+        | 'structure.manage'
+        | 'structure.view'
       >
       given: Array<{
         id: string
@@ -146,6 +174,8 @@ export interface Api {
           | 'rights.adjust'
           | 'school.update'
           | 'staff.manage'
+          | 'structure.manage'
+          | 'structure.view'
         >
         from: string
         until: string
@@ -163,6 +193,8 @@ export interface Api {
           | 'rights.adjust'
           | 'school.update'
           | 'staff.manage'
+          | 'structure.manage'
+          | 'structure.view'
         >
         from: string
         until: string
@@ -188,6 +220,8 @@ export interface Api {
         | 'rights.adjust'
         | 'school.update'
         | 'staff.manage'
+        | 'structure.manage'
+        | 'structure.view'
       >
     }
     response: { id: string }
@@ -273,6 +307,14 @@ export interface Api {
     body: {}
     response: { name: string; version: string }
   }
+  'levels.create': {
+    method: 'POST'
+    url: '/api/levels'
+    params: {}
+    query: {}
+    body: { name: string }
+    response: { id: string }
+  }
   'levels.index': {
     method: 'GET'
     url: '/api/levels'
@@ -280,6 +322,30 @@ export interface Api {
     query: {}
     body: {}
     response: Array<{ id: string; name: string }>
+  }
+  'levels.remove': {
+    method: 'DELETE'
+    url: '/api/levels/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'levels.sort': {
+    method: 'PUT'
+    url: '/api/levels/order'
+    params: {}
+    query: {}
+    body: { ids: Array<string> }
+    response: null
+  }
+  'levels.update': {
+    method: 'PATCH'
+    url: '/api/levels/:id'
+    params: { id: string | number }
+    query: {}
+    body: { name: string }
+    response: null
   }
   'logs.accesses': {
     method: 'GET'
@@ -300,6 +366,8 @@ export interface Api {
         | 'rights.adjust'
         | 'school.update'
         | 'staff.manage'
+        | 'structure.manage'
+        | 'structure.view'
         | null
     }
     body: {}
@@ -316,6 +384,8 @@ export interface Api {
           | 'rights.adjust'
           | 'school.update'
           | 'staff.manage'
+          | 'structure.manage'
+          | 'structure.view'
         person:
           | { id: string; firstName: null; lastName: null }
           | { id: string; firstName: string; lastName: string }
@@ -324,7 +394,16 @@ export interface Api {
           | { id: string; firstName: null; lastName: null }
           | { id: string; firstName: string; lastName: string }
           | null
-        targetKind: 'alerts' | 'group' | 'list' | 'log' | 'person' | 'pupil' | 'setting' | null
+        targetKind:
+          | 'alerts'
+          | 'group'
+          | 'list'
+          | 'log'
+          | 'person'
+          | 'pupil'
+          | 'setting'
+          | 'structure'
+          | null
         targetPerson:
           | { id: string; firstName: null; lastName: null }
           | { id: string; firstName: string; lastName: string }
@@ -602,6 +681,8 @@ export interface Api {
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
+            | 'structure.manage'
+            | 'structure.view'
           >
           canLend: boolean
         }
@@ -790,6 +871,88 @@ export interface Api {
     body: { isEnabled: boolean | number | string }
     response: null
   }
+  'room_types.create': {
+    method: 'POST'
+    url: '/api/room-types'
+    params: {}
+    query: {}
+    body: { name: string }
+    response: { id: string }
+  }
+  'room_types.index': {
+    method: 'GET'
+    url: '/api/room-types'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{ id: string; name: string }>
+  }
+  'room_types.remove': {
+    method: 'DELETE'
+    url: '/api/room-types/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'room_types.update': {
+    method: 'PATCH'
+    url: '/api/room-types/:id'
+    params: { id: string | number }
+    query: {}
+    body: { name: string }
+    response: null
+  }
+  'rooms.create': {
+    method: 'POST'
+    url: '/api/rooms'
+    params: {}
+    query: {}
+    body: {
+      siteId?: string | null
+      capacity?: number | string | null
+      typeIds?: Array<string> | null
+      names: Array<string>
+    }
+    response: Array<{ id: string; name: string }>
+  }
+  'rooms.index': {
+    method: 'GET'
+    url: '/api/rooms'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      siteId: string
+      name: string
+      capacity: number | null
+      isActive: boolean
+      typeIds: Array<string>
+    }>
+  }
+  'rooms.remove': {
+    method: 'DELETE'
+    url: '/api/rooms/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'rooms.update': {
+    method: 'PATCH'
+    url: '/api/rooms/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name?: string | null
+      siteId?: string | null
+      capacity?: number | string | null
+      typeIds?: Array<string> | null
+      isActive?: boolean | number | string | null
+    }
+    response: null
+  }
   'school.remove_logo': {
     method: 'DELETE'
     url: '/api/school/logo'
@@ -822,6 +985,66 @@ export interface Api {
     body: { name: string }
     response: null
   }
+  'school_years.create': {
+    method: 'POST'
+    url: '/api/years'
+    params: {}
+    query: {}
+    body: { name: string; startsOn: string; endsOn: string }
+    response: { id: string }
+  }
+  'school_years.index': {
+    method: 'GET'
+    url: '/api/years'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      state: 'current' | 'over' | 'upcoming'
+      id: string
+      name: string
+      startsOn: string
+      endsOn: string
+    }>
+  }
+  'school_years.remove': {
+    method: 'DELETE'
+    url: '/api/years/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'school_years.show': {
+    method: 'GET'
+    url: '/api/years/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      termPlans: Array<{
+        id: string
+        name: string
+        version: number
+        levelIds: Array<string>
+        terms: Array<{ id: string; name: string; startsOn: string; endsOn: string }>
+      }>
+      closures: Array<{ id: string; name: string; startsOn: string; endsOn: string }>
+      state: 'current' | 'over' | 'upcoming'
+      id: string
+      name: string
+      startsOn: string
+      endsOn: string
+    }
+  }
+  'school_years.update': {
+    method: 'PATCH'
+    url: '/api/years/:id'
+    params: { id: string | number }
+    query: {}
+    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
+    response: null
+  }
   'second_step.enter': {
     method: 'POST'
     url: '/api/auth/mfa/code'
@@ -846,6 +1069,8 @@ export interface Api {
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
+            | 'structure.manage'
+            | 'structure.view'
           >
           canLend: boolean
         }
@@ -875,6 +1100,8 @@ export interface Api {
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
+            | 'structure.manage'
+            | 'structure.view'
           >
           canLend: boolean
         }
@@ -904,6 +1131,8 @@ export interface Api {
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
+            | 'structure.manage'
+            | 'structure.view'
           >
           canLend: boolean
         }
@@ -915,6 +1144,38 @@ export interface Api {
     params: {}
     query: {}
     body: {}
+    response: null
+  }
+  'sites.create': {
+    method: 'POST'
+    url: '/api/sites'
+    params: {}
+    query: {}
+    body: { address?: string | null; name: string }
+    response: { id: string }
+  }
+  'sites.index': {
+    method: 'GET'
+    url: '/api/sites'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{ id: string; name: string; address: string | null }>
+  }
+  'sites.remove': {
+    method: 'DELETE'
+    url: '/api/sites/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'sites.update': {
+    method: 'PATCH'
+    url: '/api/sites/:id'
+    params: { id: string | number }
+    query: {}
+    body: { name?: string | null; address?: string | null }
     response: null
   }
   'staff.alerts': {
@@ -982,5 +1243,89 @@ export interface Api {
         lastName: string
       }
     }>
+  }
+  'subjects.create': {
+    method: 'POST'
+    url: '/api/subjects'
+    params: {}
+    query: {}
+    body: {
+      code?: string | null
+      isActive?: boolean | number | string | null
+      shortName?: string | null
+      colour?: number | string | null
+      name: string
+    }
+    response: { id: string }
+  }
+  'subjects.index': {
+    method: 'GET'
+    url: '/api/subjects'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      name: string
+      shortName: string
+      code: string | null
+      colour: number
+      isActive: boolean
+    }>
+  }
+  'subjects.remove': {
+    method: 'DELETE'
+    url: '/api/subjects/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'subjects.update': {
+    method: 'PATCH'
+    url: '/api/subjects/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      code?: string | null
+      name?: string | null
+      isActive?: boolean | number | string | null
+      shortName?: string | null
+      colour?: number | string | null
+    }
+    response: null
+  }
+  'term_plans.create': {
+    method: 'POST'
+    url: '/api/years/:id/term-plans'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name: string
+      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
+      levelIds: Array<string>
+    }
+    response: { id: string }
+  }
+  'term_plans.remove': {
+    method: 'DELETE'
+    url: '/api/term-plans/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'term_plans.update': {
+    method: 'PUT'
+    url: '/api/term-plans/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name: string
+      version: number | string
+      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
+      levelIds: Array<string>
+    }
+    response: null
   }
 }
