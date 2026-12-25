@@ -70,6 +70,7 @@ const WITHOUT_PROOF = [
   'POST /api/imports/:id/check',
   'PUT /api/imports/:id/decisions',
   'POST /api/imports/:id/files',
+  'POST /api/imports/:id/official-files',
   'DELETE /api/imports/:id/files/:fileId',
   'PUT /api/imports/:id/files/:fileId/columns',
   'POST /api/auth/mfa/code',

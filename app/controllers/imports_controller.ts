@@ -6,6 +6,7 @@ import ImportItem from '#models/import_item'
 import ImportApplication from '#services/import/import_application'
 import ImportDecisions from '#services/import/import_decisions'
 import ImportDrafts, { describeFile } from '#services/import/import_drafts'
+import { describeOfficialFile, listMissing } from '#services/import/official/official_drafts'
 import { describeName } from '#services/names'
 import { changeStructure } from '#services/structure_change'
 import { idValidator } from '#validators/id'
@@ -23,6 +24,7 @@ const PER_PAGE = 50
 const describe = (row: Import) => ({
   id: row.id,
   yearId: row.schoolYearId,
+  source: row.source,
   state: row.state,
   failure: row.failure,
   counts: row.counts ?? [],
@@ -62,7 +64,13 @@ export default class ImportsController {
       .first()
     if (!found) throw new StructureNotFound()
     accessed({ kind: 'import', id: found.id }, signedIn.rights.of('import.run'))
-    return { ...describe(found), files: found.files.map(describeFile) }
+    const isCsv = found.source === 'csv'
+    return {
+      ...describe(found),
+      files: isCsv ? found.files.map(describeFile) : [],
+      officialFiles: isCsv ? [] : found.files.map(describeOfficialFile),
+      missing: isCsv ? [] : listMissing(found.files),
+    }
   }
 
   /**
@@ -149,12 +157,12 @@ export default class ImportsController {
   }
 
   async create(ctx: HttpContext) {
-    const { yearId } = await ctx.request.validateUsing(newImportValidator)
+    const { yearId, source } = await ctx.request.validateUsing(newImportValidator)
     const { personId } = ctx.signedIn.account
     return changeStructure(
       ctx,
       async (trx) => {
-        const { id } = await new ImportDrafts(trx).open(yearId, personId)
+        const { id } = await new ImportDrafts(trx).open(yearId, personId, source)
         return { id }
       },
       StructureNotFound,

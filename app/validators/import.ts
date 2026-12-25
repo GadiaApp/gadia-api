@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { IMPORT_SOURCES } from '#models/import'
 import { IMPORT_KINDS } from '#services/import/columns'
 import { MAX_COLUMNS } from '#services/import/csv_reader'
 import { ITEM_ACTIONS, ITEM_SUBJECTS } from '#services/import/plan_types'
@@ -7,7 +8,10 @@ import { ACCESSES } from '#services/import/values'
 const id = () => vine.string().uuid().toLowerCase()
 const fileParams = () => vine.object({ id: id(), fileId: id() })
 
-export const newImportValidator = vine.create({ yearId: id() })
+export const newImportValidator = vine.create({
+  yearId: id(),
+  source: vine.enum(IMPORT_SOURCES).optional(),
+})
 
 export const importFileValidator = vine.create({ params: fileParams() })
 

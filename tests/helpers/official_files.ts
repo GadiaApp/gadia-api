@@ -1,0 +1,103 @@
+import { crc32, deflateRawSync } from 'node:zlib'
+
+/**
+ * Values that the real files hold, and that must never leave the reader
+ */
+export const FORBIDDEN = {
+  nationalNumber: '9912345678K',
+  staffNumber: '09A9912345XYZ',
+  profession: 'PROFESSION-9999',
+  birthPlace: 'COMMUNE-NAISSANCE-9999',
+  iban: 'FR7699999999999999999999999',
+  sex: 'SEXE-9999',
+}
+
+interface Origin {
+  school?: string
+  year?: string
+}
+
+const siecle = (root: string, content: string, { school = '0699999Z', year = '2026' }: Origin) =>
+  `<?xml version="1.0" encoding="ISO-8859-15"?>
+<${root} VERSION="3.0"><PARAMETRES><UAJ>${school}</UAJ><ANNEE_SCOLAIRE>${year}</ANNEE_SCOLAIRE></PARAMETRES>
+<DONNEES>${content}</DONNEES></${root}>`
+
+/**
+ * An invented school, written as the software of the ministry does
+ */
+export const officialFiles = {
+  sts: ({ school = '0699999Z', year = '2026' }: Origin = {}) =>
+    `<?xml version="1.0" encoding="UTF-8"?>
+<STS_EDT><PARAMETRES><UAJ CODE="${school}"><SIGLE>LYC</SIGLE></UAJ><ANNEE_SCOLAIRE ANNEE="${year}"/></PARAMETRES>
+<NOMENCLATURES><MATIERES><MATIERE CODE="030201"><CODE_GESTION>AGL1</CODE_GESTION><LIBELLE_COURT>ANGLAIS</LIBELLE_COURT><LIBELLE_LONG>ANGLAIS LV1</LIBELLE_LONG></MATIERE></MATIERES></NOMENCLATURES>
+<DONNEES><STRUCTURE><DIVISIONS><DIVISION CODE="2A"><LIBELLE_LONG>Seconde A</LIBELLE_LONG><SERVICES><SERVICE CODE_MATIERE="030201" CODE_MOD_COURS="CG"><ENSEIGNANTS><ENSEIGNANT ID="501" TYPE="epp"/></ENSEIGNANTS></SERVICE></SERVICES></DIVISION></DIVISIONS><GROUPES/></STRUCTURE>
+<INDIVIDUS><INDIVIDU ID="501" TYPE="epp"><NUMEN>${FORBIDDEN.staffNumber}</NUMEN><SEXE>${FORBIDDEN.sex}</SEXE><NOM_USAGE>FAURE</NOM_USAGE><NOM_PATRONYMIQUE>FAURE</NOM_PATRONYMIQUE><PRENOM>Hélène</PRENOM><FONCTION>ENS</FONCTION></INDIVIDU></INDIVIDUS></DONNEES></STS_EDT>`,
+
+  nomenclature: (origin: Origin = {}) =>
+    siecle(
+      'BEE_NOMENCLATURES',
+      `<MEFS><MEF CODE_MEF="20010019110"><FORMATION>2NDE</FORMATION><LIBELLE_LONG>SECONDE GENERALE</LIBELLE_LONG></MEF></MEFS>
+<MATIERES><MATIERE CODE_MATIERE="030201"><CODE_GESTION>AGL1</CODE_GESTION><LIBELLE_LONG>ANGLAIS LV1</LIBELLE_LONG></MATIERE></MATIERES>`,
+      origin
+    ),
+
+  structures: (origin: Origin = {}) =>
+    siecle(
+      'BEE_STRUCTURES',
+      `<DIVISIONS><DIVISION CODE="2A"><LIBELLE_LONG>Seconde A</LIBELLE_LONG></DIVISION></DIVISIONS>`,
+      origin
+    ),
+
+  pupils: (origin: Origin = {}) =>
+    siecle(
+      'BEE_ELEVES',
+      `<ELEVES><ELEVE ELEVE_ID="1204" ELENOET="77"><ID_NATIONAL>${FORBIDDEN.nationalNumber}</ID_NATIONAL><CODE_SEXE>${FORBIDDEN.sex}</CODE_SEXE><NOM_DE_FAMILLE>COLIN</NOM_DE_FAMILLE><PRENOM>Émile</PRENOM><DATE_NAISS>27/01/2011</DATE_NAISS><CODE_COMMUNE_INSEE_NAISS>${FORBIDDEN.birthPlace}</CODE_COMMUNE_INSEE_NAISS><SCOLARITE_AN_DERNIER><PRENOM>${FORBIDDEN.birthPlace}</PRENOM></SCOLARITE_AN_DERNIER></ELEVE></ELEVES>
+<STRUCTURES><STRUCTURES_ELEVE ELEVE_ID="1204"><STRUCTURE><CODE_STRUCTURE>2A</CODE_STRUCTURE><TYPE_STRUCTURE>D</TYPE_STRUCTURE></STRUCTURE></STRUCTURES_ELEVE></STRUCTURES>`,
+      origin
+    ),
+
+  guardians: (origin: Origin = {}) =>
+    siecle(
+      'BEE_RESPONSABLES',
+      `<PERSONNES><PERSONNE PERSONNE_ID="5310"><NOM_DE_FAMILLE>COLIN</NOM_DE_FAMILLE><PRENOM>Ana</PRENOM><CODE_PROFESSION>${FORBIDDEN.profession}</CODE_PROFESSION><TEL_PORTABLE>0199000001</TEL_PORTABLE></PERSONNE></PERSONNES>
+<RESPONSABLES><RESPONSABLE_ELEVE><ELEVE_ID>1204</ELEVE_ID><PERSONNE_ID>5310</PERSONNE_ID><RESP_LEGAL>1</RESP_LEGAL><NIVEAU_RESPONSABILITE>1</NIVEAU_RESPONSABILITE><IBAN>${FORBIDDEN.iban}</IBAN></RESPONSABLE_ELEVE></RESPONSABLES>`,
+      origin
+    ),
+}
+
+export const inLatin = (text: string) => Buffer.from(text, 'latin1')
+
+/**
+ * A ZIP archive. "declared" lies about the size of what it holds.
+ */
+export function zip(files: { name: string; content: Buffer; declared?: number }[]) {
+  const parts: Buffer[] = []
+  const directory: Buffer[] = []
+  let offset = 0
+  for (const { name, content, declared = content.length } of files) {
+    const packed = deflateRawSync(content)
+    const label = Buffer.from(name)
+    const common = Buffer.alloc(26)
+    common.writeUInt16LE(20, 0)
+    common.writeUInt16LE(8, 4)
+    common.writeUInt32LE(crc32(content), 10)
+    common.writeUInt32LE(packed.length, 14)
+    common.writeUInt32LE(declared, 18)
+    common.writeUInt16LE(label.length, 22)
+    const local = Buffer.concat([Buffer.from('PK\u0003\u0004'), common, label, packed])
+    const tail = Buffer.alloc(14)
+    tail.writeUInt32LE(offset, 10)
+    directory.push(
+      Buffer.concat([Buffer.from('PK\u0001\u0002'), Buffer.from([20, 0]), common, tail, label])
+    )
+    parts.push(local)
+    offset += local.length
+  }
+  const listed = Buffer.concat(directory)
+  const end = Buffer.alloc(18)
+  end.writeUInt16LE(files.length, 4)
+  end.writeUInt16LE(files.length, 6)
+  end.writeUInt32LE(listed.length, 8)
+  end.writeUInt32LE(offset, 12)
+  return Buffer.concat([...parts, listed, Buffer.from('PK\u0005\u0006'), end])
+}

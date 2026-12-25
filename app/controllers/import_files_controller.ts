@@ -5,6 +5,7 @@ import { StructureNotFound } from '#exceptions/structure_exceptions'
 import type ImportFile from '#models/import_file'
 import { type ImportKind, templateOf } from '#services/import/columns'
 import ImportDrafts, { describeFile } from '#services/import/import_drafts'
+import OfficialDrafts, { readOfficialUpload } from '#services/import/official/official_drafts'
 import { changeStructure } from '#services/structure_change'
 import { readUpload } from '#services/upload'
 import { idValidator } from '#validators/id'
@@ -15,6 +16,7 @@ import {
 } from '#validators/import'
 
 const MAX_BYTES = 5 * 1024 * 1024
+const MAX_OFFICIAL_BYTES = 20 * 1024 * 1024
 const LONGEST_NAME = 200
 
 const TEMPLATE_NAMES: Record<ImportKind, string> = {
@@ -47,6 +49,21 @@ export default class ImportFilesController {
     return describeFile(file)
   }
 
+  /**
+   * One file, or an archive of several
+   */
+  async addOfficial(ctx: HttpContext) {
+    const { params } = await ctx.request.validateUsing(idValidator)
+    const upload = await readUpload(ctx, 'file', MAX_OFFICIAL_BYTES, FileTooLarge)
+    if (upload.content.length === 0) throw new FileEmpty()
+    const files = await readOfficialUpload(upload)
+    const named = files.map((file) => ({ ...file, name: cleanName(file.name) }))
+    await this.change(ctx, params.id, (_, trx) =>
+      new OfficialDrafts(trx).addFiles(params.id, named)
+    )
+    return named.map(({ kind, name, count }) => ({ kind, name, rowCount: count }))
+  }
+
   async remove(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(importFileValidator)
     await this.change(ctx, params.id, (drafts) => drafts.removeFile(params.id, params.fileId))
@@ -77,11 +94,11 @@ export default class ImportFilesController {
   private async change<Result>(
     ctx: HttpContext,
     id: string,
-    write: (drafts: ImportDrafts) => Promise<Result>
+    write: (drafts: ImportDrafts, trx: TransactionClientContract) => Promise<Result>
   ): Promise<Result> {
     const change = async (trx: TransactionClientContract) => ({
       id,
-      written: await write(new ImportDrafts(trx)),
+      written: await write(new ImportDrafts(trx), trx),
     })
     const logged = { action: 'import.run', kind: 'import', id } as const
     const { written } = await changeStructure(ctx, change, StructureNotFound, logged)

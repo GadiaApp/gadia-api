@@ -3351,6 +3351,81 @@
         }
       }
     },
+    "/api/imports/{id}/official-files": {
+      "post": {
+        "operationId": "import_files.add_official",
+        "summary": "import_files.add_official",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["import_files"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "siecle_guardians",
+                              "siecle_nomenclature",
+                              "siecle_pupils",
+                              "siecle_structures",
+                              "sts"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "rowCount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["kind", "name", "rowCount"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports/{id}/files/{fileId}/columns": {
       "put": {
         "operationId": "import_files.choose_columns",
@@ -3839,11 +3914,56 @@
                             ]
                           }
                         },
+                        "officialFiles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "siecle_guardians",
+                                  "siecle_nomenclature",
+                                  "siecle_pupils",
+                                  "siecle_structures",
+                                  "sts"
+                                ]
+                              },
+                              "rowCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["id", "name", "kind", "rowCount"]
+                          }
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "siecle_guardians",
+                              "siecle_nomenclature",
+                              "siecle_pupils",
+                              "siecle_structures",
+                              "sts"
+                            ]
+                          }
+                        },
                         "id": {
                           "type": "string"
                         },
                         "yearId": {
                           "type": "string"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": ["csv", "official"]
                         },
                         "state": {
                           "type": "string",
@@ -3936,8 +4056,11 @@
                       },
                       "required": [
                         "files",
+                        "officialFiles",
+                        "missing",
                         "id",
                         "yearId",
+                        "source",
                         "state",
                         "failure",
                         "counts",
@@ -4036,6 +4159,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": ["csv", "official", null],
+                    "nullable": true
+                  },
                   "yearId": {
                     "type": "string"
                   }
@@ -4117,6 +4245,10 @@
                           },
                           "yearId": {
                             "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["csv", "official"]
                           },
                           "state": {
                             "type": "string",
@@ -4210,6 +4342,7 @@
                         "required": [
                           "id",
                           "yearId",
+                          "source",
                           "state",
                           "failure",
                           "counts",

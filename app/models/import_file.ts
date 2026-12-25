@@ -1,6 +1,7 @@
 import { column } from '@adonisjs/lucid/orm'
 import UuidModel from '#models/uuid_model'
 import type { Columns, ImportKind } from '#services/import/columns'
+import type { OfficialKind } from '#services/import/official/closed_list'
 
 /**
  * The driver would write a list as an array of PostgreSQL
@@ -19,10 +20,17 @@ export default class ImportFile extends UuidModel {
   declare name: string
 
   @column()
-  declare kind: ImportKind
+  declare kind: ImportKind | OfficialKind
 
   /**
-   * Heavy: missing from the lists
+   * Only in an official file
+   */
+  @column()
+  declare schoolCode: string | null
+
+  /**
+   * The CSV file, or the part of an official one that Gadia reads. Heavy:
+   * missing from the lists.
    */
   @column({ serializeAs: null })
   declare content: Buffer
