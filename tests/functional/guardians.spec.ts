@@ -106,8 +106,11 @@ test.group('Guardians', (group) => {
     const former = await createPerson('Zoé', 'Sanslien')
     const teacher = await createPerson('Yann', 'Petit')
     const teaching = await Teaching.query().where('teacherId', substitute.id).firstOrFail()
-    const { groupId, subject } = teaching
-    await Teaching.create({ groupId, subject, teacherId: teacher.id, startsOn: TODAY })
+    await Teaching.create({
+      courseId: teaching.courseId,
+      teacherId: teacher.id,
+      startsOn: TODAY,
+    })
 
     for (const person of [other, former, paul, teacher]) {
       assert.equal(await add(cpe.browser, lea, { personId: person.id }), 'E_PERSON_NOT_FOUND')

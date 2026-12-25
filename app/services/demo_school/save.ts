@@ -1,9 +1,11 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import ClosedPeriod from '#models/closed_period'
+import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
+import HeadTeacher from '#models/head_teacher'
 import Level from '#models/level'
 import Person from '#models/person'
 import Room from '#models/room'
@@ -59,7 +61,16 @@ export async function saveDemoSchool(day: string) {
     await bulkInsert(Group, school.groups, trx)
     await bulkInsert(Person, school.people, trx)
     await bulkInsert(Enrolment, school.enrolments, trx)
+    await bulkInsert(Course, school.courses, trx)
+    await trx.table('course_groups').multiInsert(
+      school.courseGroups.map(({ courseId, groupId }) => ({
+        course_id: courseId,
+        group_id: groupId,
+        school_year_id: school.schoolYear.id,
+      }))
+    )
     await bulkInsert(Teaching, school.teachings, trx)
+    await bulkInsert(HeadTeacher, school.headTeachers, trx)
     await bulkInsert(Guardianship, school.guardianships, trx)
     await bulkInsert(StaffRole, school.staffRoles, trx)
     await trx.table('staff_role_levels').multiInsert(

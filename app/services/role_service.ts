@@ -6,22 +6,22 @@ const isActive = (table: string) =>
   `${table}.starts_on <= :day and (${table}.ends_on is null or ${table}.ends_on >= :day)`
 
 /**
- * A link without a last day stops with the school year of its group
+ * A link without a last day stops with the school year of its group or course
  */
-const IN_YEAR = `
-  join groups on groups.id = link.group_id
-  join school_years on school_years.id = groups.school_year_id
+const inYear = (table: 'groups' | 'courses', column: string) => `
+  join ${table} on ${table}.id = link.${column}
+  join school_years on school_years.id = ${table}.school_year_id
     and :day between school_years.starts_on and school_years.ends_on
 `
 
 const rolesQuery = (person: string) => `
   select 'pupil' as role, null::uuid[] as levels where exists
-    (select from enrolments link ${IN_YEAR} where pupil_id = ${person} and ${isActive('link')})
+    (select from enrolments link ${inYear('groups', 'group_id')} where pupil_id = ${person} and ${isActive('link')})
   union all select 'guardian', null where exists
     (select from guardianships link
       where guardian_id = ${person} and access <> 'none' and ${isActive('link')})
   union all select 'teacher', null where exists
-    (select from teachings link ${IN_YEAR} where teacher_id = ${person} and ${isActive('link')})
+    (select from teachings link ${inYear('courses', 'course_id')} where teacher_id = ${person} and ${isActive('link')})
   union all select role,
     (select array_agg(level_id) from staff_role_levels where staff_role_id = link.id)
     from staff_roles link where person_id = ${person} and ${isActive('link')}
@@ -66,7 +66,7 @@ const WORKERS = `
   select person_id as id from staff_roles
     where person_id = any(:people) and (ends_on is null or ends_on >= :day)
   union select teacher_id from teachings
-    join groups on groups.id = group_id
+    join courses on courses.id = course_id
     join school_years on school_years.id = school_year_id
     where teacher_id = any(:people) and school_years.ends_on >= :day
       and (teachings.ends_on is null or teachings.ends_on >= :day)

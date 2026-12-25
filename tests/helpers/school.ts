@@ -1,9 +1,9 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import Teaching from '#models/teaching'
 import EnrolmentService from '#services/enrolment_service'
 import GuardianshipService from '#services/guardianship_service'
 import Group from '#models/group'
+import { createTeaching } from '#tests/helpers/courses'
 import { createPerson, createStructure } from '#tests/helpers/people'
 
 const START = '2026-09-01'
@@ -29,13 +29,10 @@ export async function createReferenceSchool(outer?: TransactionClientContract) {
     const classmateOfPaul = await createPerson('Oscar', 'Vidal', trx)
 
     const teaching = { groupId: classB.id, subject: 'Mathématiques' }
-    await Teaching.create(
-      { ...teaching, teacherId: martin.id, startsOn: START, endsOn: END },
-      { client: trx }
-    )
-    await Teaching.create(
+    await createTeaching({ ...teaching, teacherId: martin.id, startsOn: START, endsOn: END }, trx)
+    await createTeaching(
       { ...teaching, teacherId: substitute.id, startsOn: '2027-03-03', endsOn: '2027-03-21' },
-      { client: trx }
+      trx
     )
 
     const enrolments = new EnrolmentService()

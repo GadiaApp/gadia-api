@@ -13,12 +13,12 @@ import Group from '#models/group'
 import Level from '#models/level'
 import Person from '#models/person'
 import StaffRole from '#models/staff_role'
-import Teaching from '#models/teaching'
 import { middleware } from '#start/kernel'
 import { breakLog, listAccesses } from '#tests/helpers/logs'
 import { createPerson } from '#tests/helpers/people'
 import { createReferenceSchool } from '#tests/helpers/school'
 import { onSchoolDay } from '#tests/helpers/school_day'
+import { createTeaching } from '#tests/helpers/courses'
 import { createStaff, signInAs } from '#tests/helpers/signed_in'
 
 router.get('/api/test/silent', () => ({ secret: 'shown' })).use(middleware.access('pupil.identity'))
@@ -126,7 +126,7 @@ test.group('Access log', (group) => {
     await signInAs(client, manager.id)
     const teacher = await createPerson('Jean', 'Prof')
     const link = { teacherId: teacher.id, groupId: classB.id, subject: 'Anglais' }
-    await Teaching.create({ ...link, startsOn: '2026-09-01' })
+    await createTeaching({ ...link, startsOn: '2026-09-01' })
     await new DelegationService().lend({
       lenderId: manager.id,
       borrowerId: teacher.id,

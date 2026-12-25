@@ -40,7 +40,10 @@ export interface DemoSchool {
   groups: DemoGroup[]
   people: DemoPerson[]
   enrolments: ({ id: string; pupilId: string; groupId: string; kind: GroupKind } & Period)[]
-  teachings: ({ id: string; teacherId: string; groupId: string; subject: string } & Period)[]
+  courses: { id: string; schoolYearId: string; subjectId: string; weeklyMinutes: number }[]
+  courseGroups: { courseId: string; groupId: string }[]
+  teachings: ({ id: string; teacherId: string; courseId: string } & Period)[]
+  headTeachers: ({ id: string; teacherId: string; groupId: string } & Period)[]
   guardianships: ({
     id: string
     pupilId: string
@@ -132,7 +135,10 @@ export function buildDemoSchool(day: string): DemoSchool {
     groups: [],
     people: [],
     enrolments: [],
+    courses: [],
+    courseGroups: [],
     teachings: [],
+    headTeachers: [],
     guardianships: [],
     staffRoles: [],
     staffRoleLevels: [],
@@ -189,9 +195,17 @@ export function buildDemoSchool(day: string): DemoSchool {
   const paulClass = classes.findIndex(({ name }) => name === '1re A')
   const leaClass = classes.findIndex(({ name }) => name === '2de B')
 
+  const subjectIds = new Map(school.structure.subjects.map(({ id, name }) => [name, id]))
+  const weeklyMinutes = 180
   const teach = (teacherId: string, groupId: string, subject: string, period: Period) => {
+    const courseId = idOf('course', `${groupId}:${subject}`)
+    if (!school.courses.some(({ id }) => id === courseId)) {
+      const subjectId = subjectIds.get(subject)!
+      school.courses.push({ id: courseId, schoolYearId: schoolYear.id, subjectId, weeklyMinutes })
+      school.courseGroups.push({ courseId, groupId })
+    }
     const key = `${teacherId}:${groupId}:${subject}:${period.startsOn}`
-    school.teachings.push({ id: idOf('teaching', key), teacherId, groupId, subject, ...period })
+    school.teachings.push({ id: idOf('teaching', key), teacherId, courseId, ...period })
   }
 
   const teachers = SUBJECT_NAMES.map((subject, subjectIndex) =>
@@ -206,6 +220,11 @@ export function buildDemoSchool(day: string): DemoSchool {
       return teacher
     })
   )
+  classes.forEach(({ id: groupId }, index) => {
+    const { id: teacherId } = teachers[index % teachers.length][index % TEACHERS_PER_SUBJECT]
+    const id = idOf('head-teacher', groupId)
+    school.headTeachers.push({ id, teacherId, groupId, ...wholeYear })
+  })
   const martin = teachers[0][leaClass]
   mixedGroups.flat().forEach(({ id }, index) => {
     const spanish = teachers[SUBJECT_NAMES.indexOf('Espagnol')]

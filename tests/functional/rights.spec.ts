@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { ACTIONS, type Action } from '#contracts/rights'
+import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship, { type GuardianAccess } from '#models/guardianship'
@@ -15,6 +16,7 @@ import GuardianshipService from '#services/guardianship_service'
 import RightsService from '#services/rights_service'
 import { createPerson } from '#tests/helpers/people'
 import { createReferenceSchool } from '#tests/helpers/school'
+import { createTeaching, findSubject } from '#tests/helpers/courses'
 import {
   DAY,
   drawSchool,
@@ -91,7 +93,7 @@ test.group('Rights | table', (group) => {
     const { id } = await createPerson('Someone')
     if (kind === 'teacher') {
       const link = { teacherId: id, groupId: classB.id, subject: 'Anglais' }
-      await Teaching.create({ ...link, startsOn: '2026-09-01' })
+      await createTeaching({ ...link, startsOn: '2026-09-01' })
     }
     const access = /\((\w+)\)/.exec(kind)?.[1] as GuardianAccess | undefined
     if (access) {
@@ -117,6 +119,22 @@ test.group('Rights | table', (group) => {
 
 test.group('Rights | reference cases', (group) => {
   group.each.setup(() => testUtils.db().truncate())
+
+  test('show both classes of a shared course, and nothing before it has groups', async ({
+    assert,
+  }) => {
+    const { classB, classOfPaul } = await createReferenceSchool()
+    const { id: teacherId } = await createPerson('Someone')
+    const { schoolYearId } = classB
+    const { id: subjectId } = await findSubject('EPS')
+    const course = await Course.create({ schoolYearId, subjectId })
+    await Teaching.create({ teacherId, courseId: course.id, startsOn: '2026-09-01' })
+    assert.deepEqual(await visible(teacherId), [])
+
+    const link = { school_year_id: schoolYearId }
+    await course.related('groups').attach({ [classB.id]: link, [classOfPaul.id]: link })
+    assert.deepEqual(await visible(teacherId), ['Léa', 'Nina', 'Oscar', 'Paul'])
+  })
 
   test('make a teacher and a mother of Mrs Martin', async ({ assert }) => {
     const { martin, paul, lea, pupilOfMartin, classmateOfPaul, classB, classOfPaul } =
@@ -210,7 +228,7 @@ test.group('Rights | reference cases', (group) => {
     }
     const { id: teacherId } = await createPerson('Someone')
     const link = { teacherId, groupId: spanish.id, subject: 'Espagnol' }
-    await Teaching.create({ ...link, startsOn: '2026-09-01' })
+    await createTeaching({ ...link, startsOn: '2026-09-01' })
     assert.deepEqual(await visible(teacherId), ['Léa', 'Paul'])
   })
 })

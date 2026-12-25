@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Action } from '#contracts/rights'
+import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import Group, { type GroupKind } from '#models/group'
 import Guardianship, { type GuardianAccess } from '#models/guardianship'
@@ -8,6 +9,7 @@ import Level from '#models/level'
 import Person from '#models/person'
 import SchoolYear from '#models/school_year'
 import StaffRole, { type StaffRoleName } from '#models/staff_role'
+import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import { bulkInsert } from '#services/bulk_insert'
 
@@ -76,16 +78,16 @@ export function drawSchool(random: Random) {
       ...period(),
     }))
   })
+  const subjects = [{ id: randomUUID(), name: 'Maths', shortName: 'Maths', colour: 1 }]
+  const courses = groups.flatMap(({ id, schoolYearId }) => {
+    const others = groups.filter((other) => other.schoolYearId === schoolYearId && other.id !== id)
+    const groupIds = random() < 0.4 ? [id, pick(others).id] : [id]
+    return [{ id: randomUUID(), schoolYearId, subjectId: subjects[0].id, groupIds }]
+  })
   const teachings = people.flatMap(({ id: teacherId }) =>
-    groups
+    courses
       .filter(() => random() < 0.15)
-      .map(({ id: groupId }) => ({
-        id: randomUUID(),
-        teacherId,
-        groupId,
-        subject: 'Maths',
-        ...period(),
-      }))
+      .map(({ id: courseId }) => ({ id: randomUUID(), teacherId, courseId, ...period() }))
   )
   const guardianships = people.flatMap(({ id: guardianId }) =>
     people
@@ -107,7 +109,18 @@ export function drawSchool(random: Random) {
       levelIds: random() < 0.5 ? [pick(levels).id] : [],
       ...period(),
     }))
-  return { years, levels, people, groups, enrolments, teachings, guardianships, staffRoles }
+  return {
+    years,
+    levels,
+    people,
+    groups,
+    enrolments,
+    subjects,
+    courses,
+    teachings,
+    guardianships,
+    staffRoles,
+  }
 }
 
 export type DrawnSchool = ReturnType<typeof drawSchool>
@@ -118,6 +131,21 @@ export async function saveSchool(school: DrawnSchool, trx: TransactionClientCont
   await bulkInsert(Group, school.groups, trx)
   await bulkInsert(Person, school.people, trx)
   await bulkInsert(Enrolment, school.enrolments, trx)
+  await bulkInsert(Subject, school.subjects, trx)
+  await bulkInsert(
+    Course,
+    school.courses.map(({ groupIds, ...course }) => course),
+    trx
+  )
+  await trx.table('course_groups').multiInsert(
+    school.courses.flatMap(({ id, schoolYearId, groupIds }) =>
+      groupIds.map((groupId) => ({
+        course_id: id,
+        group_id: groupId,
+        school_year_id: schoolYearId,
+      }))
+    )
+  )
   await bulkInsert(Teaching, school.teachings, trx)
   await bulkInsert(Guardianship, school.guardianships, trx)
   await bulkInsert(
@@ -173,9 +201,11 @@ export function expectedPupils(school: DrawnSchool, personId: string, action: Ac
   }
   for (const teaching of school.teachings) {
     const counts = teaching.teacherId === personId && isActive(teaching)
-    if (action !== 'pupil.identity' || !counts || !isCurrent(teaching.groupId)) continue
+    const { groupIds, schoolYearId } = school.courses.find(({ id }) => id === teaching.courseId)!
+    const isThisYear = schoolYearId === school.years[1].id
+    if (action !== 'pupil.identity' || !counts || !isThisYear) continue
     for (const enrolment of school.enrolments) {
-      if (enrolment.groupId === teaching.groupId && isActive(enrolment)) {
+      if (groupIds.includes(enrolment.groupId) && isActive(enrolment)) {
         found.add(enrolment.pupilId)
       }
     }

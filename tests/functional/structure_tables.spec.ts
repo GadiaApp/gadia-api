@@ -1,6 +1,8 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import Course from '#models/course'
+import HeadTeacher from '#models/head_teacher'
 import Level from '#models/level'
 import Room from '#models/room'
 import SchoolYear from '#models/school_year'
@@ -8,7 +10,8 @@ import Site from '#models/site'
 import Subject from '#models/subject'
 import Term from '#models/term'
 import TermPlan from '#models/term_plan'
-import { createStructure } from '#tests/helpers/people'
+import { findSubject } from '#tests/helpers/courses'
+import { createPerson, createStructure } from '#tests/helpers/people'
 
 const CHECK = '23514'
 const EXCLUSION = '23P01'
@@ -24,6 +27,43 @@ async function outcome(write: Promise<unknown>) {
     (error) => error.code
   )
 }
+
+test.group('Course tables', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('keep a course and its groups in the same year', async ({ assert }) => {
+    const { year, classA } = await createStructure()
+    const next = await SchoolYear.create({
+      name: '2027-2028',
+      startsOn: '2027-09-01',
+      endsOn: '2028-08-31',
+    })
+    const subject = await findSubject('Maths')
+    const course = await Course.create({ schoolYearId: next.id, subjectId: subject.id })
+    const link = (yearId: string) =>
+      outcome(
+        db
+          .table('course_groups')
+          .insert({ course_id: course.id, group_id: classA.id, school_year_id: yearId })
+      )
+    assert.equal(await link(next.id), FOREIGN_KEY)
+    assert.equal(await link(year.id), FOREIGN_KEY)
+    assert.equal(await outcome(subject.delete()), FOREIGN_KEY)
+    const empty = { schoolYearId: next.id, subjectId: subject.id, weeklyMinutes: 0 }
+    assert.equal(await outcome(Course.create(empty)), CHECK)
+  })
+
+  test('give several head teachers to a class, and none to a group', async ({ assert }) => {
+    const { classA, group: spanish } = await createStructure()
+    const [one, two] = [await createPerson(), await createPerson()]
+    const write = (teacherId: string, groupId: string) =>
+      outcome(HeadTeacher.create({ teacherId, groupId, startsOn: '2026-09-01' }))
+    assert.equal(await write(one.id, classA.id), 'accepted')
+    assert.equal(await write(two.id, classA.id), 'accepted')
+    assert.equal(await write(two.id, classA.id), EXCLUSION)
+    assert.equal(await write(one.id, spanish.id), FOREIGN_KEY)
+  })
+})
 
 test.group('Structure tables', (group) => {
   group.each.setup(() => testUtils.db().truncate())

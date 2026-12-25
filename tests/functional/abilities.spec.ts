@@ -4,7 +4,6 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Level from '#models/level'
 import StaffRole from '#models/staff_role'
-import Teaching from '#models/teaching'
 import RightSettings from '#services/right_settings'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
@@ -12,6 +11,7 @@ import { listAccesses } from '#tests/helpers/logs'
 import { createPerson } from '#tests/helpers/people'
 import { onSchoolDay } from '#tests/helpers/school_day'
 import { protectPerson } from '#tests/helpers/second_step'
+import { createTeaching } from '#tests/helpers/courses'
 import { signInAs } from '#tests/helpers/signed_in'
 
 const DAY = '2026-10-01'
@@ -240,7 +240,7 @@ test.group('Abilities | planned access', (group) => {
     const { lea, marc, remi, substitute, classB } = await createFamilies()
     await new RightSettings().set('teacher.pupil.guardians', true)
     const teaching = { teacherId: substitute.id, groupId: classB.id, subject: 'Anglais' }
-    await Teaching.create({ ...teaching, startsOn: DAY })
+    await createTeaching({ ...teaching, startsOn: DAY })
     const manager = await signInStaff(client, 'management')
     const url = `/api/pupils/${lea.id}/guardians`
     await manager.browser.send('PUT', `${url}/${marc.id}`, { access: 'none', from: '2026-10-05' })

@@ -1,19 +1,19 @@
 import { belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import Course from '#models/course'
 import { dayColumn } from '#models/day_column'
-import Group from '#models/group'
 import Person from '#models/person'
 import UuidModel from '#models/uuid_model'
 
+/**
+ * Who teaches a course, and when. Only this link gives rights on its pupils.
+ */
 export default class Teaching extends UuidModel {
   @column()
   declare teacherId: string
 
   @column()
-  declare groupId: string
-
-  @column()
-  declare subject: string
+  declare courseId: string
 
   @dayColumn()
   declare startsOn: string
@@ -24,6 +24,6 @@ export default class Teaching extends UuidModel {
   @belongsTo(() => Person, { foreignKey: 'teacherId' })
   declare teacher: BelongsTo<typeof Person>
 
-  @belongsTo(() => Group)
-  declare group: BelongsTo<typeof Group>
+  @belongsTo(() => Course)
+  declare course: BelongsTo<typeof Course>
 }
