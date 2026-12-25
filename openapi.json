@@ -365,9 +365,11 @@
                               "items": {
                                 "type": "string",
                                 "enum": [
+                                  "class.manage",
                                   "family_account.manage",
                                   "log.read",
                                   "person.update",
+                                  "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
                                   "pupil.record",
@@ -709,6 +711,601 @@
         }
       }
     },
+    "/api/years/{id}/courses": {
+      "post": {
+        "operationId": "courses.create",
+        "summary": "courses.create",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["courses"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "weeklyMinutes": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "subjectId": {
+                    "type": "string"
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "teachers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "teacherId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["teacherId"]
+                    }
+                  }
+                },
+                "required": ["subjectId", "groupIds", "teachers"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "courses.index",
+        "summary": "courses.index",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["courses"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "shortName": {
+                                "type": "string"
+                              },
+                              "colour": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["id", "name", "shortName", "colour"]
+                          },
+                          "weeklyMinutes": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "version": {
+                            "type": "number"
+                          },
+                          "groups": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": ["class", "group"]
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "kind", "name"]
+                            }
+                          },
+                          "teachers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "teacher": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startsOn": {
+                                  "type": "string"
+                                },
+                                "endsOn": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": ["id", "teacher", "startsOn", "endsOn"]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "subject",
+                          "weeklyMinutes",
+                          "version",
+                          "groups",
+                          "teachers"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/courses/{id}": {
+      "delete": {
+        "operationId": "courses.remove",
+        "summary": "courses.remove",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["courses"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "courses.show",
+        "summary": "courses.show",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["courses"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "changedBy": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "firstName", "lastName"],
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "shortName": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["id", "name", "shortName", "colour"]
+                        },
+                        "weeklyMinutes": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "version": {
+                          "type": "number"
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["class", "group"]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "kind", "name"]
+                          }
+                        },
+                        "teachers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "teacher": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "startsOn": {
+                                "type": "string"
+                              },
+                              "endsOn": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["id", "teacher", "startsOn", "endsOn"]
+                          }
+                        }
+                      },
+                      "required": [
+                        "changedBy",
+                        "id",
+                        "subject",
+                        "weeklyMinutes",
+                        "version",
+                        "groups",
+                        "teachers"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "courses.update",
+        "summary": "courses.update",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["courses"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "weeklyMinutes": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "subjectId": {
+                    "type": "string"
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "teachers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "endsOn": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "teacherId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["teacherId"]
+                    }
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": ["subjectId", "groupIds", "teachers", "version"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/colleagues": {
       "get": {
         "operationId": "delegations.colleagues",
@@ -807,9 +1404,11 @@
                           "items": {
                             "type": "string",
                             "enum": [
+                              "class.manage",
                               "family_account.manage",
                               "log.read",
                               "person.update",
+                              "pupil.enrol",
                               "pupil.guardians",
                               "pupil.identity",
                               "pupil.record",
@@ -849,9 +1448,11 @@
                                 "items": {
                                   "type": "string",
                                   "enum": [
+                                    "class.manage",
                                     "family_account.manage",
                                     "log.read",
                                     "person.update",
+                                    "pupil.enrol",
                                     "pupil.guardians",
                                     "pupil.identity",
                                     "pupil.record",
@@ -901,9 +1502,11 @@
                                 "items": {
                                   "type": "string",
                                   "enum": [
+                                    "class.manage",
                                     "family_account.manage",
                                     "log.read",
                                     "person.update",
+                                    "pupil.enrol",
                                     "pupil.guardians",
                                     "pupil.identity",
                                     "pupil.record",
@@ -972,9 +1575,11 @@
                     "items": {
                       "type": "string",
                       "enum": [
+                        "class.manage",
                         "family_account.manage",
                         "log.read",
                         "person.update",
+                        "pupil.enrol",
                         "pupil.guardians",
                         "pupil.identity",
                         "pupil.record",
@@ -1090,6 +1695,661 @@
         }
       }
     },
+    "/api/class-changes": {
+      "post": {
+        "operationId": "enrolments.change_class",
+        "summary": "enrolments.change_class",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "fromId": {
+                    "type": "string"
+                  },
+                  "toId": {
+                    "type": "string"
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["fromId", "toId", "pupilIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/pupils": {
+      "post": {
+        "operationId": "enrolments.enrol",
+        "summary": "enrolments.enrol",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["pupilIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "groups.pupils",
+        "summary": "groups.pupils",
+        "description": "Needs the right \"pupil.identity\".",
+        "tags": ["groups"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "firstName", "lastName"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/pupils/remove": {
+      "post": {
+        "operationId": "enrolments.remove",
+        "summary": "enrolments.remove",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["pupilIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/unplaced-pupils": {
+      "get": {
+        "operationId": "enrolments.unplaced",
+        "summary": "enrolments.unplaced",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "birthDate": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "groups": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["birthDate", "groups", "id", "firstName", "lastName"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/head-teachers": {
+      "put": {
+        "operationId": "groups.choose_head_teachers",
+        "summary": "groups.choose_head_teachers",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["groups"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teacherIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["teacherIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/groups": {
+      "post": {
+        "operationId": "groups.create",
+        "summary": "groups.create",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["groups"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["class", "group"]
+                  },
+                  "levelId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": ["name", "kind", "levelId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "groups.overview",
+        "summary": "groups.overview",
+        "description": "Needs the right \"pupil.identity\".",
+        "tags": ["groups"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "pupils": {
+                          "type": "number"
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "level": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "name"]
+                              },
+                              "pupils": {
+                                "type": "number"
+                              },
+                              "headTeachers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                }
+                              },
+                              "courses": {
+                                "type": "number"
+                              },
+                              "coursesWithoutTeacher": {
+                                "type": "number"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["class", "group"]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "level",
+                              "pupils",
+                              "headTeachers",
+                              "courses",
+                              "coursesWithoutTeacher",
+                              "id",
+                              "kind",
+                              "name"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["pupils", "groups"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups": {
       "get": {
         "operationId": "groups.index",
@@ -1153,10 +2413,63 @@
         }
       }
     },
-    "/api/groups/{id}/pupils": {
+    "/api/groups/{id}": {
+      "delete": {
+        "operationId": "groups.remove",
+        "summary": "groups.remove",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["groups"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
-        "operationId": "groups.pupils",
-        "summary": "groups.pupils",
+        "operationId": "groups.show",
+        "summary": "groups.show",
         "description": "Needs the right \"pupil.identity\".",
         "tags": ["groups"],
         "parameters": [
@@ -1185,22 +2498,297 @@
                       "type": "string"
                     },
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
                           },
-                          "firstName": {
-                            "type": "string"
+                          "required": ["id", "name"]
+                        },
+                        "year": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": ["current", "over", "upcoming"]
+                            }
                           },
-                          "lastName": {
-                            "type": "string"
+                          "required": ["id", "name", "state"]
+                        },
+                        "headTeachers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "firstName", "lastName"]
                           }
                         },
-                        "required": ["id", "firstName", "lastName"]
-                      }
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "others": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["class", "group"]
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "kind", "name"]
+                                }
+                              },
+                              "arrivedOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "leavesOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "others",
+                              "arrivedOn",
+                              "leavesOn",
+                              "id",
+                              "firstName",
+                              "lastName"
+                            ]
+                          }
+                        },
+                        "courses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "shortName": {
+                                    "type": "string"
+                                  },
+                                  "colour": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["id", "name", "shortName", "colour"]
+                              },
+                              "weeklyMinutes": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "version": {
+                                "type": "number"
+                              },
+                              "groups": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["class", "group"]
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "kind", "name"]
+                                }
+                              },
+                              "teachers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "teacher": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "firstName": {
+                                          "type": "string"
+                                        },
+                                        "lastName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "firstName", "lastName"]
+                                    },
+                                    "startsOn": {
+                                      "type": "string"
+                                    },
+                                    "endsOn": {
+                                      "type": "string",
+                                      "nullable": true
+                                    }
+                                  },
+                                  "required": ["id", "teacher", "startsOn", "endsOn"]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "subject",
+                              "weeklyMinutes",
+                              "version",
+                              "groups",
+                              "teachers"
+                            ]
+                          }
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": ["class", "group"]
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "level",
+                        "year",
+                        "headTeachers",
+                        "pupils",
+                        "courses",
+                        "id",
+                        "kind",
+                        "name"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "groups.update",
+        "summary": "groups.update",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["groups"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "levelId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -1938,9 +3526,11 @@
             "schema": {
               "type": "string",
               "enum": [
+                "class.manage",
                 "family_account.manage",
                 "log.read",
                 "person.update",
+                "pupil.enrol",
                 "pupil.guardians",
                 "pupil.identity",
                 "pupil.record",
@@ -1984,9 +3574,11 @@
                               "action": {
                                 "type": "string",
                                 "enum": [
+                                  "class.manage",
                                   "family_account.manage",
                                   "log.read",
                                   "person.update",
+                                  "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
                                   "pupil.record",
@@ -2079,6 +3671,7 @@
                                 "type": "string",
                                 "enum": [
                                   "alerts",
+                                  "course",
                                   "group",
                                   "list",
                                   "log",
@@ -2133,6 +3726,10 @@
                                 "type": "string",
                                 "nullable": true
                               },
+                              "targetCourse": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "isRefused": {
                                 "type": "boolean"
                               },
@@ -2151,6 +3748,7 @@
                               "targetKind",
                               "targetPerson",
                               "targetGroup",
+                              "targetCourse",
                               "isRefused",
                               "isChange",
                               "createdAt"
@@ -2262,6 +3860,9 @@
                 "sign_in_failed",
                 "signed_in",
                 "signed_out",
+                "teaching_changed",
+                "teaching_ended",
+                "teaching_given",
                 null
               ],
               "nullable": true
@@ -2325,7 +3926,10 @@
                                   "sign_in_blocked",
                                   "sign_in_failed",
                                   "signed_in",
-                                  "signed_out"
+                                  "signed_out",
+                                  "teaching_changed",
+                                  "teaching_ended",
+                                  "teaching_given"
                                 ]
                               },
                               "detail": {
@@ -3107,7 +4711,10 @@
                                   "sign_in_blocked",
                                   "sign_in_failed",
                                   "signed_in",
-                                  "signed_out"
+                                  "signed_out",
+                                  "teaching_changed",
+                                  "teaching_ended",
+                                  "teaching_given"
                                 ]
                               },
                               "isByOther": {
@@ -3381,9 +4988,11 @@
                               "items": {
                                 "type": "string",
                                 "enum": [
+                                  "class.manage",
                                   "family_account.manage",
                                   "log.read",
                                   "person.update",
+                                  "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
                                   "pupil.record",
@@ -5054,6 +6663,10 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "isActive": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "siteId": {
                     "type": "string",
                     "nullable": true
@@ -5074,10 +6687,6 @@
                     "items": {
                       "type": "string"
                     },
-                    "nullable": true
-                  },
-                  "isActive": {
-                    "type": "boolean",
                     "nullable": true
                   }
                 }
@@ -5823,9 +7432,11 @@
                               "items": {
                                 "type": "string",
                                 "enum": [
+                                  "class.manage",
                                   "family_account.manage",
                                   "log.read",
                                   "person.update",
+                                  "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
                                   "pupil.record",
@@ -5953,9 +7564,11 @@
                               "items": {
                                 "type": "string",
                                 "enum": [
+                                  "class.manage",
                                   "family_account.manage",
                                   "log.read",
                                   "person.update",
+                                  "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
                                   "pupil.record",
@@ -6107,9 +7720,11 @@
                               "items": {
                                 "type": "string",
                                 "enum": [
+                                  "class.manage",
                                   "family_account.manage",
                                   "log.read",
                                   "person.update",
+                                  "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
                                   "pupil.record",
@@ -6866,10 +8481,6 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "isActive": {
-                    "type": "boolean",
-                    "nullable": true
-                  },
                   "shortName": {
                     "type": "string",
                     "nullable": true
@@ -6883,6 +8494,10 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "isActive": {
+                    "type": "boolean",
                     "nullable": true
                   },
                   "name": {
@@ -7087,10 +8702,6 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "isActive": {
-                    "type": "boolean",
-                    "nullable": true
-                  },
                   "shortName": {
                     "type": "string",
                     "nullable": true
@@ -7104,6 +8715,10 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "isActive": {
+                    "type": "boolean",
                     "nullable": true
                   }
                 }
@@ -7130,6 +8745,84 @@
                       "type": "object",
                       "nullable": true,
                       "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teachers": {
+      "get": {
+        "operationId": "teachers.index",
+        "summary": "teachers.index",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["teachers"],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "subjects": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "isNew": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["subjects", "isNew", "id", "firstName", "lastName"]
+                      }
                     }
                   },
                   "required": ["success", "requestId", "data"]

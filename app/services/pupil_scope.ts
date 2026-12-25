@@ -54,11 +54,22 @@ export function pupilsOf({ scope, personId }: Grant, day: string): Fragment {
   }
 }
 
+const groupsOfEveryYear = (groups: string, levelIds: string[] | null, day: string): Fragment =>
+  levelIds === null
+    ? { sql: groups, bindings: [] }
+    : { sql: `${groups} where y.ends_on >= ? and g.level_id = any(?)`, bindings: [day, levelIds] }
+
 /**
- * Lists the classes and groups of the current year whose pupils can be listed.
- * A pupil or a guardian sees none of them, not even their own.
+ * Lists the classes and groups whose pupils can be listed. A pupil or a
+ * guardian sees none of them, not even their own. Only the current year counts,
+ * unless "everyYear" is given: whoever follows the whole school then sees all of
+ * them, and a role limited to some levels sees those that are not over.
  */
-export function groupsOf({ scope, personId }: Grant, day: string): Fragment | null {
+export function groupsOf(
+  { scope, personId }: Grant,
+  day: string,
+  everyYear = false
+): Fragment | null {
   const current = `select g.id from groups g ${YEAR_OF_GROUP}`
   const inYear = '? between y.starts_on and y.ends_on'
   switch (scope.kind) {
@@ -73,6 +84,7 @@ export function groupsOf({ scope, personId }: Grant, day: string): Fragment | nu
         bindings: [personId, day, day, day],
       }
     case 'school':
+      if (everyYear) return groupsOfEveryYear(current, scope.levelIds, day)
       if (scope.levelIds === null) return { sql: `${current} where ${inYear}`, bindings: [day] }
       return {
         sql: `${current} where ${inYear} and g.level_id = any(?)`,

@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { InUse, StructureNotFound } from '#exceptions/structure_exceptions'
 import SchoolYear from '#models/school_year'
+import { isOnlyLent } from '#services/lasting_gain'
 import { byLabel } from '#services/names'
 import SchoolCalendar, { stateOf } from '#services/school_calendar'
 import { changeStructure } from '#services/structure_change'
@@ -59,8 +60,9 @@ export default class SchoolYearsController {
 
   async update(ctx: HttpContext) {
     const { params, ...values } = await ctx.request.validateUsing(yearChangeValidator)
+    const isLent = isOnlyLent(ctx.signedIn.rights, 'structure.manage')
     await changeStructure(ctx, async (trx) => {
-      await new SchoolCalendar(trx).changeYear(params.id, values)
+      await new SchoolCalendar(trx).changeYear(params.id, values, { isLent })
       return { id: params.id }
     })
     return null

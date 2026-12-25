@@ -1,5 +1,6 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { InvalidLinkDates, LinkNotFound } from '#exceptions/people_exceptions'
+import { ChangedMeanwhile } from '#exceptions/structure_exceptions'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import { activeOn, dayBefore } from '#services/calendar'
@@ -41,10 +42,14 @@ export default class EnrolmentService {
   /**
    * Moves a pupil to another class. The former one ends the day before, or
    * disappears when it would have started on the same day. A pupil who was
-   * leaving keeps their last day.
+   * leaving keeps their last day. With "formerId", refuses when the pupil is no
+   * longer in this class.
    */
-  async changeClass(input: Target & { from: string }, trx?: TransactionClientContract) {
-    const { pupilId, groupId, from } = input
+  async changeClass(
+    input: Target & { from: string; formerId?: string },
+    trx?: TransactionClientContract
+  ) {
+    const { pupilId, groupId, from, formerId } = input
     return changeLinks(
       pupilId,
       async (client) => {
@@ -53,6 +58,7 @@ export default class EnrolmentService {
 
         const query = Enrolment.query({ client }).where({ pupilId, kind: 'class' })
         const current = await activeOn(query, from).first()
+        if (formerId && current?.groupId !== formerId) throw new ChangedMeanwhile()
         if (current?.groupId === groupId) return current
         const until = current?.endsOn ?? undefined
 
@@ -64,6 +70,10 @@ export default class EnrolmentService {
     )
   }
 
+  /**
+   * Goes on with an enrolment that stops the day before: a change that is undone
+   * leaves no trace.
+   */
   private async create(
     { pupilId, groupId, from, until }: Target & { from: string; until?: string },
     client: TransactionClientContract
@@ -74,6 +84,10 @@ export default class EnrolmentService {
     const { startsOn, endsOn } = group.schoolYear
     const last = until ?? endsOn
     if (from < startsOn || last > endsOn || last < from) throw new InvalidLinkDates()
+    const former = await Enrolment.query({ client })
+      .where({ pupilId, groupId, endsOn: dayBefore(from) })
+      .first()
+    if (former) return former.merge({ endsOn: last }).save()
     return Enrolment.create(
       { pupilId, groupId, kind: group.kind, startsOn: from, endsOn: last },
       { client }

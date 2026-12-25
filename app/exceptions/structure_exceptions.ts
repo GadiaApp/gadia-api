@@ -77,3 +77,43 @@ export class LevelTaken extends Exception {
   static code = 'E_LEVEL_TAKEN'
   static message = 'One of these levels already follows another plan'
 }
+
+/**
+ * The same person appears twice in a course, on dates that cross
+ */
+export class TeachingOverlap extends Exception {
+  static status = 422
+  static code = 'E_TEACHING_OVERLAP'
+  static message = 'Somebody teaches this course twice on the same day'
+}
+
+/**
+ * Says the same thing for a pupil, a person out of reach and an unknown one
+ */
+export class TeacherRefused extends Exception {
+  static status = 422
+  static code = 'E_TEACHER_REFUSED'
+  static message = 'One of these people cannot teach here'
+}
+
+/**
+ * A right that was lent never gives something that stays after the loan
+ */
+export class LastingGain extends Exception {
+  static status = 403
+  static code = 'E_LASTING_GAIN'
+  static message = 'A lent right does not give you pupils that you would keep'
+
+  constructor(readonly targetId: string | null = null) {
+    super()
+  }
+}
+
+/**
+ * A person without any link is no longer seen as a pupil
+ */
+export class LastEnrolment extends Exception {
+  static status = 409
+  static code = 'E_LAST_ENROLMENT'
+  static message = 'This pupil would have no class nor group left: choose a last day'
+}

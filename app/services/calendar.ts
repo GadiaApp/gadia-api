@@ -31,6 +31,15 @@ export function yearAfter(day: string): string {
 }
 
 /**
+ * The day to show a school year on: today, or its nearest day when it is over
+ * or to come.
+ */
+export function dayWithin({ startsOn, endsOn }: { startsOn: string; endsOn: string }, day: string) {
+  if (day < startsOn) return startsOn
+  return day > endsOn ? endsOn : day
+}
+
+/**
  * Keeps the links that are active on a day, their first and last days included.
  */
 export function activeOn<Query extends Filterable>(query: Query, day: string, table?: string) {

@@ -32,6 +32,9 @@ export const SECURITY_EVENT_KINDS = [
   'recovery_email_changed',
   'password_link_sent',
   'password_reset',
+  'teaching_given',
+  'teaching_changed',
+  'teaching_ended',
   'right_lent',
   'right_returned',
   'setting_changed',
@@ -51,6 +54,15 @@ export interface Author {
 export const SERVER: Author = { actorId: null, source: null }
 
 export interface Target {
-  kind: 'pupil' | 'group' | 'list' | 'person' | 'setting' | 'log' | 'alerts' | 'structure'
+  kind:
+    | 'pupil'
+    | 'group'
+    | 'list'
+    | 'person'
+    | 'setting'
+    | 'log'
+    | 'alerts'
+    | 'structure'
+    | 'course'
   id: string | null
 }

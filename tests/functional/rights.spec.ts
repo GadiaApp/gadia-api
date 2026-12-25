@@ -58,6 +58,7 @@ test.group('Rights | table', (group) => {
       'pupil.guardians': ALL,
       'person.update': ALL,
       'family_account.manage': ALL,
+      'pupil.enrol': ALL,
       'structure.view': true,
     },
     'management': {
@@ -66,6 +67,8 @@ test.group('Rights | table', (group) => {
       'pupil.guardians': ALL,
       'person.update': ALL,
       'family_account.manage': ALL,
+      'pupil.enrol': ALL,
+      'class.manage': true,
       'log.read': true,
       'school.update': true,
       'structure.view': true,

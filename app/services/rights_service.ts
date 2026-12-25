@@ -43,6 +43,14 @@ export class Rights {
   }
 
   /**
+   * The levels that the roles of the person are limited to, without the loans
+   */
+  get ownLevelIds(): string[] {
+    const own = this.grants.filter(({ lentBy }) => lentBy === null)
+    return own.flatMap(({ scope }) => (scope.kind === 'school' ? (scope.levelIds ?? []) : []))
+  }
+
+  /**
    * Keeps the pupils whom an action applies to, in a query on "people" or on a
    * column that refers to them.
    */
@@ -57,8 +65,8 @@ export class Rights {
    * Keeps the classes and groups whose pupils can be listed, in a query on
    * "groups".
    */
-  groups(action: Action) {
-    const fragments = this.of(action).map((grant) => groupsOf(grant, this.day))
+  groups(action: Action, everyYear = false) {
+    const fragments = this.of(action).map((grant) => groupsOf(grant, this.day, everyYear))
     return this.filter(
       'groups.id',
       fragments.filter((fragment) => fragment !== null)
@@ -67,17 +75,30 @@ export class Rights {
 
   /**
    * Tells why an action is allowed on a pupil, or null when it is not. A right
-   * of the person comes before a right that was lent to them.
+   * of the person comes before a right that was lent to them. A change gives its
+   * transaction, which already holds a connection.
    */
-  async explain(action: Action, pupilId: string): Promise<Grant | null> {
-    return this.firstThatCovers(this.of(action), pupilId, (grant) => pupilsOf(grant, this.day))
+  async explain(
+    action: Action,
+    pupilId: string,
+    client: QueryClientContract = this.client
+  ): Promise<Grant | null> {
+    const grants = this.of(action)
+    return this.firstThatCovers(grants, pupilId, client, (grant) => pupilsOf(grant, this.day))
   }
 
   /**
    * Tells why the pupils of a class or group can be listed, or null.
    */
-  async explainGroup(action: Action, groupId: string): Promise<Grant | null> {
-    return this.firstThatCovers(this.of(action), groupId, (grant) => groupsOf(grant, this.day))
+  async explainGroup(
+    action: Action,
+    groupId: string,
+    everyYear = false,
+    client: QueryClientContract = this.client
+  ): Promise<Grant | null> {
+    return this.firstThatCovers(this.of(action), groupId, client, (grant) =>
+      groupsOf(grant, this.day, everyYear)
+    )
   }
 
   /**
@@ -127,12 +148,13 @@ export class Rights {
   private async firstThatCovers(
     grants: Grant[],
     id: string,
+    client: QueryClientContract,
     listOf: (grant: Grant) => Fragment | null
   ): Promise<Grant | null> {
     for (const grant of grants) {
       const list = listOf(grant)
       if (!list) continue
-      const { rows } = await this.client.rawQuery(`select ?::uuid in (${list.sql}) as covered`, [
+      const { rows } = await client.rawQuery(`select ?::uuid in (${list.sql}) as covered`, [
         id,
         ...list.bindings,
       ] as any)

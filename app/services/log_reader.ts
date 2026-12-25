@@ -3,6 +3,7 @@ import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import type { SecurityEventKind } from '#contracts/logs'
 import type { Action } from '#contracts/rights'
 import DataAccess from '#models/data_access'
+import Course from '#models/course'
 import Group from '#models/group'
 import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
@@ -10,6 +11,11 @@ import { describeName } from '#services/names'
 import env from '#start/env'
 
 const PER_PAGE = 50
+
+/**
+ * Targets that are not people
+ */
+const THINGS = ['group', 'course', 'structure']
 
 interface Filters {
   personId?: string
@@ -129,6 +135,15 @@ export default class LogReader {
     const groups = await Group.findMany(
       rows.filter(({ targetKind }) => targetKind === 'group').map(({ targetId }) => targetId!)
     )
+    const courses = await Course.query()
+      .whereIn(
+        'id',
+        rows
+          .filter(({ targetKind }) => targetKind === 'course')
+          .flatMap((row) => row.targetId ?? [])
+      )
+      .preload('subject')
+    const courseNames = new Map(courses.map(({ id, subject }) => [id, subject.name]))
     const groupNames = new Map(groups.map(({ id, name }) => [id, name]))
     const accesses = rows.map((row) => {
       const isGroup = row.targetKind === 'group'
@@ -138,8 +153,9 @@ export default class LogReader {
         person: nameOf(row.personId),
         lentBy: nameOf(row.lentBy),
         targetKind: row.targetKind,
-        targetPerson: isGroup ? null : nameOf(row.targetId),
+        targetPerson: THINGS.includes(row.targetKind ?? '') ? null : nameOf(row.targetId),
         targetGroup: isGroup ? (groupNames.get(row.targetId!) ?? null) : null,
+        targetCourse: courseNames.get(row.targetId ?? '') ?? null,
         isRefused: row.isRefused,
         isChange: row.isChange,
         createdAt: asText(row.createdAt),

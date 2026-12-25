@@ -1,6 +1,7 @@
 import { belongsTo, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Group from '#models/group'
+import Person from '#models/person'
 import SchoolYear from '#models/school_year'
 import Subject from '#models/subject'
 import Teaching from '#models/teaching'
@@ -25,6 +26,12 @@ export default class Course extends UuidModel {
    */
   @column()
   declare version: number
+
+  @column()
+  declare changedBy: string | null
+
+  @belongsTo(() => Person, { foreignKey: 'changedBy' })
+  declare author: BelongsTo<typeof Person>
 
   @belongsTo(() => SchoolYear)
   declare schoolYear: BelongsTo<typeof SchoolYear>

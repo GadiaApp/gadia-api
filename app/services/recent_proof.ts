@@ -1,12 +1,13 @@
 import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { GRAVE_ROUTES, PROOF_LIFETIME, type Proof } from '#contracts/mfa'
 import { ProofRequired } from '#exceptions/mfa_exceptions'
 import type Session from '#models/session'
 import MfaService from '#services/mfa_service'
 
-export async function proofOf(accountId: string): Promise<Proof> {
-  return (await new MfaService().isProtected(accountId)) ? 'code' : 'password'
+export async function proofOf(accountId: string, trx?: TransactionClientContract): Promise<Proof> {
+  return (await new MfaService().isProtected(accountId, trx)) ? 'code' : 'password'
 }
 
 function isRecent({ provedAt }: Session, now: DateTime) {
@@ -24,7 +25,7 @@ export async function requireProof(ctx: HttpContext) {
 /**
  * Same refusal, for a route where only some changes are grave
  */
-export async function refuseOldProof({ signedIn }: HttpContext) {
+export async function refuseOldProof({ signedIn }: HttpContext, trx?: TransactionClientContract) {
   if (isRecent(signedIn.session, DateTime.now())) return
-  throw new ProofRequired(await proofOf(signedIn.account.id))
+  throw new ProofRequired(await proofOf(signedIn.account.id, trx))
 }

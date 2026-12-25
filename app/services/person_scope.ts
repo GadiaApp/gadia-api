@@ -215,6 +215,18 @@ export default class PersonScope {
   }
 
   /**
+   * Allows to give pupils to these people for the first time, which makes their
+   * password useless: the account must not show a pupil out of reach.
+   */
+  async forNewTeachers(ids: string[]) {
+    const people = await this.describe(ids)
+    const reached = await this.reached('family_account.manage', people)
+    for (const { id, shownPupilIds } of people) {
+      if (!shownPupilIds.every((pupilId) => reached.has(pupilId))) throw new OutOfScope(id)
+    }
+  }
+
+  /**
    * Refuses to act on oneself or on one's own family.
    */
   async refuseFamily(id: string) {

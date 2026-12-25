@@ -29,6 +29,16 @@ const PUBLIC = [
  * grave ones.
  */
 const WITHOUT_PROOF = [
+  'POST /api/years/:id/groups',
+  'PATCH /api/groups/:id',
+  'DELETE /api/groups/:id',
+  'PUT /api/groups/:id/head-teachers',
+  'POST /api/years/:id/courses',
+  'PUT /api/courses/:id',
+  'DELETE /api/courses/:id',
+  'POST /api/groups/:id/pupils',
+  'POST /api/groups/:id/pupils/remove',
+  'POST /api/class-changes',
   'PUT /api/levels/order',
   'POST /api/levels',
   'PATCH /api/levels/:id',

@@ -28,6 +28,8 @@ const OPENED = {
   'log.read': ['GET', '/api/logs/security'],
   'school.update': ['PUT', '/api/school'],
   'rights.adjust': ['GET', '/api/settings/rights'],
+  'pupil.enrol': ['POST', '/api/class-changes'],
+  'class.manage': ['GET', '/api/teachers'],
   'structure.view': ['GET', '/api/levels'],
   'structure.manage': ['POST', '/api/levels'],
 } as const

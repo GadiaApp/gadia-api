@@ -49,6 +49,10 @@ export class GroupNotFound extends Exception {
   static status = 404
   static code = 'E_GROUP_NOT_FOUND'
   static message = 'This class or group does not exist'
+
+  constructor(readonly groupId: string | null = null) {
+    super()
+  }
 }
 
 export class SettingNotFound extends Exception {

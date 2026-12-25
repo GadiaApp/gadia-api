@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
+  LastingGain,
   ChangedMeanwhile,
   InvalidPeriod,
   NameTaken,
@@ -36,11 +37,11 @@ export function stateOf({ startsOn, endsOn }: Period, day = today()): YearState 
   return startsOn > day ? 'upcoming' : 'current'
 }
 
-function checkOrder({ startsOn, endsOn }: Period) {
+export function checkOrder({ startsOn, endsOn }: Period) {
   if (endsOn < startsOn) throw new InvalidPeriod()
 }
 
-function checkInside(period: Period, year: Period) {
+export function checkInside(period: Period, year: Period) {
   checkOrder(period)
   if (period.startsOn < year.startsOn || period.endsOn > year.endsOn) throw new OutOfYear()
 }
@@ -50,6 +51,54 @@ function checkYear(year: Period) {
   const limit = DateTime.fromISO(year.startsOn, { zone: 'utc' }).plus(LONGEST_YEAR).toISODate()!
   if (year.endsOn > limit) throw new InvalidPeriod()
   if (stateOf(year) === 'over') throw new YearOver()
+}
+
+/**
+ * Locks a year that can still change. Every change of what belongs to a year
+ * starts here: two of them follow each other.
+ */
+export async function lockOpenYear(id: string, client: TransactionClientContract) {
+  const year = await lockRow(SchoolYear, id, client)
+  if (stateOf(year) === 'over') throw new YearOver()
+  return year
+}
+
+const LINKS = {
+  enrolments: 'group_id in (select id from groups where school_year_id = :year)',
+  head_teachers: 'group_id in (select id from groups where school_year_id = :year)',
+  teachings: 'course_id in (select id from courses where school_year_id = :year)',
+}
+
+/**
+ * Those who were here from the first day, or until the last one, still are when
+ * these days change. Someone who came or left in between keeps their dates,
+ * which must stay inside the year. Older links outside the year are left alone.
+ */
+async function moveLinks(year: SchoolYear, former: Period, client: TransactionClientContract) {
+  const days = {
+    from: former.startsOn,
+    until: former.endsOn,
+    start: year.startsOn,
+    end: year.endsOn,
+  }
+  for (const [table, isOfYear] of Object.entries(LINKS)) {
+    const moved = `
+      select id, case when starts_on = :from then :start::date else starts_on end as first,
+        case when ends_on = :until then :end::date else ends_on end as last
+      from ${table} where ${isOfYear} and starts_on >= :from and (ends_on is null or ends_on <= :until)`
+    const bindings: any = { ...days, year: year.id }
+    const { rows } = await client.rawQuery(
+      `select from (${moved}) m
+        where first < :start or first > :end or last > :end or last < first limit 1`,
+      bindings
+    )
+    if (rows.length > 0) throw new OutOfYear()
+    await client.rawQuery(
+      `update ${table} set starts_on = m.first, ends_on = m.last from (${moved}) m
+        where m.id = ${table}.id and (starts_on, ends_on) is distinct from (m.first, m.last)`,
+      bindings
+    )
+  }
 }
 
 /**
@@ -65,15 +114,27 @@ export default class SchoolCalendar {
     return SchoolYear.create(values, { client: this.client })
   }
 
-  async changeYear(id: string, values: Partial<Period & { name: string }>) {
+  /**
+   * Teachers see their pupils until the end of the year: its dates do not change
+   * with a lent right.
+   */
+  async changeYear(
+    id: string,
+    values: Partial<Period & { name: string }>,
+    { isLent }: { isLent: boolean }
+  ) {
     const year = await this.openYear(id)
+    const former = { startsOn: year.startsOn, endsOn: year.endsOn }
     year.merge(values)
+    const isMoved = former.startsOn !== year.startsOn || former.endsOn !== year.endsOn
+    if (isMoved && isLent) throw new LastingGain(id)
     checkYear(year)
     for (const { terms } of await year.related('termPlans').query().preload('terms')) {
       for (const term of terms) checkInside(term, year)
     }
     for (const closure of await year.related('closures').query()) checkInside(closure, year)
     await year.save()
+    if (isMoved) await moveLinks(year, former, this.client)
   }
 
   /**
@@ -123,10 +184,8 @@ export default class SchoolCalendar {
     await row.delete()
   }
 
-  private async openYear(id: string) {
-    const year = await lockRow(SchoolYear, id, this.client)
-    if (stateOf(year) === 'over') throw new YearOver()
-    return year
+  private openYear(id: string) {
+    return lockOpenYear(id, this.client)
   }
 
   /**
