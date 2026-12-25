@@ -30,7 +30,7 @@ test.group('School', (group) => {
   onSchoolDay(group)
 
   test('has no name nor logo at first, and needs no session', async ({ client, assert }) => {
-    assert.deepEqual(await readSchool(client), { name: null, logo: null })
+    assert.deepEqual(await readSchool(client), { name: null, logo: null, canSendMail: false })
   })
 
   test('is named by the management and the administrator', async ({ client, assert }) => {
@@ -39,7 +39,7 @@ test.group('School', (group) => {
       const name = `Lycée ${role}`
       const response = await browser.send('PUT', '/api/school', { name: `  ${name} ` })
       response.assertStatus(200)
-      assert.deepEqual(await readSchool(client), { name, logo: null })
+      assert.deepEqual(await readSchool(client), { name, logo: null, canSendMail: false })
       const events = await listEvents()
       assert.deepInclude(events, { kind: 'school_changed', personId: null, actorId: person.id })
     }
@@ -63,7 +63,7 @@ test.group('School', (group) => {
       ]
       for (const answer of answers) assert.equal(answer.body().error.code, 'E_RIGHT_MISSING')
     }
-    assert.deepEqual(await readSchool(client), { name: null, logo: null })
+    assert.deepEqual(await readSchool(client), { name: null, logo: null, canSendMail: false })
     assert.isEmpty(await StoredFile.all())
   })
 
@@ -146,7 +146,7 @@ test.group('School', (group) => {
 
     await browser.send('DELETE', LOGO)
     assert.equal(await statusOf(second.logo), 404)
-    assert.deepEqual(await readSchool(client), { name: 'Lycée', logo: null })
+    assert.deepEqual(await readSchool(client), { name: 'Lycée', logo: null, canSendMail: false })
     const kept = await StoredFile.query().whereNull('deletedAt')
     assert.deepEqual(
       kept.map(({ id }) => id),

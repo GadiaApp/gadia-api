@@ -12,6 +12,7 @@ interface Source {
 }
 
 const GUESSES = [WrongCredentials, WrongCode, WrongSecondStep]
+const LINKS = { requests: 100, duration: '15 mins' }
 const FAILURES = { requests: 300, duration: '15 mins' }
 
 export const failureKey = (address: string) => `sign_in_${rateLimitKey(address)}`
@@ -50,4 +51,17 @@ export async function limitFailures<Result>(
   } finally {
     if (!isGuess) await failures.decrement(key)
   }
+}
+
+/**
+ * Limits the requests of a link from the same address. The browsers already
+ * used by the account still pass: a pupil cannot block the whole school.
+ */
+export async function limitLinks({ address, login, device }: Source) {
+  const links = limiter.use(LINKS)
+  const key = `password_link_${rateLimitKey(address)}`
+  const { consumed, limit } = await links.increment(key)
+  if (consumed <= limit) return
+  const isKnown = await new KnownDevices().isKnown(normalizeLogin(login), device)
+  if (!isKnown) throw new TooManyAttempts(await links.availableIn(key))
 }

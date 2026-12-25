@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { readImage } from '#services/image_upload'
+import Mailer from '#services/mailer'
 import { readAuthor } from '#services/managed_change'
 import SchoolIdentity from '#services/school_identity'
 import { schoolValidator } from '#validators/school'
@@ -11,7 +12,8 @@ const TARGET = { kind: 'setting', id: null } as const
 export default class SchoolController {
   async show() {
     const { name, logoId } = await new SchoolIdentity().read()
-    return { name, logo: logoId && `/api/school/logo/${logoId}` }
+    const { isReady: canSendMail } = new Mailer()
+    return { name, logo: logoId && `/api/school/logo/${logoId}`, canSendMail }
   }
 
   /**

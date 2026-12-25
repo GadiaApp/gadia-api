@@ -1767,12 +1767,16 @@
                 "mfa_refused",
                 "mfa_removed",
                 "password_changed",
+                "password_link_sent",
                 "password_refused",
+                "password_reset",
+                "recovery_email_changed",
                 "right_lent",
                 "right_returned",
                 "role_ended",
                 "role_given",
                 "school_changed",
+                "second_step_abandoned",
                 "sessions_closed",
                 "setting_changed",
                 "sign_in_blocked",
@@ -1827,12 +1831,16 @@
                                   "mfa_refused",
                                   "mfa_removed",
                                   "password_changed",
+                                  "password_link_sent",
                                   "password_refused",
+                                  "password_reset",
+                                  "recovery_email_changed",
                                   "right_lent",
                                   "right_returned",
                                   "role_ended",
                                   "role_given",
                                   "school_changed",
+                                  "second_step_abandoned",
                                   "sessions_closed",
                                   "setting_changed",
                                   "sign_in_blocked",
@@ -2605,12 +2613,16 @@
                                   "mfa_refused",
                                   "mfa_removed",
                                   "password_changed",
+                                  "password_link_sent",
                                   "password_refused",
+                                  "password_reset",
+                                  "recovery_email_changed",
                                   "right_lent",
                                   "right_returned",
                                   "role_ended",
                                   "role_given",
                                   "school_changed",
+                                  "second_step_abandoned",
                                   "sessions_closed",
                                   "setting_changed",
                                   "sign_in_blocked",
@@ -2650,6 +2662,286 @@
                         }
                       },
                       "required": ["events", "next"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password/forgotten": {
+      "post": {
+        "operationId": "password_reset.ask",
+        "summary": "password_reset.ask",
+        "description": "Open to everybody.",
+        "tags": ["password_reset"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "login": {
+                    "type": "string"
+                  }
+                },
+                "required": ["login"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password/check": {
+      "post": {
+        "operationId": "password_reset.check",
+        "summary": "password_reset.check",
+        "description": "Open to everybody.",
+        "tags": ["password_reset"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": ["token"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "login": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["login"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password/reset": {
+      "post": {
+        "operationId": "password_reset.reset",
+        "summary": "password_reset.reset",
+        "description": "Open to everybody.",
+        "tags": ["password_reset"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isShared": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": ["password", "token"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["code"]
+                            }
+                          },
+                          "required": ["step"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["done"]
+                            },
+                            "login": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            },
+                            "roles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "teacher"
+                                ]
+                              }
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "family_account.manage",
+                                  "log.read",
+                                  "person.update",
+                                  "pupil.guardians",
+                                  "pupil.identity",
+                                  "pupil.record",
+                                  "rights.adjust",
+                                  "school.update",
+                                  "staff.manage"
+                                ]
+                              }
+                            },
+                            "canLend": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "step",
+                            "login",
+                            "firstName",
+                            "lastName",
+                            "roles",
+                            "actions",
+                            "canLend"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["setup"]
+                            },
+                            "firstName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "firstName"]
+                        }
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -3442,6 +3734,231 @@
         }
       }
     },
+    "/api/account/recovery-email": {
+      "post": {
+        "operationId": "recovery_email.ask",
+        "summary": "recovery_email.ask",
+        "description": "For any person who is signed in.",
+        "tags": ["recovery_email"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  }
+                },
+                "required": ["address"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "recovery_email.remove",
+        "summary": "recovery_email.remove",
+        "description": "For any person who is signed in.",
+        "tags": ["recovery_email"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "recovery_email.show",
+        "summary": "recovery_email.show",
+        "description": "For any person who is signed in.",
+        "tags": ["recovery_email"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "verifiedAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "usableFrom": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pending": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["address", "verifiedAt", "usableFrom", "pending"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/recovery-email/confirm": {
+      "post": {
+        "operationId": "recovery_email.confirm",
+        "summary": "recovery_email.confirm",
+        "description": "For any person who is signed in.",
+        "tags": ["recovery_email"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": ["code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/rights": {
       "get": {
         "operationId": "right_settings.index",
@@ -3689,9 +4206,12 @@
                         "logo": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "canSendMail": {
+                          "type": "boolean"
                         }
                       },
-                      "required": ["name", "logo"]
+                      "required": ["name", "logo", "canSendMail"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -4308,9 +4828,12 @@
                             },
                             "required": ["id", "firstName", "lastName"],
                             "nullable": true
+                          },
+                          "byServer": {
+                            "type": "boolean"
                           }
                         },
-                        "required": ["id", "role", "createdAt", "person", "actor"]
+                        "required": ["id", "role", "createdAt", "person", "actor", "byServer"]
                       }
                     }
                   },

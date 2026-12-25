@@ -51,6 +51,19 @@ test.group('Purge of the sign-in data', (group) => {
       { ...unfinished, id: randomUUID(), account_id: anne.id, updated_at: ago({ hours: 23 }) },
     ])
 
+    const dates = (minutes: number) => ({
+      expires_at: ago({ minutes }),
+      created_at: ago({ days: 1 }),
+    })
+    await db.table('email_checks').multiInsert([
+      { id: randomUUID(), account_id: id, address: 'a@b.example', ...dates(1) },
+      { id: randomUUID(), account_id: anne.id, address: 'a@b.example', ...dates(-1) },
+    ])
+    await db.table('password_resets').multiInsert([
+      { token_hash: 'old', account_id: id, ...dates(1) },
+      { token_hash: 'kept', account_id: id, ...dates(-1) },
+    ])
+
     const removed = await new SignInPurgeService().run(NOW)
     assert.deepEqual(removed, { sessions: 2, codes: 1, devices: 1, attempts: 1 })
     const left = async (table: string, column: string) => {
@@ -62,6 +75,8 @@ test.group('Purge of the sign-in data', (group) => {
     assert.deepEqual(await left('known_devices', 'device_hash'), ['kept'])
     assert.deepEqual(await left('login_attempts', 'key'), ['kept'])
     assert.deepEqual(await left('mfa_methods', 'account_id'), [anne.id])
+    assert.deepEqual(await left('email_checks', 'account_id'), [anne.id])
+    assert.deepEqual(await left('password_resets', 'token_hash'), ['kept'])
     assert.lengthOf(await Account.all(), 2)
   })
 })

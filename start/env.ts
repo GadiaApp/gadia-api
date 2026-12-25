@@ -46,5 +46,12 @@ export default await Env.create(new URL('../', import.meta.url), {
   S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
   S3_FORCE_PATH_STYLE: Env.schema.boolean.optional(),
 
+  SMTP_HOST: Env.schema.string.optional(),
+  SMTP_PORT: Env.schema.number.optional(),
+  SMTP_SECURITY: Env.schema.enum.optional(['starttls', 'tls', 'none'] as const),
+  SMTP_USER: Env.schema.string.optional(),
+  SMTP_PASSWORD: Env.schema.string.optional(),
+  MAIL_FROM: Env.schema.string.optional(),
+
   LOG_RETENTION_DAYS: logRetention,
 })

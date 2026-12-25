@@ -8,6 +8,7 @@ import Account from '#models/account'
 import type Session from '#models/session'
 import KnownDevices from '#services/known_devices'
 import MfaService from '#services/mfa_service'
+import { warnOwner } from '#services/notices'
 import type { Rights } from '#services/rights_service'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -47,6 +48,7 @@ export default class MySecondStep {
       const backupCodes = await this.mfa.finish(this.account.id, code, DateTime.now(), trx)
       await this.closeOthers(trx)
       await new KnownDevices().keepOnly(this.account.id, device, trx)
+      await warnOwner(this.account, 'second_step_added', trx)
       return { backupCodes }
     })
   }
@@ -54,6 +56,7 @@ export default class MySecondStep {
   async renewBackupCodes() {
     return this.change('backup_codes_renewed', async (trx) => {
       if (!(await this.mfa.isProtected(this.account.id, trx))) throw new MfaMissing()
+      await warnOwner(this.account, 'backup_codes_renewed', trx)
       return { backupCodes: await this.mfa.renewBackupCodes(this.account.id, trx) }
     })
   }
@@ -63,6 +66,7 @@ export default class MySecondStep {
     await this.change('mfa_removed', async (trx) => {
       if (!(await this.mfa.remove(this.account.id, trx))) throw new MfaMissing()
       await this.closeOthers(trx)
+      await warnOwner(this.account, 'second_step_removed', trx)
     })
   }
 

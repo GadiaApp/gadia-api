@@ -24,6 +24,8 @@ const DelegationsController = () => import('#controllers/delegations_controller'
 const RightSettingsController = () => import('#controllers/right_settings_controller')
 const SchoolController = () => import('#controllers/school_controller')
 const LogsController = () => import('#controllers/logs_controller')
+const RecoveryEmailController = () => import('#controllers/recovery_email_controller')
+const PasswordResetController = () => import('#controllers/password_reset_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -37,6 +39,9 @@ router
     router.post('/api/auth/logout', [SignInController, 'signOut'])
     router.post('/api/auth/activation/check', [ActivationController, 'check'])
     router.post('/api/auth/activation', [ActivationController, 'activate'])
+    router.post('/api/auth/password/forgotten', [PasswordResetController, 'ask'])
+    router.post('/api/auth/password/check', [PasswordResetController, 'check'])
+    router.post('/api/auth/password/reset', [PasswordResetController, 'reset'])
   })
   .use(middleware.access('public'))
 
@@ -65,6 +70,10 @@ router
     router.delete('/api/account/sessions/:id', [MyAccountController, 'closeSession'])
     router.delete('/api/account/sessions', [MyAccountController, 'closeOtherSessions'])
     router.get('/api/account/events', [MyAccountController, 'listEvents'])
+    router.get('/api/account/recovery-email', [RecoveryEmailController, 'show'])
+    router.post('/api/account/recovery-email', [RecoveryEmailController, 'ask'])
+    router.post('/api/account/recovery-email/confirm', [RecoveryEmailController, 'confirm'])
+    router.delete('/api/account/recovery-email', [RecoveryEmailController, 'remove'])
     router.get('/api/colleagues', [DelegationsController, 'colleagues'])
     router.get('/api/delegations', [DelegationsController, 'index'])
     router.post('/api/delegations', [DelegationsController, 'lend'])
