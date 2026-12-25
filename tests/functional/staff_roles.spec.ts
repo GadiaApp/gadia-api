@@ -16,7 +16,7 @@ import MfaService from '#services/mfa_service'
 import { protectPerson } from '#tests/helpers/second_step'
 import { TestBrowser } from '#tests/helpers/browser'
 import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
-import { listEvents } from '#tests/helpers/logs'
+import { listAccesses, listEvents } from '#tests/helpers/logs'
 import { ADMIN_LOCK } from '#services/last_admin'
 import { onSchoolDay } from '#tests/helpers/school_day'
 import { createStaff, signInAs } from '#tests/helpers/signed_in'
@@ -226,6 +226,29 @@ test.group('Staff roles | alerts', (group) => {
     assert.lengthOf(await read(), 1)
     await age(31)
     assert.lengthOf(await read(), 0)
+  })
+
+  test('tell who gave the whole school to someone else', async ({ client, assert }) => {
+    const { admin, manager, remi } = await setup(client)
+    await give(admin.browser, { person: NEW, role: 'management' })
+    await give(admin.browser, { personId: remi.id, role: 'admin' })
+    const response = await manager.browser.send('GET', '/api/staff/alerts')
+    const alerts = response.body().data.map(({ role, person, actor }: any) => ({
+      role,
+      name: person.lastName,
+      actorId: actor.id,
+    }))
+    assert.sameDeepMembers(alerts, [
+      { role: 'management', name: 'Morel', actorId: admin.person.id },
+      { role: 'admin', name: remi.lastName, actorId: admin.person.id },
+    ])
+  })
+
+  test('are not logged as a reading of the log', async ({ client, assert }) => {
+    const { manager } = await setup(client)
+    await manager.browser.send('GET', '/api/staff/alerts')
+    const [line] = await listAccesses()
+    assert.containsSubset(line, { action: 'log.read', targetKind: 'alerts' })
   })
 })
 

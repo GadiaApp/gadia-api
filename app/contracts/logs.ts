@@ -47,6 +47,6 @@ export interface Author {
 export const SERVER: Author = { actorId: null, source: null }
 
 export interface Target {
-  kind: 'pupil' | 'group' | 'list' | 'person' | 'setting' | 'log'
+  kind: 'pupil' | 'group' | 'list' | 'person' | 'setting' | 'log' | 'alerts'
   id: string | null
 }

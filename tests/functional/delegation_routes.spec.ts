@@ -129,6 +129,16 @@ test.group('Loans | routes', (group) => {
     assert.deepEqual(found, [{ id: martin.id, firstName: 'Claire', lastName: 'Martin' }])
     assert.deepEqual(await read(manager.browser, '/api/colleagues?search=petit'), [])
   })
+
+  test('do not tell the birth name of a colleague', async ({ client, assert }) => {
+    const { manager, martin } = await setup(client)
+    await martin.merge({ lastName: 'Durand', usageName: 'Martin' }).save()
+    const find = (name: string) => read(manager.browser, `/api/colleagues?search=${name}`)
+    assert.deepEqual(await find('durand'), [])
+    assert.lengthOf(await find('claire martin'), 1)
+    await martin.merge({ usageName: '' }).save()
+    assert.lengthOf(await find('durand'), 1)
+  })
 })
 
 test.group('Right settings | routes', (group) => {

@@ -16,8 +16,15 @@ function isRecent({ provedAt }: Session, now: DateTime) {
 /**
  * Refuses a grave change when the person has not proved who they are for a while
  */
-export async function requireProof({ request, route, signedIn }: HttpContext) {
-  if (!GRAVE_ROUTES.includes(`${request.method()} ${route?.pattern}`)) return
+export async function requireProof(ctx: HttpContext) {
+  const { request, route } = ctx
+  if (GRAVE_ROUTES.includes(`${request.method()} ${route?.pattern}`)) await refuseOldProof(ctx)
+}
+
+/**
+ * Same refusal, for a route where only some changes are grave
+ */
+export async function refuseOldProof({ signedIn }: HttpContext) {
   if (isRecent(signedIn.session, DateTime.now())) return
   throw new ProofRequired(await proofOf(signedIn.account.id))
 }

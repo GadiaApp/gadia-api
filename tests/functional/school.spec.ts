@@ -118,6 +118,13 @@ test.group('School', (group) => {
     largest.assertStatus(200)
   })
 
+  test('stops reading an endless image', async ({ client, assert }) => {
+    const { browser } = await signInStaff(client, 'management')
+    const response = await upload(browser, Buffer.concat([PNG, Buffer.alloc(21 * MEGABYTE)]))
+    response.assertStatus(413)
+    assert.isEmpty(await StoredFile.all())
+  })
+
   test('shows no other file, nor a former logo', async ({ client, assert }) => {
     const { browser } = await signInStaff(client, 'management')
     await browser.send('PUT', '/api/school', { name: 'Lycée' })

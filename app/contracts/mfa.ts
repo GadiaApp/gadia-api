@@ -57,4 +57,7 @@ export const GRAVE_ROUTES = [
   'POST /api/staff/:id/end',
   'POST /api/delegations',
   'PUT /api/settings/rights/:key',
+  'PUT /api/school',
+  'PUT /api/school/logo',
+  'DELETE /api/school/logo',
 ]
