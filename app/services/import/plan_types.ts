@@ -1,0 +1,187 @@
+import type { GroupKind } from '#models/group'
+import type { GuardianAccess } from '#models/guardianship'
+import type { ImportKind } from '#services/import/columns'
+
+/**
+ * A row of the school by its identifier, or one that the import will create, as
+ * "new:" and a key.
+ */
+export type Ref = string
+
+export interface ImportRow {
+  fileId: string
+  line: number
+  values: Record<string, string>
+  isBroken?: true
+}
+
+export type Sheets = Partial<Record<ImportKind, ImportRow[]>>
+
+export type PersonRole = 'pupil' | 'guardian' | 'teacher'
+
+export interface KnownPerson {
+  ref: Ref
+  lastName: string
+  firstName: string
+  usageName: string | null
+  birthDate: string | null
+  contactEmail: string | null
+  phone: string | null
+  postalAddress: string | null
+  isContactConfidential: boolean
+
+  /**
+   * Enrolled now or later
+   */
+  isPupil: boolean
+  wasPupil: boolean
+  isGuardian: boolean
+  isTeacher: boolean
+
+  /**
+   * Numbers of the former files, by role
+   */
+  numbers: Partial<Record<PersonRole, string>>
+
+  /**
+   * Was recognized as a teacher by name in a former import
+   */
+  isNamedTeacher: boolean
+}
+
+export interface KnownGroup {
+  id: string
+  kind: GroupKind
+  name: string
+  levelId: string | null
+}
+
+interface Named {
+  id: string
+  name: string
+}
+
+/**
+ * All that the preview compares the files with. Nothing else is read.
+ */
+export interface SchoolState {
+  day: string
+  yearId: string
+  authorId: string
+
+  /**
+   * The right to import was lent to the author
+   */
+  isLent: boolean
+
+  /**
+   * The author and their family: a colleague takes care of them
+   */
+  relatives: ReadonlySet<string>
+
+  /**
+   * Classes and groups that a borrower could keep seeing after the loan
+   */
+  closedGroupIds: ReadonlySet<string>
+  levels: Named[]
+  groups: KnownGroup[]
+  subjects: (Named & { shortName: string; code: string | null })[]
+  sites: Named[]
+  roomTypes: Named[]
+  rooms: (Named & { siteId: string; capacity: number | null; typeIds: string[] })[]
+  courses: {
+    id: string
+    subjectId: string
+    groupIds: string[]
+    weeklyMinutes: number | null
+    teacherIds: string[]
+  }[]
+  people: KnownPerson[]
+  enrolments: { pupilId: string; groupId: string; kind: GroupKind }[]
+  guardianships: {
+    pupilId: string
+    guardianId: string
+    access: GuardianAccess
+    isEnded: boolean
+  }[]
+
+  /**
+   * A subject and a teacher, such as "id id"
+   */
+  subjectTeachers: ReadonlySet<string>
+
+  /**
+   * Digest of the last imported value, by row and field
+   */
+  imported: ReadonlyMap<string, string>
+}
+
+export type ItemSubject =
+  | 'subject'
+  | 'group'
+  | 'pupil'
+  | 'guardian'
+  | 'link'
+  | 'teacher'
+  | 'membership'
+  | 'course'
+  | 'room'
+
+/**
+ * - add, change: written when the import is applied
+ * - conflict: changed in the school and in the file; the school wins by default
+ * - doubt: somebody has to tell who it is, or nothing can be applied
+ * - held: waits for the pupil of another line
+ * - absent: enrolled, but missing from the file; stays by default
+ * - note: left as it is on purpose
+ * - error: a line left aside
+ */
+export type ItemAction =
+  | 'add'
+  | 'change'
+  | 'conflict'
+  | 'doubt'
+  | 'held'
+  | 'absent'
+  | 'note'
+  | 'error'
+
+export interface PlanItem {
+  /**
+   * Stays the same from one preview to the next: decisions are kept with it
+   */
+  key: string
+  subject: ItemSubject
+  action: ItemAction
+
+  /**
+   * Code that the screen turns into a sentence
+   */
+  reason: string | null
+  fileId: string | null
+  line: number | null
+  ref: Ref | null
+  label: string
+  values: Record<string, unknown>
+}
+
+/**
+ * What to remember once it is applied, to recognize it next time
+ */
+export interface Memory {
+  values: { ref: Ref; field: string; digest: string }[]
+  numbers: { ref: Ref; role: PersonRole; number: string }[]
+  teachers: Ref[]
+}
+
+export interface ImportPlan {
+  items: PlanItem[]
+  memory: Memory
+}
+
+/**
+ * Answers of the school, by key of item: a person, "new" or "skip" for a doubt,
+ * "file" or "school" for a conflict, an access for a link, "keep" or a day for
+ * somebody who is absent.
+ */
+export type Decisions = ReadonlyMap<string, string>
