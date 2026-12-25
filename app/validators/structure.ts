@@ -1,0 +1,103 @@
+import vine from '@vinejs/vine'
+import { day } from '#validators/day'
+import { line, paragraph } from '#validators/people'
+
+export const SHORT_NAME_LENGTH = 20
+export const COLOURS = 14
+
+const id = () => vine.string().uuid().toLowerCase()
+const params = () => vine.object({ id: id() })
+const flag = () => vine.boolean({ strict: true })
+const capacity = () => vine.number().withoutDecimals().range([1, 10_000]).nullable()
+const typeIds = () => vine.array(id()).distinct().maxLength(50)
+
+const subject = () => ({
+  shortName: line(SHORT_NAME_LENGTH).optional(),
+  code: line(20).nullable().optional(),
+  colour: vine.number().withoutDecimals().range([1, COLOURS]).optional(),
+  isActive: flag().optional(),
+})
+
+export const newSubjectValidator = vine.create({ name: line(100), ...subject() })
+export const subjectChangeValidator = vine.create({
+  params: params(),
+  name: line(100).optional(),
+  ...subject(),
+})
+
+/**
+ * Levels and types of room only have a name
+ */
+export const newNameValidator = vine.create({ name: line(100) })
+export const nameChangeValidator = vine.create({ params: params(), name: line(100) })
+
+export const levelOrderValidator = vine.create({ ids: vine.array(id()).distinct().maxLength(100) })
+
+const address = () => paragraph(500).nullable().optional()
+export const newSiteValidator = vine.create({ name: line(100), address: address() })
+export const siteChangeValidator = vine.create({
+  params: params(),
+  name: line(100).optional(),
+  address: address(),
+})
+
+/**
+ * Several rooms alike are created at once. The site can be left out while the
+ * school has a single one.
+ */
+export const newRoomsValidator = vine.create({
+  names: vine.array(line(50)).minLength(1).maxLength(100),
+  siteId: id().optional(),
+  capacity: capacity().optional(),
+  typeIds: typeIds().optional(),
+})
+export const roomChangeValidator = vine.create({
+  params: params(),
+  name: line(50).optional(),
+  siteId: id().optional(),
+  capacity: capacity().optional(),
+  typeIds: typeIds().optional(),
+  isActive: flag().optional(),
+})
+
+export const newYearValidator = vine.create({ name: line(50), startsOn: day(), endsOn: day() })
+export const yearChangeValidator = vine.create({
+  params: params(),
+  name: line(50).optional(),
+  startsOn: day().optional(),
+  endsOn: day().optional(),
+})
+
+const termPlan = () => ({
+  name: line(100),
+  levelIds: vine.array(id()).distinct().maxLength(100),
+  terms: vine
+    .array(vine.object({ id: id().optional(), name: line(100), startsOn: day(), endsOn: day() }))
+    .distinct('id')
+    .minLength(1)
+    .maxLength(20),
+})
+
+export const newTermPlanValidator = vine.create({ params: params(), ...termPlan() })
+
+/**
+ * The terms without an identifier are new, and those left out are deleted.
+ */
+export const termPlanChangeValidator = vine.create({
+  params: params(),
+  version: vine.number().withoutDecimals().min(1),
+  ...termPlan(),
+})
+
+export const newClosureValidator = vine.create({
+  params: params(),
+  name: line(100),
+  startsOn: day(),
+  endsOn: day(),
+})
+export const closureChangeValidator = vine.create({
+  params: params(),
+  name: line(100).optional(),
+  startsOn: day().optional(),
+  endsOn: day().optional(),
+})

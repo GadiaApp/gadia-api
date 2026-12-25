@@ -13,20 +13,24 @@ export const line = (maxLength: number) =>
     .maxLength(maxLength)
     .regex(/^\P{C}+$/u)
 
+/**
+ * Text on several lines, such as an address
+ */
+export const paragraph = (maxLength: number) =>
+  vine
+    .string()
+    .trim()
+    .minLength(1)
+    .maxLength(maxLength)
+    .regex(/^[\P{C}\n\r]+$/u)
+
 export const personId = () => vine.string().uuid().toLowerCase()
 
 const contact = () => ({
   usageName: line(100).nullable().optional(),
   contactEmail: vine.string().trim().email().maxLength(254).nullable().optional(),
   phone: line(30).nullable().optional(),
-  postalAddress: vine
-    .string()
-    .trim()
-    .minLength(1)
-    .maxLength(500)
-    .regex(/^[\P{C}\n\r]+$/u)
-    .nullable()
-    .optional(),
+  postalAddress: paragraph(500).nullable().optional(),
   isContactConfidential: vine.boolean({ strict: true }).optional(),
 })
 

@@ -48,7 +48,7 @@ test.group('Rights | table', (group) => {
     'guardian (full)': { 'pupil.identity': ['Oscar'], 'pupil.record': ['Oscar'] },
     'guardian (follow)': { 'pupil.identity': ['Oscar'], 'pupil.record': ['Oscar'] },
     'guardian (none)': {},
-    'teacher': { 'pupil.identity': ['Léa', 'Nina'] },
+    'teacher': { 'pupil.identity': ['Léa', 'Nina'], 'structure.view': true },
     'nobody': {},
     'school_life': {
       'pupil.identity': ALL,
@@ -56,6 +56,7 @@ test.group('Rights | table', (group) => {
       'pupil.guardians': ALL,
       'person.update': ALL,
       'family_account.manage': ALL,
+      'structure.view': true,
     },
     'management': {
       'pupil.identity': ALL,
@@ -65,6 +66,8 @@ test.group('Rights | table', (group) => {
       'family_account.manage': ALL,
       'log.read': true,
       'school.update': true,
+      'structure.view': true,
+      'structure.manage': true,
     },
     'admin': {
       'pupil.identity': ALL,
@@ -73,6 +76,8 @@ test.group('Rights | table', (group) => {
       'log.read': true,
       'school.update': true,
       'rights.adjust': true,
+      'structure.view': true,
+      'structure.manage': true,
     },
   }
 
