@@ -1,9 +1,17 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import Import from '#models/import'
+import Import, { OPEN_STATES } from '#models/import'
 
-export async function eraseFiles(importIds: string[], client: TransactionClientContract) {
+export async function erasePreview(importIds: string[], client: TransactionClientContract) {
+  await client.from('import_items').whereIn('import_id', importIds).delete()
+}
+
+/**
+ * Erases all that an import says about people.
+ */
+export async function eraseContent(importIds: string[], client: TransactionClientContract) {
+  await erasePreview(importIds, client)
   await client.from('import_files').whereIn('import_id', importIds).delete()
 }
 
@@ -12,11 +20,11 @@ export async function eraseFiles(importIds: string[], client: TransactionClientC
  */
 export async function closeOldImports(now: DateTime, client: TransactionClientContract) {
   const old = await Import.query({ client })
-    .where('state', 'draft')
+    .whereIn('state', [...OPEN_STATES])
     .where('expiresAt', '<=', now.toJSDate())
     .forUpdate()
   const ids = old.map(({ id }) => id)
-  await eraseFiles(ids, client)
+  await eraseContent(ids, client)
   for (const row of old) await row.merge({ state: 'expired' }).save()
   return ids.length
 }

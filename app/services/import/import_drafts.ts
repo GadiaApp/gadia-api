@@ -1,8 +1,15 @@
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { ColumnUnknown, ImportClosed, TooManyFiles } from '#exceptions/import_exceptions'
+import {
+  ColumnUnknown,
+  FilesNotReady,
+  ImportBusy,
+  ImportClosed,
+  TooManyFiles,
+} from '#exceptions/import_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
-import Import from '#models/import'
+import CheckImportJob from '#jobs/check_import_job'
+import Import, { isOpen } from '#models/import'
 import ImportFile from '#models/import_file'
 import {
   type Columns,
@@ -15,7 +22,8 @@ import {
   suggest,
 } from '#services/import/columns'
 import { type CsvRow, readCsv } from '#services/import/csv_reader'
-import { closeOldImports, eraseFiles } from '#services/import/import_purge_service'
+import { closeOldImports, eraseContent, erasePreview } from '#services/import/import_purge_service'
+import { inTransaction } from '#services/queue_service'
 import { lockOpenYear } from '#services/school_calendar'
 import { lockRow } from '#services/structure_change'
 
@@ -62,9 +70,9 @@ export default class ImportDrafts {
   }
 
   async cancel(id: string) {
-    const draft = await this.lock(id)
-    await eraseFiles([id], this.client)
-    await draft.merge({ state: 'cancelled' }).save()
+    const found = await this.lockOpen(id)
+    await eraseContent([id], this.client)
+    await found.merge({ state: 'cancelled' }).save()
   }
 
   async addFile(importId: string, name: string, content: Buffer): Promise<ImportFile> {
@@ -125,10 +133,36 @@ export default class ImportDrafts {
   /**
    * Two changes of the same import wait for each other.
    */
-  private async lock(id: string): Promise<Import> {
+  private async lockOpen(id: string): Promise<Import> {
     const found = await lockRow(Import, id, this.client)
-    if (found.state !== 'draft' || found.expiresAt <= DateTime.now()) throw new ImportClosed()
+    if (!isOpen(found.state) || found.expiresAt <= DateTime.now()) throw new ImportClosed()
     return found
+  }
+
+  /**
+   * Any change of the files makes the preview wrong.
+   */
+  private async lock(id: string): Promise<Import> {
+    const found = await this.lockOpen(id)
+    if (found.state === 'checking') throw new ImportBusy()
+    await erasePreview([id], this.client)
+    return found.merge({ state: 'draft', failure: null, counts: null }).save()
+  }
+
+  /**
+   * Compares the files with the school in the background, with the rights of
+   * whoever asks for it.
+   */
+  async check(id: string, checkerId: string) {
+    const draft = await this.lock(id)
+    const files = await ImportFile.query({ client: this.client })
+      .where('importId', id)
+      .select('id', 'kind', 'columns')
+    const isReady = files.every(({ kind, columns }) => !findMistake(kind, columns))
+    if (files.length === 0 || !isReady) throw new FilesNotReady()
+    await lockOpenYear(draft.schoolYearId, this.client)
+    await draft.merge({ state: 'checking', checkerId }).save()
+    await CheckImportJob.dispatch({ importId: id }).with(inTransaction(this.client))
   }
 
   private async lockFile(importId: string, id: string): Promise<ImportFile> {

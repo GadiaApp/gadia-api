@@ -28,6 +28,8 @@ test.group('Log privacy', () => {
       db.rawQuery('select ? from missing_table', [email]),
       db.table('missing_table').insert({ email }),
       db.from('missing_table').where('email', email),
+      db.table('missing_table').multiInsert([{ email }, { email }]),
+      db.transaction((trx) => trx.table('missing_table').multiInsert([{ email }])),
     ])
 
     for (const failure of failures) {

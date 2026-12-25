@@ -47,3 +47,21 @@ export class ImportClosed extends Exception {
   static code = 'E_IMPORT_CLOSED'
   static message = 'This import can no longer change'
 }
+
+export class ImportBusy extends Exception {
+  static status = 409
+  static code = 'E_IMPORT_BUSY'
+  static message = 'The files are being compared with the school'
+}
+
+export class FilesNotReady extends Exception {
+  static status = 409
+  static code = 'E_FILES_NOT_READY'
+  static message = 'A file or one of its columns is missing'
+}
+
+export class PreviewOfColleague extends Exception {
+  static status = 409
+  static code = 'E_PREVIEW_OF_COLLEAGUE'
+  static message = 'This preview was made for a colleague: compare the files again'
+}

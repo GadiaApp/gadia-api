@@ -67,6 +67,7 @@ const WITHOUT_PROOF = [
   'PATCH /api/closures/:id',
   'DELETE /api/closures/:id',
   'DELETE /api/imports/:id',
+  'POST /api/imports/:id/check',
   'POST /api/imports/:id/files',
   'DELETE /api/imports/:id/files/:fileId',
   'PUT /api/imports/:id/files/:fileId/columns',

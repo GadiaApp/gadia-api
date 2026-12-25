@@ -593,6 +593,14 @@ export interface Api {
     body: {}
     response: null
   }
+  'imports.check': {
+    method: 'POST'
+    url: '/api/imports/:id/check'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'imports.create': {
     method: 'POST'
     url: '/api/imports'
@@ -610,11 +618,126 @@ export interface Api {
     response: Array<{
       id: string
       yearId: string
-      state: 'cancelled' | 'draft' | 'expired'
+      state: 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
+      failure: 'CHECK_FAILED' | null
+      counts: Array<{
+        subject:
+          | 'course'
+          | 'group'
+          | 'guardian'
+          | 'link'
+          | 'membership'
+          | 'pupil'
+          | 'room'
+          | 'subject'
+          | 'teacher'
+        action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
+        count: number
+      }>
       author: { id: string; firstName: string; lastName: string }
       createdAt: string
       expiresAt: string
     }>
+  }
+  'imports.items': {
+    method: 'GET'
+    url: '/api/imports/:id/items'
+    params: { id: string | number }
+    query: {
+      subject?:
+        | 'course'
+        | 'group'
+        | 'guardian'
+        | 'link'
+        | 'membership'
+        | 'pupil'
+        | 'room'
+        | 'subject'
+        | 'teacher'
+        | null
+      action?: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note' | null
+      page?: number | string | null
+    }
+    body: {}
+    response: {
+      total: number
+      items: Array<{
+        id: string
+        key: string
+        subject:
+          | 'course'
+          | 'group'
+          | 'guardian'
+          | 'link'
+          | 'membership'
+          | 'pupil'
+          | 'room'
+          | 'subject'
+          | 'teacher'
+        action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
+        reason: string | null
+        fileId: string | null
+        line: number | null
+        label: string
+        values: {
+          value?: string
+          changes?: Array<{
+            field: string
+            from: Array<string> | number | string | null
+            to: Array<string> | number | string | null
+            ref?: string
+          }>
+          field?: string
+          from?: Array<string> | number | string | null
+          to?: Array<string> | number | string | null
+          ref?: string
+          choice?: 'file' | 'school'
+          candidates?: Array<{
+            birthDate: string | null
+            isPupil: boolean
+            wasPupil: boolean
+            isGuardian: boolean
+            isTeacher: boolean
+            ref: string
+            name: string
+          }>
+          birthDate?: string | null
+          className?: string | null
+          person?: {
+            lastName: string | null
+            firstName: string | null
+            usageName: string | null
+            birthDate: string | null
+            contactEmail: string | null
+            phone: string | null
+            postalAddress: string | null
+          }
+          classRef?: string | null
+          groups?: Array<{ ref: string; name: string }>
+          subjects?: Array<{ ref: string; name: string }>
+          teachers?: Array<{ ref: string; name: string }>
+          until?: string | null
+          pupil?: string
+          pupilRef?: string
+          guardianRef?: string
+          groupRef?: string
+          subjectRef?: string
+          proposed?: 'follow' | 'full' | 'none' | null
+          access?: 'follow' | 'full' | 'none' | null
+          isEnded?: boolean
+          weeklyMinutes?: number | null
+          name?: string
+          kind?: 'class' | 'group'
+          level?: string | null
+          levelRef?: string | null
+          site?: string
+          siteRef?: string
+          capacity?: number | null
+          typeIds?: Array<string>
+          typeNames?: Array<string>
+        }
+      }>
+    }
   }
   'imports.show': {
     method: 'GET'
@@ -637,7 +760,22 @@ export interface Api {
       }>
       id: string
       yearId: string
-      state: 'cancelled' | 'draft' | 'expired'
+      state: 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
+      failure: 'CHECK_FAILED' | null
+      counts: Array<{
+        subject:
+          | 'course'
+          | 'group'
+          | 'guardian'
+          | 'link'
+          | 'membership'
+          | 'pupil'
+          | 'room'
+          | 'subject'
+          | 'teacher'
+        action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
+        count: number
+      }>
       author: { id: string; firstName: string; lastName: string }
       createdAt: string
       expiresAt: string
@@ -1275,8 +1413,8 @@ export interface Api {
     query: {}
     body: {
       capacity?: number | string | null
-      siteId?: string | null
       typeIds?: Array<string> | null
+      siteId?: string | null
       names: Array<string>
     }
     response: Array<{ id: string; name: string }>
@@ -1313,8 +1451,8 @@ export interface Api {
       name?: string | null
       isActive?: boolean | number | string | null
       capacity?: number | string | null
-      siteId?: string | null
       typeIds?: Array<string> | null
+      siteId?: string | null
     }
     response: null
   }

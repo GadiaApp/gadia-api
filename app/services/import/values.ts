@@ -1,0 +1,79 @@
+import { DateTime } from 'luxon'
+import type { GuardianAccess } from '#models/guardianship'
+import { withoutAccents } from '#services/login_name'
+
+const OLDEST = 120
+const LONGEST_COURSE = 3000
+
+/**
+ * "LEFÈVRE-DUVAL" and "Lefevre Duval" are the same words.
+ */
+export const plain = (text: string) =>
+  withoutAccents(text)
+    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+
+export const sameWords = (one: string, other: string) =>
+  plain(one) !== '' && plain(one) === plain(other)
+
+/**
+ * Reads "27/01/2011" or "2011-01-27". A year with two digits is refused: nobody
+ * could tell a pupil from a grandparent.
+ */
+export function readBirthDate(text: string, today: string): string | null {
+  const typed = text.trim()
+  const french = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(typed)
+  const parts = french ? [french[3], french[2], french[1]] : typed.split('-')
+  if (!french && !/^\d{4}-\d{2}-\d{2}$/.test(typed)) return null
+
+  const [year, month, day] = parts.map(Number)
+  const date = DateTime.utc(year, month, day)
+  if (!date.isValid || year < Number(today.slice(0, 4)) - OLDEST) return null
+  const read = date.toISODate()
+  return read < today ? read : null
+}
+
+function countMinutes(text: string): number {
+  const typed = text.trim().toLowerCase().replaceAll(/\s+/g, '')
+  const only = /^(\d{1,4})(?:min|mn)$/.exec(typed)
+  if (only) return Number(only[1])
+  const clock = /^(\d{1,2})h([0-5]\d)?$/.exec(typed)
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2] ?? 0)
+  return /^\d{1,2}(?:[.,]\d+)?$/.test(typed) ? Number(typed.replace(',', '.')) * 60 : Number.NaN
+}
+
+/**
+ * Reads the hours of a week, such as "3", "3,5" or "3h30", as minutes.
+ */
+export function readMinutes(text: string): number | null {
+  const minutes = countMinutes(text)
+  return Number.isInteger(minutes) && minutes > 0 && minutes <= LONGEST_COURSE ? minutes : null
+}
+
+/**
+ * Splits several names written in one value, each of them once.
+ */
+export function readList(text: string): string[] {
+  const names = new Map<string, string>()
+  for (const name of text.split(/[,|\n]/).map((part) => part.trim())) {
+    if (plain(name) && !names.has(plain(name))) names.set(plain(name), name)
+  }
+  return [...names.values()]
+}
+
+const ACCESS: Record<string, GuardianAccess> = {
+  'acces complet': 'full',
+  'complet': 'full',
+  'suivi': 'follow',
+  'acces suivi': 'follow',
+  'aucun acces': 'none',
+  'aucun': 'none',
+}
+
+export const readAccess = (text: string): GuardianAccess | null => ACCESS[plain(text)] ?? null
+
+/**
+ * What tells two phone numbers apart, however they are written.
+ */
+export const phoneDigits = (text: string) =>
+  text.replaceAll(/[^\d+]/g, '').replace(/^(?:\+33|0033)/, '0')

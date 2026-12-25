@@ -231,6 +231,8 @@ router
     router.post('/api/imports', [ImportsController, 'create'])
     router.get('/api/imports/:id', [ImportsController, 'show'])
     router.delete('/api/imports/:id', [ImportsController, 'cancel'])
+    router.get('/api/imports/:id/items', [ImportsController, 'items'])
+    router.post('/api/imports/:id/check', [ImportsController, 'check'])
     router.post('/api/imports/:id/files', [ImportFilesController, 'add'])
     router.delete('/api/imports/:id/files/:fileId', [ImportFilesController, 'remove'])
     router.put('/api/imports/:id/files/:fileId/columns', [ImportFilesController, 'chooseColumns'])
