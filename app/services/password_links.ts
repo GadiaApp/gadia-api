@@ -1,0 +1,69 @@
+import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
+import { SERVER } from '#contracts/logs'
+import Account from '#models/account'
+import { passwordLinkText } from '#services/mail_texts'
+import Mailer from '#services/mailer'
+import { usableFrom } from '#services/recovery_email'
+import { hashToken, newToken } from '#services/secret'
+import SecurityLog from '#services/security_log'
+import env from '#start/env'
+
+const LIFETIME = { hours: 1 }
+const MAX_PER_HOUR = 3
+
+/**
+ * Prepares a link for an account whose address can be used. The account is
+ * locked: several requests at the same time do not pass the limit.
+ */
+async function prepare(accountId: string) {
+  const now = DateTime.now()
+  return db.transaction(async (trx) => {
+    const account = await Account.query({ client: trx })
+      .where({ id: accountId, status: 'active' })
+      .forUpdate()
+      .first()
+    if (!account?.recoveryEmail || !account.recoveryEmailVerifiedAt) return null
+    if (usableFrom(account.recoveryEmailVerifiedAt) > now) return null
+
+    const recent = await trx
+      .from('password_resets')
+      .where({ account_id: accountId })
+      .where('created_at', '>', now.minus({ hours: 1 }).toJSDate())
+    if (recent.length >= MAX_PER_HOUR) return null
+
+    const token = newToken()
+    await trx.table('password_resets').insert({
+      token_hash: hashToken(token),
+      account_id: accountId,
+      expires_at: now.plus(LIFETIME).toJSDate(),
+      created_at: now.toJSDate(),
+    })
+    const { login, personId, recoveryEmail } = account
+    return { token, login, personId, address: recoveryEmail }
+  })
+}
+
+/**
+ * Sends a link to choose another password, unless the request is too old: the
+ * person no longer waits for it. A link that could not be sent does not count.
+ */
+export async function sendPasswordLink(accountId: string | null, requestedAt: DateTime) {
+  if (!accountId || requestedAt.plus(LIFETIME) <= DateTime.now()) return
+
+  const prepared = await prepare(accountId)
+  if (!prepared) return
+
+  const { token, login, personId, address } = prepared
+  const link = `${env.get('APP_URL')}/nouveau-mot-de-passe#${token}`
+  try {
+    await new Mailer().send({ to: address, ...passwordLinkText(login, link) })
+  } catch (error) {
+    await db
+      .from('password_resets')
+      .where({ token_hash: hashToken(token) })
+      .delete()
+    throw error
+  }
+  await new SecurityLog().record({ kind: 'password_link_sent', personId, ...SERVER })
+}

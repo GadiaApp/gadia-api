@@ -38,6 +38,9 @@ export async function forgetRecovery(account: Account, trx: TransactionClientCon
   await cancelLinks(account.id, trx)
 }
 
+/**
+ * Refuses the links already sent to choose another password
+ */
 export async function cancelLinks(accountId: string, trx: TransactionClientContract) {
   await trx.from('password_resets').where({ account_id: accountId }).delete()
 }

@@ -29,6 +29,8 @@ export const SECURITY_EVENT_KINDS = [
   'backup_codes_renewed',
   'backup_code_used',
   'recovery_email_changed',
+  'password_link_sent',
+  'password_reset',
   'right_lent',
   'right_returned',
   'setting_changed',

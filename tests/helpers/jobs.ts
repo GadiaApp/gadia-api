@@ -1,8 +1,9 @@
 import type { Job } from '@adonisjs/queue'
 import db from '@adonisjs/lucid/services/db'
 import SendEmailCheckJob from '#jobs/send_email_check_job'
+import SendPasswordResetJob from '#jobs/send_password_reset_job'
 
-const JOBS: Record<string, new () => Job> = { SendEmailCheckJob }
+const JOBS: Record<string, new () => Job> = { SendEmailCheckJob, SendPasswordResetJob }
 
 export async function listJobs() {
   const rows = await db.from('queue_jobs').orderBy('id')

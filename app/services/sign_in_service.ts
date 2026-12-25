@@ -8,6 +8,7 @@ import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
 import MfaService from '#services/mfa_service'
 import PasswordService from '#services/password_service'
+import { cancelLinks } from '#services/recovery_email'
 import { newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -136,6 +137,7 @@ export default class SignInService {
       const current = await this.lockUnchanged(accountId, stored, trx)
       await current.merge({ passwordHash }).save()
       await this.sessions.closeAll(accountId, sessionId, trx)
+      await cancelLinks(accountId, trx)
       const { personId } = current
       const author = { actorId: personId, source }
       await this.log.record({ kind: 'password_changed', personId, ...author }, trx)

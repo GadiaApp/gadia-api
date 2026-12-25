@@ -10,6 +10,7 @@ import { keepAnAdmin } from '#services/last_admin'
 import { activeOn } from '#services/calendar'
 import MfaService from '#services/mfa_service'
 import { byLabel, byName, describeName } from '#services/names'
+import { cancelLinks } from '#services/recovery_email'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 
@@ -67,6 +68,7 @@ export default class AccountManager {
     await keepAnAdmin(day, this.trx, () => account.merge({ status: 'disabled' }).save())
     await new SessionService().closeAll(account.id, undefined, this.trx)
     await new ActivationService().cancelCode(account.id, this.trx)
+    await cancelLinks(account.id, this.trx)
     await this.log('account_disabled', personId)
   }
 

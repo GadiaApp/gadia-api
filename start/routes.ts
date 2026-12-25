@@ -25,6 +25,7 @@ const RightSettingsController = () => import('#controllers/right_settings_contro
 const SchoolController = () => import('#controllers/school_controller')
 const LogsController = () => import('#controllers/logs_controller')
 const RecoveryEmailController = () => import('#controllers/recovery_email_controller')
+const PasswordResetController = () => import('#controllers/password_reset_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -38,6 +39,8 @@ router
     router.post('/api/auth/logout', [SignInController, 'signOut'])
     router.post('/api/auth/activation/check', [ActivationController, 'check'])
     router.post('/api/auth/activation', [ActivationController, 'activate'])
+    router.post('/api/auth/password/forgotten', [PasswordResetController, 'ask'])
+    router.post('/api/auth/password/reset', [PasswordResetController, 'reset'])
   })
   .use(middleware.access('public'))
 
