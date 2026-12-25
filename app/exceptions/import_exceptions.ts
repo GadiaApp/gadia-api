@@ -65,3 +65,21 @@ export class PreviewOfColleague extends Exception {
   static code = 'E_PREVIEW_OF_COLLEAGUE'
   static message = 'This preview was made for a colleague: compare the files again'
 }
+
+export class PreviewChanged extends Exception {
+  static status = 409
+  static code = 'E_PREVIEW_CHANGED'
+  static message = 'The preview is no longer the one on the screen'
+}
+
+export class DoubtsLeft extends Exception {
+  static status = 409
+  static code = 'E_DOUBTS_LEFT'
+  static message = 'Somebody still has to tell who some people are'
+}
+
+export class DecisionUnknown extends Exception {
+  static status = 422
+  static code = 'E_DECISION_UNKNOWN'
+  static message = 'This answer is not one of the choices'
+}

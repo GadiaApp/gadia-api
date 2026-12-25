@@ -63,4 +63,5 @@ export const GRAVE_ROUTES = [
   'PUT /api/school/logo',
   'DELETE /api/school/logo',
   'POST /api/imports',
+  'POST /api/imports/:id/apply',
 ]

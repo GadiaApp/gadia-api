@@ -68,6 +68,7 @@ const WITHOUT_PROOF = [
   'DELETE /api/closures/:id',
   'DELETE /api/imports/:id',
   'POST /api/imports/:id/check',
+  'PUT /api/imports/:id/decisions',
   'POST /api/imports/:id/files',
   'DELETE /api/imports/:id/files/:fileId',
   'PUT /api/imports/:id/files/:fileId/columns',

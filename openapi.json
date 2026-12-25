@@ -3585,6 +3585,77 @@
         }
       }
     },
+    "/api/imports/{id}/apply": {
+      "post": {
+        "operationId": "imports.apply",
+        "summary": "imports.apply",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fingerprint": {
+                    "type": "string"
+                  }
+                },
+                "required": ["fingerprint"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports/{id}": {
       "delete": {
         "operationId": "imports.cancel",
@@ -3776,11 +3847,19 @@
                         },
                         "state": {
                           "type": "string",
-                          "enum": ["cancelled", "checking", "draft", "expired", "ready"]
+                          "enum": [
+                            "applied",
+                            "applying",
+                            "cancelled",
+                            "checking",
+                            "draft",
+                            "expired",
+                            "ready"
+                          ]
                         },
                         "failure": {
                           "type": "string",
-                          "enum": ["CHECK_FAILED", null],
+                          "enum": ["APPLY_FAILED", "CHECK_FAILED", "SCHOOL_CHANGED", null],
                           "nullable": true
                         },
                         "counts": {
@@ -3822,6 +3901,13 @@
                             "required": ["subject", "action", "count"]
                           }
                         },
+                        "openDoubts": {
+                          "type": "number"
+                        },
+                        "fingerprint": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "author": {
                           "type": "object",
                           "properties": {
@@ -3842,6 +3928,10 @@
                         },
                         "expiresAt": {
                           "type": "string"
+                        },
+                        "appliedAt": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -3851,9 +3941,12 @@
                         "state",
                         "failure",
                         "counts",
+                        "openDoubts",
+                        "fingerprint",
                         "author",
                         "createdAt",
-                        "expiresAt"
+                        "expiresAt",
+                        "appliedAt"
                       ]
                     }
                   },
@@ -4027,11 +4120,19 @@
                           },
                           "state": {
                             "type": "string",
-                            "enum": ["cancelled", "checking", "draft", "expired", "ready"]
+                            "enum": [
+                              "applied",
+                              "applying",
+                              "cancelled",
+                              "checking",
+                              "draft",
+                              "expired",
+                              "ready"
+                            ]
                           },
                           "failure": {
                             "type": "string",
-                            "enum": ["CHECK_FAILED", null],
+                            "enum": ["APPLY_FAILED", "CHECK_FAILED", "SCHOOL_CHANGED", null],
                             "nullable": true
                           },
                           "counts": {
@@ -4073,6 +4174,13 @@
                               "required": ["subject", "action", "count"]
                             }
                           },
+                          "openDoubts": {
+                            "type": "number"
+                          },
+                          "fingerprint": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "author": {
                             "type": "object",
                             "properties": {
@@ -4093,6 +4201,10 @@
                           },
                           "expiresAt": {
                             "type": "string"
+                          },
+                          "appliedAt": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -4101,11 +4213,103 @@
                           "state",
                           "failure",
                           "counts",
+                          "openDoubts",
+                          "fingerprint",
                           "author",
                           "createdAt",
-                          "expiresAt"
+                          "expiresAt",
+                          "appliedAt"
                         ]
                       }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/decisions": {
+      "put": {
+        "operationId": "imports.decide",
+        "summary": "imports.decide",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decisions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "choice": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["key", "choice"]
+                    },
+                    "nullable": true
+                  },
+                  "acceptAccess": {
+                    "type": "string",
+                    "enum": ["follow", "full", "none", null],
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -4328,6 +4532,10 @@
                                       "required": ["field", "from", "to"]
                                     }
                                   },
+                                  "choice": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
                                   "field": {
                                     "type": "string"
                                   },
@@ -4367,10 +4575,6 @@
                                   },
                                   "ref": {
                                     "type": "string"
-                                  },
-                                  "choice": {
-                                    "type": "string",
-                                    "enum": ["file", "school"]
                                   },
                                   "candidates": {
                                     "type": "array",
@@ -4514,6 +4718,9 @@
                                     "type": "string",
                                     "nullable": true
                                   },
+                                  "since": {
+                                    "type": "string"
+                                  },
                                   "pupil": {
                                     "type": "string"
                                   },
@@ -4601,6 +4808,79 @@
                         }
                       },
                       "required": ["total", "items"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/state": {
+      "get": {
+        "operationId": "imports.state",
+        "summary": "imports.state",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "applied",
+                            "applying",
+                            "cancelled",
+                            "checking",
+                            "draft",
+                            "expired",
+                            "ready"
+                          ]
+                        },
+                        "failure": {
+                          "type": "string",
+                          "enum": ["APPLY_FAILED", "CHECK_FAILED", "SCHOOL_CHANGED", null],
+                          "nullable": true
+                        }
+                      },
+                      "required": ["state", "failure"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

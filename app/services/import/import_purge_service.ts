@@ -12,6 +12,7 @@ export async function erasePreview(importIds: string[], client: TransactionClien
  */
 export async function eraseContent(importIds: string[], client: TransactionClientContract) {
   await erasePreview(importIds, client)
+  await client.from('import_decisions').whereIn('import_id', importIds).delete()
   await client.from('import_files').whereIn('import_id', importIds).delete()
 }
 

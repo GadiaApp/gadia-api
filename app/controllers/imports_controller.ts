@@ -3,11 +3,18 @@ import { PreviewOfColleague } from '#exceptions/import_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Import from '#models/import'
 import ImportItem from '#models/import_item'
+import ImportApplication from '#services/import/import_application'
+import ImportDecisions from '#services/import/import_decisions'
 import ImportDrafts, { describeFile } from '#services/import/import_drafts'
 import { describeName } from '#services/names'
 import { changeStructure } from '#services/structure_change'
 import { idValidator } from '#validators/id'
-import { importItemsValidator, newImportValidator } from '#validators/import'
+import {
+  importApplicationValidator,
+  importDecisionsValidator,
+  importItemsValidator,
+  newImportValidator,
+} from '#validators/import'
 
 const LOGGED = { action: 'import.run', kind: 'import' } as const
 const SHOWN = 50
@@ -19,9 +26,12 @@ const describe = (row: Import) => ({
   state: row.state,
   failure: row.failure,
   counts: row.counts ?? [],
+  openDoubts: row.openDoubts,
+  fingerprint: row.fingerprint,
   author: describeName(row.author),
   createdAt: row.createdAt.toUTC().toISO()!,
   expiresAt: row.expiresAt.toUTC().toISO()!,
+  appliedAt: row.appliedAt?.toUTC().toISO() ?? null,
 })
 
 export default class ImportsController {
@@ -53,6 +63,17 @@ export default class ImportsController {
     if (!found) throw new StructureNotFound()
     accessed({ kind: 'import', id: found.id }, signedIn.rights.of('import.run'))
     return { ...describe(found), files: found.files.map(describeFile) }
+  }
+
+  /**
+   * Read again and again while a job works. It says nothing of anybody, and
+   * leaves no line in the log.
+   */
+  async state({ request }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    const found = await Import.query().where({ id: params.id }).first()
+    if (!found) throw new StructureNotFound()
+    return { state: found.state, failure: found.failure }
   }
 
   /**
@@ -90,6 +111,35 @@ export default class ImportsController {
       ctx,
       async (trx) => {
         await new ImportDrafts(trx).check(params.id, ctx.signedIn.account.personId)
+        return { id: params.id }
+      },
+      StructureNotFound,
+      LOGGED
+    )
+    return null
+  }
+
+  async decide(ctx: HttpContext) {
+    const { params, ...answers } = await ctx.request.validateUsing(importDecisionsValidator)
+    await changeStructure(
+      ctx,
+      async (trx) => {
+        await new ImportDecisions(trx).decide(params.id, ctx.signedIn.account.personId, answers)
+        return { id: params.id }
+      },
+      StructureNotFound,
+      LOGGED
+    )
+    return null
+  }
+
+  async apply(ctx: HttpContext) {
+    const { params, fingerprint } = await ctx.request.validateUsing(importApplicationValidator)
+    const { personId } = ctx.signedIn.account
+    await changeStructure(
+      ctx,
+      async (trx) => {
+        await new ImportApplication(trx).start(params.id, personId, fingerprint)
         return { id: params.id }
       },
       StructureNotFound,

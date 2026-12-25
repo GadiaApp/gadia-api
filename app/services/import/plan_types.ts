@@ -71,12 +71,18 @@ interface Named {
 export interface SchoolState {
   day: string
   yearId: string
+  yearEndsOn: string
   authorId: string
 
   /**
    * The right to import was lent to the author
    */
   isLent: boolean
+
+  /**
+   * Only an administrator changes the links of whoever works at the school
+   */
+  isAdmin: boolean
 
   /**
    * The author and their family: a colleague takes care of them
@@ -102,7 +108,7 @@ export interface SchoolState {
     teacherIds: string[]
   }[]
   people: KnownPerson[]
-  enrolments: { pupilId: string; groupId: string; kind: GroupKind }[]
+  enrolments: { pupilId: string; groupId: string; kind: GroupKind; startsOn: string }[]
   guardianships: {
     pupilId: string
     guardianId: string
@@ -205,6 +211,11 @@ export interface ItemValues {
    * Last day of somebody who is absent from the file, when the school chose one
    */
   until?: string | null
+
+  /**
+   * Their first day in the class
+   */
+  since?: string
   pupil?: string
   pupilRef?: Ref
   guardianRef?: Ref

@@ -53,8 +53,10 @@ export async function readSchoolState(
   return {
     day: rights.day,
     yearId: year.id,
+    yearEndsOn: year.endsOn,
     authorId: rights.personId,
     isLent,
+    isAdmin: rights.can('staff.manage'),
     relatives: relatives.add(rights.personId),
     closedGroupIds: isLent ? await findClosedGroups(rights, client) : new Set(),
     closedLevelIds: new Set(isLent ? rights.ownLevelIds : []),
@@ -133,7 +135,12 @@ async function readEnrolments(groupIds: string[], day: string, client: Transacti
     .where((open) => open.whereNull('endsOn').orWhere('endsOn', '>=', day))
     .orderBy('startsOn', 'desc')
     .orderBy('id')
-  return enrolments.map(({ pupilId, groupId, kind }) => ({ pupilId, groupId, kind }))
+  return enrolments.map(({ pupilId, groupId, kind, startsOn }) => ({
+    pupilId,
+    groupId,
+    kind,
+    startsOn,
+  }))
 }
 
 /**

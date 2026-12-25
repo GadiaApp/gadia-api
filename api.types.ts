@@ -585,6 +585,14 @@ export interface Api {
     body: {}
     response: null
   }
+  'imports.apply': {
+    method: 'POST'
+    url: '/api/imports/:id/apply'
+    params: { id: string | number }
+    query: {}
+    body: { fingerprint: string }
+    response: null
+  }
   'imports.cancel': {
     method: 'DELETE'
     url: '/api/imports/:id'
@@ -609,6 +617,17 @@ export interface Api {
     body: { yearId: string }
     response: { id: string }
   }
+  'imports.decide': {
+    method: 'PUT'
+    url: '/api/imports/:id/decisions'
+    params: { id: string | number }
+    query: {}
+    body: {
+      decisions?: Array<{ key: string; choice: string | null }> | null
+      acceptAccess?: 'follow' | 'full' | 'none' | null
+    }
+    response: null
+  }
   'imports.index': {
     method: 'GET'
     url: '/api/imports'
@@ -618,8 +637,8 @@ export interface Api {
     response: Array<{
       id: string
       yearId: string
-      state: 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
-      failure: 'CHECK_FAILED' | null
+      state: 'applied' | 'applying' | 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
+      failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
       counts: Array<{
         subject:
           | 'course'
@@ -634,9 +653,12 @@ export interface Api {
         action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
         count: number
       }>
+      openDoubts: number
+      fingerprint: string | null
       author: { id: string; firstName: string; lastName: string }
       createdAt: string
       expiresAt: string
+      appliedAt: string | null
     }>
   }
   'imports.items': {
@@ -687,11 +709,11 @@ export interface Api {
             to: Array<string> | number | string | null
             ref?: string
           }>
+          choice?: string | null
           field?: string
           from?: Array<string> | number | string | null
           to?: Array<string> | number | string | null
           ref?: string
-          choice?: 'file' | 'school'
           candidates?: Array<{
             birthDate: string | null
             isPupil: boolean
@@ -717,6 +739,7 @@ export interface Api {
           subjects?: Array<{ ref: string; name: string }>
           teachers?: Array<{ ref: string; name: string }>
           until?: string | null
+          since?: string
           pupil?: string
           pupilRef?: string
           guardianRef?: string
@@ -760,8 +783,8 @@ export interface Api {
       }>
       id: string
       yearId: string
-      state: 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
-      failure: 'CHECK_FAILED' | null
+      state: 'applied' | 'applying' | 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
+      failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
       counts: Array<{
         subject:
           | 'course'
@@ -776,9 +799,23 @@ export interface Api {
         action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
         count: number
       }>
+      openDoubts: number
+      fingerprint: string | null
       author: { id: string; firstName: string; lastName: string }
       createdAt: string
       expiresAt: string
+      appliedAt: string | null
+    }
+  }
+  'imports.state': {
+    method: 'GET'
+    url: '/api/imports/:id/state'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      state: 'applied' | 'applying' | 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
+      failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
     }
   }
   'info.show': {

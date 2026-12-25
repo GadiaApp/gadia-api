@@ -10,7 +10,12 @@ import {
 } from '#tests/helpers/import_state'
 
 const LEA = { lastName: 'MARTIN', firstName: 'Lea', birthDate: '04/05/2011' }
-const EMILE = { lastName: 'Colin', firstName: 'Émile', birthDate: '27/01/2011' }
+const EMILE = {
+  lastName: 'Colin',
+  firstName: 'Émile',
+  birthDate: '27/01/2011',
+  className: '2de A',
+}
 const OF_LEA = { pupilLastName: 'Martin', pupilFirstName: 'Léa', pupilBirthDate: '2011-05-04' }
 const CLAIRE = { lastName: 'Martin', firstName: 'Claire', ...OF_LEA }
 
@@ -60,7 +65,7 @@ test.group('Import planner | pupils', () => {
   })
 
   test('never merges two people without asking', ({ assert }) => {
-    const other = { ...LEA, birthDate: '09/09/2010' }
+    const other = { ...LEA, birthDate: '09/09/2010', className: '2de A' }
     const known = { ...LEA }
     const key = 'doubt:pupil:file:3'
     const lines = { pupils: [known, other] }
@@ -92,7 +97,9 @@ test.group('Import planner | pupils', () => {
     const people = [pupil('jp', 'Jean-Paul', 'Rey', '2011-02-03')]
     const lines = { pupils: [{ lastName: 'Rey', firstName: 'Jean', birthDate: '03/02/2011' }] }
     assert.include(see(lines, { people, enrolments: [] }), 'doubt pupil Jean Rey CLOSE_NAME')
-    const twin = { pupils: [{ lastName: 'Rey', firstName: 'Lou', birthDate: '03/02/2011' }] }
+    const twin = {
+      pupils: [{ lastName: 'Rey', firstName: 'Lou', birthDate: '03/02/2011', className: '2de A' }],
+    }
     assert.deepEqual(see(twin, { people, enrolments: [] }), ['add pupil Lou Rey'])
   })
 
@@ -476,4 +483,36 @@ test.group('Import planner | classes and rooms', () => {
     assert.lengthOf(items, count)
     assert.isBelow(performance.now() - start, 5000)
   }).timeout(20_000)
+
+  test('refuses a new pupil whom nobody would see', ({ assert }) => {
+    const lines = { pupils: [{ ...LEA }, { ...EMILE, className: '' }] }
+    assert.deepEqual(see(lines), ['error pupil Émile Colin PLACE_MISSING'])
+  })
+
+  test('leaves to the administrator whoever only works at the school', ({ assert }) => {
+    const line = { lastName: 'Faure', firstName: 'Hélène', ...OF_LEA }
+    const decisions: [string, string][] = [['doubt:guardian:file:2', 'helene']]
+    assert.include(
+      see({ guardians: [line] }, {}, decisions),
+      'error guardian Hélène Faure STAFF_PERSON'
+    )
+    assert.include(
+      see({ guardians: [line] }, { isAdmin: true }, decisions),
+      'add link Hélène Faure'
+    )
+  })
+
+  test('ends a schooling inside the year only', ({ assert }) => {
+    const untilOf = (choice: string) => {
+      const decisions = new Map([['absent:pupil:lea', choice]])
+      const { items } = planLines({ pupils: [{ ...EMILE }] }, schoolState(), decisions)
+      return items.find(({ action }) => action === 'absent')!.values.until
+    }
+    assert.deepEqual(['2026-09-30', '2026-08-31', '2027-07-06', 'keep'].map(untilOf), [
+      '2026-09-30',
+      null,
+      null,
+      null,
+    ])
+  })
 })
