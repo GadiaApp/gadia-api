@@ -24,9 +24,10 @@ export default class AccountManager {
 
   /**
    * Gives a code to each person, and an account to those who have none. Returns
-   * what is printed on each sheet: the codes cannot be read again.
+   * what is printed on each sheet: the codes cannot be read again. "loans" gives
+   * the loan that was needed for a person.
    */
-  async issueCodes(personIds: string[], day: string) {
+  async issueCodes(personIds: string[], day: string, loans: ReadonlyMap<string, string>) {
     const { trx: client } = this
     const existing = await Account.query({ client }).whereIn('personId', personIds)
     const disabled = existing.find(({ status }) => status === 'disabled')
@@ -39,7 +40,13 @@ export default class AccountManager {
     const issued = await new ActivationService().issue(
       accounts.map(({ id }) => id),
       this.author,
-      client
+      client,
+      new Map(
+        accounts.flatMap(({ id, personId }) => {
+          const loan = loans.get(personId)
+          return loan ? [[id, loan]] : []
+        })
+      )
     )
     const described = await this.withClasses(personIds, day)
     const people = new Map(described.map((row) => [row.id, row]))
