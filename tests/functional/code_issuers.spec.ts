@@ -212,6 +212,10 @@ test.group('Codes after the end of a right', (group) => {
       assert.isFalse(await works(client, sheet))
       await loan.refresh()
       await loan.merge({ revokedAt: null }).save()
+      const role = StaffRole.query().where('personId', lenderId)
+      await role.clone().update({ endsOn: YESTERDAY })
+      assert.isFalse(await works(client, sheet))
+      await role.clone().update({ endsOn: null })
     }
   })
   test('are refused when nothing tells the right behind them', async ({ client, assert }) => {
