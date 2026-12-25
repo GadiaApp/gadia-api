@@ -30,7 +30,7 @@ interface NewRole {
 export default class StaffRoleService {
   constructor(
     private author: Author,
-    private sessionId: string,
+    private sessionId: string | null,
     private day: string,
     private trx: TransactionClientContract
   ) {}
@@ -124,7 +124,8 @@ export default class StaffRoleService {
   private async closeSessions(personId: string) {
     const query = Account.query({ client: this.trx }).where({ personId })
     const account = await query.forUpdate().first()
-    if (account) await new SessionService().closeAll(account.id, this.sessionId, this.trx)
+    if (account)
+      await new SessionService().closeAll(account.id, this.sessionId ?? undefined, this.trx)
     return account
   }
 

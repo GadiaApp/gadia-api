@@ -1,6 +1,6 @@
 import vine from '@vinejs/vine'
 import { day } from '#validators/day'
-import { newPerson, personId } from '#validators/people'
+import { line, newPerson, personId } from '#validators/people'
 
 /**
  * Either "personId" or "person". Without levels, the role covers the school.
@@ -21,3 +21,8 @@ export const endOfRoleValidator = vine.create({
   params: vine.object({ id: vine.string().uuid().toLowerCase() }),
   on: day().optional(),
 })
+
+/**
+ * Typed on the server: the same names as in the screens are accepted.
+ */
+export const newAdminValidator = vine.create({ firstName: line(100), lastName: line(100) })
