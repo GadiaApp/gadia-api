@@ -132,5 +132,13 @@ test.group('People | details', (group) => {
       lines.map(({ personId, lentBy }) => ({ personId, lentBy })),
       [{ personId: admin.person.id, lentBy: manager.person.id }]
     )
+    await find(cpe, 'léa martin')
+    const after = await listAccesses()
+    assert.isDefined(
+      after.find(({ action, personId, lentBy }) => {
+        const isCpe = personId === cpe.person.id && lentBy === manager.person.id
+        return action === 'pupil.guardians' && isCpe
+      })
+    )
   })
 })

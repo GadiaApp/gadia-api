@@ -206,9 +206,8 @@ test.group('Staff roles | alerts', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   onSchoolDay(group)
 
-  test('tell the roles that people gave themselves', async ({ client, assert }) => {
-    const { admin, manager, remi } = await setup(client)
-    await give(admin.browser, { personId: remi.id })
+  test('tell the roles given in the last thirty days', async ({ client, assert }) => {
+    const { admin, manager } = await setup(client)
     const read = async () => {
       const response = await manager.browser.send('GET', '/api/staff/alerts')
       return response.body().data.map(({ role, person }: any) => ({ role, personId: person.id }))
@@ -228,10 +227,10 @@ test.group('Staff roles | alerts', (group) => {
     assert.lengthOf(await read(), 0)
   })
 
-  test('tell who gave the whole school to someone else', async ({ client, assert }) => {
+  test('tell who gave a role to someone else', async ({ client, assert }) => {
     const { admin, manager, remi } = await setup(client)
     await give(admin.browser, { person: NEW, role: 'management' })
-    await give(admin.browser, { personId: remi.id, role: 'admin' })
+    await give(admin.browser, { personId: remi.id })
     const response = await manager.browser.send('GET', '/api/staff/alerts')
     const alerts = response.body().data.map(({ role, person, actor }: any) => ({
       role,
@@ -240,7 +239,7 @@ test.group('Staff roles | alerts', (group) => {
     }))
     assert.sameDeepMembers(alerts, [
       { role: 'management', name: 'Morel', actorId: admin.person.id },
-      { role: 'admin', name: remi.lastName, actorId: admin.person.id },
+      { role: 'school_life', name: remi.lastName, actorId: admin.person.id },
     ])
   })
 

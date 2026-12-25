@@ -1600,6 +1600,7 @@
                               "targetKind": {
                                 "type": "string",
                                 "enum": [
+                                  "alerts",
                                   "group",
                                   "list",
                                   "log",
@@ -4291,9 +4292,25 @@
                             },
                             "required": ["id", "firstName", "lastName"],
                             "nullable": true
+                          },
+                          "actor": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "firstName", "lastName"],
+                            "nullable": true
                           }
                         },
-                        "required": ["id", "role", "createdAt", "person"]
+                        "required": ["id", "role", "createdAt", "person", "actor"]
                       }
                     }
                   },

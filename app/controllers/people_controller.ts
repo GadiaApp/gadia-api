@@ -15,14 +15,13 @@ import { personChangeValidator, searchValidator } from '#validators/people'
 
 export default class PeopleController {
   /**
-   * The number of guardians is not logged, unless the right is only lent: the
-   * lender then finds what was done in their name.
+   * The number of guardians is not logged, unless the right is lent: the lender
+   * then finds what was done in their name.
    */
   async index({ request, signedIn, accessed }: HttpContext) {
     const { page = 1, ...filters } = await request.validateUsing(searchValidator)
     const { rights } = signedIn
-    const counts = rights.of('pupil.guardians')
-    const lentCounts = counts.every(({ lentBy }) => lentBy) ? counts : []
+    const lentCounts = rights.of('pupil.guardians').filter(({ lentBy }) => lentBy !== null)
     if (filters.groupId) {
       const target = { kind: 'group' as const, id: filters.groupId }
       const grant = await rights.explainGroup('family_account.manage', filters.groupId)
