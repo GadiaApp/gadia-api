@@ -11,6 +11,11 @@ import env from '#start/env'
 
 const PER_PAGE = 50
 
+/**
+ * Targets that are not people
+ */
+const THINGS = ['group', 'course', 'structure']
+
 interface Filters {
   personId?: string
   from?: string
@@ -138,7 +143,7 @@ export default class LogReader {
         person: nameOf(row.personId),
         lentBy: nameOf(row.lentBy),
         targetKind: row.targetKind,
-        targetPerson: isGroup ? null : nameOf(row.targetId),
+        targetPerson: THINGS.includes(row.targetKind ?? '') ? null : nameOf(row.targetId),
         targetGroup: isGroup ? (groupNames.get(row.targetId!) ?? null) : null,
         isRefused: row.isRefused,
         isChange: row.isChange,

@@ -166,6 +166,7 @@ const STAFF_ACTIONS: Record<StaffRoleName, Action[]> = {
     'pupil.guardians',
     'person.update',
     'family_account.manage',
+    'pupil.enrol',
   ],
   management: [
     'pupil.identity',
@@ -173,6 +174,7 @@ const STAFF_ACTIONS: Record<StaffRoleName, Action[]> = {
     'pupil.guardians',
     'person.update',
     'family_account.manage',
+    'pupil.enrol',
     'log.read',
   ],
   admin: ['pupil.identity', 'family_account.manage', 'staff.manage', 'log.read', 'rights.adjust'],

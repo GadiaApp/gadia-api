@@ -2,7 +2,6 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Author } from '#contracts/logs'
 import { LevelsRefused } from '#exceptions/management_exceptions'
 import { InvalidLinkDates, LinkNotFound } from '#exceptions/people_exceptions'
-import Account from '#models/account'
 import Level from '#models/level'
 import Person from '#models/person'
 import StaffRole, { type StaffRoleName } from '#models/staff_role'
@@ -10,13 +9,10 @@ import ActivationService from '#services/activation_service'
 import { dayBefore, refusePast } from '#services/calendar'
 import { keepAnAdmin } from '#services/last_admin'
 import { changeLinks } from '#services/link_transaction'
-import KnownDevices from '#services/known_devices'
-import MfaService from '#services/mfa_service'
 import { warnManagement } from '#services/notices'
-import { forgetRecovery } from '#services/recovery_email'
 import { workersAmong } from '#services/role_service'
 import SecurityLog from '#services/security_log'
-import SessionService from '#services/session_service'
+import { closeSessions, forgetPassword } from '#services/worker_account'
 
 interface NewRole {
   personId: string
@@ -63,7 +59,7 @@ export default class StaffRoleService {
     )
     const account = await this.closeSessions(personId)
     if (account) await new ActivationService().cancelCode(account.id, this.trx)
-    if (account && !workers.has(personId)) await this.forgetPassword(account)
+    if (account && !workers.has(personId)) await forgetPassword(account, this.trx)
     await this.log('role_given', given)
     await warnManagement(role, this.author.actorId, this.day, this.trx)
     return given
@@ -89,18 +85,6 @@ export default class StaffRoleService {
     return held
   }
 
-  /**
-   * Someone else may have chosen the password, or added their phone or their
-   * address, when the account only showed a family.
-   */
-  private async forgetPassword(account: Account) {
-    const status = account.status === 'disabled' ? 'disabled' : 'pending'
-    await account.merge({ status, passwordHash: null }).save()
-    await forgetRecovery(account, this.trx)
-    await new KnownDevices().forgetAll(account.id, this.trx)
-    await new MfaService().remove(account.id, this.trx)
-  }
-
   private async remove(held: StaffRole) {
     await held.related('levels').detach()
     await held.delete()
@@ -122,15 +106,10 @@ export default class StaffRoleService {
   }
 
   /**
-   * Keeps the session of an administrator who changes their own roles. The
-   * account is locked: a sign-in or an activation is seen, or comes after.
+   * Keeps the session of an administrator who changes their own roles.
    */
-  private async closeSessions(personId: string) {
-    const query = Account.query({ client: this.trx }).where({ personId })
-    const account = await query.forUpdate().first()
-    if (account)
-      await new SessionService().closeAll(account.id, this.sessionId ?? undefined, this.trx)
-    return account
+  private closeSessions(personId: string) {
+    return closeSessions(personId, this.trx, this.sessionId ?? undefined)
   }
 
   private log(kind: 'role_given' | 'role_ended', { personId, role }: StaffRole) {

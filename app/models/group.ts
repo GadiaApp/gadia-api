@@ -2,6 +2,7 @@ import { belongsTo, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Course from '#models/course'
 import Enrolment from '#models/enrolment'
+import HeadTeacher from '#models/head_teacher'
 import Level from '#models/level'
 import SchoolYear from '#models/school_year'
 import UuidModel from '#models/uuid_model'
@@ -29,6 +30,9 @@ export default class Group extends UuidModel {
 
   @belongsTo(() => Level)
   declare level: BelongsTo<typeof Level>
+
+  @hasMany(() => HeadTeacher)
+  declare headTeachers: HasMany<typeof HeadTeacher>
 
   @hasMany(() => Enrolment)
   declare enrolments: HasMany<typeof Enrolment>

@@ -57,8 +57,8 @@ export class Rights {
    * Keeps the classes and groups whose pupils can be listed, in a query on
    * "groups".
    */
-  groups(action: Action) {
-    const fragments = this.of(action).map((grant) => groupsOf(grant, this.day))
+  groups(action: Action, everyYear = false) {
+    const fragments = this.of(action).map((grant) => groupsOf(grant, this.day, everyYear))
     return this.filter(
       'groups.id',
       fragments.filter((fragment) => fragment !== null)
@@ -76,8 +76,10 @@ export class Rights {
   /**
    * Tells why the pupils of a class or group can be listed, or null.
    */
-  async explainGroup(action: Action, groupId: string): Promise<Grant | null> {
-    return this.firstThatCovers(this.of(action), groupId, (grant) => groupsOf(grant, this.day))
+  async explainGroup(action: Action, groupId: string, everyYear = false): Promise<Grant | null> {
+    return this.firstThatCovers(this.of(action), groupId, (grant) =>
+      groupsOf(grant, this.day, everyYear)
+    )
   }
 
   /**

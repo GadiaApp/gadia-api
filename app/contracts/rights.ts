@@ -6,6 +6,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - pupil.record: birth date and contact details
  * - pupil.guardians: who is responsible for a pupil, and how to reach them
  * - school.update: name and logo of the school
+ * - pupil.enrol: choose the class and the groups of a pupil
+ * - class.manage: classes, groups, courses and who teaches them
  * - structure.view: school years, levels, subjects and rooms
  * - structure.manage: change them
  */
@@ -19,6 +21,8 @@ export const ACTIONS = [
   'log.read',
   'school.update',
   'rights.adjust',
+  'pupil.enrol',
+  'class.manage',
   'structure.view',
   'structure.manage',
 ] as const
@@ -69,6 +73,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'pupil.guardians',
     'person.update',
     'family_account.manage',
+    'pupil.enrol',
     'structure.view',
   ],
   management: [
@@ -79,6 +84,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'family_account.manage',
     'log.read',
     'school.update',
+    'pupil.enrol',
+    'class.manage',
     'structure.view',
     'structure.manage',
   ],

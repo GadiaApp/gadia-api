@@ -36,11 +36,11 @@ export function stateOf({ startsOn, endsOn }: Period, day = today()): YearState 
   return startsOn > day ? 'upcoming' : 'current'
 }
 
-function checkOrder({ startsOn, endsOn }: Period) {
+export function checkOrder({ startsOn, endsOn }: Period) {
   if (endsOn < startsOn) throw new InvalidPeriod()
 }
 
-function checkInside(period: Period, year: Period) {
+export function checkInside(period: Period, year: Period) {
   checkOrder(period)
   if (period.startsOn < year.startsOn || period.endsOn > year.endsOn) throw new OutOfYear()
 }
@@ -50,6 +50,16 @@ function checkYear(year: Period) {
   const limit = DateTime.fromISO(year.startsOn, { zone: 'utc' }).plus(LONGEST_YEAR).toISODate()!
   if (year.endsOn > limit) throw new InvalidPeriod()
   if (stateOf(year) === 'over') throw new YearOver()
+}
+
+/**
+ * Locks a year that can still change. Every change of what belongs to a year
+ * starts here: two of them follow each other.
+ */
+export async function lockOpenYear(id: string, client: TransactionClientContract) {
+  const year = await lockRow(SchoolYear, id, client)
+  if (stateOf(year) === 'over') throw new YearOver()
+  return year
 }
 
 /**
@@ -123,10 +133,8 @@ export default class SchoolCalendar {
     await row.delete()
   }
 
-  private async openYear(id: string) {
-    const year = await lockRow(SchoolYear, id, this.client)
-    if (stateOf(year) === 'over') throw new YearOver()
-    return year
+  private openYear(id: string) {
+    return lockOpenYear(id, this.client)
   }
 
   /**

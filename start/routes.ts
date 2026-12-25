@@ -14,6 +14,9 @@ const MfaController = () => import('#controllers/mfa_controller')
 const ActivationController = () => import('#controllers/activation_controller')
 const MyAccountController = () => import('#controllers/my_account_controller')
 const HealthController = () => import('#controllers/health_controller')
+const CoursesController = () => import('#controllers/courses_controller')
+const EnrolmentsController = () => import('#controllers/enrolments_controller')
+const TeachersController = () => import('#controllers/teachers_controller')
 const GroupsController = () => import('#controllers/groups_controller')
 const PeopleController = () => import('#controllers/people_controller')
 const AccountsController = () => import('#controllers/accounts_controller')
@@ -91,7 +94,9 @@ router
 router
   .group(() => {
     router.get('/api/groups', [GroupsController, 'index'])
+    router.get('/api/groups/:id', [GroupsController, 'show'])
     router.get('/api/groups/:id/pupils', [GroupsController, 'pupils'])
+    router.get('/api/years/:id/groups', [GroupsController, 'overview'])
     router.get('/api/pupils/:id', [PupilsController, 'show'])
   })
   .use(middleware.access('pupil.identity'))
@@ -188,3 +193,27 @@ router
     router.delete('/api/closures/:id', [ClosuresController, 'remove'])
   })
   .use(middleware.access('structure.manage'))
+
+router
+  .group(() => {
+    router.post('/api/years/:id/groups', [GroupsController, 'create'])
+    router.patch('/api/groups/:id', [GroupsController, 'update'])
+    router.delete('/api/groups/:id', [GroupsController, 'remove'])
+    router.put('/api/groups/:id/head-teachers', [GroupsController, 'chooseHeadTeachers'])
+    router.get('/api/teachers', [TeachersController, 'index'])
+    router.get('/api/years/:id/courses', [CoursesController, 'index'])
+    router.get('/api/courses/:id', [CoursesController, 'show'])
+    router.post('/api/years/:id/courses', [CoursesController, 'create'])
+    router.put('/api/courses/:id', [CoursesController, 'update'])
+    router.delete('/api/courses/:id', [CoursesController, 'remove'])
+  })
+  .use(middleware.access('class.manage'))
+
+router
+  .group(() => {
+    router.get('/api/years/:id/unplaced-pupils', [EnrolmentsController, 'unplaced'])
+    router.post('/api/groups/:id/pupils', [EnrolmentsController, 'enrol'])
+    router.post('/api/groups/:id/pupils/remove', [EnrolmentsController, 'remove'])
+    router.post('/api/class-changes', [EnrolmentsController, 'changeClass'])
+  })
+  .use(middleware.access('pupil.enrol'))

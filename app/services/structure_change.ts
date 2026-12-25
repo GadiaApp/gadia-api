@@ -2,6 +2,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
+import type { Target } from '#contracts/logs'
+import type { Action } from '#contracts/rights'
 import {
   CodeTaken,
   InUse,
@@ -9,6 +11,7 @@ import {
   NameTaken,
   ReferenceNotFound,
   StructureNotFound,
+  TeachingOverlap,
   TermsOverlap,
   YearsOverlap,
 } from '#exceptions/structure_exceptions'
@@ -20,6 +23,7 @@ const REFUSALS: Record<string, new () => Error> = {
   term_plan_levels_school_year_id_level_id_unique: LevelTaken,
   school_years_overlap: YearsOverlap,
   terms_overlap: TermsOverlap,
+  teachings_teacher_id_course_id_overlap: TeachingOverlap,
 }
 
 /**
@@ -32,6 +36,11 @@ function translate(error: any, MissingLink: new () => Error): unknown {
   return error?.code === FOREIGN_KEY ? new MissingLink() : error
 }
 
+interface Logged {
+  action: Action
+  kind: Target['kind']
+}
+
 /**
  * Writes a part of the structure of the school with its line in the log, or
  * nothing at all. Without an identifier, the line is about several rows.
@@ -39,13 +48,14 @@ function translate(error: any, MissingLink: new () => Error): unknown {
 export async function changeStructure<Result extends { id: string | null }>(
   ctx: HttpContext,
   write: (trx: TransactionClientContract) => Promise<Result>,
-  MissingLink: new () => Error = ReferenceNotFound
+  MissingLink: new () => Error = ReferenceNotFound,
+  { action, kind }: Logged = { action: 'structure.manage', kind: 'structure' }
 ): Promise<Result> {
   try {
     return await db.transaction(async (trx) => {
       const result = await write(trx)
-      const grants = ctx.signedIn.rights.of('structure.manage')
-      await ctx.changed(trx, { kind: 'structure', id: result.id }, grants)
+      const grants = ctx.signedIn.rights.of(action)
+      await ctx.changed(trx, { kind, id: result.id }, grants)
       return result
     })
   } catch (error) {
