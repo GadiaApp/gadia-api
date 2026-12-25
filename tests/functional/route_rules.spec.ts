@@ -47,6 +47,7 @@ const WITHOUT_PROOF = [
   'POST /api/subjects',
   'PATCH /api/subjects/:id',
   'DELETE /api/subjects/:id',
+  'PUT /api/subjects/:id/teachers',
   'POST /api/sites',
   'PATCH /api/sites/:id',
   'DELETE /api/sites/:id',

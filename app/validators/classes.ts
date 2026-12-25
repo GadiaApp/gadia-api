@@ -24,6 +24,11 @@ export const headTeachersValidator = vine.create({
   teacherIds: vine.array(personId()).distinct().maxLength(10),
 })
 
+export const subjectTeachersValidator = vine.create({
+  params: params(),
+  teacherIds: vine.array(personId()).distinct().maxLength(200),
+})
+
 /**
  * Without dates, somebody teaches during the whole year.
  */

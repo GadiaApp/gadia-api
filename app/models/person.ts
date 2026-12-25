@@ -1,10 +1,11 @@
-import { column, hasMany, hasOne } from '@adonisjs/lucid/orm'
-import type { HasMany, HasOne } from '@adonisjs/lucid/types/relations'
+import { column, hasMany, hasOne, manyToMany } from '@adonisjs/lucid/orm'
+import type { HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Account from '#models/account'
 import { dayColumn } from '#models/day_column'
 import Enrolment from '#models/enrolment'
 import Guardianship from '#models/guardianship'
 import StaffRole from '#models/staff_role'
+import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import UuidModel from '#models/uuid_model'
 
@@ -53,6 +54,15 @@ export default class Person extends UuidModel {
 
   @hasMany(() => Teaching, { foreignKey: 'teacherId' })
   declare teachings: HasMany<typeof Teaching>
+
+  /**
+   * What they can teach. It gives no access to any pupil.
+   */
+  @manyToMany(() => Subject, {
+    pivotTable: 'subject_teachers',
+    pivotForeignKey: 'teacher_id',
+  })
+  declare subjects: ManyToMany<typeof Subject>
 
   @hasMany(() => Guardianship, { foreignKey: 'pupilId' })
   declare guardians: HasMany<typeof Guardianship>

@@ -4,6 +4,7 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import Course from '#models/course'
+import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Level from '#models/level'
 import SchoolYear from '#models/school_year'
@@ -275,10 +276,15 @@ test.group('Courses | teachers', (group) => {
       lastName: 'Rey',
       subjects: [],
       isNew: true,
+      origin: null,
     })
     const family = await found('martin')
-    assert.containsSubset(family.get(martin.id), { subjects: ['Mathématiques'], isNew: false })
-    assert.containsSubset(family.get(marc.id), { isNew: true })
+    assert.containsSubset(family.get(martin.id), {
+      subjects: ['Mathématiques'],
+      isNew: false,
+      origin: null,
+    })
+    assert.containsSubset(family.get(marc.id), { isNew: true, origin: 'guardian' })
     assert.isFalse(family.has(lea.id))
     const staff = await found('staff')
     assert.isTrue(staff.has(manager.id))
@@ -288,6 +294,17 @@ test.group('Courses | teachers', (group) => {
     const body = { subjectId, groupIds: [], teachers: [{ teacherId: lea.id }] }
     const url = `/api/years/${schoolYearId}/courses`
     assert.equal(await codeOf(browser, 'POST', url, body), 'E_TEACHER_REFUSED')
+  })
+
+  test('are known as former pupils when they were', async ({ client, assert }) => {
+    const { browser, lea } = await setup(client)
+    const find = async () => {
+      const list = await dataOf(browser, 'GET', '/api/teachers?search=martin')
+      return list.find(({ id }: { id: string }) => id === lea.id)
+    }
+    assert.isUndefined(await find())
+    await Enrolment.query().where({ pupilId: lea.id }).update({ endsOn: '2026-09-15' })
+    assert.containsSubset(await find(), { isNew: true, origin: 'former_pupil' })
   })
 
   test('cannot give themselves pupils with a lent right', async ({ client, assert }) => {
