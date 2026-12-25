@@ -5,6 +5,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import Course from '#models/course'
 import Group from '#models/group'
+import Level from '#models/level'
 import SchoolYear from '#models/school_year'
 import SecurityEvent from '#models/security_event'
 import Session from '#models/session'
@@ -374,5 +375,68 @@ test.group('Courses | teachers', (group) => {
     const { martin } = await setup(client)
     const teacher = await signInAs(client, martin.id)
     assert.equal(await codeOf(teacher, 'GET', '/api/teachers'), 'E_RIGHT_MISSING')
+  })
+
+  test('take the hours of their level at once', async ({ client, assert }) => {
+    const { browser, manager, classA, classB, yearId, subjectId, create, read } =
+      await setup(client)
+    const [first, second] = await Level.createMany([
+      { name: 'Niveau 1', position: 91 },
+      { name: 'Niveau 2', position: 92 },
+    ])
+    const classC = await Group.create({
+      schoolYearId: yearId,
+      kind: 'class',
+      name: '2de Z',
+      levelId: second.id,
+    })
+    await classA.merge({ levelId: first.id }).save()
+    await classB.merge({ levelId: first.id }).save()
+    const minutesOf = async (id: string) => {
+      const { weeklyMinutes } = await read(id)
+      return weeklyMinutes
+    }
+    const own = await create({ groupIds: [classA.id] })
+    const same = await create({ groupIds: [classB.id], weeklyMinutes: 180 })
+    const elsewhere = await create({ groupIds: [classC.id], weeklyMinutes: 60 })
+    const shared = await create({ groupIds: [classB.id, classC.id], weeklyMinutes: 60 })
+    const empty = await create({ weeklyMinutes: 60 })
+
+    const url = `/api/years/${yearId}/course-hours`
+    const hours = [{ subjectId, levelId: first.id, weeklyMinutes: 180 }]
+    assert.deepEqual(await dataOf(browser, 'PUT', url, { hours }), { changed: 1 })
+    const after = await read(own.id)
+    assert.deepEqual([after.weeklyMinutes, after.version], [180, 2])
+    assert.equal(after.changedBy.id, manager.id)
+    const untouched = await read(same.id)
+    assert.equal(untouched.version, 1)
+    for (const { id } of [elsewhere, shared, empty]) {
+      assert.equal(await minutesOf(id), 60)
+    }
+    const maths = await findCourse(classB.id, 'Mathématiques')
+    assert.isNull(await minutesOf(maths.id))
+
+    const none = [{ subjectId, levelId: first.id, weeklyMinutes: null }]
+    assert.deepEqual(await dataOf(browser, 'PUT', url, { hours: none }), { changed: 2 })
+    assert.isNull(await minutesOf(own.id))
+  })
+
+  test('refuse the hours of a level that make no sense', async ({ client, assert }) => {
+    const { browser, yearId, subjectId } = await setup(client)
+    const levelId = randomUUID()
+    const url = `/api/years/${yearId}/course-hours`
+    const send = (hours: object[], address = url) => codeOf(browser, 'PUT', address, { hours })
+    assert.equal(await send([]), 'VALIDATION_ERROR')
+    assert.equal(await send([{ subjectId, levelId, weeklyMinutes: 0 }]), 'VALIDATION_ERROR')
+    const twice = { subjectId, levelId, weeklyMinutes: 60 }
+    assert.equal(await send([twice, twice]), 'VALIDATION_ERROR')
+    const over = await SchoolYear.create({
+      name: '2024-2025',
+      startsOn: '2024-09-01',
+      endsOn: '2025-08-31',
+    })
+    assert.equal(await send([twice], `/api/years/${over.id}/course-hours`), 'E_YEAR_OVER')
+    const { browser: colleague } = await signInStaff(client, 'school_life')
+    assert.equal(await codeOf(colleague, 'PUT', url, { hours: [twice] }), 'E_RIGHT_MISSING')
   })
 })

@@ -181,6 +181,16 @@ export interface Api {
     body: {}
     response: null
   }
+  'courses.set_hours': {
+    method: 'PUT'
+    url: '/api/years/:id/course-hours'
+    params: { id: string | number }
+    query: {}
+    body: {
+      hours: Array<{ levelId: string; subjectId: string; weeklyMinutes: number | string | null }>
+    }
+    response: { changed: number }
+  }
   'courses.show': {
     method: 'GET'
     url: '/api/courses/:id'

@@ -51,6 +51,24 @@ export const courseChangeValidator = vine.create({
   ...course(),
 })
 
+/**
+ * One duration for each subject of each level
+ */
+export const levelHoursValidator = vine.create({
+  params: params(),
+  hours: vine
+    .array(
+      vine.object({
+        subjectId: id(),
+        levelId: id(),
+        weeklyMinutes: vine.number().withoutDecimals().range([1, 3000]).nullable(),
+      })
+    )
+    .distinct(['subjectId', 'levelId'])
+    .minLength(1)
+    .maxLength(500),
+})
+
 export const teacherSearchValidator = vine.create({
   search: vine.string().trim().maxLength(100).optional(),
 })

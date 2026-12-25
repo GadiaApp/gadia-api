@@ -204,6 +204,7 @@ router
     router.get('/api/years/:id/courses', [CoursesController, 'index'])
     router.get('/api/courses/:id', [CoursesController, 'show'])
     router.post('/api/years/:id/courses', [CoursesController, 'create'])
+    router.put('/api/years/:id/course-hours', [CoursesController, 'setHours'])
     router.put('/api/courses/:id', [CoursesController, 'update'])
     router.delete('/api/courses/:id', [CoursesController, 'remove'])
   })
