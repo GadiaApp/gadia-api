@@ -171,6 +171,17 @@ test.group('Codes after the end of a right', (group) => {
     assert.isTrue(await works(client, family))
   })
 
+  test('stop when only a role on another level is left', async ({ client, assert }) => {
+    const { cpe, remi, marc } = await setup(client)
+    const { id: personId } = cpe.person
+    const role = await StaffRole.create({ personId, role: 'management', startsOn: '2020-01-01' })
+    const [near, far] = [await print(cpe.browser, remi), await print(cpe.browser, marc)].flat()
+    assert.isTrue(await works(client, far))
+    await role.merge({ endsOn: YESTERDAY }).save()
+    assert.isFalse(await works(client, far))
+    assert.isFalse(await works(client, near))
+  })
+
   test('do not come back with a later role', async ({ client, assert }) => {
     const { cpe, remi, classB } = await setup(client)
     const { id: personId } = cpe.person

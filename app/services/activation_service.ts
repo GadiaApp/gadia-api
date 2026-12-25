@@ -80,7 +80,8 @@ export default class ActivationService {
           account_id: accountId,
           code_hash: hashCode(code),
           issued_by: author.actorId,
-          own_right: rights.get(accountId)?.ownRight ?? null,
+          uses_own_right: rights.get(accountId)?.usesOwnRight ?? false,
+          role_ids: rights.get(accountId)?.roleIds ?? [],
           delegation_ids: rights.get(accountId)?.delegationIds ?? [],
           ...dates,
         }))
@@ -162,9 +163,9 @@ export default class ActivationService {
     if (!row) return false
     const given = {
       issuedBy: row.issued_by,
-      ownRight: row.own_right,
+      usesOwnRight: row.uses_own_right,
+      roleIds: row.role_ids,
       delegationIds: row.delegation_ids,
-      createdAt: DateTime.fromJSDate(row.created_at),
     }
     return isStillTrusted(given, client)
   }

@@ -1,8 +1,8 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
- * Keeps the rights behind each activation code: who gave it, by which right of
- * their own, and thanks to which loans. A code made from the server has no
+ * Keeps the rights behind each activation code: who gave it, whether they used a
+ * right of their own, thanks to which loans, and the roles that gave all this. A code made from the server has no
  * issuer. The former codes do not tell theirs, so they stop.
  */
 export default class extends BaseSchema {
@@ -15,7 +15,8 @@ export default class extends BaseSchema {
     this.schema.alterTable(this.tableName, (table) => {
       table.uuid('issued_by').nullable()
       table.foreign('issued_by').references('id').inTable('people').onDelete('CASCADE')
-      table.string('own_right').nullable()
+      table.boolean('uses_own_right').notNullable().defaultTo(false)
+      table.specificType('role_ids', 'uuid[]').notNullable().defaultTo('{}')
       table.specificType('delegation_ids', 'uuid[]').notNullable().defaultTo('{}')
     })
   }
@@ -23,7 +24,8 @@ export default class extends BaseSchema {
   async down() {
     this.schema.alterTable(this.tableName, (table) => {
       table.dropColumn('delegation_ids')
-      table.dropColumn('own_right')
+      table.dropColumn('role_ids')
+      table.dropColumn('uses_own_right')
       table.dropColumn('issued_by')
     })
   }

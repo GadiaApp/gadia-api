@@ -10,7 +10,7 @@ import {
 import Enrolment from '#models/enrolment'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
-import { type CodeRights, findLoan } from '#services/code_issuers'
+import { type CodeRights, findLoan, findRoles } from '#services/code_issuers'
 import FamilyService from '#services/family_service'
 import type { Rights } from '#services/rights_service'
 import { workersAmong } from '#services/role_service'
@@ -64,28 +64,29 @@ export default class PersonScope {
    * "forAccounts" returned.
    */
   async rightsBehind(ids: string[], used: Grant[]): Promise<Map<string, CodeRights>> {
+    const { rights, trx } = this
+    const { personId, day } = rights
     const hasLoans = used.some(({ lentBy }) => lentBy !== null)
-    const rights = new Map<string, CodeRights>()
+    const own = await findRoles(personId, 'family_account.manage', day, trx)
+    const overStaff = await findRoles(personId, 'staff.manage', day, trx)
+    const behind = new Map<string, CodeRights>()
     for (const { id, isStaff, pupilIds } of await this.describe(ids)) {
       if (isStaff || !hasLoans) {
-        const ownRight = isStaff ? 'staff.manage' : 'family_account.manage'
-        rights.set(id, { ownRight, delegationIds: [] })
+        const roleIds = isStaff ? overStaff : own
+        behind.set(id, { usesOwnRight: true, delegationIds: [], roleIds })
         continue
       }
-      const grants = await this.rights.explainAll('family_account.manage', pupilIds, this.trx)
-      const lenders = new Set(grants.flatMap(({ lentBy }) => lentBy ?? []))
-      const isOwn = grants.some(({ lentBy }) => lentBy === null)
-      const delegationIds = await this.findLoans([...lenders])
-      rights.set(id, { ownRight: isOwn ? 'family_account.manage' : null, delegationIds })
+      const grants = await rights.explainAll('family_account.manage', pupilIds, trx)
+      const usesOwnRight = grants.some(({ lentBy }) => lentBy === null)
+      const delegationIds: string[] = []
+      const roleIds = usesOwnRight ? [...own] : []
+      for (const lender of new Set(grants.flatMap(({ lentBy }) => lentBy ?? []))) {
+        delegationIds.push(await findLoan(lender, personId, day, trx))
+        roleIds.push(...(await findRoles(lender, 'family_account.manage', day, trx)))
+      }
+      behind.set(id, { usesOwnRight, delegationIds, roleIds })
     }
-    return rights
-  }
-
-  private async findLoans(lenders: string[]) {
-    const { personId, day } = this.rights
-    const loans: string[] = []
-    for (const lender of lenders) loans.push(await findLoan(lender, personId, day, this.trx))
-    return loans
+    return behind
   }
 
   private async checkAccounts(people: Situation[]) {

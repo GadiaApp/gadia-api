@@ -1,4 +1,3 @@
-import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { type Action, grantsOf, isWork } from '#contracts/rights'
 import { RightMissing } from '#exceptions/rights_exceptions'
@@ -14,13 +13,18 @@ const ACCOUNTS = 'family_account.manage'
  * The rights that were needed to give a code to somebody
  */
 export interface CodeRights {
-  ownRight: Action | null
+  usesOwnRight: boolean
   delegationIds: string[]
+
+  /**
+   * For the person who gave the code and for each lender: one of these roles is
+   * enough
+   */
+  roleIds: string[]
 }
 
 interface GivenCode extends CodeRights {
   issuedBy: string | null
-  createdAt: DateTime
 }
 
 /**
@@ -42,52 +46,51 @@ export async function findLoan(
 }
 
 /**
+ * Lists the roles that give a right to a person. Those on the whole school hide
+ * the one that is limited to some levels: it may not cover the same people.
+ */
+export async function findRoles(
+  personId: string,
+  right: Action,
+  day: string,
+  client: QueryClientContract
+): Promise<string[]> {
+  const held = await activeOn(StaffRole.query({ client }), day)
+    .where({ personId })
+    .preload('levels')
+  const giving = held.filter(({ role }) =>
+    grantsOf(personId, [{ role, levelIds: null }], new Set()).some(({ action }) => action === right)
+  )
+  const whole = giving.filter(({ levels }) => levels.length === 0)
+  return (whole.length > 0 ? whole : giving).map(({ id }) => id)
+}
+
+/**
  * Tells whether a code can still be used. It stops with any right behind it:
  * whoever printed the sheet could have kept a copy. A loan that only comes to
  * its end was not taken back: the families may already have their sheets.
  */
 export async function isStillTrusted(
-  { issuedBy, ownRight, delegationIds, createdAt }: GivenCode,
+  { issuedBy, usesOwnRight, delegationIds, roleIds }: GivenCode,
   client: QueryClientContract
 ): Promise<boolean> {
   if (!issuedBy) return true
-  if (!ownRight && delegationIds.length === 0) return false
-  if (await isDisabled(issuedBy, client)) return false
-  if (ownRight && !(await hasKept(ownRight, issuedBy, createdAt, client))) return false
-  if (delegationIds.length === 0) return true
+  if (!usesOwnRight && delegationIds.length === 0) return false
 
-  const roles = await rolesOf(issuedBy, today(), client)
-  if (!roles.some(isWork)) return false
+  const held = await rolesOf(issuedBy, today(), client)
   const loans = await Delegation.query({ client })
     .whereIn('id', delegationIds)
     .whereNull('revokedAt')
-  if (loans.length < delegationIds.length) return false
-  for (const { lenderId } of loans) {
-    if (await isDisabled(lenderId, client)) return false
-    if (!(await hasKept(ACCOUNTS, lenderId, createdAt, client))) return false
-  }
-  return true
-}
+  if (!held.some(isWork) || loans.length < delegationIds.length) return false
 
-async function isDisabled(personId: string, client: QueryClientContract) {
-  const query = Account.query({ client }).where({ personId, status: 'disabled' })
-  return (await query.first()) !== null
-}
+  const holders = loans.map(({ lenderId }) => lenderId)
+  if (usesOwnRight) holders.push(issuedBy)
+  const disabled = await Account.query({ client })
+    .whereIn('personId', [issuedBy, ...holders])
+    .where('status', 'disabled')
+    .first()
+  if (disabled) return false
 
-/**
- * Tells whether a role held when the code was given still gives this right. A
- * role given since then can be narrower, and does not bring old codes back.
- */
-async function hasKept(
-  right: Action,
-  personId: string,
-  since: DateTime,
-  client: QueryClientContract
-) {
-  const kept = await activeOn(StaffRole.query({ client }), today())
-    .where({ personId })
-    .where('startsOn', '<=', today(undefined, since))
-    .where('createdAt', '<=', since.toJSDate())
-  const roles = kept.map(({ role }) => ({ role, levelIds: null }))
-  return grantsOf(personId, roles, new Set()).some(({ action }) => action === right)
+  const kept = await activeOn(StaffRole.query({ client }), today()).whereIn('id', roleIds)
+  return holders.every((holder) => kept.some(({ personId }) => personId === holder))
 }
