@@ -1,5 +1,6 @@
 import type { Job } from '@adonisjs/queue'
 import db from '@adonisjs/lucid/services/db'
+import ApplyImportJob from '#jobs/apply_import_job'
 import CheckImportJob from '#jobs/check_import_job'
 import CheckSignInJob from '#jobs/check_sign_in_job'
 import SendEmailCheckJob from '#jobs/send_email_check_job'
@@ -7,6 +8,7 @@ import SendNoticeJob from '#jobs/send_notice_job'
 import SendPasswordResetJob from '#jobs/send_password_reset_job'
 
 const JOBS: Record<string, new () => Job> = {
+  ApplyImportJob,
   CheckImportJob,
   CheckSignInJob,
   SendEmailCheckJob,

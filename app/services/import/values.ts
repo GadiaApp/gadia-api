@@ -5,6 +5,17 @@ import { withoutAccents } from '#services/login_name'
 const OLDEST = 120
 const LONGEST_COURSE = 3000
 
+export const ACCESSES: GuardianAccess[] = ['none', 'follow', 'full']
+
+/**
+ * A last day at school, from the arrival of the pupil to the end of the year
+ */
+export const isLastDay = (day: string, startsOn: string, yearEndsOn: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+  DateTime.fromISO(day).isValid &&
+  day >= startsOn &&
+  day <= yearEndsOn
+
 /**
  * "LEFÈVRE-DUVAL" and "Lefevre Duval" are the same words.
  */

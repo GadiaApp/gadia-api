@@ -53,10 +53,13 @@ export async function readSchoolState(
   return {
     day: rights.day,
     yearId: year.id,
+    yearEndsOn: year.endsOn,
     authorId: rights.personId,
     isLent,
+    isAdmin: rights.can('staff.manage'),
     relatives: relatives.add(rights.personId),
-    closedGroupIds: isLent ? await findClosedGroups(groups, rights, client) : new Set(),
+    closedGroupIds: isLent ? await findClosedGroups(rights, client) : new Set(),
+    closedLevelIds: new Set(isLent ? rights.ownLevelIds : []),
     levels: levels.map(({ id, name }) => ({ id, name })),
     groups: groups.map(({ id, kind, name, levelId }) => ({ id, kind, name, levelId })),
     subjects: subjects.map(({ id, name, shortName, code }) => ({ id, name, shortName, code })),
@@ -95,19 +98,14 @@ export async function readSchoolState(
  * The classes that a borrower already reaches: a pupil who joins them would stay
  * visible after the loan.
  */
-async function findClosedGroups(
-  groups: Group[],
-  { personId, ownLevelIds, day }: Rights,
-  client: TransactionClientContract
-) {
+async function findClosedGroups({ personId, day }: Rights, client: TransactionClientContract) {
   const taught = await client
     .from('teachings')
     .join('course_groups', 'course_groups.course_id', 'teachings.course_id')
     .where('teachings.teacher_id', personId)
     .where((open) => open.whereNull('teachings.ends_on').orWhere('teachings.ends_on', '>=', day))
     .select('course_groups.group_id')
-  const inLevels = groups.filter(({ levelId }) => levelId !== null && ownLevelIds.includes(levelId))
-  return new Set([...taught.map((row) => row.group_id as string), ...inLevels.map(({ id }) => id)])
+  return new Set(taught.map((row) => row.group_id as string))
 }
 
 async function readCourses(year: SchoolYear, day: string, client: TransactionClientContract) {
@@ -137,7 +135,12 @@ async function readEnrolments(groupIds: string[], day: string, client: Transacti
     .where((open) => open.whereNull('endsOn').orWhere('endsOn', '>=', day))
     .orderBy('startsOn', 'desc')
     .orderBy('id')
-  return enrolments.map(({ pupilId, groupId, kind }) => ({ pupilId, groupId, kind }))
+  return enrolments.map(({ pupilId, groupId, kind, startsOn }) => ({
+    pupilId,
+    groupId,
+    kind,
+    startsOn,
+  }))
 }
 
 /**

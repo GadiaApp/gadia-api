@@ -14,9 +14,12 @@ export async function bulkInsert<Model extends LucidModel>(
 ) {
   model.boot()
   const now = new Date()
+  const dates = model.$hasColumn('updatedAt')
+    ? { createdAt: now, updatedAt: now }
+    : { createdAt: now }
   const columns = rows.map((row) =>
     Object.fromEntries(
-      Object.entries({ createdAt: now, updatedAt: now, ...row }).map(([name, value]) => [
+      Object.entries({ ...dates, ...row }).map(([name, value]) => [
         model.$getColumn(name)!.columnName,
         value,
       ])

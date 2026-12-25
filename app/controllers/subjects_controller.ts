@@ -1,26 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Subject from '#models/subject'
 import { byLabel } from '#services/names'
 import { changeStructure, removeRow, updateRow } from '#services/structure_change'
+import { createSubject } from '#services/subject_creation'
 import { idValidator } from '#validators/id'
-import {
-  COLOURS,
-  newSubjectValidator,
-  SHORT_NAME_LENGTH,
-  subjectChangeValidator,
-} from '#validators/structure'
-
-const shorten = (name: string) => Array.from(name).slice(0, SHORT_NAME_LENGTH).join('').trim()
-
-/**
- * Picks the first of the colours that the fewest subjects have.
- */
-async function pickColour(client: TransactionClientContract) {
-  const uses = Array.from({ length: COLOURS }, () => 0)
-  for (const { colour } of await Subject.query({ client }).select('colour')) uses[colour - 1]++
-  return uses.indexOf(Math.min(...uses)) + 1
-}
+import { newSubjectValidator, subjectChangeValidator } from '#validators/structure'
 
 export default class SubjectsController {
   async index() {
@@ -38,16 +22,9 @@ export default class SubjectsController {
   }
 
   async create(ctx: HttpContext) {
-    const { name, shortName, colour, ...rest } =
-      await ctx.request.validateUsing(newSubjectValidator)
+    const values = await ctx.request.validateUsing(newSubjectValidator)
     return changeStructure(ctx, async (trx) => {
-      const values = {
-        ...rest,
-        name,
-        shortName: shortName ?? shorten(name),
-        colour: colour ?? (await pickColour(trx)),
-      }
-      const { id } = await Subject.create(values, { client: trx })
+      const { id } = await createSubject(values, trx)
       return { id }
     })
   }

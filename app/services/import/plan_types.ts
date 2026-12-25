@@ -71,12 +71,18 @@ interface Named {
 export interface SchoolState {
   day: string
   yearId: string
+  yearEndsOn: string
   authorId: string
 
   /**
    * The right to import was lent to the author
    */
   isLent: boolean
+
+  /**
+   * Only an administrator changes the links of whoever works at the school
+   */
+  isAdmin: boolean
 
   /**
    * The author and their family: a colleague takes care of them
@@ -87,6 +93,7 @@ export interface SchoolState {
    * Classes and groups that a borrower could keep seeing after the loan
    */
   closedGroupIds: ReadonlySet<string>
+  closedLevelIds: ReadonlySet<string>
   levels: Named[]
   groups: KnownGroup[]
   subjects: (Named & { shortName: string; code: string | null })[]
@@ -101,7 +108,7 @@ export interface SchoolState {
     teacherIds: string[]
   }[]
   people: KnownPerson[]
-  enrolments: { pupilId: string; groupId: string; kind: GroupKind }[]
+  enrolments: { pupilId: string; groupId: string; kind: GroupKind; startsOn: string }[]
   guardianships: {
     pupilId: string
     guardianId: string
@@ -176,13 +183,17 @@ export interface ItemValues {
   changes?: Change[]
 
   /**
-   * A conflict: one change, and the side that wins
+   * What somebody has decided for a doubt, or the side that wins a conflict
+   */
+  choice?: string | null
+
+  /**
+   * A conflict: one change
    */
   field?: string
   from?: FieldValue
   to?: FieldValue
   ref?: Ref
-  choice?: 'file' | 'school'
 
   /**
    * A doubt: who it can be
@@ -200,6 +211,11 @@ export interface ItemValues {
    * Last day of somebody who is absent from the file, when the school chose one
    */
   until?: string | null
+
+  /**
+   * Their first day in the class
+   */
+  since?: string
   pupil?: string
   pupilRef?: Ref
   guardianRef?: Ref
@@ -223,7 +239,8 @@ export interface ItemValues {
 /**
  * - add, change: written when the import is applied
  * - conflict: changed in the school and in the file; the school wins by default
- * - doubt: somebody has to tell who it is, or nothing can be applied
+ * - doubt: somebody has to tell who it is, or nothing can be applied. It stays
+ *   with their choice, which can change until then.
  * - held: waits for the pupil of another line
  * - absent: enrolled, but missing from the file; stays by default
  * - note: left as it is on purpose

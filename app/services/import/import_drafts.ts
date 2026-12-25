@@ -9,7 +9,7 @@ import {
 } from '#exceptions/import_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import CheckImportJob from '#jobs/check_import_job'
-import Import, { isOpen } from '#models/import'
+import Import, { isBusy, isOpen } from '#models/import'
 import ImportFile from '#models/import_file'
 import {
   type Columns,
@@ -31,6 +31,8 @@ const LIFETIME = { days: 7 }
 const MAX_FILES = 10
 const EXAMPLES = 3
 const LONGEST_EXAMPLE = 100
+
+const NO_PREVIEW = { failure: null, counts: null, fingerprint: null, openDoubts: 0 }
 
 const readExamples = (rows: CsvRow[], column: number) =>
   rows.slice(0, EXAMPLES).map(({ values }) => (values[column] ?? '').slice(0, LONGEST_EXAMPLE))
@@ -71,6 +73,7 @@ export default class ImportDrafts {
 
   async cancel(id: string) {
     const found = await this.lockOpen(id)
+    if (found.state === 'applying') throw new ImportBusy()
     await eraseContent([id], this.client)
     await found.merge({ state: 'cancelled' }).save()
   }
@@ -92,6 +95,7 @@ export default class ImportDrafts {
   async removeFile(importId: string, fileId: string) {
     const file = await this.lockFile(importId, fileId)
     await file.delete()
+    await this.forgetAnswers(importId, fileId)
   }
 
   /**
@@ -105,8 +109,20 @@ export default class ImportDrafts {
       throw new ColumnUnknown()
     }
     await file.merge({ kind, columns }).save()
+    await this.forgetAnswers(importId, fileId)
     if (!mistake) await this.remember(file)
     return file
+  }
+
+  /**
+   * With other columns, the same line can speak about somebody else.
+   */
+  private async forgetAnswers(importId: string, fileId: string) {
+    await this.client
+      .from('import_decisions')
+      .where('import_id', importId)
+      .where('key', 'like', `%${fileId}%`)
+      .delete()
   }
 
   private async remember({ kind, headers, columns }: ImportFile) {
@@ -144,9 +160,9 @@ export default class ImportDrafts {
    */
   private async lock(id: string): Promise<Import> {
     const found = await this.lockOpen(id)
-    if (found.state === 'checking') throw new ImportBusy()
+    if (isBusy(found.state)) throw new ImportBusy()
     await erasePreview([id], this.client)
-    return found.merge({ state: 'draft', failure: null, counts: null }).save()
+    return found.merge({ ...NO_PREVIEW, state: 'draft' }).save()
   }
 
   /**

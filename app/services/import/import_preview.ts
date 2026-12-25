@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { ImportClosed } from '#exceptions/import_exceptions'
-import Import, { type ItemCount } from '#models/import'
+import Import, { type ImportFailure, type ItemCount } from '#models/import'
 import ImportFile from '#models/import_file'
 import ImportItem from '#models/import_item'
 import { bulkInsert } from '#services/bulk_insert'
@@ -36,13 +36,21 @@ function countItems(items: PlanItem[]): ItemCount[] {
 }
 
 /**
+ * The same files, answers and school always give the same text.
+ */
+export const fingerprintOf = (plan: ImportPlan) =>
+  createHash('sha256').update(JSON.stringify(plan)).digest('hex')
+
+const isOpenDoubt = ({ action, values }: PlanItem) => action === 'doubt' && !values.choice
+
+/**
  * Compares the files of an import with the school, and keeps the result until
  * the import ends. The people and classes are only read.
  */
 export default class ImportPreview {
   constructor(private client: TransactionClientContract) {}
 
-  async compute({ id, schoolYearId }: Import, readerId: string): Promise<ImportPlan> {
+  async compute({ id, schoolYearId }: Import, readerId: string) {
     const { client } = this
     const year = await lockOpenYear(schoolYearId, client)
     const rights = await new RightsService().load(readerId, today(), client)
@@ -56,7 +64,13 @@ export default class ImportPreview {
     for (const file of files) {
       sheets[file.kind] = [...(sheets[file.kind] ?? []), ...readSheet(file)]
     }
-    return planImport(sheets, await readSchoolState(year, rights, client), new Map())
+    const answers = await client
+      .from('import_decisions')
+      .where('import_id', id)
+      .select('key', 'choice')
+    const decisions = new Map<string, string>(answers.map(({ key, choice }) => [key, choice]))
+    const plan = planImport(sheets, await readSchoolState(year, rights, client), decisions)
+    return { plan, year, rights }
   }
 
   /**
@@ -69,7 +83,17 @@ export default class ImportPreview {
       .forUpdate()
       .first()
     if (!found?.checkerId) return
-    const { items } = await this.compute(found, found.checkerId)
+    const { plan } = await this.compute(found, found.checkerId)
+    await this.store(found, plan)
+  }
+
+  /**
+   * Replaces the preview that people read.
+   */
+  async store(found: Import, plan: ImportPlan, failure: ImportFailure | null = null) {
+    const { client } = this
+    const { id } = found
+    const { items } = plan
     await erasePreview([id], client)
     await bulkInsert(
       ImportItem,
@@ -82,7 +106,15 @@ export default class ImportPreview {
       })),
       client
     )
-    await found.merge({ state: 'ready', counts: countItems(items) }).save()
+    await found
+      .merge({
+        state: 'ready',
+        failure,
+        counts: countItems(items),
+        openDoubts: items.filter(isOpenDoubt).length,
+        fingerprint: fingerprintOf(plan),
+      })
+      .save()
   }
 
   /**
