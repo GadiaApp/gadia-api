@@ -119,6 +119,7 @@ export class PeoplePlanner {
     const places = this.readPlaces(row)
     if ('reason' in places) return refuse(places.reason, places.value)
     if (found === 'new') return this.addPupil(row, who, places)
+    if (this.draft.state.relatives.has(found.ref)) return this.noteRelative(row, found, places)
     this.changePupil(row, found, places)
   }
 
@@ -140,6 +141,24 @@ export class PeoplePlanner {
         groups: groups.map(({ ref, name }) => ({ ref, name })),
       },
     })
+  }
+
+  /**
+   * A colleague takes care of the family of the author, their class included.
+   */
+  private noteRelative(row: ImportRow, person: KnownPerson, { inClass, groups }: Places) {
+    const isMoved =
+      (inClass && inClass.ref !== this.classes.get(person.ref)) ||
+      groups.some(({ ref }) => !this.memberships.has(`${person.ref}:${ref}`))
+    if (!isMoved && !this.isDifferent(this.differences(row, person))) return
+    const target = { subject: 'pupil', ref: person.ref, label: shownName(person), row } as const
+    this.draft.add({ ...target, action: 'note', reason: 'OWN_FAMILY' })
+  }
+
+  private isDifferent(fields: { plainFile: string; plainSchool: string }[]) {
+    return fields.some(
+      ({ plainFile, plainSchool }) => plainFile !== '' && plainFile !== plainSchool
+    )
   }
 
   private changePupil(row: ImportRow, person: KnownPerson, { inClass, groups }: Places) {
@@ -172,9 +191,10 @@ export class PeoplePlanner {
    * Nobody is removed because a file forgets them.
    */
   private listAbsents() {
+    const { relatives } = this.draft.state
     for (const [ref, groupId] of this.classes) {
       const person = this.people.get(ref)
-      if (!person || this.seenPupils.has(ref)) continue
+      if (!person || this.seenPupils.has(ref) || relatives.has(ref)) continue
       const key = `absent:pupil:${ref}`
       const choice = this.draft.decisionOn(key) ?? ''
       const values = {
@@ -334,10 +354,8 @@ export class PeoplePlanner {
     const { subjectTeachers } = draft.state
     const target = { subject: 'teacher', ref: person.ref, label: shownName(person), row } as const
     draft.memory.teachers.push(person.ref)
-    const isDifferent = this.differences(row, person).some(({ plainFile, plainSchool }) =>
-      Boolean(plainFile && plainFile !== plainSchool)
-    )
-    if (isDifferent) draft.add({ ...target, action: 'note', reason: 'STAFF_RECORD' })
+    if (this.isDifferent(this.differences(row, person)))
+      draft.add({ ...target, action: 'note', reason: 'STAFF_RECORD' })
     const added = subjects.filter(({ ref }) => !subjectTeachers.has(`${ref} ${person.ref}`))
     const isNewTeacher = !person.isTeacher
     person.isTeacher = true
@@ -354,16 +372,22 @@ export class PeoplePlanner {
       const group = structure.findPlace('group', name)
       if (row.isBroken) draft.refuse('membership', row, label, 'LINE_BROKEN')
       else if (!group) draft.refuse('membership', row, label, 'GROUP_UNKNOWN', name)
-      else if (this.isClosed(group)) draft.refuse('membership', row, label, 'GROUP_CLOSED', name)
+      else if (group.isClosed) draft.refuse('membership', row, label, 'GROUP_CLOSED', name)
       else {
         const pupil = this.findPupilOf('membership', row, label)
         if (!pupil || this.memberships.has(`${pupil.ref}:${group.ref}`)) continue
+        const shown = `${shownName(pupil)}, ${group.name}`
+        if (draft.state.relatives.has(pupil.ref)) {
+          const reason = 'OWN_FAMILY'
+          draft.add({ subject: 'membership', action: 'note', reason, row, label: shown })
+          continue
+        }
         this.memberships.add(`${pupil.ref}:${group.ref}`)
         draft.add({
           subject: 'membership',
           action: 'add',
           row,
-          label: `${shownName(pupil)}, ${group.name}`,
+          label: shown,
           values: { pupilRef: pupil.ref, groupRef: group.ref },
         })
       }
@@ -424,11 +448,9 @@ export class PeoplePlanner {
     const key = `doubt:${role}:${row.fileId}:${row.line}`
     const choice = this.draft.decisionOn(key)
     const chosen = match.candidates.find(({ ref }) => ref === choice)
-    if (chosen) return this.recognize(role, chosen, who)
-    if (choice === 'new') return 'new'
-    if (choice === 'skip') return 'skipped'
-
-    if (role === 'pupil') for (const { ref } of match.candidates) this.seenPupils.add(ref)
+    const isDecided = chosen !== undefined || choice === 'new' || choice === 'skip'
+    if (!isDecided && role === 'pupil')
+      for (const { ref } of match.candidates) this.seenPupils.add(ref)
     this.draft.add({
       key,
       subject: role,
@@ -440,9 +462,12 @@ export class PeoplePlanner {
         birthDate: who.birthDate,
         className: row.values.className ?? null,
         candidates: match.candidates.map(describeCandidate),
+        choice: isDecided ? choice : null,
       },
     })
-    return 'doubt'
+    if (chosen) return this.recognize(role, chosen, who)
+    if (!isDecided) return 'doubt'
+    return choice === 'new' ? 'new' : 'skipped'
   }
 
   private recognize(role: PersonRole, person: KnownPerson, { number }: Identity) {
@@ -482,16 +507,14 @@ export class PeoplePlanner {
     const { draft } = this
     const target = { subject: role, ref: person.ref, label: shownName(person), row } as const
     const fields = this.differences(row, person)
-    const isDifferent = (list: typeof fields) =>
-      list.some(({ plainFile, plainSchool }) => plainFile && plainFile !== plainSchool)
     if (draft.state.relatives.has(person.ref)) {
-      if (isDifferent(fields)) draft.add({ ...target, action: 'note', reason: 'OWN_FAMILY' })
+      if (this.isDifferent(fields)) draft.add({ ...target, action: 'note', reason: 'OWN_FAMILY' })
       return []
     }
     const isContact = ({ field }: { field: string }) =>
       (CONTACT as readonly string[]).includes(field)
     if (!person.isContactConfidential) return draft.compare(target, fields)
-    if (isDifferent(fields.filter(isContact))) {
+    if (this.isDifferent(fields.filter(isContact))) {
       draft.add({ ...target, action: 'note', reason: 'CONFIDENTIAL' })
     }
     return draft.compare(
@@ -560,12 +583,8 @@ export class PeoplePlanner {
       if (!group) return { reason: 'GROUP_UNKNOWN', value: name }
       groups.push(group)
     }
-    const closed = [...(inClass ? [inClass] : []), ...groups].find((place) => this.isClosed(place))
+    const closed = [...(inClass ? [inClass] : []), ...groups].find(({ isClosed }) => isClosed)
     return closed ? { reason: 'GROUP_CLOSED', value: closed.name } : { inClass, groups }
-  }
-
-  private isClosed({ ref }: Place) {
-    return this.draft.state.closedGroupIds.has(ref)
   }
 
   /**

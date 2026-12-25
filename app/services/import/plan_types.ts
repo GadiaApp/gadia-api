@@ -87,6 +87,7 @@ export interface SchoolState {
    * Classes and groups that a borrower could keep seeing after the loan
    */
   closedGroupIds: ReadonlySet<string>
+  closedLevelIds: ReadonlySet<string>
   levels: Named[]
   groups: KnownGroup[]
   subjects: (Named & { shortName: string; code: string | null })[]
@@ -176,13 +177,17 @@ export interface ItemValues {
   changes?: Change[]
 
   /**
-   * A conflict: one change, and the side that wins
+   * What somebody has decided for a doubt, or the side that wins a conflict
+   */
+  choice?: string | null
+
+  /**
+   * A conflict: one change
    */
   field?: string
   from?: FieldValue
   to?: FieldValue
   ref?: Ref
-  choice?: 'file' | 'school'
 
   /**
    * A doubt: who it can be
@@ -223,7 +228,8 @@ export interface ItemValues {
 /**
  * - add, change: written when the import is applied
  * - conflict: changed in the school and in the file; the school wins by default
- * - doubt: somebody has to tell who it is, or nothing can be applied
+ * - doubt: somebody has to tell who it is, or nothing can be applied. It stays
+ *   with their choice, which can change until then.
  * - held: waits for the pupil of another line
  * - absent: enrolled, but missing from the file; stays by default
  * - note: left as it is on purpose

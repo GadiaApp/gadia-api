@@ -11,6 +11,11 @@ export interface Place {
   ref: Ref
   kind: GroupKind
   name: string
+
+  /**
+   * Shows its pupils to the borrower, even after the loan
+   */
+  isClosed: boolean
 }
 
 interface PlannedCourse {
@@ -39,7 +44,11 @@ export class StructurePlanner {
 
   constructor(private draft: PlanDraft) {
     const { groups, subjects } = draft.state
-    for (const { id, kind, name } of groups) this.addPlace({ ref: id, kind, name })
+    const { closedGroupIds, closedLevelIds } = draft.state
+    for (const { id, kind, name, levelId } of groups) {
+      const isClosed = closedGroupIds.has(id) || closedLevelIds.has(levelId ?? '')
+      this.addPlace({ ref: id, kind, name, isClosed })
+    }
     for (const { id, name, shortName, code } of subjects) {
       for (const word of [name, shortName, code ?? '']) this.addSubject(word, { ref: id, name })
     }
@@ -90,6 +99,10 @@ export class StructurePlanner {
       else {
         seen.add(key)
         const known = groups.find((group) => group.id === this.places.get(key)?.ref)
+        if (known && draft.state.isLent && level && level.id !== known.levelId) {
+          refuse('LEVEL_CLOSED', level.name)
+          continue
+        }
         if (known) {
           const former = levels.find(({ id }) => id === known.levelId)
           const target = { subject: 'group', ref: known.id, label: known.name, row } as const
@@ -107,7 +120,8 @@ export class StructurePlanner {
           continue
         }
         const ref = `new:group:${kind}:${plain(name)}`
-        this.addPlace({ ref, kind, name })
+        const isClosed = draft.state.closedLevelIds.has(level?.id ?? '')
+        this.addPlace({ ref, kind, name, isClosed })
         draft.remember(ref, { level: level?.id ?? '' })
         const values = { name, kind, levelRef: level?.id ?? null, level: level?.name ?? null }
         draft.add({ subject: 'group', action: 'add', row, ref, label: name, values })
@@ -217,7 +231,9 @@ export class StructurePlanner {
     const minutes = hours ? readMinutes(hours) : null
     if (hours && minutes === null) return refuse('HOURS_UNREADABLE', hours)
 
-    const teachers = people.written(teacher).filter(({ isTeacher }) => isTeacher)
+    const teachers = people
+      .written(teacher)
+      .filter(({ isTeacher, isPupil }) => isTeacher && !isPupil)
     if (teacher && teachers.length === 0) {
       if (!waitingTeachers.has(sortedWords(teacher))) return refuse('TEACHER_UNKNOWN', teacher)
       const values = { value: teacher }
@@ -225,8 +241,14 @@ export class StructurePlanner {
       return draft.add({ subject: 'course', action: 'held', reason, row, label, values })
     }
     if (teachers.length > 1) return refuse('TEACHER_AMBIGUOUS', teacher)
-    const { isLent, authorId, courses } = draft.state
-    if (isLent && teachers[0]?.ref === authorId) return refuse('OWN_COURSE')
+    const { isLent, authorId, courses, relatives } = draft.state
+    const [chosen] = teachers
+    if (isLent && chosen?.ref === authorId) return refuse('OWN_COURSE')
+    if (chosen && chosen.ref !== authorId && relatives.has(chosen.ref)) return refuse('OWN_FAMILY')
+    const isFamily = chosen?.isGuardian || chosen?.wasPupil
+    if (isLent && isFamily && !courses.some((one) => one.teacherIds.includes(chosen.ref))) {
+      return refuse('TEACHER_REFUSED', teacher)
+    }
 
     const [place] = places
     const subject = this.findSubject(subjectName, row)

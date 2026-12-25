@@ -65,10 +65,17 @@ test.group('Import planner | pupils', () => {
     const key = 'doubt:pupil:file:3'
     const lines = { pupils: [known, other] }
     assert.deepEqual(see(lines), ['doubt pupil Lea MARTIN NAMESAKE'])
-    assert.deepEqual(see(lines, {}, [[key, 'new']]), ['add pupil Lea MARTIN'])
-    assert.deepEqual(see(lines, {}, [[key, 'skip']]), [])
+    assert.deepEqual(see(lines, {}, [[key, 'new']]), [
+      'doubt pupil Lea MARTIN NAMESAKE',
+      'add pupil Lea MARTIN',
+    ])
+    assert.deepEqual(see(lines, {}, [[key, 'skip']]), ['doubt pupil Lea MARTIN NAMESAKE'])
+    const choices = (choice: string) =>
+      planLines(lines, schoolState(), new Map([[key, choice]])).items[0].values.choice
+    assert.deepEqual(['new', 'skip', 'claire', 'lea'].map(choices), ['new', 'skip', null, 'lea'])
     assert.deepEqual(see(lines, {}, [[key, 'claire']]), ['doubt pupil Lea MARTIN NAMESAKE'])
     assert.deepEqual(see({ pupils: [other] }, {}, [['doubt:pupil:file:2', 'lea']]), [
+      'doubt pupil Lea MARTIN NAMESAKE',
       'conflict pupil Léa Martin birthDate',
     ])
   })
@@ -168,6 +175,30 @@ test.group('Import planner | pupils', () => {
     assert.deepEqual(see(lines, { isLent: true, closedGroupIds: new Set(['b']) }), [
       'error pupil Émile Colin GROUP_CLOSED',
     ])
+    const own = { isLent: true, closedLevelIds: new Set(['seconde']) }
+    const groups = [{ name: '2de Z', groupKind: 'Classe', level: 'Seconde' }]
+    const added = { groups, pupils: [{ ...LEA }, { ...EMILE, className: '2de Z' }] }
+    assert.deepEqual(see(added, own), ['add group 2de Z', 'error pupil Émile Colin GROUP_CLOSED'])
+  })
+
+  test('does not let a borrower change what a class shows', ({ assert }) => {
+    const groups = [{ id: 'a', kind: 'class' as const, name: '2de A', levelId: null }]
+    const lines = { groups: [{ name: '2de A', groupKind: 'Classe', level: 'Seconde' }] }
+    assert.deepEqual(see(lines, { groups }), ['change group 2de A'])
+    assert.deepEqual(see(lines, { groups, isLent: true }), ['error group 2de A LEVEL_CLOSED'])
+  })
+
+  test('does not let a borrower turn a parent into a teacher', ({ assert }) => {
+    const lines: Lines = {
+      teachers: [{ lastName: 'Martin', firstName: 'Claire' }],
+      courses: [{ subject: 'Anglais', place: '2de B', teacher: 'Claire Martin' }],
+    }
+    const decisions: [string, string][] = [['doubt:teacher:file:2', 'claire']]
+    assert.include(see(lines, {}, decisions), 'add course Anglais, 2de B')
+    assert.include(
+      see(lines, { isLent: true }, decisions),
+      'error course Anglais, 2de B TEACHER_REFUSED'
+    )
   })
 })
 
@@ -205,6 +236,7 @@ test.group('Import planner | guardians', () => {
     assert.deepEqual(see(lines), ['add pupil Émile Colin', 'doubt guardian Claire Martin NAMESAKE'])
     assert.deepEqual(see(lines, {}, [['doubt:guardian:file:2', 'claire']]), [
       'add pupil Émile Colin',
+      'doubt guardian Claire Martin NAMESAKE',
       'add link Claire Martin',
     ])
   })
@@ -242,8 +274,21 @@ test.group('Import planner | guardians', () => {
     const relatives = new Set(['manager', 'lea'])
     const lines = { guardians: [{ lastName: 'Martin', firstName: 'Marc', ...OF_LEA }] }
     assert.deepEqual(see(lines, { relatives }), ['note link Marc Martin OWN_FAMILY'])
-    const phone = { pupils: [{ ...LEA, phone: '01 99 00 00 02' }] }
-    assert.deepEqual(see(phone, { relatives }), ['note pupil Léa Martin OWN_FAMILY'])
+    const note = ['note pupil Léa Martin OWN_FAMILY']
+    const changes: Record<string, string>[] = [{ phone: '01 99 00 00 02' }, { className: '2de B' }]
+    for (const change of changes) {
+      assert.deepEqual(see({ pupils: [{ ...LEA, ...change }] }, { relatives }), note)
+    }
+    assert.deepEqual(see({ pupils: [{ ...LEA, groupNames: 'Latin' }] }, { relatives }), note)
+    assert.deepEqual(see({ pupils: [{ ...LEA, className: '2de A' }] }, { relatives }), [])
+    assert.deepEqual(see({ memberships: [{ ...OF_LEA, group: 'Latin' }] }, { relatives }), [
+      'note membership Léa Martin, Latin OWN_FAMILY',
+    ])
+    assert.deepEqual(see({ pupils: [{ ...EMILE }] }, { relatives }), ['add pupil Émile Colin'])
+    const teaching = { subject: 'Anglais', place: '2de B', teacher: 'Hélène Faure' }
+    assert.deepEqual(see({ courses: [teaching] }, { relatives: new Set(['helene']) }), [
+      'error course Anglais, 2de B OWN_FAMILY',
+    ])
   })
 })
 

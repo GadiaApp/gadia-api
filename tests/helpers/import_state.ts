@@ -46,6 +46,7 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
     isLent: false,
     relatives: new Set(['manager']),
     closedGroupIds: new Set(),
+    closedLevelIds: new Set(),
     levels: [{ id: 'seconde', name: 'Seconde' }],
     groups: [
       { id: 'a', kind: 'class', name: '2de A', levelId: 'seconde' },
