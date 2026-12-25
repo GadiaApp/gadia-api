@@ -12,6 +12,7 @@ import { keepAnAdmin } from '#services/last_admin'
 import { changeLinks } from '#services/link_transaction'
 import KnownDevices from '#services/known_devices'
 import MfaService from '#services/mfa_service'
+import { warnManagement } from '#services/notices'
 import { forgetRecovery } from '#services/recovery_email'
 import { workersAmong } from '#services/role_service'
 import SecurityLog from '#services/security_log'
@@ -64,6 +65,7 @@ export default class StaffRoleService {
     if (account) await new ActivationService().cancelCode(account.id, this.trx)
     if (account && !workers.has(personId)) await this.forgetPassword(account)
     await this.log('role_given', given)
+    await warnManagement(role, this.author.actorId, this.day, this.trx)
     return given
   }
 

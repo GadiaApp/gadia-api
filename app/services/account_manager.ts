@@ -10,6 +10,7 @@ import { keepAnAdmin } from '#services/last_admin'
 import { activeOn } from '#services/calendar'
 import MfaService from '#services/mfa_service'
 import { byLabel, byName, describeName } from '#services/names'
+import { warnOwner } from '#services/notices'
 import { cancelLinks } from '#services/recovery_email'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -93,6 +94,7 @@ export default class AccountManager {
 
     await new SessionService().closeAll(account.id, undefined, this.trx)
     await this.log('mfa_removed', personId)
+    await warnOwner(account, 'second_step_removed', this.trx)
   }
 
   private log(kind: 'account_disabled' | 'account_enabled' | 'mfa_removed', personId: string) {

@@ -8,6 +8,7 @@ import LoginAttempts from '#services/login_attempts'
 import MfaService from '#services/mfa_service'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
+import { finishSignIn } from '#services/unfinished_sign_ins'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
 export default class SecondStepService {
@@ -55,6 +56,7 @@ export default class SecondStepService {
       const isWaiting = await Session.query({ client: trx }).where('id', waiting.id).first()
       if (current[0]?.status !== 'active' || !isWaiting) throw new SignedOut()
       await new SessionService().close(account.id, waiting.id, trx)
+      await finishSignIn(waiting.id, trx)
       const { personId } = account
       const author = { actorId: personId, source: browser }
       await this.log.record({ kind: 'signed_in', personId, ...author }, trx)

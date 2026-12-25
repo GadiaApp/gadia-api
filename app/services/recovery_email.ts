@@ -10,6 +10,7 @@ import Account from '#models/account'
 import { hashEmailCode } from '#services/email_checks'
 import LoginAttempts from '#services/login_attempts'
 import Mailer from '#services/mailer'
+import { warnOwner } from '#services/notices'
 import { inTransaction } from '#services/queue_service'
 import { keyedHash } from '#services/secret'
 import SecurityLog from '#services/security_log'
@@ -32,6 +33,7 @@ export const usableFrom = (verifiedAt: DateTime) => verifiedAt.plus(WAIT)
  * whenever someone else may have chosen them.
  */
 export async function forgetRecovery(account: Account, trx: TransactionClientContract) {
+  await warnOwner(account, 'recovery_email_removed', trx)
   account.useTransaction(trx)
   await account.merge({ recoveryEmail: null, recoveryEmailVerifiedAt: null }).save()
   await trx.from('email_checks').where({ account_id: account.id }).delete()
@@ -117,7 +119,10 @@ export default class RecoveryEmail {
 
       const isKept = isSame(account.recoveryEmail, check.address)
       const verifiedAt = isKept ? account.recoveryEmailVerifiedAt : DateTime.now()
-      if (!isKept) await cancelLinks(account.id, trx)
+      if (!isKept) {
+        await cancelLinks(account.id, trx)
+        await warnOwner(account, 'recovery_email_removed', trx)
+      }
       account.merge({ recoveryEmail: check.address, recoveryEmailVerifiedAt: verifiedAt })
       await account.save()
     })

@@ -360,12 +360,16 @@ export interface Api {
         | 'mfa_refused'
         | 'mfa_removed'
         | 'password_changed'
+        | 'password_link_sent'
         | 'password_refused'
+        | 'password_reset'
+        | 'recovery_email_changed'
         | 'right_lent'
         | 'right_returned'
         | 'role_ended'
         | 'role_given'
         | 'school_changed'
+        | 'second_step_abandoned'
         | 'sessions_closed'
         | 'setting_changed'
         | 'sign_in_blocked'
@@ -392,12 +396,16 @@ export interface Api {
           | 'mfa_refused'
           | 'mfa_removed'
           | 'password_changed'
+          | 'password_link_sent'
           | 'password_refused'
+          | 'password_reset'
+          | 'recovery_email_changed'
           | 'right_lent'
           | 'right_returned'
           | 'role_ended'
           | 'role_given'
           | 'school_changed'
+          | 'second_step_abandoned'
           | 'sessions_closed'
           | 'setting_changed'
           | 'sign_in_blocked'
@@ -515,12 +523,16 @@ export interface Api {
           | 'mfa_refused'
           | 'mfa_removed'
           | 'password_changed'
+          | 'password_link_sent'
           | 'password_refused'
+          | 'password_reset'
+          | 'recovery_email_changed'
           | 'right_lent'
           | 'right_returned'
           | 'role_ended'
           | 'role_given'
           | 'school_changed'
+          | 'second_step_abandoned'
           | 'sessions_closed'
           | 'setting_changed'
           | 'sign_in_blocked'
@@ -549,6 +561,43 @@ export interface Api {
       lastSeenAt: string
       isCurrent: boolean
     }>
+  }
+  'password_reset.ask': {
+    method: 'POST'
+    url: '/api/auth/password/forgotten'
+    params: {}
+    query: {}
+    body: { login: string }
+    response: null
+  }
+  'password_reset.reset': {
+    method: 'POST'
+    url: '/api/auth/password/reset'
+    params: {}
+    query: {}
+    body: { isShared?: boolean | number | string | null; password: string; token: string }
+    response:
+      | { step: 'code' }
+      | {
+          step: 'done'
+          login: string
+          firstName: string
+          lastName: string
+          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          actions: Array<
+            | 'family_account.manage'
+            | 'log.read'
+            | 'person.update'
+            | 'pupil.guardians'
+            | 'pupil.identity'
+            | 'pupil.record'
+            | 'rights.adjust'
+            | 'school.update'
+            | 'staff.manage'
+          >
+          canLend: boolean
+        }
+      | { step: 'setup'; firstName: string }
   }
   'people.index': {
     method: 'GET'
@@ -680,6 +729,43 @@ export interface Api {
       lastName: string
     }
   }
+  'recovery_email.ask': {
+    method: 'POST'
+    url: '/api/account/recovery-email'
+    params: {}
+    query: {}
+    body: { address: string }
+    response: null
+  }
+  'recovery_email.confirm': {
+    method: 'POST'
+    url: '/api/account/recovery-email/confirm'
+    params: {}
+    query: {}
+    body: { code: string }
+    response: null
+  }
+  'recovery_email.remove': {
+    method: 'DELETE'
+    url: '/api/account/recovery-email'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'recovery_email.show': {
+    method: 'GET'
+    url: '/api/account/recovery-email'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      address: string | null
+      verifiedAt: string | null
+      usableFrom: string | null
+      pending: string | null
+    }
+  }
   'right_settings.index': {
     method: 'GET'
     url: '/api/settings/rights'
@@ -718,7 +804,7 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: { name: string | null; logo: string | null }
+    response: { name: string | null; logo: string | null; canSendMail: boolean }
   }
   'school.update': {
     method: 'PUT'
@@ -835,6 +921,7 @@ export interface Api {
       createdAt: string
       person: { id: string; firstName: string; lastName: string } | null
       actor: { id: string; firstName: string; lastName: string } | null
+      byServer: boolean
     }>
   }
   'staff.end': {

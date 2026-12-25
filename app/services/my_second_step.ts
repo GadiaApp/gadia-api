@@ -8,6 +8,7 @@ import Account from '#models/account'
 import type Session from '#models/session'
 import KnownDevices from '#services/known_devices'
 import MfaService from '#services/mfa_service'
+import { warnOwner } from '#services/notices'
 import type { Rights } from '#services/rights_service'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -63,6 +64,7 @@ export default class MySecondStep {
     await this.change('mfa_removed', async (trx) => {
       if (!(await this.mfa.remove(this.account.id, trx))) throw new MfaMissing()
       await this.closeOthers(trx)
+      await warnOwner(this.account, 'second_step_removed', trx)
     })
   }
 

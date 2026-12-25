@@ -26,6 +26,7 @@ export const SECURITY_EVENT_KINDS = [
   'mfa_added',
   'mfa_removed',
   'mfa_refused',
+  'second_step_abandoned',
   'backup_codes_renewed',
   'backup_code_used',
   'recovery_email_changed',

@@ -233,7 +233,8 @@ test.group('Recovery address', (group) => {
     const { address, pending } = await read(browser)
     assert.deepEqual({ address, pending }, { address: null, pending: null })
     assert.isEmpty(await runJobs())
-    assert.lengthOf(mail.messages, 1)
+    const receivers = mail.messages.flatMap(({ to }) => to)
+    assert.notInclude(receivers, 'marc@travail.example')
   })
 
   test('changes nothing when the log cannot be written', async ({ client, assert, cleanup }) => {

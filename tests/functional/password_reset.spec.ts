@@ -6,7 +6,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import env from '#start/env'
 import Account from '#models/account'
 import Session from '#models/session'
-import { PASSWORD } from '#tests/helpers/accounts'
+import { createActive, PASSWORD } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { listJobs, runJobs } from '#tests/helpers/jobs'
@@ -15,6 +15,7 @@ import { onSchoolDay } from '#tests/helpers/school_day'
 import { currentStep, protect } from '#tests/helpers/second_step'
 import { signInAs } from '#tests/helpers/signed_in'
 import { useMail } from '#tests/helpers/smtp_server'
+import { startWorker, waitFor } from '#tests/helpers/worker'
 import { codeAt } from '#services/totp'
 
 const ADDRESS = 'marc@famille.example'
@@ -338,4 +339,31 @@ test.group('Forgotten password | mail', (group) => {
     )
     assert.equal(statuses.at(-1), 429)
   })
+})
+
+/**
+ * The worker is another process: it does not follow the clock of the tests.
+ */
+test.group('Forgotten password | worker', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('is sent by the worker', async ({ client, assert, cleanup }) => {
+    const { personId, login } = await createActive('Marc')
+    await giveAddress(personId)
+    const mail = await useMail(cleanup)
+    const settings = {
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(mail.port),
+      SMTP_SECURITY: 'none',
+      MAIL_FROM: 'gadia@lycee.example',
+    }
+    Object.assign(process.env, settings)
+    cleanup(() => {
+      for (const name of Object.keys(settings)) delete process.env[name]
+    })
+    await forget(client, login)
+    startWorker(cleanup, 'worker')
+    await waitFor(async () => mail.messages.length === 1)
+    assert.equal(await reset(new TestBrowser(client), tokenIn(mail.messages[0].text)), 'done')
+  }).timeout(20_000)
 })

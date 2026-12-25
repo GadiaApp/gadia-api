@@ -1,14 +1,20 @@
+import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { CODE_WAIT } from '#contracts/mfa'
 import type { Source } from '#contracts/logs'
 import { TooManyAttempts, WeakPassword, WrongCredentials } from '#exceptions/sign_in_exceptions'
 import Account from '#models/account'
+import { anonymizeAddress } from '#services/client_address'
+import CheckSignInJob from '#jobs/check_sign_in_job'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
 import MfaService from '#services/mfa_service'
 import PasswordService from '#services/password_service'
+import { warnOwner } from '#services/notices'
 import { cancelLinks } from '#services/recovery_email'
+import { inTransaction } from '#services/queue_service'
 import { newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -97,12 +103,37 @@ export default class SignInService {
     isVerified: boolean
   ) {
     const { token, session } = await this.sessions.open(account, browser, trx, isVerified)
-    if (!isVerified) return { token, session, account, deviceToken: null }
+    if (!isVerified) {
+      await this.watch(account, session.id, browser, trx)
+      return { token, session, account, deviceToken: null }
+    }
 
     const isOurs = await this.devices.exists(browser.device, trx)
     const deviceToken = browser.device && isOurs ? browser.device : newToken()
     await this.devices.remember(account.id, deviceToken, trx)
     return { token, session, account, deviceToken }
+  }
+
+  /**
+   * Checks later that the code was given, unless the browser is already known
+   */
+  private async watch(
+    { id, login }: Account,
+    sessionId: string,
+    { device, address, userAgent }: Browser,
+    trx: TransactionClientContract
+  ) {
+    if (await this.devices.isKnown(login, device)) return
+    await trx.table('unfinished_sign_ins').insert({
+      session_id: sessionId,
+      account_id: id,
+      address: anonymizeAddress(address ?? '') || null,
+      user_agent: userAgent?.slice(0, 255) ?? null,
+      created_at: DateTime.now().toJSDate(),
+    })
+    await CheckSignInJob.dispatch({ sessionId })
+      .in(`${CODE_WAIT.minutes + 1}m`)
+      .with(inTransaction(trx))
   }
 
   /**
@@ -138,6 +169,7 @@ export default class SignInService {
       await current.merge({ passwordHash }).save()
       await this.sessions.closeAll(accountId, sessionId, trx)
       await cancelLinks(accountId, trx)
+      await warnOwner(current, 'password_changed', trx)
       const { personId } = current
       const author = { actorId: personId, source }
       await this.log.record({ kind: 'password_changed', personId, ...author }, trx)

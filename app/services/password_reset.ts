@@ -11,6 +11,7 @@ import { normalizeLogin } from '#services/login_name'
 import Mailer from '#services/mailer'
 import MfaService from '#services/mfa_service'
 import PasswordService from '#services/password_service'
+import { warnOwner } from '#services/notices'
 import { cancelLinks } from '#services/recovery_email'
 import { hashToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
@@ -62,6 +63,7 @@ export default class PasswordReset {
 
       await current.merge({ passwordHash }).save()
       await cancelLinks(id, trx)
+      await warnOwner(current, 'password_changed', trx)
       await new LoginAttempts().clearLogin(current.login, browser.device, trx)
       await new KnownDevices().forgetAll(id, trx)
       await new SessionService().closeAll(id, undefined, trx)

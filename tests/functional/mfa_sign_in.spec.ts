@@ -36,6 +36,7 @@ const PUBLIC = [
   '/api/auth/login',
   '/api/auth/logout',
   '/api/auth/activation',
+  '/api/auth/password/',
 ]
 
 const isPublic = (pattern: string) =>
