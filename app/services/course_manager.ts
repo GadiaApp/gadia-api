@@ -20,6 +20,7 @@ import { workersAmong } from '#services/role_service'
 import { checkInside, lockOpenYear } from '#services/school_calendar'
 import SecurityLog from '#services/security_log'
 import { lockRow } from '#services/structure_change'
+import { addSubjectTeachers } from '#services/subject_teachers'
 import { keepTeachers } from '#services/teacher_choice'
 import { restartAccount } from '#services/worker_account'
 
@@ -128,6 +129,9 @@ export default class CourseManager {
     const workers = await workersAmong(teacherIds, this.rights.day, this.trx)
     await this.checkTeachers(teacherIds.filter((id) => !workers.has(id)))
     await this.writeTeachings(course, { year, current, teachers, former })
+    const isMoved = former.subjectId !== course.subjectId
+    const chosen = teachers.filter(({ id }) => isMoved || !id).map(({ teacherId }) => teacherId)
+    await addSubjectTeachers(course.subjectId, [...new Set(chosen)], this.trx)
 
     const now = await workersAmong(teacherIds, this.rights.day, this.trx)
     const starting = teacherIds.filter((id) => now.has(id) && !workers.has(id))

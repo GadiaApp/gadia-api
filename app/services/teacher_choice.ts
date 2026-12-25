@@ -1,4 +1,5 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import Enrolment from '#models/enrolment'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
 import Teaching from '#models/teaching'
@@ -10,6 +11,11 @@ import type { Rights } from '#services/rights_service'
 import { workersAmong } from '#services/role_service'
 
 const MAX_TEACHERS = 50
+
+/**
+ * Why it is unusual to choose somebody who does not work here
+ */
+export type Origin = 'former_pupil' | 'guardian'
 
 type PeopleQuery = ModelQueryBuilderContract<typeof Person, Person>
 
@@ -37,13 +43,38 @@ export function keepTeachers(query: PeopleQuery, rights: Rights) {
 }
 
 /**
- * Finds who can be chosen, with what they teach today. Someone new gets another
- * password once chosen. Also returns the rights that show these people.
+ * Finds who can be chosen, by name.
  */
 export async function searchTeachers(rights: Rights, typed = '') {
   const query = keepTeachers(Person.query(), rights)
   matchShownNames(query, typed)
   const people = await query.orderBy('lastName').orderBy('firstName').limit(MAX_TEACHERS)
+  return describeTeachers(people, rights)
+}
+
+/**
+ * Tells who was a pupil or has a child here, so that nobody is chosen by
+ * mistake. Only says what the reader already manages.
+ */
+async function findOrigins(ids: string[], rights: Rights) {
+  const action = 'family_account.manage'
+  const guardians = await Guardianship.query()
+    .whereIn('guardianId', ids)
+    .where(rights.pupils(action, 'pupil_id'))
+  const pupils = await Enrolment.query()
+    .whereIn('pupilId', ids)
+    .where(rights.pupils(action, 'pupil_id'))
+  return new Map<string, Origin>([
+    ...guardians.map(({ guardianId }) => [guardianId, 'guardian'] as const),
+    ...pupils.map(({ pupilId }) => [pupilId, 'former_pupil'] as const),
+  ])
+}
+
+/**
+ * Tells what people teach today. Someone new gets another password once chosen.
+ * Also returns the rights that show these people.
+ */
+export async function describeTeachers(people: Person[], rights: Rights) {
   const ids = people.map(({ id }) => id)
   const workers = await workersAmong(ids, rights.day, db.connection())
   const teachings = await activeOn(Teaching.query().whereIn('teacherId', ids), rights.day)
@@ -53,8 +84,9 @@ export async function searchTeachers(rights: Rights, typed = '') {
       )
     )
     .preload('course', (course) => course.preload('subject'))
-  const guardians = ids.filter((id) => !workers.has(id))
-  const wards = await Guardianship.query().whereIn('guardianId', guardians)
+  const newcomers = ids.filter((id) => !workers.has(id))
+  const origins = await findOrigins(newcomers, rights)
+  const wards = await Guardianship.query().whereIn('guardianId', newcomers)
   const wardIds = wards.map(({ pupilId }) => pupilId)
   const teachers = people
     .map((person) => {
@@ -64,6 +96,7 @@ export async function searchTeachers(rights: Rights, typed = '') {
         ...describeName(person),
         subjects: [...subjects.values()].sort(byLabel).map(({ name }) => name),
         isNew: !workers.has(person.id),
+        origin: origins.get(person.id) ?? null,
       }
     })
     .sort(byName)

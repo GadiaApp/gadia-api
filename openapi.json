@@ -8562,6 +8562,160 @@
         }
       }
     },
+    "/api/subjects/{id}/teachers": {
+      "get": {
+        "operationId": "subject_teachers.show",
+        "summary": "subject_teachers.show",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["subject_teachers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "subjects": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "isNew": {
+                            "type": "boolean"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": ["former_pupil", "guardian", null],
+                            "nullable": true
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["subjects", "isNew", "origin", "id", "firstName", "lastName"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "subject_teachers.update",
+        "summary": "subject_teachers.update",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["subject_teachers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teacherIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["teacherIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/subjects": {
       "post": {
         "operationId": "subjects.create",
@@ -8909,6 +9063,11 @@
                           "isNew": {
                             "type": "boolean"
                           },
+                          "origin": {
+                            "type": "string",
+                            "enum": ["former_pupil", "guardian", null],
+                            "nullable": true
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -8919,7 +9078,7 @@
                             "type": "string"
                           }
                         },
-                        "required": ["subjects", "isNew", "id", "firstName", "lastName"]
+                        "required": ["subjects", "isNew", "origin", "id", "firstName", "lastName"]
                       }
                     }
                   },

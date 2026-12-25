@@ -70,6 +70,12 @@ export async function saveDemoSchool(day: string) {
       }))
     )
     await bulkInsert(Teaching, school.teachings, trx)
+    const subjectOf = new Map(school.courses.map(({ id, subjectId }) => [id, subjectId]))
+    const pairs = school.teachings.map(({ courseId, teacherId }) => ({
+      subject_id: subjectOf.get(courseId)!,
+      teacher_id: teacherId,
+    }))
+    await trx.knexQuery().table('subject_teachers').insert(pairs).onConflict().ignore()
     await bulkInsert(HeadTeacher, school.headTeachers, trx)
     await bulkInsert(Guardianship, school.guardianships, trx)
     await bulkInsert(StaffRole, school.staffRoles, trx)

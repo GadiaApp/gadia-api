@@ -1499,6 +1499,29 @@ export interface Api {
       }
     }>
   }
+  'subject_teachers.show': {
+    method: 'GET'
+    url: '/api/subjects/:id/teachers'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      subjects: Array<string>
+      isNew: boolean
+      origin: 'former_pupil' | 'guardian' | null
+      id: string
+      firstName: string
+      lastName: string
+    }>
+  }
+  'subject_teachers.update': {
+    method: 'PUT'
+    url: '/api/subjects/:id/teachers'
+    params: { id: string | number }
+    query: {}
+    body: { teacherIds: Array<string> }
+    response: null
+  }
   'subjects.create': {
     method: 'POST'
     url: '/api/subjects'
@@ -1559,6 +1582,7 @@ export interface Api {
     response: Array<{
       subjects: Array<string>
       isNew: boolean
+      origin: 'former_pupil' | 'guardian' | null
       id: string
       firstName: string
       lastName: string
