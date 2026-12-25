@@ -16,6 +16,7 @@ import { currentStep, protect } from '#tests/helpers/second_step'
 import { signInAs } from '#tests/helpers/signed_in'
 import { useMail } from '#tests/helpers/smtp_server'
 import { startWorker, waitFor } from '#tests/helpers/worker'
+import { sendPasswordLink } from '#services/password_links'
 import { codeAt } from '#services/totp'
 
 const ADDRESS = 'marc@famille.example'
@@ -261,6 +262,14 @@ test.group('Forgotten password | mail', (group) => {
     await forget(client, 'marc.martin')
     await runJobs()
     assert.lengthOf(mail.messages, 4)
+  })
+
+  test('is limited when several workers send at once', async ({ client, assert, cleanup }) => {
+    const { account } = await setup(client)
+    const mail = await useMail(cleanup)
+    const send = () => sendPasswordLink(account.id, DateTime.now())
+    await Promise.all(Array.from({ length: 6 }, send))
+    assert.lengthOf(mail.messages, 3)
   })
 
   test('is sent again after a failure, but not after an hour', async ({
