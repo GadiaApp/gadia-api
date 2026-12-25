@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Grant } from '#contracts/rights'
 import { GroupNotFound } from '#exceptions/rights_exceptions'
 import Person from '#models/person'
@@ -7,20 +8,29 @@ import MfaService from '#services/mfa_service'
 import PeopleDirectory from '#services/people_directory'
 import PersonScope from '#services/person_scope'
 import PersonService, { type PersonChange } from '#services/person_service'
+import { refuseOldProof } from '#services/recent_proof'
 import WardDirectory from '#services/ward_directory'
 import { idValidator } from '#validators/id'
 import { personChangeValidator, searchValidator } from '#validators/people'
 
 export default class PeopleController {
+  /**
+   * The number of guardians is not logged, unless the right is lent: the lender
+   * then finds what was done in their name.
+   */
   async index({ request, signedIn, accessed }: HttpContext) {
     const { page = 1, ...filters } = await request.validateUsing(searchValidator)
     const { rights } = signedIn
+    const lentCounts = rights.of('pupil.guardians').filter(({ lentBy }) => lentBy !== null)
     if (filters.groupId) {
       const target = { kind: 'group' as const, id: filters.groupId }
       const grant = await rights.explainGroup('family_account.manage', filters.groupId)
-      accessed(target, grant ? [grant] : [])
+      accessed(target, grant ? [grant, ...lentCounts] : [])
       if (!grant) throw new GroupNotFound()
-    } else accessed({ kind: 'list', id: null }, rights.of('family_account.manage'))
+    } else {
+      const grants = rights.of('family_account.manage')
+      accessed({ kind: 'list', id: null }, [...grants, ...lentCounts])
+    }
     return new PeopleDirectory(rights).search(filters, page)
   }
 
@@ -79,6 +89,19 @@ export default class PeopleController {
     return null
   }
 
+  /**
+   * An address was hidden to protect someone: showing it again is grave.
+   */
+  private async showsHiddenContact(
+    id: string,
+    { isContactConfidential }: PersonChange,
+    client: TransactionClientContract
+  ) {
+    if (isContactConfidential !== false) return false
+    const person = await Person.query({ client }).where({ id }).firstOrFail()
+    return person.isContactConfidential
+  }
+
   private async change(
     ctx: HttpContext,
     id: string,
@@ -87,6 +110,7 @@ export default class PeopleController {
   ) {
     await changePeople(ctx, async (trx) => {
       const grants = await check(new PersonScope(ctx.signedIn.rights, trx))
+      if (await this.showsHiddenContact(id, change, trx)) await refuseOldProof(ctx)
       await ctx.changed(trx, { kind: 'person', id }, grants)
       await new PersonService(readAuthor(ctx), trx).update(id, change)
     })

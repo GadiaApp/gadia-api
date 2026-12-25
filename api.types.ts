@@ -324,7 +324,7 @@ export interface Api {
           | { id: string; firstName: null; lastName: null }
           | { id: string; firstName: string; lastName: string }
           | null
-        targetKind: 'group' | 'list' | 'log' | 'person' | 'pupil' | 'setting' | null
+        targetKind: 'alerts' | 'group' | 'list' | 'log' | 'person' | 'pupil' | 'setting' | null
         targetPerson:
           | { id: string; firstName: null; lastName: null }
           | { id: string; firstName: string; lastName: string }
@@ -834,6 +834,7 @@ export interface Api {
       role: string | null
       createdAt: string
       person: { id: string; firstName: string; lastName: string } | null
+      actor: { id: string; firstName: string; lastName: string } | null
     }>
   }
   'staff.end': {

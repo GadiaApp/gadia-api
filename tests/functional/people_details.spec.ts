@@ -7,6 +7,7 @@ import SchoolYear from '#models/school_year'
 import Teaching from '#models/teaching'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
+import { listAccesses } from '#tests/helpers/logs'
 import { onSchoolDay } from '#tests/helpers/school_day'
 
 async function setup(client: ApiClient) {
@@ -116,5 +117,28 @@ test.group('People | details', (group) => {
     const { subjects } = await find(manager, 'claire martin')
     const { classes } = await find(manager, 'marc martin')
     assert.deepEqual([subjects, classes], [['Mathématiques'], []])
+  })
+  test('name the lender when only a loan gives the counts', async ({ client, assert }) => {
+    const { manager, cpe, admin } = await setup(client)
+    const loan = { from: '2026-10-01', until: '2026-10-15', actions: ['pupil.guardians'] }
+    await manager.browser.send('POST', '/api/delegations', { ...loan, borrowerId: admin.person.id })
+    await manager.browser.send('POST', '/api/delegations', { ...loan, borrowerId: cpe.person.id })
+    const { guardians } = await find(admin, 'léa martin')
+    assert.equal(guardians, 2)
+    await find(manager, 'léa martin')
+    const accesses = await listAccesses()
+    const lines = accesses.filter(({ action }) => action === 'pupil.guardians')
+    assert.deepEqual(
+      lines.map(({ personId, lentBy }) => ({ personId, lentBy })),
+      [{ personId: admin.person.id, lentBy: manager.person.id }]
+    )
+    await find(cpe, 'léa martin')
+    const after = await listAccesses()
+    assert.isDefined(
+      after.find(({ action, personId, lentBy }) => {
+        const isCpe = personId === cpe.person.id && lentBy === manager.person.id
+        return action === 'pupil.guardians' && isCpe
+      })
+    )
   })
 })

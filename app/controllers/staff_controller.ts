@@ -41,7 +41,7 @@ export default class StaffController {
   }
 
   async alerts({ signedIn, accessed }: HttpContext) {
-    accessed({ kind: 'log', id: null }, signedIn.rights.of('log.read'))
+    accessed({ kind: 'alerts', id: null }, signedIn.rights.of('log.read'))
     return listAlerts()
   }
 }

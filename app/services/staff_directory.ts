@@ -28,21 +28,24 @@ export async function listStaff(day: string) {
 }
 
 /**
- * Lists the roles that people gave to themselves. The management reads it: an
- * administrator can take any role, but not in secret.
+ * Lists the roles given lately, whoever has them: an administrator can take any
+ * role, or give one to an invented person. The management reads it: they may do
+ * so, but not in secret.
  */
 export async function listAlerts() {
   const events = await SecurityEvent.query()
     .where('kind', 'role_given')
-    .whereColumn('person_id', 'actor_id')
+    .whereNotNull('actorId')
     .where('createdAt', '>', DateTime.now().minus({ days: ALERT_DAYS }).toJSDate())
     .orderBy('createdAt', 'desc')
-  const people = await Person.findMany(events.map(({ personId }) => personId!))
+  const ids = events.flatMap(({ personId, actorId }) => [personId!, actorId!])
+  const people = await Person.findMany([...new Set(ids)])
   const names = new Map(people.map((person) => [person.id, describeName(person)]))
-  return events.map(({ id, detail, createdAt, personId }) => ({
+  return events.map(({ id, detail, createdAt, personId, actorId }) => ({
     id,
     role: detail,
     createdAt: createdAt.toUTC().toISO()!,
     person: names.get(personId!) ?? null,
+    actor: names.get(actorId!) ?? null,
   }))
 }

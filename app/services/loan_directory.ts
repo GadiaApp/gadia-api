@@ -2,7 +2,7 @@ import { type Action, isLendable } from '#contracts/rights'
 import Delegation from '#models/delegation'
 import Person from '#models/person'
 import { activeOn } from '#services/calendar'
-import { matchNames } from '#services/name_search'
+import { matchShownNames } from '#services/name_search'
 import { byName, describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 import RightsService from '#services/rights_service'
@@ -46,7 +46,7 @@ export default class LoanDirectory {
           )
         )
       })
-    matchNames(query, typed)
+    matchShownNames(query, typed)
     const people = await query.orderBy('lastName').orderBy('firstName').limit(MAX_COLLEAGUES)
     return people.map(describeName).sort(byName)
   }
