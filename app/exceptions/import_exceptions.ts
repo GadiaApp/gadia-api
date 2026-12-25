@@ -1,0 +1,49 @@
+import { Exception } from '@adonisjs/core/exceptions'
+
+export class FileEmpty extends Exception {
+  static status = 422
+  static code = 'E_FILE_EMPTY'
+  static message = 'This file has no line to import'
+}
+
+export class FileUnreadable extends Exception {
+  static status = 422
+  static code = 'E_FILE_UNREADABLE'
+  static message = 'This file cannot be read'
+}
+
+export class FileTooLong extends Exception {
+  static status = 422
+  static code = 'E_FILE_TOO_LONG'
+  static message = 'This file has too many lines or columns'
+}
+
+export class FileTooLarge extends Exception {
+  static status = 422
+  static code = 'E_FILE_SIZE'
+  static message = 'This file must not be larger than 5 MB'
+}
+
+export class TooManyFiles extends Exception {
+  static status = 422
+  static code = 'E_TOO_MANY_FILES'
+  static message = 'An import cannot hold more files'
+}
+
+export class ColumnUnknown extends Exception {
+  static status = 422
+  static code = 'E_COLUMN_UNKNOWN'
+  static message = 'These columns are not those of the file'
+}
+
+export class ImportOpen extends Exception {
+  static status = 409
+  static code = 'E_IMPORT_OPEN'
+  static message = 'Another import is not finished yet'
+}
+
+export class ImportClosed extends Exception {
+  static status = 409
+  static code = 'E_IMPORT_CLOSED'
+  static message = 'This import can no longer change'
+}

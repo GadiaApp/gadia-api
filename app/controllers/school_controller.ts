@@ -1,12 +1,14 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { readImage } from '#services/image_upload'
+import { ImageTooLarge } from '#exceptions/school_exceptions'
 import Mailer from '#services/mailer'
 import { readAuthor } from '#services/managed_change'
 import SchoolIdentity from '#services/school_identity'
+import { readUpload } from '#services/upload'
 import { schoolValidator } from '#validators/school'
 
+const MAX_LOGO_BYTES = 1024 * 1024
 const TARGET = { kind: 'setting', id: null } as const
 
 export default class SchoolController {
@@ -35,7 +37,7 @@ export default class SchoolController {
   }
 
   async replaceLogo(ctx: HttpContext) {
-    const content = await readImage(ctx, 'logo')
+    const { content } = await readUpload(ctx, 'logo', MAX_LOGO_BYTES, ImageTooLarge)
     await this.change(ctx, (school, trx) => school.changeLogo(content, readAuthor(ctx), trx))
     return null
   }

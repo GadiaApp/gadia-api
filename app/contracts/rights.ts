@@ -10,6 +10,7 @@ import type { GuardianAccess } from '#models/guardianship'
  * - class.manage: classes, groups, courses and who teaches them
  * - structure.view: school years, levels, subjects and rooms
  * - structure.manage: change them
+ * - import.run: create or change people and classes from files
  */
 export const ACTIONS = [
   'pupil.identity',
@@ -25,6 +26,7 @@ export const ACTIONS = [
   'class.manage',
   'structure.view',
   'structure.manage',
+  'import.run',
 ] as const
 
 export type Action = (typeof ACTIONS)[number]
@@ -88,6 +90,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'class.manage',
     'structure.view',
     'structure.manage',
+    'import.run',
   ],
   admin: [
     'pupil.identity',

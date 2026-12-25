@@ -64,5 +64,6 @@ export interface Target {
     | 'alerts'
     | 'structure'
     | 'course'
+    | 'import'
   id: string | null
 }

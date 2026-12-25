@@ -87,6 +87,7 @@ export interface Api {
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
+            | 'import.run'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -249,6 +250,7 @@ export interface Api {
       lendable: Array<
         | 'class.manage'
         | 'family_account.manage'
+        | 'import.run'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -267,6 +269,7 @@ export interface Api {
         actions: Array<
           | 'class.manage'
           | 'family_account.manage'
+          | 'import.run'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -288,6 +291,7 @@ export interface Api {
         actions: Array<
           | 'class.manage'
           | 'family_account.manage'
+          | 'import.run'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -317,6 +321,7 @@ export interface Api {
       actions: Array<
         | 'class.manage'
         | 'family_account.manage'
+        | 'import.run'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -531,6 +536,113 @@ export interface Api {
       storage: 'ok' | 'unavailable'
     }
   }
+  'import_files.add': {
+    method: 'POST'
+    url: '/api/imports/:id/files'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      id: string
+      name: string
+      kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+      rowCount: number
+      columns: Array<{ header: string; examples: Array<string>; field: string | null }>
+      fields: Array<{ field: string; isRequired: boolean }>
+      mistake: {
+        code: 'E_COLUMN_MISSING' | 'E_COLUMN_TWICE' | 'E_COLUMN_UNKNOWN'
+        fields: Array<string>
+      } | null
+    }
+  }
+  'import_files.choose_columns': {
+    method: 'PUT'
+    url: '/api/imports/:id/files/:fileId/columns'
+    params: { id: string | number; fileId: string | number }
+    query: {}
+    body: {
+      columns: Array<string | null>
+      kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+    }
+    response: {
+      id: string
+      name: string
+      kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+      rowCount: number
+      columns: Array<{ header: string; examples: Array<string>; field: string | null }>
+      fields: Array<{ field: string; isRequired: boolean }>
+      mistake: {
+        code: 'E_COLUMN_MISSING' | 'E_COLUMN_TWICE' | 'E_COLUMN_UNKNOWN'
+        fields: Array<string>
+      } | null
+    }
+  }
+  'import_files.remove': {
+    method: 'DELETE'
+    url: '/api/imports/:id/files/:fileId'
+    params: { id: string | number; fileId: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'imports.cancel': {
+    method: 'DELETE'
+    url: '/api/imports/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'imports.create': {
+    method: 'POST'
+    url: '/api/imports'
+    params: {}
+    query: {}
+    body: { yearId: string }
+    response: { id: string }
+  }
+  'imports.index': {
+    method: 'GET'
+    url: '/api/imports'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      yearId: string
+      state: 'cancelled' | 'draft' | 'expired'
+      author: { id: string; firstName: string; lastName: string }
+      createdAt: string
+      expiresAt: string
+    }>
+  }
+  'imports.show': {
+    method: 'GET'
+    url: '/api/imports/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      files: Array<{
+        id: string
+        name: string
+        kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+        rowCount: number
+        columns: Array<{ header: string; examples: Array<string>; field: string | null }>
+        fields: Array<{ field: string; isRequired: boolean }>
+        mistake: {
+          code: 'E_COLUMN_MISSING' | 'E_COLUMN_TWICE' | 'E_COLUMN_UNKNOWN'
+          fields: Array<string>
+        } | null
+      }>
+      id: string
+      yearId: string
+      state: 'cancelled' | 'draft' | 'expired'
+      author: { id: string; firstName: string; lastName: string }
+      createdAt: string
+      expiresAt: string
+    }
+  }
   'info.show': {
     method: 'GET'
     url: '/api'
@@ -591,6 +703,7 @@ export interface Api {
       action?:
         | 'class.manage'
         | 'family_account.manage'
+        | 'import.run'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -611,6 +724,7 @@ export interface Api {
         action:
           | 'class.manage'
           | 'family_account.manage'
+          | 'import.run'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -634,6 +748,7 @@ export interface Api {
           | 'alerts'
           | 'course'
           | 'group'
+          | 'import'
           | 'list'
           | 'log'
           | 'person'
@@ -921,6 +1036,7 @@ export interface Api {
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
+            | 'import.run'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -1158,8 +1274,8 @@ export interface Api {
     params: {}
     query: {}
     body: {
-      siteId?: string | null
       capacity?: number | string | null
+      siteId?: string | null
       typeIds?: Array<string> | null
       names: Array<string>
     }
@@ -1196,8 +1312,8 @@ export interface Api {
     body: {
       name?: string | null
       isActive?: boolean | number | string | null
-      siteId?: string | null
       capacity?: number | string | null
+      siteId?: string | null
       typeIds?: Array<string> | null
     }
     response: null
@@ -1311,6 +1427,7 @@ export interface Api {
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
+            | 'import.run'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -1344,6 +1461,7 @@ export interface Api {
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
+            | 'import.run'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -1377,6 +1495,7 @@ export interface Api {
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
+            | 'import.run'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
