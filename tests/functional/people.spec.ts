@@ -79,8 +79,9 @@ test.group('People | search', (group) => {
     const response = await admin.browser.send('GET', '/api/people?search=claire')
     const { total, people } = response.body().data
     assert.equal(total, 1)
-    assert.properties(people[0], ['id', 'firstName', 'lastName', 'roles', 'account'])
-    assert.lengthOf(Object.keys(people[0]), 5)
+    const identity = ['id', 'firstName', 'lastName', 'roles', 'account']
+    const details = ['classes', 'functions', 'subjects', 'guardians', 'children']
+    assert.sameMembers(Object.keys(people[0]), [...identity, ...details])
     assert.sameMembers(people[0].roles, ['teacher', 'guardian'])
     assert.isNull(people[0].account)
   })

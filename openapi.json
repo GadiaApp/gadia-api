@@ -2757,6 +2757,45 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "classes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "functions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "role": {
+                                      "type": "string",
+                                      "enum": ["admin", "management", "school_life"]
+                                    },
+                                    "levels": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": ["role", "levels"]
+                                }
+                              },
+                              "subjects": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "guardians": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "children": {
+                                "type": "number",
+                                "nullable": true
+                              },
                               "roles": {
                                 "type": "array",
                                 "items": {
@@ -2795,7 +2834,18 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["roles", "account", "id", "firstName", "lastName"]
+                            "required": [
+                              "classes",
+                              "functions",
+                              "subjects",
+                              "guardians",
+                              "children",
+                              "roles",
+                              "account",
+                              "id",
+                              "firstName",
+                              "lastName"
+                            ]
                           }
                         }
                       },

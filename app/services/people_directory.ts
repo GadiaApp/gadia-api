@@ -6,6 +6,7 @@ import Person from '#models/person'
 import { activeOn } from '#services/calendar'
 import { matchNames } from '#services/name_search'
 import { describeName } from '#services/names'
+import PeopleDetails from '#services/people_details'
 import type { Rights } from '#services/rights_service'
 import { rolesOfAll } from '#services/role_service'
 
@@ -34,7 +35,12 @@ export default class PeopleDirectory {
       .orderByRaw("unaccent(lower(coalesce(nullif(usage_name, ''), last_name)))")
       .orderByRaw('unaccent(lower(first_name)), id')
       .paginate(page, PER_PAGE)
-    return { total: found.total, people: await this.describe(found.all()) }
+    const people = await this.describe(found.all())
+    const detailsOf = await new PeopleDetails(this.rights).of(people.map(({ id }) => id))
+    return {
+      total: found.total,
+      people: people.map((person) => ({ ...person, ...detailsOf(person.id) })),
+    }
   }
 
   async describe(people: Person[], client?: QueryClientContract) {
