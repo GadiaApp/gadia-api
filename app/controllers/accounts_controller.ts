@@ -11,13 +11,15 @@ export default class AccountsController {
     const personIds = [...new Set(input.personIds)]
     const { rights } = ctx.signedIn
     return changePeople(ctx, async (trx) => {
-      const grants = await new PersonScope(rights, trx).forAccounts(personIds)
+      const scope = new PersonScope(rights, trx)
+      const grants = await scope.forAccounts(personIds)
       const isOne = personIds.length === 1
       const target = isOne
         ? { kind: 'person' as const, id: personIds[0] }
         : { kind: 'list' as const, id: null }
       await ctx.changed(trx, target, grants)
-      return new AccountManager(readAuthor(ctx), trx).issueCodes(personIds, rights.day)
+      const used = await scope.rightsBehind(personIds, grants)
+      return new AccountManager(readAuthor(ctx), trx).issueCodes(personIds, rights.day, used)
     })
   }
 

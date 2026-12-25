@@ -4,6 +4,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Author, SERVER, type Source } from '#contracts/logs'
 import { WeakPassword, WrongCode } from '#exceptions/sign_in_exceptions'
 import Account from '#models/account'
+import { type CodeRights, isStillTrusted } from '#services/code_issuers'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
@@ -39,18 +40,25 @@ export default class ActivationService {
   /**
    * Gives a new code to each account, and cancels the former one. The current
    * password still works until the code is used. Only this answer contains the
-   * codes: the database keeps their fingerprints.
+   * codes: the database keeps their fingerprints. "rights" gives those that
+   * were needed for each account: without them, the code of a person is refused.
    */
-  async issue(accountIds: string[], author: Author = SERVER, outer?: TransactionClientContract) {
+  async issue(
+    accountIds: string[],
+    author: Author = SERVER,
+    outer?: TransactionClientContract,
+    rights: ReadonlyMap<string, CodeRights> = new Map()
+  ) {
     return (outer ?? db).transaction((trx: TransactionClientContract) =>
-      this.issueWithin(accountIds, author, trx)
+      this.issueWithin(accountIds, author, trx, rights)
     )
   }
 
   private async issueWithin(
     accountIds: string[],
     author: Author,
-    client: TransactionClientContract
+    client: TransactionClientContract,
+    rights: ReadonlyMap<string, CodeRights>
   ) {
     const accounts = await Account.query({ client }).whereIn('id', accountIds)
     const codes = accounts.map(({ id, login }) => ({
@@ -71,6 +79,10 @@ export default class ActivationService {
         codes.map(({ accountId, code }) => ({
           account_id: accountId,
           code_hash: hashCode(code),
+          issued_by: author.actorId,
+          uses_own_right: rights.get(accountId)?.usesOwnRight ?? false,
+          role_ids: rights.get(accountId)?.roleIds ?? [],
+          delegation_ids: rights.get(accountId)?.delegationIds ?? [],
           ...dates,
         }))
       )
@@ -108,7 +120,10 @@ export default class ActivationService {
     const passwordHash = await this.passwords.hash(password)
     return db.transaction(async (trx) => {
       const current = await Account.query({ client: trx }).where({ id }).forUpdate().firstOrFail()
-      const used = await this.validCodes(code, trx).where({ account_id: id }).delete()
+      const isTrusted = await this.isTrusted(id, trx)
+      const used = isTrusted
+        ? await this.validCodes(code, trx).where({ account_id: id }).delete()
+        : 0
       if (current.status === 'disabled' || Number(used) === 0) throw new WrongCode()
 
       await current.merge({ passwordHash, status: 'active' }).save()
@@ -134,12 +149,25 @@ export default class ActivationService {
       .whereIn('id', this.validCodes(code).select('account_id'))
       .preload('person')
       .first()
-    if (account) return account
+    if (account && (await this.isTrusted(account.id))) return account
 
     const target = await Account.findBy('login', normalizeLogin(login))
     const personId = target?.personId ?? null
     await this.log.record({ kind: 'code_refused', personId, actorId: null, source })
     throw new WrongCode()
+  }
+
+  private async isTrusted(accountId: string, trx?: TransactionClientContract) {
+    const client = trx ?? db.connection()
+    const row = await client.from('activation_codes').where({ account_id: accountId }).first()
+    if (!row) return false
+    const given = {
+      issuedBy: row.issued_by,
+      usesOwnRight: row.uses_own_right,
+      roleIds: row.role_ids,
+      delegationIds: row.delegation_ids,
+    }
+    return isStillTrusted(given, client)
   }
 
   private validCodes(code: string, trx?: TransactionClientContract) {
