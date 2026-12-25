@@ -3,11 +3,12 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { InUse, ReferenceNotFound } from '#exceptions/structure_exceptions'
 import Course from '#models/course'
 import { listCourses, readCourse } from '#services/course_directory'
+import { setLevelHours } from '#services/course_hours'
 import CourseManager from '#services/course_manager'
 import { readAuthor } from '#services/managed_change'
 import { refuseOldProof } from '#services/recent_proof'
 import { changeStructure } from '#services/structure_change'
-import { courseChangeValidator, newCourseValidator } from '#validators/classes'
+import { courseChangeValidator, levelHoursValidator, newCourseValidator } from '#validators/classes'
 import { idValidator } from '#validators/id'
 
 export default class CoursesController {
@@ -51,6 +52,23 @@ export default class CoursesController {
       params
     )
     return null
+  }
+
+  /**
+   * Sets the duration of subjects in whole levels
+   */
+  async setHours(ctx: HttpContext) {
+    const { params, hours } = await ctx.request.validateUsing(levelHoursValidator)
+    const { changed } = await changeStructure(
+      ctx,
+      async (trx) => ({
+        id: null,
+        changed: await setLevelHours(params.id, hours, readAuthor(ctx).actorId, trx),
+      }),
+      ReferenceNotFound,
+      { action: 'class.manage', kind: 'course' }
+    )
+    return { changed }
   }
 
   async remove(ctx: HttpContext) {
