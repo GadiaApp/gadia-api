@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { PreviewOfColleague } from '#exceptions/import_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Import from '#models/import'
 import ImportItem from '#models/import_item'
@@ -55,12 +56,15 @@ export default class ImportsController {
   }
 
   /**
-   * The preview, page by page and in the order of the files
+   * The preview, page by page and in the order of the files. It leaves out the
+   * family of whoever asked for it: a colleague needs their own.
    */
   async items({ request, accessed, signedIn }: HttpContext) {
     const { params, page = 1, ...filters } = await request.validateUsing(importItemsValidator)
     const found = await Import.query().where({ id: params.id }).first()
     if (!found) throw new StructureNotFound()
+    const { personId } = signedIn.account
+    if (found.checkerId && found.checkerId !== personId) throw new PreviewOfColleague()
     const query = ImportItem.query().where({ importId: found.id, ...filters })
     const items = await query.orderBy('position').paginate(page, PER_PAGE)
     accessed({ kind: 'import', id: found.id }, signedIn.rights.of('import.run'))

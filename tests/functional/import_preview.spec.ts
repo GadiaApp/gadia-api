@@ -6,6 +6,7 @@ import CheckImportJob from '#jobs/check_import_job'
 import Import from '#models/import'
 import Person from '#models/person'
 import SchoolYear from '#models/school_year'
+import StaffRole from '#models/staff_role'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { runJobs } from '#tests/helpers/jobs'
@@ -147,6 +148,41 @@ test.group('Import preview', (group) => {
     assert.isNull(await check())
     const { items } = await readItems('?action=error')
     assert.containsSubset(items, [{ reason: 'GROUP_CLOSED' }])
+  })
+
+  test('is only read by whoever asked for it', async ({ client, assert }) => {
+    const { url, send, check, lea, marc } = await setup(client)
+    await Person.query()
+      .where({ id: lea.id })
+      .update({ birthDate: '2011-05-04', phone: '0199000001' })
+    await send(
+      `Nom;Prénom;Date de naissance;Téléphone\n${lea.lastName};${lea.firstName};04/05/2011;0199000002\n`
+    )
+    assert.isNull(await check())
+    await StaffRole.create({ personId: marc.id, role: 'management', startsOn: '2026-09-01' })
+    const father = await signInAs(client, marc.id)
+    assert.equal(await codeOf(father, 'GET', `${url}/items`), 'E_PREVIEW_OF_COLLEAGUE')
+
+    assert.isNull(await codeOf(father, 'POST', `${url}/check`))
+    assert.deepEqual(await runJobs(), [])
+    const { items } = await dataOf(father, 'GET', `${url}/items`)
+    assert.containsSubset(items, [{ action: 'note', reason: 'OWN_FAMILY' }])
+    assert.notInclude(JSON.stringify(items), '0199000001')
+  })
+
+  test('hides the address of a pupil whose guardian hides it', async ({ client, assert }) => {
+    const { send, check, readItems, lea, marc } = await setup(client)
+    await Person.query()
+      .where({ id: lea.id })
+      .update({ birthDate: '2011-05-04', postalAddress: '1 rue Cachée' })
+    await Person.query().where({ id: marc.id }).update({ isContactConfidential: true })
+    await send(
+      `Nom;Prénom;Date de naissance;Adresse\n${lea.lastName};${lea.firstName};04/05/2011;3 rue Haute\n`
+    )
+    assert.isNull(await check())
+    const { items } = await readItems()
+    assert.containsSubset(items, [{ action: 'note', reason: 'CONFIDENTIAL' }])
+    assert.notInclude(JSON.stringify(items), 'Cachée')
   })
 
   test('reads a whole school in a few seconds', async ({ client, assert }) => {

@@ -140,6 +140,10 @@ async function readEnrolments(groupIds: string[], day: string, client: Transacti
   return enrolments.map(({ pupilId, groupId, kind }) => ({ pupilId, groupId, kind }))
 }
 
+/**
+ * A pupil often lives at the address of a guardian who hides it: theirs is as
+ * confidential, whatever the dates of the link.
+ */
 async function readPeople(
   day: string,
   links: Guardianship[],
@@ -159,6 +163,13 @@ async function readPeople(
   const teachers = new Set([
     ...teachings.map(({ teacherId }) => teacherId),
     ...listed.map((row) => row.teacher_id as string),
+  ])
+  const hiding = new Set(
+    people.filter((person) => person.isContactConfidential).map(({ id }) => id)
+  )
+  const hidden = new Set([
+    ...hiding,
+    ...links.filter(({ guardianId }) => hiding.has(guardianId)).map(({ pupilId }) => pupilId),
   ])
   const systems = new Map<string, Map<string, string>>()
   for (const { person_id: id, system, value } of origins) {
@@ -181,7 +192,7 @@ async function readPeople(
       contactEmail: person.contactEmail,
       phone: person.phone,
       postalAddress: person.postalAddress,
-      isContactConfidential: person.isContactConfidential,
+      isContactConfidential: hidden.has(person.id),
       isPupil: current.has(person.id),
       wasPupil: former.has(person.id),
       isGuardian: guardians.has(person.id),

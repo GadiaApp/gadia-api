@@ -59,3 +59,9 @@ export class FilesNotReady extends Exception {
   static code = 'E_FILES_NOT_READY'
   static message = 'A file or one of its columns is missing'
 }
+
+export class PreviewOfColleague extends Exception {
+  static status = 409
+  static code = 'E_PREVIEW_OF_COLLEAGUE'
+  static message = 'This preview was made for a colleague: compare the files again'
+}

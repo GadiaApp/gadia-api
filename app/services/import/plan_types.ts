@@ -28,6 +28,10 @@ export interface KnownPerson {
   contactEmail: string | null
   phone: string | null
   postalAddress: string | null
+
+  /**
+   * Their own choice, or the one of a guardian of theirs
+   */
   isContactConfidential: boolean
 
   /**
