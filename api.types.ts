@@ -565,6 +565,11 @@ export interface Api {
     response: {
       total: number
       people: Array<{
+        classes: Array<string>
+        functions: Array<{ role: 'admin' | 'management' | 'school_life'; levels: Array<string> }>
+        subjects: Array<string>
+        guardians: number | null
+        children: number | null
         roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
         account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
         id: string

@@ -1,0 +1,95 @@
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import type { StaffRoleName } from '#models/staff_role'
+import Enrolment from '#models/enrolment'
+import Guardianship from '#models/guardianship'
+import StaffRole from '#models/staff_role'
+import Teaching from '#models/teaching'
+import { activeOn } from '#services/calendar'
+import { byLabel } from '#services/names'
+import type { Rights } from '#services/rights_service'
+
+export interface PersonDetails {
+  classes: string[]
+  functions: { role: StaffRoleName; levels: string[] }[]
+  subjects: string[]
+
+  /**
+   * How many people are responsible for a pupil, or null for those who cannot
+   * read who they are
+   */
+  guardians: number | null
+
+  /**
+   * How many of the pupils that the reader follows a guardian is responsible
+   * for, or null in the same way
+   */
+  children: number | null
+}
+
+const sorted = (names: string[]) =>
+  [...new Set(names)]
+    .map((name) => ({ name }))
+    .sort(byLabel)
+    .map(({ name }) => name)
+
+function countBy(ids: string[]) {
+  const counts = new Map<string, number>()
+  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return (id: string) => counts.get(id) ?? 0
+}
+
+/**
+ * Tells what people do at the school today, for a list: one query for each kind
+ * of link, however many people there are.
+ */
+export default class PeopleDetails {
+  constructor(private rights: Rights) {}
+
+  async of(people: string[]): Promise<(id: string) => PersonDetails> {
+    const [enrolments, roles, teachings, links] = await Promise.all([
+      this.inYear(Enrolment.query().where({ kind: 'class' }).whereIn('pupilId', people))
+        .where(this.rights.pupils('family_account.manage', 'pupil_id'))
+        .preload('group'),
+      activeOn(StaffRole.query().whereIn('personId', people), this.rights.day).preload('levels'),
+      this.inYear(Teaching.query().whereIn('teacherId', people)),
+      this.linksOf(people),
+    ])
+    return (id) => ({
+      classes: sorted(
+        enrolments.filter(({ pupilId }) => pupilId === id).map(({ group }) => group.name)
+      ),
+      functions: roles
+        .filter(({ personId }) => personId === id)
+        .map(({ role, levels }) => ({ role, levels: sorted(levels.map(({ name }) => name)) })),
+      subjects: sorted(
+        teachings.filter(({ teacherId }) => teacherId === id).map(({ subject }) => subject)
+      ),
+      guardians: links && links.guardians(id),
+      children: links && links.children(id),
+    })
+  }
+
+  /**
+   * A link without a last day stops with the school year of its group
+   */
+  private inYear<Query extends ModelQueryBuilderContract<any, any>>(query: Query) {
+    const { day } = this.rights
+    return activeOn(query, day).whereHas('group', (group: any) =>
+      group.whereHas('schoolYear', (year: any) =>
+        year.where('startsOn', '<=', day).where('endsOn', '>=', day)
+      )
+    )
+  }
+
+  private async linksOf(people: string[]) {
+    if (!this.rights.can('pupil.guardians')) return null
+    const links = await activeOn(Guardianship.query(), this.rights.day)
+      .whereNot('access', 'none')
+      .where(this.rights.pupils('pupil.guardians', 'pupil_id'))
+      .where((either) => either.whereIn('pupilId', people).orWhereIn('guardianId', people))
+    return {
+      guardians: countBy(links.map(({ pupilId }) => pupilId)),
+      children: countBy(links.map(({ guardianId }) => guardianId)),
+    }
+  }
+}
