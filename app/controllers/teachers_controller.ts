@@ -5,7 +5,8 @@ import { teacherSearchValidator } from '#validators/classes'
 export default class TeachersController {
   async index({ request, signedIn: { rights }, accessed }: HttpContext) {
     const { search } = await request.validateUsing(teacherSearchValidator)
-    accessed({ kind: 'list', id: null }, rights.of('class.manage'))
-    return searchTeachers(rights, search)
+    const { teachers, grants } = await searchTeachers(rights, search)
+    accessed({ kind: 'list', id: null }, grants)
+    return teachers
   }
 }

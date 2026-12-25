@@ -97,12 +97,16 @@ export class TeacherRefused extends Exception {
 }
 
 /**
- * The pupils of a course would stay after the end of the loan
+ * A right that was lent never gives something that stays after the loan
  */
-export class OwnTeaching extends Exception {
+export class LastingGain extends Exception {
   static status = 403
-  static code = 'E_OWN_TEACHING'
-  static message = 'A lent right does not change your own courses'
+  static code = 'E_LASTING_GAIN'
+  static message = 'A lent right does not give you pupils that you would keep'
+
+  constructor(readonly targetId: string | null = null) {
+    super()
+  }
 }
 
 /**

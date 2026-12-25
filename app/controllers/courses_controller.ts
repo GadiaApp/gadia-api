@@ -42,10 +42,14 @@ export default class CoursesController {
       weeklyMinutes = null,
       ...input
     } = await ctx.request.validateUsing(courseChangeValidator)
-    await this.change(ctx, async (courses) => {
-      await courses.change(params.id, version, { ...input, weeklyMinutes })
-      return { id: params.id }
-    })
+    await this.change(
+      ctx,
+      async (courses) => {
+        await courses.change(params.id, version, { ...input, weeklyMinutes })
+        return { id: params.id }
+      },
+      params
+    )
     return null
   }
 
@@ -57,7 +61,7 @@ export default class CoursesController {
         await courses.remove(params.id)
         return { id: params.id }
       },
-      InUse
+      { ...params, MissingLink: InUse }
     )
     return null
   }
@@ -65,10 +69,12 @@ export default class CoursesController {
   private change(
     ctx: HttpContext,
     apply: (courses: CourseManager) => Promise<{ id: string }>,
-    MissingLink: new () => Error = ReferenceNotFound
+    { id, MissingLink = ReferenceNotFound }: { id?: string; MissingLink?: new () => Error } = {}
   ) {
     const write = (trx: TransactionClientContract) =>
-      apply(new CourseManager(ctx.signedIn.rights, readAuthor(ctx), trx, () => refuseOldProof(ctx)))
-    return changeStructure(ctx, write, MissingLink, { action: 'class.manage', kind: 'course' })
+      apply(
+        new CourseManager(ctx.signedIn.rights, readAuthor(ctx), trx, () => refuseOldProof(ctx, trx))
+      )
+    return changeStructure(ctx, write, MissingLink, { action: 'class.manage', kind: 'course', id })
   }
 }

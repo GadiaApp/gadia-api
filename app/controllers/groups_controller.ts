@@ -74,10 +74,14 @@ export default class GroupsController {
 
   async update(ctx: HttpContext) {
     const { params, ...values } = await ctx.request.validateUsing(groupChangeValidator)
-    await this.change(ctx, async (groups) => {
-      await groups.update(params.id, values)
-      return { id: params.id }
-    })
+    await this.change(
+      ctx,
+      async (groups) => {
+        await groups.update(params.id, values)
+        return { id: params.id }
+      },
+      params
+    )
     return null
   }
 
@@ -89,27 +93,31 @@ export default class GroupsController {
         await groups.remove(params.id)
         return { id: params.id }
       },
-      InUse
+      { ...params, MissingLink: InUse }
     )
     return null
   }
 
   async chooseHeadTeachers(ctx: HttpContext) {
     const { params, teacherIds } = await ctx.request.validateUsing(headTeachersValidator)
-    await this.change(ctx, async (groups) => {
-      await groups.chooseHeadTeachers(params.id, teacherIds)
-      return { id: params.id }
-    })
+    await this.change(
+      ctx,
+      async (groups) => {
+        await groups.chooseHeadTeachers(params.id, teacherIds)
+        return { id: params.id }
+      },
+      params
+    )
     return null
   }
 
   private change(
     ctx: HttpContext,
     apply: (groups: GroupManager) => Promise<{ id: string }>,
-    MissingLink: new () => Error = ReferenceNotFound
+    { id, MissingLink = ReferenceNotFound }: { id?: string; MissingLink?: new () => Error } = {}
   ) {
     const write = (trx: TransactionClientContract) =>
-      apply(new GroupManager(ctx.signedIn.rights.day, trx))
-    return changeStructure(ctx, write, MissingLink, { action: 'class.manage', kind: 'group' })
+      apply(new GroupManager(ctx.signedIn.rights, trx))
+    return changeStructure(ctx, write, MissingLink, { action: 'class.manage', kind: 'group', id })
   }
 }

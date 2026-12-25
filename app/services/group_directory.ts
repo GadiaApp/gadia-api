@@ -13,9 +13,6 @@ import { stateOf } from '#services/school_calendar'
 
 const COUNTS = `
   select g.id,
-    (select count(distinct e.pupil_id)::int from enrolments e
-      where e.group_id = g.id and e.starts_on <= :day
-        and (e.ends_on is null or e.ends_on >= :day)) as pupils,
     (select count(*)::int from course_groups c where c.group_id = g.id) as courses,
     (select count(*)::int from course_groups c where c.group_id = g.id and not exists (
       select from teachings t where t.course_id = c.course_id and t.starts_on <= :day
@@ -25,7 +22,6 @@ const COUNTS = `
 
 interface Counts {
   id: string
-  pupils: number
   courses: number
   missing: number
 }
@@ -58,13 +54,14 @@ export default class GroupDirectory {
       .preload('headTeachers', (link) => activeOn(link, day).preload('teacher'))
     const { rows } = await db.rawQuery(COUNTS, { day, ids: groups.map(({ id }) => id) } as any)
     const counts = new Map((rows as Counts[]).map((row) => [row.id, row]))
+    const pupils = await this.countPupils([...counts.keys()], day)
     const described = groups
       .map((group) => {
-        const { pupils, courses, missing } = counts.get(group.id)!
+        const { courses, missing } = counts.get(group.id)!
         return {
           ...describeGroup(group),
           level: describeLevel(group),
-          pupils,
+          pupils: pupils.get(group.id) ?? 0,
           headTeachers: describeHeads(group),
           courses,
           coursesWithoutTeacher: missing,
@@ -72,7 +69,20 @@ export default class GroupDirectory {
       })
       .sort((a, b) => a.kind.localeCompare(b.kind) || byLabel(a, b))
     const classes = described.filter(({ kind }) => kind === 'class')
-    return { pupils: classes.reduce((sum, { pupils }) => sum + pupils, 0), groups: described }
+    return { pupils: classes.reduce((sum, row) => sum + row.pupils, 0), groups: described }
+  }
+
+  /**
+   * Only counts the pupils that the person can see: the difference would tell
+   * how many others there are.
+   */
+  private async countPupils(groupIds: string[], day: string) {
+    const rows = await activeOn(Enrolment.query().whereIn('groupId', groupIds), day)
+      .where(this.rights.pupils('pupil.identity', 'pupil_id'))
+      .groupBy('group_id')
+      .select('group_id')
+      .countDistinct('pupil_id as total')
+    return new Map(rows.map(({ groupId, $extras }) => [groupId, Number($extras.total)]))
   }
 
   /**

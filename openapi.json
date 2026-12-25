@@ -3726,6 +3726,10 @@
                                 "type": "string",
                                 "nullable": true
                               },
+                              "targetCourse": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "isRefused": {
                                 "type": "boolean"
                               },
@@ -3744,6 +3748,7 @@
                               "targetKind",
                               "targetPerson",
                               "targetGroup",
+                              "targetCourse",
                               "isRefused",
                               "isChange",
                               "createdAt"
@@ -3855,6 +3860,7 @@
                 "sign_in_failed",
                 "signed_in",
                 "signed_out",
+                "teaching_changed",
                 "teaching_ended",
                 "teaching_given",
                 null
@@ -3921,6 +3927,7 @@
                                   "sign_in_failed",
                                   "signed_in",
                                   "signed_out",
+                                  "teaching_changed",
                                   "teaching_ended",
                                   "teaching_given"
                                 ]
@@ -4705,6 +4712,7 @@
                                   "sign_in_failed",
                                   "signed_in",
                                   "signed_out",
+                                  "teaching_changed",
                                   "teaching_ended",
                                   "teaching_given"
                                 ]

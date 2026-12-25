@@ -2,7 +2,8 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Author } from '#contracts/logs'
 import {
   ChangedMeanwhile,
-  OwnTeaching,
+  InUse,
+  LastingGain,
   ReferenceNotFound,
   StructureNotFound,
   TeacherRefused,
@@ -10,9 +11,10 @@ import {
 import Course from '#models/course'
 import Person from '#models/person'
 import type SchoolYear from '#models/school_year'
-import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import { dayBefore } from '#services/calendar'
+import { isOnlyLent } from '#services/lasting_gain'
+import PersonScope from '#services/person_scope'
 import type { Rights } from '#services/rights_service'
 import { workersAmong } from '#services/role_service'
 import { checkInside, lockOpenYear } from '#services/school_calendar'
@@ -33,6 +35,17 @@ export interface CourseInput {
   groupIds: string[]
   weeklyMinutes: number | null
   teachers: TeachingInput[]
+}
+
+interface Written {
+  year: SchoolYear
+  current: Teaching[]
+  teachers: TeachingInput[]
+
+  /**
+   * The subject and the groups before the change
+   */
+  former: string
 }
 
 /**
@@ -66,11 +79,17 @@ export default class CourseManager {
     await this.fill(course, year, input)
   }
 
+  /**
+   * A course that somebody has taught stays: it tells who had access to whom.
+   */
   async remove(id: string) {
     const { course } = await this.open(id)
-    const subject = await this.subjectOf(course)
-    for (const teaching of await course.related('teachings').query()) {
-      if (!this.isOver(teaching)) await this.log('teaching_ended', teaching.teacherId, subject)
+    const teachings = await course.related('teachings').query()
+    this.refuseOwnGain(teachings)
+    if (teachings.some(({ startsOn }) => startsOn < this.rights.day)) throw new InUse()
+    const place = await this.describe(course)
+    for (const teaching of teachings) {
+      await this.note('teaching_ended', teaching, place)
       await teaching.delete()
     }
     await course.delete()
@@ -86,6 +105,7 @@ export default class CourseManager {
   private async fill(course: Course, year: SchoolYear, { groupIds, teachers }: CourseInput) {
     const current = await course.related('teachings').query()
     this.refuseOwnGain([...current, ...teachers])
+    const former = await this.describe(course)
     await course.merge({ changedBy: this.author.actorId }).save()
     const links = groupIds.map((id) => [id, { school_year_id: year.id }])
     await course.related('groups').sync(Object.fromEntries(links), true, this.trx)
@@ -94,11 +114,13 @@ export default class CourseManager {
     await Person.query({ client: this.trx }).whereIn('id', teacherIds).orderBy('id').forUpdate()
     const workers = await workersAmong(teacherIds, this.rights.day, this.trx)
     await this.checkTeachers(teacherIds.filter((id) => !workers.has(id)))
-    await this.writeTeachings(course, year, current, teachers)
+    await this.writeTeachings(course, { year, current, teachers, former })
 
     const now = await workersAmong(teacherIds, this.rights.day, this.trx)
     const starting = teacherIds.filter((id) => now.has(id) && !workers.has(id))
-    if (starting.length > 0) await this.confirm()
+    if (starting.length === 0) return
+    await new PersonScope(this.rights, this.trx).forNewTeachers(starting)
+    await this.confirm()
     for (const id of starting) await restartAccount(id, this.trx)
   }
 
@@ -106,9 +128,8 @@ export default class CourseManager {
    * With a lent right only, somebody would keep the pupils after the loan.
    */
   private refuseOwnGain(teachers: { teacherId: string }[]) {
-    const isOnlyLent = this.rights.of('class.manage').every(({ lentBy }) => lentBy !== null)
     const isOwn = teachers.some(({ teacherId }) => teacherId === this.rights.personId)
-    if (isOnlyLent && isOwn) throw new OwnTeaching()
+    if (isOwn && isOnlyLent(this.rights, 'class.manage')) throw new LastingGain()
   }
 
   private async checkTeachers(ids: string[]) {
@@ -121,42 +142,74 @@ export default class CourseManager {
    * Someone left out stops the day before, or disappears when they had not
    * started. Those who have already finished stay as they are.
    */
-  private async writeTeachings(
-    course: Course,
-    year: SchoolYear,
-    current: Teaching[],
-    teachers: TeachingInput[]
-  ) {
-    const subject = await this.subjectOf(course)
+  private async writeTeachings(course: Course, { year, current, teachers, former }: Written) {
+    const place = await this.describe(course)
     const kept = new Set(teachers.map(({ id }) => id))
     for (const teaching of current) {
       if (kept.has(teaching.id) || this.isOver(teaching)) continue
       if (teaching.startsOn >= this.rights.day) await teaching.delete()
       else await teaching.merge({ endsOn: dayBefore(this.rights.day) }).save()
-      await this.log('teaching_ended', teaching.teacherId, subject)
+      await this.note('teaching_ended', teaching, former)
     }
-    for (const { id, teacherId, startsOn = year.startsOn, endsOn = null } of teachers) {
-      checkInside({ startsOn, endsOn: endsOn ?? year.endsOn }, year)
-      const teaching = id ? current.find((row) => row.id === id) : new Teaching()
-      if (!teaching || (id && teaching.teacherId !== teacherId)) throw new ReferenceNotFound()
-      teaching.useTransaction(this.trx)
-      teaching.merge({ courseId: course.id, teacherId, startsOn, endsOn })
-      if (!teaching.$isDirty) continue
-      await teaching.save()
-      await this.log('teaching_given', teacherId, subject)
+    for (const input of teachers) {
+      const teaching = this.findTeaching(current, input)
+      const { startsOn = year.startsOn, endsOn = null } = teaching
+      teaching.merge({
+        courseId: course.id,
+        teacherId: input.teacherId,
+        startsOn: input.startsOn ?? startsOn,
+        endsOn: input.endsOn === undefined ? endsOn : input.endsOn,
+      })
+      const isNew = !teaching.$isPersisted
+      const isWider = place !== former && !this.isOver(teaching)
+      if (!teaching.$isDirty && !isWider) continue
+      if (teaching.$isDirty) {
+        checkInside({ startsOn: teaching.startsOn, endsOn: teaching.endsOn ?? year.endsOn }, year)
+      }
+      await teaching.useTransaction(this.trx).save()
+      await this.note(isNew ? 'teaching_given' : 'teaching_changed', teaching, place, year)
     }
+  }
+
+  private findTeaching(current: Teaching[], { id, teacherId }: TeachingInput) {
+    if (!id) return new Teaching()
+    const teaching = current.find((row) => row.id === id)
+    if (teaching?.teacherId !== teacherId) throw new ReferenceNotFound()
+    return teaching
   }
 
   private isOver({ endsOn }: Teaching) {
     return endsOn !== null && endsOn < this.rights.day
   }
 
-  private async subjectOf({ subjectId }: Course) {
-    const { name } = await Subject.findOrFail(subjectId, { client: this.trx })
-    return name
+  /**
+   * Names the subject and the groups: this is what a teacher gets.
+   */
+  private async describe({ id }: Course) {
+    const course = await Course.query({ client: this.trx })
+      .where({ id })
+      .preload('subject')
+      .preload('groups')
+      .firstOrFail()
+    const names = course.groups.map(({ name }) => name).sort()
+    return `${course.subject.name} | ${names.join(', ')}`
   }
 
-  private log(kind: 'teaching_given' | 'teaching_ended', personId: string, detail: string) {
-    return new SecurityLog().record({ kind, personId, detail, ...this.author }, this.trx)
+  /**
+   * Writes the line of a teacher whose pupils change. A colleague decides for
+   * one's own family, as for a role.
+   */
+  private async note(
+    kind: 'teaching_given' | 'teaching_changed' | 'teaching_ended',
+    { teacherId: personId, startsOn, endsOn }: Teaching,
+    place: string,
+    year?: SchoolYear
+  ) {
+    if (personId !== this.rights.personId) {
+      await new PersonScope(this.rights, this.trx).refuseFamily(personId)
+    }
+    const last = endsOn ?? year?.endsOn
+    const detail = [place, last ? `${startsOn} / ${last}` : startsOn].join(' | ')
+    await new SecurityLog().record({ kind, personId, detail, ...this.author }, this.trx)
   }
 }

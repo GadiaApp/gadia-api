@@ -10,6 +10,7 @@ import SchoolYear from '#models/school_year'
 import EnrolmentService from '#services/enrolment_service'
 import { createTeaching, findCourse } from '#tests/helpers/courses'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
+import { lendRights } from '#tests/helpers/loans'
 import { listAccesses } from '#tests/helpers/logs'
 import { createPerson } from '#tests/helpers/people'
 import { codeOf, dataOf } from '#tests/helpers/requests'
@@ -54,6 +55,18 @@ test.group('Groups | list', (group) => {
       coursesWithoutTeacher: 1,
     })
     assert.equal(groups[3].pupils, 1)
+  })
+
+  test('counts the pupils that the person can see', async ({ client, assert }) => {
+    const { yearId, classB, spanish, lea, paul } = await setup(client)
+    await spanish.merge({ levelId: classB.levelId }).save()
+    for (const { id } of [lea, paul]) {
+      await new EnrolmentService().enrol({ pupilId: id, groupId: spanish.id, from: START })
+    }
+    const { browser } = await signInStaff(client, 'school_life', [classB.levelId!])
+    const { groups } = await dataOf(browser, 'GET', `/api/years/${yearId}/groups`)
+    const shared = groups.find(({ id }: { id: string }) => id === spanish.id)
+    assert.equal(shared.pupils, 1)
   })
 
   test('only shows what each person can see', async ({ client, assert }) => {
@@ -213,6 +226,19 @@ test.group('Groups | changes', (group) => {
     assert.deepInclude(targets, ['class.manage', 'group', id])
   })
 
+  test('keep the level of a class with a lent right', async ({ client, assert }) => {
+    const { manager, martin, classB, classOfPaul } = await setup(client)
+    const level = await Level.create({ name: 'Terminale', position: 3 })
+    await lendRights(manager.id, martin.id, 'class.manage')
+    const borrower = await signInAs(client, martin.id)
+    const url = `/api/groups/${classOfPaul.id}`
+    const { levelId } = classOfPaul
+    assert.isNull(await codeOf(borrower, 'PATCH', url, { name: '1re Z', levelId }))
+    for (const other of [level.id, classB.levelId === levelId ? null : classB.levelId]) {
+      assert.equal(await codeOf(borrower, 'PATCH', url, { levelId: other }), 'E_LASTING_GAIN')
+    }
+  })
+
   test('choose the head teachers among those who work here', async ({ client, assert }) => {
     const { browser, classB, martin, marc, spanish, manager } = await setup(client)
     const url = `/api/groups/${classB.id}/head-teachers`
@@ -287,5 +313,26 @@ test.group('Groups | changes', (group) => {
       startsOn: START,
     })
     assert.equal(await codeOf(await signInAs(client, teacher.id), 'GET', url), 'E_RIGHT_MISSING')
+  })
+})
+
+test.group('Groups | dates of the year', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('move with their links', async ({ client, assert }) => {
+    const { browser, yearId, lea, paul } = await setup(client)
+    await Enrolment.query().where({ pupilId: paul.id }).update({ endsOn: '2026-12-18' })
+    const url = `/api/years/${yearId}`
+    const endOf = async (pupilId: string) => {
+      const { endsOn } = await Enrolment.findByOrFail('pupilId', pupilId)
+      return endsOn
+    }
+    await dataOf(browser, 'PATCH', url, { endsOn: '2027-07-10' })
+    assert.deepEqual([await endOf(lea.id), await endOf(paul.id)], ['2027-07-10', '2026-12-18'])
+    await dataOf(browser, 'PATCH', url, { endsOn: '2027-08-31' })
+    assert.equal(await endOf(lea.id), '2027-08-31')
+    assert.equal(await codeOf(browser, 'PATCH', url, { endsOn: '2026-12-01' }), 'E_OUT_OF_YEAR')
+    assert.equal(await endOf(lea.id), '2027-08-31')
   })
 })

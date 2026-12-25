@@ -33,6 +33,7 @@ export const SECURITY_EVENT_KINDS = [
   'password_link_sent',
   'password_reset',
   'teaching_given',
+  'teaching_changed',
   'teaching_ended',
   'right_lent',
   'right_returned',

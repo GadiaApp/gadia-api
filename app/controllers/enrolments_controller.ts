@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { GroupNotFound } from '#exceptions/rights_exceptions'
+import { LastingGain } from '#exceptions/structure_exceptions'
 import EnrolmentManager from '#services/enrolment_manager'
 import GroupDirectory from '#services/group_directory'
 import { changePeople } from '#services/managed_change'
@@ -33,13 +34,14 @@ export default class EnrolmentsController {
     try {
       await changePeople(ctx, (trx) =>
         apply(
-          new EnrolmentManager(ctx.signedIn.rights, trx, (id, grants) =>
-            ctx.changed(trx, { kind: 'pupil', id }, grants)
+          new EnrolmentManager(ctx.signedIn.rights, trx, (target, grants) =>
+            ctx.changed(trx, target, grants)
           )
         )
       )
     } catch (error) {
-      if (error instanceof GroupNotFound) ctx.accessed({ kind: 'group', id: null }, [])
+      if (error instanceof GroupNotFound) ctx.accessed({ kind: 'group', id: error.groupId }, [])
+      if (error instanceof LastingGain) ctx.accessed({ kind: 'group', id: error.targetId }, [])
       throw error
     }
     return null

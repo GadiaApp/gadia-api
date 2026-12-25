@@ -636,6 +636,7 @@ export interface Api {
           | { id: string; firstName: string; lastName: string }
           | null
         targetGroup: string | null
+        targetCourse: string | null
         isRefused: boolean
         isChange: boolean
         createdAt: string
@@ -682,6 +683,7 @@ export interface Api {
         | 'sign_in_failed'
         | 'signed_in'
         | 'signed_out'
+        | 'teaching_changed'
         | 'teaching_ended'
         | 'teaching_given'
         | null
@@ -720,6 +722,7 @@ export interface Api {
           | 'sign_in_failed'
           | 'signed_in'
           | 'signed_out'
+          | 'teaching_changed'
           | 'teaching_ended'
           | 'teaching_given'
         detail: string | null
@@ -849,6 +852,7 @@ export interface Api {
           | 'sign_in_failed'
           | 'signed_in'
           | 'signed_out'
+          | 'teaching_changed'
           | 'teaching_ended'
           | 'teaching_given'
         isByOther: boolean

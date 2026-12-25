@@ -6,6 +6,7 @@ import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import SchoolYear from '#models/school_year'
 import { createFamilies, addGuardian, signInStaff } from '#tests/helpers/family'
+import { lendRights } from '#tests/helpers/loans'
 import { listAccesses } from '#tests/helpers/logs'
 import { createPerson } from '#tests/helpers/people'
 import { codeOf, dataOf } from '#tests/helpers/requests'
@@ -101,6 +102,53 @@ test.group('Enrolments', (group) => {
       assert.deepEqual(new Set(codes), new Set(['E_RIGHT_MISSING']))
     }
   })
+
+  test('never last longer than a loan', async ({ client, assert }) => {
+    const { manager, martin, classA, classB, classOfPaul, paul, pupilOfMartin } =
+      await setup(client)
+    const { person, browser: cpe } = await signInStaff(client, 'school_life', [classB.levelId!])
+    for (const { id } of [martin, person]) await lendRights(manager.id, id, 'pupil.enrol')
+    const teacher = await signInAs(client, martin.id)
+    const body = { fromId: classOfPaul.id, toId: classB.id, pupilIds: [paul.id] }
+    for (const browser of [teacher, cpe]) {
+      assert.equal(await codeOf(browser, 'POST', '/api/class-changes', body), 'E_LASTING_GAIN')
+    }
+    const url = `/api/groups/${classB.id}/pupils`
+    const pupilIds = [paul.id]
+    assert.equal(await codeOf(teacher, 'POST', url, { pupilIds }), 'E_LASTING_GAIN')
+    const refused = await listAccesses()
+    assert.lengthOf(
+      refused.filter(({ isRefused, targetId }) => isRefused && targetId === classB.id),
+      3
+    )
+
+    const away = { fromId: classB.id, toId: classA.id, pupilIds: [pupilOfMartin.id] }
+    assert.isNull(await codeOf(teacher, 'POST', '/api/class-changes', away))
+    const lines = await listAccesses()
+    const done = lines.filter(({ isRefused, personId }) => !isRefused && personId === martin.id)
+    assert.sameDeepMembers(
+      done.map(({ targetId, lentBy }) => [targetId, lentBy]),
+      [
+        [pupilOfMartin.id, manager.id],
+        [classA.id, manager.id],
+      ]
+    )
+  })
+
+  test('follow each other without blocking the server', async ({ client, assert }) => {
+    const { browser, spanish, lea } = await setup(client)
+    const url = `/api/groups/${spanish.id}/pupils`
+    const send = () => codeOf(browser, 'POST', url, { pupilIds: [lea.id] })
+    const codes = await Promise.all(Array.from({ length: 15 }, send))
+    assert.lengthOf(
+      codes.filter((code) => code === null),
+      1
+    )
+    assert.lengthOf(
+      codes.filter((code) => code === 'E_LINK_OVERLAP'),
+      14
+    )
+  }).timeout(10_000)
 
   test('leave the own children to a colleague', async ({ client, assert }) => {
     const { browser, manager, classA, classB, lea } = await setup(client)

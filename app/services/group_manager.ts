@@ -1,9 +1,11 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { GroupNotFound } from '#exceptions/rights_exceptions'
-import { TeacherRefused } from '#exceptions/structure_exceptions'
+import { LastingGain, TeacherRefused } from '#exceptions/structure_exceptions'
 import Group, { type GroupKind } from '#models/group'
 import HeadTeacher from '#models/head_teacher'
 import { dayBefore, dayWithin } from '#services/calendar'
+import { isOnlyLent } from '#services/lasting_gain'
+import type { Rights } from '#services/rights_service'
 import { workersAmong } from '#services/role_service'
 import { lockOpenYear } from '#services/school_calendar'
 
@@ -17,8 +19,11 @@ interface GroupValues {
  */
 export async function openGroup(id: string, client: TransactionClientContract, kind?: GroupKind) {
   const group = await Group.find(id, { client })
-  if (!group || (kind && group.kind !== kind)) throw new GroupNotFound()
-  return { group, year: await lockOpenYear(group.schoolYearId, client) }
+  if (!group || (kind && group.kind !== kind)) throw new GroupNotFound(id)
+  const year = await lockOpenYear(group.schoolYearId, client)
+  const current = await Group.query({ client }).where({ id }).forUpdate().first()
+  if (!current) throw new GroupNotFound(id)
+  return { group: current, year }
 }
 
 /**
@@ -26,7 +31,7 @@ export async function openGroup(id: string, client: TransactionClientContract, k
  */
 export default class GroupManager {
   constructor(
-    private day: string,
+    private rights: Rights,
     private trx: TransactionClientContract
   ) {}
 
@@ -35,8 +40,14 @@ export default class GroupManager {
     return Group.create({ ...values, schoolYearId }, { client: this.trx })
   }
 
+  /**
+   * The level decides who follows the pupils of a class: a lent right does not
+   * change it.
+   */
   async update(id: string, values: Partial<GroupValues>) {
     const { group } = await openGroup(id, this.trx)
+    const isMoved = values.levelId !== undefined && values.levelId !== group.levelId
+    if (isMoved && isOnlyLent(this.rights, 'class.manage')) throw new LastingGain(id)
     await group.merge(values).save()
   }
 
@@ -55,7 +66,7 @@ export default class GroupManager {
    */
   async chooseHeadTeachers(id: string, teacherIds: string[]) {
     const { group, year } = await openGroup(id, this.trx, 'class')
-    const day = dayWithin(year, this.day)
+    const day = dayWithin(year, this.rights.day)
     const current = await group
       .related('headTeachers')
       .query()
@@ -67,7 +78,7 @@ export default class GroupManager {
 
     const known = new Set(current.map(({ teacherId }) => teacherId))
     const added = teacherIds.filter((teacherId) => !known.has(teacherId))
-    const workers = await workersAmong(added, this.day, this.trx)
+    const workers = await workersAmong(added, this.rights.day, this.trx)
     if (workers.size < added.length) throw new TeacherRefused()
     for (const teacherId of added) {
       await HeadTeacher.create({ teacherId, groupId: id, startsOn: day }, { client: this.trx })

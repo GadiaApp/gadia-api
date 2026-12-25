@@ -1,4 +1,5 @@
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import Guardianship from '#models/guardianship'
 import Person from '#models/person'
 import Teaching from '#models/teaching'
 import db from '@adonisjs/lucid/services/db'
@@ -37,7 +38,7 @@ export function keepTeachers(query: PeopleQuery, rights: Rights) {
 
 /**
  * Finds who can be chosen, with what they teach today. Someone new gets another
- * password once chosen.
+ * password once chosen. Also returns the rights that show these people.
  */
 export async function searchTeachers(rights: Rights, typed = '') {
   const query = keepTeachers(Person.query(), rights)
@@ -52,7 +53,10 @@ export async function searchTeachers(rights: Rights, typed = '') {
       )
     )
     .preload('course', (course) => course.preload('subject'))
-  return people
+  const guardians = ids.filter((id) => !workers.has(id))
+  const wards = await Guardianship.query().whereIn('guardianId', guardians)
+  const wardIds = wards.map(({ pupilId }) => pupilId)
+  const teachers = people
     .map((person) => {
       const own = teachings.filter(({ teacherId }) => teacherId === person.id)
       const subjects = new Map(own.map(({ course }) => [course.subjectId, course.subject]))
@@ -63,4 +67,9 @@ export async function searchTeachers(rights: Rights, typed = '') {
       }
     })
     .sort(byName)
+  const grants = [
+    ...rights.of('class.manage'),
+    ...(await rights.explainAll('family_account.manage', wardIds)),
+  ]
+  return { teachers, grants }
 }

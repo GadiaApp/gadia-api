@@ -6,13 +6,14 @@ import Account from '#models/account'
 import Course from '#models/course'
 import Group from '#models/group'
 import SchoolYear from '#models/school_year'
+import SecurityEvent from '#models/security_event'
 import Session from '#models/session'
 import Teaching from '#models/teaching'
-import DelegationService from '#services/delegation_service'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { findCourse, findSubject } from '#tests/helpers/courses'
-import { createFamilies, signInStaff } from '#tests/helpers/family'
-import { listEvents } from '#tests/helpers/logs'
+import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
+import { lendRights } from '#tests/helpers/loans'
+import { listAccesses, listEvents } from '#tests/helpers/logs'
 import { createPerson } from '#tests/helpers/people'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
@@ -164,12 +165,50 @@ test.group('Courses', (group) => {
     assert.lengthOf(await Course.all(), 1)
   })
 
-  test('leave with their teachings', async ({ client, assert }) => {
+  test('are deleted when nobody has taught them yet', async ({ client, assert }) => {
     const { browser, classB } = await setup(client)
     const { id } = await findCourse(classB.id, 'Mathématiques')
-    await dataOf(browser, 'DELETE', `/api/courses/${id}`)
+    const url = `/api/courses/${id}`
+    assert.equal(await codeOf(browser, 'DELETE', url), 'E_IN_USE')
+    assert.lengthOf(await Teaching.all(), 2)
+    await Teaching.query().update({ startsOn: TODAY })
+    await dataOf(browser, 'DELETE', url)
     assert.isEmpty(await Teaching.all())
-    assert.equal(await codeOf(browser, 'GET', `/api/courses/${id}`), 'E_STRUCTURE_NOT_FOUND')
+    assert.equal(await codeOf(browser, 'GET', url), 'E_STRUCTURE_NOT_FOUND')
+  })
+
+  test('tell in the log who gets which groups, and when', async ({ client, assert }) => {
+    const { browser, classA, classB, martin, create, read, subjectId } = await setup(client)
+    const { id } = await create({ groupIds: [classB.id], teachers: [{ teacherId: martin.id }] })
+    const { teachers } = await read(id)
+    const kept = { id: teachers[0].id, teacherId: martin.id }
+    const change = (version: number, groupIds: string[], teacher: object) =>
+      dataOf(browser, 'PUT', `/api/courses/${id}`, {
+        version,
+        subjectId,
+        groupIds,
+        teachers: [teacher],
+      })
+    await change(1, [classB.id], kept)
+    await change(2, [classA.id, classB.id], kept)
+    await change(3, [classB.id], { ...kept, endsOn: '2026-12-18' })
+    await change(4, [classB.id], kept)
+    const events = await SecurityEvent.query().where({ personId: martin.id }).orderBy('createdAt')
+    assert.deepEqual(
+      events
+        .filter(({ kind }) => kind.startsWith('teaching'))
+        .map(({ kind, detail }) => [kind, detail]),
+      [
+        ['teaching_given', `EPS | 2de B | ${START} / 2027-08-31`],
+        ['teaching_changed', `EPS | 2de A, 2de B | ${START} / 2027-08-31`],
+        ['teaching_changed', `EPS | 2de B | ${START} / 2026-12-18`],
+      ]
+    )
+    const { teachers: after } = await read(id)
+    assert.equal(after[0].endsOn, '2026-12-18')
+    const { accesses } = await dataOf(browser, 'GET', '/api/logs/accesses')
+    const line = accesses.find(({ targetKind }: any) => targetKind === 'course')
+    assert.equal(line.targetCourse, 'EPS')
   })
 
   test('never change in a year that is over', async ({ client, assert }) => {
@@ -252,20 +291,13 @@ test.group('Courses | teachers', (group) => {
 
   test('cannot give themselves pupils with a lent right', async ({ client, assert }) => {
     const { manager, martin, substitute, classA, classB, yearId, subjectId } = await setup(client)
-    await new DelegationService().lend({
-      lenderId: manager.id,
-      borrowerId: martin.id,
-      actions: ['class.manage'],
-      from: TODAY,
-      until: '2026-10-15',
-      source: null,
-    })
+    await lendRights(manager.id, martin.id, 'class.manage')
     const borrower = await signInAs(client, martin.id)
     const url = `/api/years/${yearId}/courses`
     const body = { subjectId, groupIds: [classA.id] }
     const teach = (teacherId: string) =>
       codeOf(borrower, 'POST', url, { ...body, teachers: [{ teacherId }] })
-    assert.equal(await teach(martin.id), 'E_OWN_TEACHING')
+    assert.equal(await teach(martin.id), 'E_LASTING_GAIN')
     assert.isNull(await teach(substitute.id))
 
     const { id } = await findCourse(classB.id, 'Mathématiques')
@@ -273,8 +305,20 @@ test.group('Courses | teachers', (group) => {
     const kept = teachers.map(({ teacher, ...row }: any) => ({ ...row, teacherId: teacher.id }))
     const wider = { version: 1, subjectId, groupIds: [classA.id, classB.id], teachers: kept }
     for (const change of [wider, { ...wider, teachers: [] }]) {
-      assert.equal(await codeOf(borrower, 'PUT', `/api/courses/${id}`, change), 'E_OWN_TEACHING')
+      assert.equal(await codeOf(borrower, 'PUT', `/api/courses/${id}`, change), 'E_LASTING_GAIN')
     }
+    assert.equal(await codeOf(borrower, 'DELETE', `/api/courses/${id}`), 'E_LASTING_GAIN')
+    const lines = await listAccesses()
+    const refused = lines.filter(({ isRefused }) => isRefused)
+    assert.deepEqual(
+      refused.map(({ targetKind, targetId }) => [targetKind, targetId]),
+      [
+        ['course', null],
+        ['course', id],
+        ['course', id],
+        ['course', id],
+      ]
+    )
   })
 
   test('become new again when a former link is opened once more', async ({ client, assert }) => {
@@ -283,12 +327,28 @@ test.group('Courses | teachers', (group) => {
     await Teaching.query().where({ courseId: id }).update({ endsOn: '2026-09-30' })
     const father = await signInAs(client, marc.id)
     const { teachers } = await read(id)
-    const reopened = [{ id: teachers[0].id, teacherId: marc.id }]
+    const reopened = [{ id: teachers[0].id, teacherId: marc.id, endsOn: null }]
     const change = { version: 1, subjectId, groupIds: [], teachers: reopened }
     await dataOf(browser, 'PUT', `/api/courses/${id}`, change)
     const { status, passwordHash } = await Account.findByOrFail('personId', marc.id)
     assert.deepEqual([status, passwordHash], ['pending', null])
     assert.isFalse(await isSignedIn(father))
+  })
+
+  test('are chosen by a colleague within a family', async ({ client, assert }) => {
+    const { browser, manager, yearId, subjectId, marc, substitute, lea } = await setup(client)
+    await addGuardian(manager, lea)
+    const father = await signInAs(client, marc.id)
+    const url = `/api/years/${yearId}/courses`
+    const teach = (teacherId: string) =>
+      codeOf(browser, 'POST', url, { subjectId, groupIds: [], teachers: [{ teacherId }] })
+    assert.equal(await teach(marc.id), 'E_OWN_FAMILY')
+    assert.isTrue(await isSignedIn(father))
+    assert.isNull(await teach(substitute.id))
+    assert.isNull(await teach(manager.id))
+    const lines = await listAccesses()
+    const refusal = lines.find(({ isRefused }) => isRefused)
+    assert.containsSubset(refusal, { targetKind: 'person', targetId: marc.id })
   })
 
   test('are listed to those who manage the classes only', async ({ client, assert }) => {

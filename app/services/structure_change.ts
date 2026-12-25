@@ -4,13 +4,16 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
 import type { Target } from '#contracts/logs'
 import type { Action } from '#contracts/rights'
+import { PersonRefused } from '#exceptions/management_exceptions'
 import {
   CodeTaken,
   InUse,
+  LastingGain,
   LevelTaken,
   NameTaken,
   ReferenceNotFound,
   StructureNotFound,
+  TeacherRefused,
   TeachingOverlap,
   TermsOverlap,
   YearsOverlap,
@@ -39,6 +42,20 @@ function translate(error: any, MissingLink: new () => Error): unknown {
 interface Logged {
   action: Action
   kind: Target['kind']
+
+  /**
+   * Missing for a creation
+   */
+  id?: string
+}
+
+/**
+ * Leaves a line when somebody tries to give pupils to someone who cannot have
+ * them.
+ */
+function logRefusal(ctx: HttpContext, target: Target, error: unknown) {
+  if (error instanceof PersonRefused) ctx.accessed({ kind: 'person', id: error.personId }, [])
+  if (error instanceof LastingGain || error instanceof TeacherRefused) ctx.accessed(target, [])
 }
 
 /**
@@ -49,7 +66,7 @@ export async function changeStructure<Result extends { id: string | null }>(
   ctx: HttpContext,
   write: (trx: TransactionClientContract) => Promise<Result>,
   MissingLink: new () => Error = ReferenceNotFound,
-  { action, kind }: Logged = { action: 'structure.manage', kind: 'structure' }
+  { action, kind, id }: Logged = { action: 'structure.manage', kind: 'structure' }
 ): Promise<Result> {
   try {
     return await db.transaction(async (trx) => {
@@ -59,6 +76,7 @@ export async function changeStructure<Result extends { id: string | null }>(
       return result
     })
   } catch (error) {
+    logRefusal(ctx, { kind, id: id ?? null }, error)
     throw translate(error, MissingLink)
   }
 }
