@@ -3,9 +3,11 @@ import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
+import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
+import HeadTeacher from '#models/head_teacher'
 import Person from '#models/person'
 import Room from '#models/room'
 import SchoolYear from '#models/school_year'
@@ -15,6 +17,7 @@ import Teaching from '#models/teaching'
 import { activeOn, today } from '#services/calendar'
 import { buildDemoSchool } from '#services/demo_school/build'
 import { saveDemoSchool } from '#services/demo_school/save'
+import { findCourse } from '#tests/helpers/courses'
 import { createPerson } from '#tests/helpers/people'
 
 const DAY = '2026-12-23'
@@ -117,11 +120,14 @@ test.group('Fictional school | database', (group) => {
     assert.lengthOf(year.closures, 7)
 
     const subjects = await Subject.all()
-    const taught = await Teaching.query().distinct('subject')
-    assert.includeMembers(
-      subjects.map(({ name }) => name),
-      taught.map(({ subject }) => subject)
-    )
+    const courses = await Course.query().preload('groups').preload('teachings')
+    assert.equal(new Set(courses.map(({ subjectId }) => subjectId)).size, subjects.length)
+    for (const { groups, teachings } of courses) {
+      assert.lengthOf(groups, 1)
+      assert.isNotEmpty(teachings)
+    }
+    const heads = await HeadTeacher.query().preload('group')
+    assert.equal(new Set(heads.map(({ groupId }) => groupId)).size, 20)
     const rooms = await Room.query().preload('types')
     assert.lengthOf(rooms, 30)
     for (const { types } of rooms) assert.lengthOf(types, 1)
@@ -139,14 +145,16 @@ test.group('Fictional school | database', (group) => {
 
     const martin = await Person.query()
       .where({ firstName: 'Claire', lastName: 'Martin' })
-      .preload('teachings', (query) => query.preload('group'))
+      .preload('teachings', (query) =>
+        query.preload('course', (course) => course.preload('groups'))
+      )
       .preload('wards', (query) =>
         query.preload('pupil', (pupil) =>
           pupil.preload('enrolments', (link) => link.where('kind', 'class').preload('group'))
         )
       )
       .firstOrFail()
-    const taught = martin.teachings.map((row) => row.group.name)
+    const taught = martin.teachings.flatMap(({ course }) => course.groups.map(({ name }) => name))
     assert.include(taught, '2de B')
     assert.notInclude(taught, '1re A')
     assert.sameMembers(
@@ -155,8 +163,8 @@ test.group('Fictional school | database', (group) => {
     )
 
     const classB = await Group.findByOrFail('name', '2de B')
-    const teachers = (day: string) =>
-      activeOn(Teaching.query().where({ groupId: classB.id, subject: 'Mathématiques' }), day)
+    const maths = await findCourse(classB.id, 'Mathématiques')
+    const teachers = (day: string) => activeOn(Teaching.query().where({ courseId: maths.id }), day)
     assert.lengthOf(await teachers('2027-03-02'), 1)
     assert.lengthOf(await teachers('2027-03-10'), 2)
     assert.lengthOf(await teachers('2027-03-22'), 1)

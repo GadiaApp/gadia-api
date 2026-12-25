@@ -10,7 +10,6 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import Session from '#models/session'
 import StaffRole from '#models/staff_role'
-import Teaching from '#models/teaching'
 import { today } from '#services/calendar'
 import DelegationService from '#services/delegation_service'
 import SecondStepService from '#services/second_step_service'
@@ -22,6 +21,7 @@ import SessionService from '#services/session_service'
 import { BROWSER, PASSWORD, createActive, outcome } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
 import { listKinds } from '#tests/helpers/logs'
+import { createTeaching } from '#tests/helpers/courses'
 import { protect } from '#tests/helpers/second_step'
 
 const LOGIN = { login: 'paul.martin', password: PASSWORD }
@@ -55,7 +55,7 @@ const PAST = { startsOn: '2020-01-01' }
 
 async function giveTeaching({ personId: teacherId }: Account) {
   const { classA } = await createStructure()
-  await Teaching.create({ groupId: classA.id, teacherId, subject: 'Maths', ...PAST })
+  await createTeaching({ groupId: classA.id, teacherId, subject: 'Maths', ...PAST })
 }
 
 const giveRole = (account: Account, role: 'management' | 'admin' = 'management') =>

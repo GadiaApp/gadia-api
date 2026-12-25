@@ -47,11 +47,14 @@ export default class PeopleDetails {
 
   async of(people: string[]): Promise<(id: string) => PersonDetails> {
     const [enrolments, roles, teachings, links] = await Promise.all([
-      this.inYear(Enrolment.query().where({ kind: 'class' }).whereIn('pupilId', people))
+      this.inYear(Enrolment.query().where({ kind: 'class' }).whereIn('pupilId', people), 'group')
         .where(this.rights.pupils('family_account.manage', 'pupil_id'))
         .preload('group'),
       activeOn(StaffRole.query().whereIn('personId', people), this.rights.day).preload('levels'),
-      this.inYear(Teaching.query().whereIn('teacherId', people)),
+      this.inYear(Teaching.query().whereIn('teacherId', people), 'course').preload(
+        'course',
+        (course) => course.preload('subject')
+      ),
       this.linksOf(people),
     ])
     return (id) => ({
@@ -62,7 +65,9 @@ export default class PeopleDetails {
         .filter(({ personId }) => personId === id)
         .map(({ role, levels }) => ({ role, levels: sorted(levels.map(({ name }) => name)) })),
       subjects: sorted(
-        teachings.filter(({ teacherId }) => teacherId === id).map(({ subject }) => subject)
+        teachings
+          .filter(({ teacherId }) => teacherId === id)
+          .map(({ course }) => course.subject.name)
       ),
       guardians: links && links.guardians(id),
       children: links && links.children(id),
@@ -70,12 +75,15 @@ export default class PeopleDetails {
   }
 
   /**
-   * A link without a last day stops with the school year of its group
+   * A link without a last day stops with the school year of its group or course
    */
-  private inYear<Query extends ModelQueryBuilderContract<any, any>>(query: Query) {
+  private inYear<Query extends ModelQueryBuilderContract<any, any>>(
+    query: Query,
+    owner: 'group' | 'course'
+  ) {
     const { day } = this.rights
-    return activeOn(query, day).whereHas('group', (group: any) =>
-      group.whereHas('schoolYear', (year: any) =>
+    return activeOn(query, day).whereHas(owner, (within: any) =>
+      within.whereHas('schoolYear', (year: any) =>
         year.where('startsOn', '<=', day).where('endsOn', '>=', day)
       )
     )

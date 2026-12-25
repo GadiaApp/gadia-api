@@ -34,7 +34,8 @@ export function pupilsOf({ scope, personId }: Grant, day: string): Fragment {
     case 'taught':
       return {
         sql: `select e.pupil_id from enrolments e
-          join teachings t on t.group_id = e.group_id
+          join course_groups c on c.group_id = e.group_id
+          join teachings t on t.course_id = c.course_id
           join groups g on g.id = e.group_id ${YEAR_OF_GROUP}
           where t.teacher_id = ? and ? between y.starts_on and y.ends_on
             and ${ACTIVE('t')} and ${ACTIVE('e')}`,
@@ -66,7 +67,8 @@ export function groupsOf({ scope, personId }: Grant, day: string): Fragment | nu
       return null
     case 'taught':
       return {
-        sql: `${current} join teachings t on t.group_id = g.id
+        sql: `${current} join course_groups c on c.group_id = g.id
+          join teachings t on t.course_id = c.course_id
           where t.teacher_id = ? and ${inYear} and ${ACTIVE('t')}`,
         bindings: [personId, day, day, day],
       }

@@ -15,6 +15,7 @@ import { dayBefore, today } from '#services/calendar'
 import { rolesOf as heldRolesOf } from '#services/role_service'
 import SessionService from '#services/session_service'
 import { createPerson, createStructure } from '#tests/helpers/people'
+import { createTeaching } from '#tests/helpers/courses'
 import { onSchoolDay } from '#tests/helpers/school_day'
 
 const service = new SessionService()
@@ -31,7 +32,7 @@ async function give(person: Person, role: Role) {
     const link = { groupId: classA.id, startsOn: START }
     return role === 'pupil'
       ? Enrolment.create({ ...link, pupilId: person.id, kind: 'class' })
-      : Teaching.create({ ...link, teacherId: person.id, subject: 'Maths' })
+      : createTeaching({ ...link, teacherId: person.id, subject: 'Maths' })
   }
   if (role === 'guardian') {
     const { id: pupilId } = await createPerson('Léa')

@@ -14,6 +14,7 @@ import DelegationService from '#services/delegation_service'
 import RightsService from '#services/rights_service'
 import { outcome } from '#tests/helpers/accounts'
 import { createPerson } from '#tests/helpers/people'
+import { createTeaching } from '#tests/helpers/courses'
 import { createReferenceSchool } from '#tests/helpers/school'
 
 const delegations = new DelegationService()
@@ -45,7 +46,7 @@ async function setup() {
   const school = await createReferenceSchool()
   const colleague = await createPerson('Hugo', 'Collègue')
   const link = { teacherId: colleague.id, groupId: school.classOfPaul.id, subject: 'Anglais' }
-  await Teaching.create({ ...link, startsOn: '2026-09-01' })
+  await createTeaching({ ...link, startsOn: '2026-09-01' })
   await activate(school.martin, colleague)
   const lend = (actions: Action[] = ['pupil.identity'], borrowerId = colleague.id) =>
     service.lend({

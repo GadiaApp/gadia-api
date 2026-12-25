@@ -10,6 +10,7 @@ import SchoolYear from '#models/school_year'
 import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
 import { activeOn } from '#services/calendar'
+import { createTeaching } from '#tests/helpers/courses'
 import { createPerson, createStructure } from '#tests/helpers/people'
 
 const CHECK = '23514'
@@ -53,7 +54,7 @@ test.group('People tables', (group) => {
     assert.equal(await outcome(Guardianship.create({ ...link, endsOn: '2026-09-30' })), CHECK)
     const teaching = { teacherId: otherId, groupId: classA.id, subject: 'Maths' }
     assert.equal(
-      await outcome(Teaching.create({ ...teaching, startsOn: '2026-10-01', endsOn: '2026-09-30' })),
+      await outcome(createTeaching({ ...teaching, startsOn: '2026-10-01', endsOn: '2026-09-30' })),
       CHECK
     )
   })
@@ -101,7 +102,7 @@ test.group('People tables', (group) => {
     const { id: teacherId } = await createPerson()
     const write = (subject: string, startsOn: string) =>
       outcome(
-        Teaching.create({
+        createTeaching({
           teacherId,
           groupId: classA.id,
           subject,
@@ -186,8 +187,8 @@ test.group('People tables', (group) => {
     const { classA } = await createStructure()
     const { id: teacherId } = await createPerson()
     const teaching = { teacherId, groupId: classA.id, startsOn: '2027-03-03' }
-    await Teaching.create({ ...teaching, subject: 'Maths', endsOn: '2027-03-21' })
-    await Teaching.create({ ...teaching, subject: 'Physics' })
+    await createTeaching({ ...teaching, subject: 'Maths', endsOn: '2027-03-21' })
+    await createTeaching({ ...teaching, subject: 'Physics' })
 
     const count = async (day: string) => {
       const rows = await activeOn(Teaching.query(), day)

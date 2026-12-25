@@ -4,10 +4,10 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import SchoolYear from '#models/school_year'
-import Teaching from '#models/teaching'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
 import { listAccesses } from '#tests/helpers/logs'
+import { createTeaching } from '#tests/helpers/courses'
 import { onSchoolDay } from '#tests/helpers/school_day'
 
 async function setup(client: ApiClient) {
@@ -43,12 +43,11 @@ test.group('People | details', (group) => {
     assert,
   }) => {
     const { manager, martin, classOfPaul } = await setup(client)
-    const [first] = await Teaching.query().where({ teacherId: martin.id })
     const more = { teacherId: martin.id, groupId: classOfPaul.id, startsOn: '2026-09-01' }
-    await Teaching.create({ ...more, subject: first.subject })
-    await Teaching.create({ ...more, subject: 'Arts', endsOn: '2026-09-30' })
+    await createTeaching({ ...more, subject: 'Mathématiques' })
+    await createTeaching({ ...more, subject: 'Arts', endsOn: '2026-09-30' })
     const { subjects, children, functions } = await find(manager, 'claire martin')
-    assert.deepEqual(subjects, [first.subject])
+    assert.deepEqual(subjects, ['Mathématiques'])
     assert.isAbove(children, 0)
     assert.deepEqual(functions, [])
   })
@@ -107,7 +106,7 @@ test.group('People | details', (group) => {
     })
     const oldClass = await Group.create({ schoolYearId: year.id, kind: 'class', name: '3e A' })
     const link = { teacherId: martin.id, groupId: oldClass.id, startsOn: '2025-09-01' }
-    await Teaching.create({ ...link, subject: 'Latin' })
+    await createTeaching({ ...link, subject: 'Latin' })
     await Enrolment.create({
       pupilId: marc.id,
       groupId: oldClass.id,

@@ -39,8 +39,8 @@ export default class LoanDirectory {
       .where((either) => {
         either.whereHas('staffRoles', (role) => activeOn(role, day))
         either.orWhereHas('teachings', (teaching) =>
-          activeOn(teaching, day).whereHas('group', (group) =>
-            group.whereHas('schoolYear', (year) =>
+          activeOn(teaching, day).whereHas('course', (course) =>
+            course.whereHas('schoolYear', (year) =>
               year.where('startsOn', '<=', day).where('endsOn', '>=', day)
             )
           )

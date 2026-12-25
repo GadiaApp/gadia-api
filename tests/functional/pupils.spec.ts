@@ -5,7 +5,6 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Person from '#models/person'
 import Guardianship from '#models/guardianship'
 import StaffRole, { type StaffRoleName } from '#models/staff_role'
-import Teaching from '#models/teaching'
 import { today } from '#services/calendar'
 import GuardianshipService from '#services/guardianship_service'
 import RightSettings from '#services/right_settings'
@@ -13,6 +12,7 @@ import type { TestBrowser } from '#tests/helpers/browser'
 import { createPerson } from '#tests/helpers/people'
 import { createReferenceSchool } from '#tests/helpers/school'
 import { onSchoolDay } from '#tests/helpers/school_day'
+import { createTeaching } from '#tests/helpers/courses'
 import { createStaff, signInAs } from '#tests/helpers/signed_in'
 
 async function signInStaff(client: ApiClient, role: StaffRoleName) {
@@ -176,7 +176,7 @@ test.group('Pupils | hidden address', (group) => {
 
     await new RightSettings().set('teacher.pupil.guardians', true)
     const link = { teacherId: substitute.id, groupId: classB.id, subject: 'Anglais' }
-    await Teaching.create({ ...link, startsOn: today() })
+    await createTeaching({ ...link, startsOn: today() })
     const teacher = await signInAs(client, substitute.id)
     const response = await teacher.send('GET', url)
     for (const secret of Object.values(HOME)) assert.notInclude(response.text(), secret)

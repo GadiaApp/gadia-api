@@ -1,9 +1,9 @@
-import { belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
-import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
+import { belongsTo, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
+import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import Level from '#models/level'
 import SchoolYear from '#models/school_year'
-import Teaching from '#models/teaching'
 import UuidModel from '#models/uuid_model'
 
 export type GroupKind = 'class' | 'group'
@@ -33,6 +33,6 @@ export default class Group extends UuidModel {
   @hasMany(() => Enrolment)
   declare enrolments: HasMany<typeof Enrolment>
 
-  @hasMany(() => Teaching)
-  declare teachings: HasMany<typeof Teaching>
+  @manyToMany(() => Course, { pivotTable: 'course_groups' })
+  declare courses: ManyToMany<typeof Course>
 }
