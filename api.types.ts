@@ -570,6 +570,14 @@ export interface Api {
     body: { login: string }
     response: null
   }
+  'password_reset.check': {
+    method: 'POST'
+    url: '/api/auth/password/check'
+    params: {}
+    query: {}
+    body: { token: string }
+    response: { login: string }
+  }
   'password_reset.reset': {
     method: 'POST'
     url: '/api/auth/password/reset'
