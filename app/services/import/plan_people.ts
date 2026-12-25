@@ -57,6 +57,8 @@ const describeCandidate = (person: KnownPerson) => ({
   isTeacher: person.isTeacher,
 })
 
+const isAnyPupil = ({ isPupil, wasPupil }: KnownPerson) => isPupil || wasPupil
+
 type Resolved = KnownPerson | 'new' | 'doubt' | 'skipped'
 
 /**
@@ -125,7 +127,10 @@ export class PeoplePlanner {
     if (found === 'doubt') return waitAs('PUPIL_IN_DOUBT')
     if (found === 'skipped') return waitAs('PUPIL_SKIPPED')
 
-    if (found !== 'new' && this.isOnlyStaff(found)) return refuse('STAFF_PERSON')
+    if (found !== 'new') {
+      if (this.isOnlyStaff(found)) return refuse('STAFF_PERSON')
+      this.rememberNumber('pupil', found, who)
+    }
 
     const places = this.readPlaces(row)
     if ('reason' in places) return refuse(places.reason, places.value)
@@ -268,7 +273,10 @@ export class PeoplePlanner {
       return
     }
 
-    if (found !== 'new' && this.isOnlyStaff(found)) return refuse('STAFF_PERSON')
+    if (found !== 'new') {
+      if (this.isOnlyStaff(found)) return refuse('STAFF_PERSON')
+      this.rememberNumber('guardian', found, who)
+    }
 
     const guardian = found === 'new' ? this.addGuardian(row, who) : found
     if (guardian.ref === pupil.ref) return refuse('SAME_PERSON')
@@ -368,6 +376,7 @@ export class PeoplePlanner {
       return
     }
     seen.add(found.ref)
+    this.rememberNumber('teacher', found, who)
     this.changeTeacher(row, found, subjects)
   }
 
@@ -446,11 +455,11 @@ export class PeoplePlanner {
       return null
     }
     const numbered = pupilOrigin ? this.people.numbered('pupil', pupilOrigin) : undefined
-    if (numbered) return numbered
+    if (numbered && isAnyPupil(numbered)) return numbered
     const found = birthDate
       ? this.people
           .named(pupilFirstName, pupilLastName)
-          .filter((person) => person.birthDate === birthDate)
+          .filter((person) => person.birthDate === birthDate && isAnyPupil(person))
       : []
     if (found.length === 1) return found[0]
     const value = [pupilOrigin, pupilFirstName, pupilLastName, pupilBirthDate]
@@ -472,7 +481,7 @@ export class PeoplePlanner {
    * of the choices does not count.
    */
   private resolve(role: PersonRole, row: ImportRow, who: Identity, match: Match): Resolved {
-    if (match.kind === 'known') return this.recognize(role, match.person, who)
+    if (match.kind === 'known') return match.person
     if (match.kind === 'new') return 'new'
 
     const key = `doubt:${role}:${row.fileId}:${row.line}`
@@ -495,16 +504,19 @@ export class PeoplePlanner {
         choice: isDecided ? choice : null,
       },
     })
-    if (chosen) return this.recognize(role, chosen, who)
+    if (chosen) return chosen
     if (!isDecided) return 'doubt'
     return choice === 'new' ? 'new' : 'skipped'
   }
 
-  private recognize(role: PersonRole, person: KnownPerson, { number }: Identity) {
+  /**
+   * Only once the line is accepted: a number is enough to find somebody the next
+   * time.
+   */
+  private rememberNumber(role: PersonRole, person: KnownPerson, { number }: Identity) {
     if (number && person.numbers[role] !== number) {
       this.draft.memory.numbers.push({ ref: person.ref, role, number })
     }
-    return person
   }
 
   private addPerson(role: PersonRole, row: ImportRow, who: Identity): KnownPerson {

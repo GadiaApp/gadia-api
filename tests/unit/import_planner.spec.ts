@@ -515,4 +515,25 @@ test.group('Import planner | classes and rooms', () => {
       null,
     ])
   })
+
+  test('never takes a colleague for a pupil, even with a number', ({ assert }) => {
+    const paula = person('paula', 'Paula', 'Reis')
+    const row = { ...EMILE, lastName: 'Reis', firstName: 'Paula', origin: '77' }
+    const state = schoolState({ people: [paula], enrolments: [], guardianships: [] })
+    const decisions = new Map([['doubt:pupil:file:2', 'paula']])
+    const { items, memory } = planLines({ pupils: [row] }, state, decisions)
+    assert.include(summarize(items), 'error pupil Paula Reis STAFF_PERSON')
+    assert.isEmpty(memory.numbers)
+
+    const numbered = { ...state, people: [{ ...paula, numbers: { pupil: '77' } }] }
+    const lines: Lines = {
+      memberships: [{ group: 'Latin', pupilOrigin: '77' }],
+      guardians: [{ lastName: 'Colin', firstName: 'Ana', pupilOrigin: '77' }],
+    }
+    const actions = planLines(lines, numbered).items.map(({ action, reason }) => [action, reason])
+    assert.deepEqual(actions, [
+      ['error', 'PUPIL_UNKNOWN'],
+      ['error', 'PUPIL_UNKNOWN'],
+    ])
+  })
 })
