@@ -5,6 +5,7 @@ import Account from '#models/account'
 import Person from '#models/person'
 import AccountService from '#services/account_service'
 import ActivationService from '#services/activation_service'
+import type { CodeRights } from '#services/code_issuers'
 import { keepAnAdmin } from '#services/last_admin'
 import { activeOn } from '#services/calendar'
 import MfaService from '#services/mfa_service'
@@ -24,10 +25,10 @@ export default class AccountManager {
 
   /**
    * Gives a code to each person, and an account to those who have none. Returns
-   * what is printed on each sheet: the codes cannot be read again. "loans" gives
-   * the loan that was needed for a person.
+   * what is printed on each sheet: the codes cannot be read again. "rights" gives
+   * those that were needed for each person.
    */
-  async issueCodes(personIds: string[], day: string, loans: ReadonlyMap<string, string>) {
+  async issueCodes(personIds: string[], day: string, rights: ReadonlyMap<string, CodeRights>) {
     const { trx: client } = this
     const existing = await Account.query({ client }).whereIn('personId', personIds)
     const disabled = existing.find(({ status }) => status === 'disabled')
@@ -41,12 +42,7 @@ export default class AccountManager {
       accounts.map(({ id }) => id),
       this.author,
       client,
-      new Map(
-        accounts.flatMap(({ id, personId }) => {
-          const loan = loans.get(personId)
-          return loan ? [[id, loan]] : []
-        })
-      )
+      new Map(accounts.map(({ id, personId }) => [id, rights.get(personId)!]))
     )
     const described = await this.withClasses(personIds, day)
     const people = new Map(described.map((row) => [row.id, row]))

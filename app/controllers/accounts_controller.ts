@@ -18,8 +18,8 @@ export default class AccountsController {
         ? { kind: 'person' as const, id: personIds[0] }
         : { kind: 'list' as const, id: null }
       await ctx.changed(trx, target, grants)
-      const loans = await scope.loansFor(personIds, grants)
-      return new AccountManager(readAuthor(ctx), trx).issueCodes(personIds, rights.day, loans)
+      const used = await scope.rightsBehind(personIds, grants)
+      return new AccountManager(readAuthor(ctx), trx).issueCodes(personIds, rights.day, used)
     })
   }
 

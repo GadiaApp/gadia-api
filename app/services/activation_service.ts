@@ -4,8 +4,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Author, SERVER, type Source } from '#contracts/logs'
 import { WeakPassword, WrongCode } from '#exceptions/sign_in_exceptions'
 import Account from '#models/account'
-import { today } from '#services/calendar'
-import { isStillTrusted } from '#services/code_issuers'
+import { type CodeRights, isStillTrusted } from '#services/code_issuers'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
@@ -41,17 +40,17 @@ export default class ActivationService {
   /**
    * Gives a new code to each account, and cancels the former one. The current
    * password still works until the code is used. Only this answer contains the
-   * codes: the database keeps their fingerprints. "loans" gives the loan that
-   * was needed for an account.
+   * codes: the database keeps their fingerprints. "rights" gives those that
+   * were needed for each account: without them, the code of a person is refused.
    */
   async issue(
     accountIds: string[],
     author: Author = SERVER,
     outer?: TransactionClientContract,
-    loans: ReadonlyMap<string, string> = new Map()
+    rights: ReadonlyMap<string, CodeRights> = new Map()
   ) {
     return (outer ?? db).transaction((trx: TransactionClientContract) =>
-      this.issueWithin(accountIds, author, trx, loans)
+      this.issueWithin(accountIds, author, trx, rights)
     )
   }
 
@@ -59,7 +58,7 @@ export default class ActivationService {
     accountIds: string[],
     author: Author,
     client: TransactionClientContract,
-    loans: ReadonlyMap<string, string>
+    rights: ReadonlyMap<string, CodeRights>
   ) {
     const accounts = await Account.query({ client }).whereIn('id', accountIds)
     const codes = accounts.map(({ id, login }) => ({
@@ -81,7 +80,8 @@ export default class ActivationService {
           account_id: accountId,
           code_hash: hashCode(code),
           issued_by: author.actorId,
-          delegation_id: loans.get(accountId) ?? null,
+          own_right: rights.get(accountId)?.ownRight ?? null,
+          delegation_ids: rights.get(accountId)?.delegationIds ?? [],
           ...dates,
         }))
       )
@@ -160,8 +160,13 @@ export default class ActivationService {
     const client = trx ?? db.connection()
     const row = await client.from('activation_codes').where({ account_id: accountId }).first()
     if (!row) return false
-    const origin = { issuedBy: row.issued_by, delegationId: row.delegation_id }
-    return isStillTrusted(origin, today(), client)
+    const given = {
+      issuedBy: row.issued_by,
+      ownRight: row.own_right,
+      delegationIds: row.delegation_ids,
+      createdAt: DateTime.fromJSDate(row.created_at),
+    }
+    return isStillTrusted(given, client)
   }
 
   private validCodes(code: string, trx?: TransactionClientContract) {

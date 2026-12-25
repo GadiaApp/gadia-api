@@ -3,6 +3,8 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import type Delegation from '#models/delegation'
+import Guardianship from '#models/guardianship'
+import Level from '#models/level'
 import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
 import type { Action } from '#contracts/rights'
@@ -153,5 +155,60 @@ test.group('Codes after the end of a right', (group) => {
     const [sheet] = await new ActivationService().issue([account.id])
     await StaffRole.query().where('personId', cpe.person.id).update({ endsOn: YESTERDAY })
     assert.isTrue(await works(client, sheet))
+  })
+  test('of a colleague stop when an administrator keeps another role', async ({
+    client,
+    assert,
+  }) => {
+    const { cpe, remi } = await setup(client)
+    const admin = await signInStaff(client, 'admin')
+    const personId = admin.person.id
+    await StaffRole.create({ personId, role: 'management', startsOn: '2020-01-01' })
+    const [colleague] = await print(admin.browser, cpe.person)
+    const [family] = await print(admin.browser, remi)
+    await StaffRole.query().where({ personId, role: 'admin' }).update({ endsOn: YESTERDAY })
+    assert.isFalse(await works(client, colleague))
+    assert.isTrue(await works(client, family))
+  })
+
+  test('do not come back with a later role', async ({ client, assert }) => {
+    const { cpe, remi, classB } = await setup(client)
+    const { id: personId } = cpe.person
+    const [sheet] = await print(cpe.browser, remi)
+    await StaffRole.query().where({ personId }).update({ endsOn: YESTERDAY })
+    const next = await StaffRole.create({ personId, role: 'school_life', startsOn: '2026-10-01' })
+    await next.related('levels').attach([classB.levelId!])
+    assert.isFalse(await works(client, sheet))
+  })
+
+  test('stop with any of the loans that were needed', async ({ client, assert }) => {
+    const { teacher, martin, marc, classB, classOfPaul } = await setup(client)
+    const other = await Level.create({ name: 'Première', position: 2 })
+    await classOfPaul.merge({ levelId: other.id }).save()
+    const loans: { loan: Delegation; lenderId: string }[] = []
+    for (const levelId of [classB.levelId!, other.id]) {
+      const { person } = await signInStaff(client, 'school_life', [levelId])
+      const dates = { from: '2026-10-01', until: '2026-10-15', source: null }
+      const between = { lenderId: person.id, borrowerId: martin.id }
+      const loan = await new DelegationService().lend({ ...between, actions: LENT, ...dates })
+      loans.push({ loan, lenderId: person.id })
+    }
+    await Guardianship.query().where('guardianId', martin.id).delete()
+    for (const { loan, lenderId } of loans) {
+      const [sheet] = await print(teacher, marc)
+      assert.isTrue(await works(client, sheet))
+      await new DelegationService().revoke(loan.id, lenderId, null)
+      assert.isFalse(await works(client, sheet))
+      await loan.refresh()
+      await loan.merge({ revokedAt: null }).save()
+    }
+  })
+  test('are refused when nothing tells the right behind them', async ({ client, assert }) => {
+    const { cpe, remi } = await setup(client)
+    await print(cpe.browser, remi)
+    const account = await Account.findByOrFail('personId', remi.id)
+    const author = { actorId: cpe.person.id, source: null }
+    const [sheet] = await new ActivationService().issue([account.id], author)
+    assert.isFalse(await works(client, sheet))
   })
 })
