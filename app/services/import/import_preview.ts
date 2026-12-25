@@ -6,6 +6,7 @@ import ImportFile from '#models/import_file'
 import ImportItem from '#models/import_item'
 import { bulkInsert } from '#services/bulk_insert'
 import { today } from '#services/calendar'
+import { csvKindOf } from '#services/import/columns'
 import { readCsv } from '#services/import/csv_reader'
 import { erasePreview } from '#services/import/import_purge_service'
 import type { ImportPlan, ItemValues, PlanItem, Sheets } from '#services/import/plan_types'
@@ -62,7 +63,8 @@ export default class ImportPreview {
       .orderBy('id')
     const sheets: Sheets = {}
     for (const file of files) {
-      sheets[file.kind] = [...(sheets[file.kind] ?? []), ...readSheet(file)]
+      const kind = csvKindOf(file)
+      sheets[kind] = [...(sheets[kind] ?? []), ...readSheet(file)]
     }
     const answers = await client
       .from('import_decisions')

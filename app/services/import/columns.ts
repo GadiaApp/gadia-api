@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { OtherSource } from '#exceptions/import_exceptions'
 
 /**
  * What a file can bring, and the words that usually name each column. The words
@@ -103,6 +104,15 @@ const FIELDS = {
 
 export type ImportKind = keyof typeof FIELDS
 export const IMPORT_KINDS = Object.keys(FIELDS) as ImportKind[]
+
+/**
+ * What a CSV file is about. Official files have no columns to choose.
+ */
+export function csvKindOf({ kind }: { kind: string }): ImportKind {
+  const found = IMPORT_KINDS.find((one) => one === kind)
+  if (!found) throw new OtherSource()
+  return found
+}
 
 /**
  * A pupil is found by number, or by name and birth date

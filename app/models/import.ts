@@ -7,6 +7,13 @@ import UuidModel from '#models/uuid_model'
 import type { ItemAction, ItemSubject } from '#services/import/plan_types'
 
 /**
+ * - csv: from a spreadsheet, whose columns are chosen
+ * - official: from SIECLE and STS-Web
+ */
+export const IMPORT_SOURCES = ['csv', 'official'] as const
+export type ImportSource = (typeof IMPORT_SOURCES)[number]
+
+/**
  * - draft: receives its files, nothing is written in the school
  * - checking: a job compares the files with the school
  * - ready: the preview can be read
@@ -59,7 +66,7 @@ export default class Import extends UuidModel {
   declare authorId: string
 
   @column()
-  declare source: 'csv'
+  declare source: ImportSource
 
   @column()
   declare state: ImportState

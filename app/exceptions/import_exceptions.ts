@@ -21,7 +21,7 @@ export class FileTooLong extends Exception {
 export class FileTooLarge extends Exception {
   static status = 422
   static code = 'E_FILE_SIZE'
-  static message = 'This file must not be larger than 5 MB'
+  static message = 'This file is too large'
 }
 
 export class TooManyFiles extends Exception {
@@ -82,4 +82,34 @@ export class DecisionUnknown extends Exception {
   static status = 422
   static code = 'E_DECISION_UNKNOWN'
   static message = 'This answer is not one of the choices'
+}
+
+export class FileUnknown extends Exception {
+  static status = 422
+  static code = 'E_FILE_UNKNOWN'
+  static message = 'This is not one of the expected files'
+}
+
+export class FileOfOtherSchool extends Exception {
+  static status = 422
+  static code = 'E_FILE_OTHER_SCHOOL'
+  static message = 'This file belongs to another school'
+}
+
+export class FileOfOtherYear extends Exception {
+  static status = 422
+  static code = 'E_FILE_OTHER_YEAR'
+  static message = 'This file belongs to another school year'
+}
+
+export class FileWithoutOrigin extends Exception {
+  static status = 422
+  static code = 'E_FILE_NO_ORIGIN'
+  static message = 'This file does not tell its school or its year'
+}
+
+export class OtherSource extends Exception {
+  static status = 409
+  static code = 'E_IMPORT_SOURCE'
+  static message = 'This import takes files of another kind'
 }

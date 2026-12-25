@@ -15,6 +15,12 @@ export default class SchoolSettings extends UuidModel {
   @column()
   declare logoId: string | null
 
+  /**
+   * Given by the ministry, once an import was confirmed
+   */
+  @column()
+  declare officialCode: string | null
+
   @belongsTo(() => StoredFile, { foreignKey: 'logoId' })
   declare logo: BelongsTo<typeof StoredFile>
 }

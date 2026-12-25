@@ -5,14 +5,16 @@ import {
   FilesNotReady,
   ImportBusy,
   ImportClosed,
+  OtherSource,
   TooManyFiles,
 } from '#exceptions/import_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import CheckImportJob from '#jobs/check_import_job'
-import Import, { isBusy, isOpen } from '#models/import'
+import Import, { type ImportSource, isBusy, isOpen } from '#models/import'
 import ImportFile from '#models/import_file'
 import {
   type Columns,
+  csvKindOf,
   describeFields,
   findMistake,
   headerKey,
@@ -40,7 +42,9 @@ const readExamples = (rows: CsvRow[], column: number) =>
 /**
  * What the screen shows of a file, without its content
  */
-export function describeFile({ id, name, kind, rowCount, headers, examples, columns }: ImportFile) {
+export function describeFile(file: ImportFile) {
+  const { id, name, rowCount, headers, examples, columns } = file
+  const kind = csvKindOf(file)
   return {
     id,
     name,
@@ -62,12 +66,12 @@ export function describeFile({ id, name, kind, rowCount, headers, examples, colu
 export default class ImportDrafts {
   constructor(private client: TransactionClientContract) {}
 
-  async open(yearId: string, authorId: string): Promise<Import> {
+  async open(yearId: string, authorId: string, source: ImportSource = 'csv'): Promise<Import> {
     const now = DateTime.now()
     await closeOldImports(now, this.client)
     const year = await lockOpenYear(yearId, this.client)
     const expiresAt = now.plus(LIFETIME)
-    const values = { schoolYearId: year.id, authorId, source: 'csv', state: 'draft', expiresAt }
+    const values = { schoolYearId: year.id, authorId, source, state: 'draft', expiresAt }
     return Import.create(values as Partial<Import>, { client: this.client })
   }
 
@@ -79,7 +83,8 @@ export default class ImportDrafts {
   }
 
   async addFile(importId: string, name: string, content: Buffer): Promise<ImportFile> {
-    await this.lock(importId)
+    const draft = await this.lock(importId)
+    if (draft.source !== 'csv') throw new OtherSource()
     const files = await this.client.from('import_files').where('import_id', importId).select('id')
     if (files.length >= MAX_FILES) throw new TooManyFiles()
 
@@ -104,13 +109,14 @@ export default class ImportDrafts {
    */
   async chooseColumns(importId: string, fileId: string, kind: ImportKind, columns: Columns) {
     const file = await this.lockFile(importId, fileId)
+    csvKindOf(file)
     const mistake = findMistake(kind, columns)
     if (columns.length !== file.headers.length || mistake?.code === 'E_COLUMN_UNKNOWN') {
       throw new ColumnUnknown()
     }
     await file.merge({ kind, columns }).save()
     await this.forgetAnswers(importId, fileId)
-    if (!mistake) await this.remember(file)
+    if (!mistake) await this.remember(kind, file)
     return file
   }
 
@@ -125,7 +131,7 @@ export default class ImportDrafts {
       .delete()
   }
 
-  private async remember({ kind, headers, columns }: ImportFile) {
+  private async remember(kind: ImportKind, { headers, columns }: ImportFile) {
     const choices = new Map(
       headers.flatMap((header, index) =>
         plainHeader(header) ? [[headerKey(kind, header), columns[index]] as const] : []
@@ -158,7 +164,7 @@ export default class ImportDrafts {
   /**
    * Any change of the files makes the preview wrong.
    */
-  private async lock(id: string): Promise<Import> {
+  async lock(id: string): Promise<Import> {
     const found = await this.lockOpen(id)
     if (isBusy(found.state)) throw new ImportBusy()
     await erasePreview([id], this.client)
@@ -171,10 +177,11 @@ export default class ImportDrafts {
    */
   async check(id: string, checkerId: string) {
     const draft = await this.lock(id)
+    if (draft.source !== 'csv') throw new FilesNotReady()
     const files = await ImportFile.query({ client: this.client })
       .where('importId', id)
       .select('id', 'kind', 'columns')
-    const isReady = files.every(({ kind, columns }) => !findMistake(kind, columns))
+    const isReady = files.every((file) => !findMistake(csvKindOf(file), file.columns))
     if (files.length === 0 || !isReady) throw new FilesNotReady()
     await lockOpenYear(draft.schoolYearId, this.client)
     await draft.merge({ state: 'checking', checkerId }).save()

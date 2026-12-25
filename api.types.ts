@@ -555,6 +555,23 @@ export interface Api {
       } | null
     }
   }
+  'import_files.add_official': {
+    method: 'POST'
+    url: '/api/imports/:id/official-files'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      kind:
+        | 'siecle_guardians'
+        | 'siecle_nomenclature'
+        | 'siecle_pupils'
+        | 'siecle_structures'
+        | 'sts'
+      name: string
+      rowCount: number
+    }>
+  }
   'import_files.choose_columns': {
     method: 'PUT'
     url: '/api/imports/:id/files/:fileId/columns'
@@ -614,7 +631,7 @@ export interface Api {
     url: '/api/imports'
     params: {}
     query: {}
-    body: { yearId: string }
+    body: { source?: 'csv' | 'official' | null; yearId: string }
     response: { id: string }
   }
   'imports.decide': {
@@ -637,6 +654,7 @@ export interface Api {
     response: Array<{
       id: string
       yearId: string
+      source: 'csv' | 'official'
       state: 'applied' | 'applying' | 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
       failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
       counts: Array<{
@@ -781,8 +799,23 @@ export interface Api {
           fields: Array<string>
         } | null
       }>
+      officialFiles: Array<{
+        id: string
+        name: string
+        kind:
+          | 'siecle_guardians'
+          | 'siecle_nomenclature'
+          | 'siecle_pupils'
+          | 'siecle_structures'
+          | 'sts'
+        rowCount: number
+      }>
+      missing: Array<
+        'siecle_guardians' | 'siecle_nomenclature' | 'siecle_pupils' | 'siecle_structures' | 'sts'
+      >
       id: string
       yearId: string
+      source: 'csv' | 'official'
       state: 'applied' | 'applying' | 'cancelled' | 'checking' | 'draft' | 'expired' | 'ready'
       failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
       counts: Array<{
