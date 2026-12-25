@@ -4,6 +4,7 @@ import type { PlanDraft } from '#services/import/plan_draft'
 import { isWritable, type Place, sortedWords } from '#services/import/plan_structure'
 import type { StructurePlanner } from '#services/import/plan_structure'
 import type {
+  ImportedPerson,
   ImportRow,
   ItemSubject,
   KnownPerson,
@@ -20,7 +21,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 const CONTACT = ['contactEmail', 'phone', 'postalAddress'] as const
 const FIELDS = ['lastName', 'firstName', 'usageName', 'birthDate', ...CONTACT] as const
 type PersonField = (typeof FIELDS)[number]
-type PersonValues = Record<PersonField, string | null>
+type PersonValues = ImportedPerson
 
 const nameOf = ({ firstName, lastName }: { firstName: string; lastName: string }) =>
   `${firstName} ${lastName}`.trim()

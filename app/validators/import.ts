@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { IMPORT_KINDS } from '#services/import/columns'
 import { MAX_COLUMNS } from '#services/import/csv_reader'
+import { ITEM_ACTIONS, ITEM_SUBJECTS } from '#services/import/plan_types'
 
 const id = () => vine.string().uuid().toLowerCase()
 const fileParams = () => vine.object({ id: id(), fileId: id() })
@@ -13,6 +14,13 @@ export const importColumnsValidator = vine.create({
   params: fileParams(),
   kind: vine.enum(IMPORT_KINDS),
   columns: vine.array(vine.string().maxLength(50).nullable()).maxLength(MAX_COLUMNS),
+})
+
+export const importItemsValidator = vine.create({
+  params: vine.object({ id: id() }),
+  action: vine.enum(ITEM_ACTIONS).optional(),
+  subject: vine.enum(ITEM_SUBJECTS).optional(),
+  page: vine.number().withoutDecimals().range([1, 10_000]).optional(),
 })
 
 export const importTemplateValidator = vine.create({

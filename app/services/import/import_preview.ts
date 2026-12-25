@@ -1,0 +1,99 @@
+import { randomUUID } from 'node:crypto'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { ImportClosed } from '#exceptions/import_exceptions'
+import Import, { type ItemCount } from '#models/import'
+import ImportFile from '#models/import_file'
+import ImportItem from '#models/import_item'
+import { bulkInsert } from '#services/bulk_insert'
+import { today } from '#services/calendar'
+import { readCsv } from '#services/import/csv_reader'
+import { erasePreview } from '#services/import/import_purge_service'
+import type { ImportPlan, ItemValues, PlanItem, Sheets } from '#services/import/plan_types'
+import { planImport } from '#services/import/planner'
+import { readSchoolState } from '#services/import/school_state'
+import RightsService from '#services/rights_service'
+import { lockOpenYear } from '#services/school_calendar'
+
+function readSheet({ id: fileId, content, columns }: ImportFile) {
+  const { rows } = readCsv(content)
+  return rows.map(({ line, values, isBroken }) => {
+    const named = columns.flatMap((field, index) =>
+      field ? [[field, values[index] ?? ''] as const] : []
+    )
+    return { fileId, line, values: Object.fromEntries(named), ...(isBroken && { isBroken }) }
+  })
+}
+
+function countItems(items: PlanItem[]): ItemCount[] {
+  const counts = new Map<string, ItemCount>()
+  for (const { subject, action } of items) {
+    const key = `${action} ${subject}`
+    const line = counts.get(key) ?? { subject, action, count: 0 }
+    line.count++
+    counts.set(key, line)
+  }
+  return [...counts.values()]
+}
+
+/**
+ * Compares the files of an import with the school, and keeps the result until
+ * the import ends. The people and classes are only read.
+ */
+export default class ImportPreview {
+  constructor(private client: TransactionClientContract) {}
+
+  async compute({ id, schoolYearId }: Import, readerId: string): Promise<ImportPlan> {
+    const { client } = this
+    const year = await lockOpenYear(schoolYearId, client)
+    const rights = await new RightsService().load(readerId, today(), client)
+    if (!rights.can('import.run')) throw new ImportClosed()
+
+    const files = await ImportFile.query({ client })
+      .where('importId', id)
+      .orderBy('createdAt')
+      .orderBy('id')
+    const sheets: Sheets = {}
+    for (const file of files) {
+      sheets[file.kind] = [...(sheets[file.kind] ?? []), ...readSheet(file)]
+    }
+    return planImport(sheets, await readSchoolState(year, rights, client), new Map())
+  }
+
+  /**
+   * Does nothing when the import was given up in the meantime.
+   */
+  async refresh(id: string) {
+    const { client } = this
+    const found = await Import.query({ client })
+      .where({ id, state: 'checking' })
+      .forUpdate()
+      .first()
+    if (!found?.checkerId) return
+    const { items } = await this.compute(found, found.checkerId)
+    await erasePreview([id], client)
+    await bulkInsert(
+      ImportItem,
+      items.map(({ values, ...item }, position) => ({
+        ...item,
+        id: randomUUID(),
+        importId: id,
+        position,
+        values: JSON.stringify(values) as unknown as ItemValues,
+      })),
+      client
+    )
+    await found.merge({ state: 'ready', counts: countItems(items) }).save()
+  }
+
+  /**
+   * Gives the files back to the school, which can try again.
+   */
+  async giveUp(id: string) {
+    const { client } = this
+    const found = await Import.query({ client })
+      .where({ id, state: 'checking' })
+      .forUpdate()
+      .first()
+    await found?.merge({ state: 'draft', failure: 'CHECK_FAILED' }).save()
+  }
+}

@@ -116,16 +116,105 @@ export interface SchoolState {
   imported: ReadonlyMap<string, string>
 }
 
-export type ItemSubject =
-  | 'subject'
-  | 'group'
-  | 'pupil'
-  | 'guardian'
-  | 'link'
-  | 'teacher'
-  | 'membership'
-  | 'course'
-  | 'room'
+export const ITEM_SUBJECTS = [
+  'subject',
+  'group',
+  'pupil',
+  'guardian',
+  'link',
+  'teacher',
+  'membership',
+  'course',
+  'room',
+] as const
+export type ItemSubject = (typeof ITEM_SUBJECTS)[number]
+
+interface Linked {
+  ref: Ref
+  name: string
+}
+
+export type FieldValue = string | number | string[] | null
+
+export interface Change {
+  field: string
+  from: FieldValue
+  to: FieldValue
+  ref?: Ref
+}
+
+export interface ImportedPerson {
+  lastName: string | null
+  firstName: string | null
+  usageName: string | null
+  birthDate: string | null
+  contactEmail: string | null
+  phone: string | null
+  postalAddress: string | null
+}
+
+export interface Candidate extends Linked {
+  birthDate: string | null
+  isPupil: boolean
+  wasPupil: boolean
+  isGuardian: boolean
+  isTeacher: boolean
+}
+
+/**
+ * What an item is about. Each sort of item only fills its own fields.
+ */
+export interface ItemValues {
+  /**
+   * What the file says, for an error or a line that waits
+   */
+  value?: string
+  changes?: Change[]
+
+  /**
+   * A conflict: one change, and the side that wins
+   */
+  field?: string
+  from?: FieldValue
+  to?: FieldValue
+  ref?: Ref
+  choice?: 'file' | 'school'
+
+  /**
+   * A doubt: who it can be
+   */
+  candidates?: Candidate[]
+  birthDate?: string | null
+  className?: string | null
+  person?: ImportedPerson
+  classRef?: Ref | null
+  groups?: Linked[]
+  subjects?: Linked[]
+  teachers?: Linked[]
+
+  /**
+   * Last day of somebody who is absent from the file, when the school chose one
+   */
+  until?: string | null
+  pupil?: string
+  pupilRef?: Ref
+  guardianRef?: Ref
+  groupRef?: Ref
+  subjectRef?: Ref
+  proposed?: GuardianAccess | null
+  access?: GuardianAccess | null
+  isEnded?: boolean
+  weeklyMinutes?: number | null
+  name?: string
+  kind?: GroupKind
+  level?: string | null
+  levelRef?: Ref | null
+  site?: string
+  siteRef?: Ref
+  capacity?: number | null
+  typeIds?: string[]
+  typeNames?: string[]
+}
 
 /**
  * - add, change: written when the import is applied
@@ -136,15 +225,17 @@ export type ItemSubject =
  * - note: left as it is on purpose
  * - error: a line left aside
  */
-export type ItemAction =
-  | 'add'
-  | 'change'
-  | 'conflict'
-  | 'doubt'
-  | 'held'
-  | 'absent'
-  | 'note'
-  | 'error'
+export const ITEM_ACTIONS = [
+  'add',
+  'change',
+  'conflict',
+  'doubt',
+  'held',
+  'absent',
+  'note',
+  'error',
+] as const
+export type ItemAction = (typeof ITEM_ACTIONS)[number]
 
 export interface PlanItem {
   /**
@@ -162,7 +253,7 @@ export interface PlanItem {
   line: number | null
   ref: Ref | null
   label: string
-  values: Record<string, unknown>
+  values: ItemValues
 }
 
 /**

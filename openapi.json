@@ -3776,7 +3776,51 @@
                         },
                         "state": {
                           "type": "string",
-                          "enum": ["cancelled", "draft", "expired"]
+                          "enum": ["cancelled", "checking", "draft", "expired", "ready"]
+                        },
+                        "failure": {
+                          "type": "string",
+                          "enum": ["CHECK_FAILED", null],
+                          "nullable": true
+                        },
+                        "counts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subject": {
+                                "type": "string",
+                                "enum": [
+                                  "course",
+                                  "group",
+                                  "guardian",
+                                  "link",
+                                  "membership",
+                                  "pupil",
+                                  "room",
+                                  "subject",
+                                  "teacher"
+                                ]
+                              },
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "absent",
+                                  "add",
+                                  "change",
+                                  "conflict",
+                                  "doubt",
+                                  "error",
+                                  "held",
+                                  "note"
+                                ]
+                              },
+                              "count": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["subject", "action", "count"]
+                          }
                         },
                         "author": {
                           "type": "object",
@@ -3805,10 +3849,67 @@
                         "id",
                         "yearId",
                         "state",
+                        "failure",
+                        "counts",
                         "author",
                         "createdAt",
                         "expiresAt"
                       ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/check": {
+      "post": {
+        "operationId": "imports.check",
+        "summary": "imports.check",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -3926,7 +4027,51 @@
                           },
                           "state": {
                             "type": "string",
-                            "enum": ["cancelled", "draft", "expired"]
+                            "enum": ["cancelled", "checking", "draft", "expired", "ready"]
+                          },
+                          "failure": {
+                            "type": "string",
+                            "enum": ["CHECK_FAILED", null],
+                            "nullable": true
+                          },
+                          "counts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "subject": {
+                                  "type": "string",
+                                  "enum": [
+                                    "course",
+                                    "group",
+                                    "guardian",
+                                    "link",
+                                    "membership",
+                                    "pupil",
+                                    "room",
+                                    "subject",
+                                    "teacher"
+                                  ]
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "enum": [
+                                    "absent",
+                                    "add",
+                                    "change",
+                                    "conflict",
+                                    "doubt",
+                                    "error",
+                                    "held",
+                                    "note"
+                                  ]
+                                },
+                                "count": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["subject", "action", "count"]
+                            }
                           },
                           "author": {
                             "type": "object",
@@ -3950,8 +4095,512 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "yearId", "state", "author", "createdAt", "expiresAt"]
+                        "required": [
+                          "id",
+                          "yearId",
+                          "state",
+                          "failure",
+                          "counts",
+                          "author",
+                          "createdAt",
+                          "expiresAt"
+                        ]
                       }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/items": {
+      "get": {
+        "operationId": "imports.items",
+        "summary": "imports.items",
+        "description": "Needs the right \"import.run\".",
+        "tags": ["imports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "course",
+                "group",
+                "guardian",
+                "link",
+                "membership",
+                "pupil",
+                "room",
+                "subject",
+                "teacher",
+                null
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "absent",
+                "add",
+                "change",
+                "conflict",
+                "doubt",
+                "error",
+                "held",
+                "note",
+                null
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "string",
+                                "enum": [
+                                  "course",
+                                  "group",
+                                  "guardian",
+                                  "link",
+                                  "membership",
+                                  "pupil",
+                                  "room",
+                                  "subject",
+                                  "teacher"
+                                ]
+                              },
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "absent",
+                                  "add",
+                                  "change",
+                                  "conflict",
+                                  "doubt",
+                                  "error",
+                                  "held",
+                                  "note"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "fileId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "line": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "values": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "string"
+                                  },
+                                  "changes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "field": {
+                                          "type": "string"
+                                        },
+                                        "from": {
+                                          "anyOf": [
+                                            {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "to": {
+                                          "anyOf": [
+                                            {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ],
+                                          "nullable": true
+                                        },
+                                        "ref": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["field", "from", "to"]
+                                    }
+                                  },
+                                  "field": {
+                                    "type": "string"
+                                  },
+                                  "from": {
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ],
+                                    "nullable": true
+                                  },
+                                  "to": {
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ],
+                                    "nullable": true
+                                  },
+                                  "ref": {
+                                    "type": "string"
+                                  },
+                                  "choice": {
+                                    "type": "string",
+                                    "enum": ["file", "school"]
+                                  },
+                                  "candidates": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "birthDate": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "isPupil": {
+                                          "type": "boolean"
+                                        },
+                                        "wasPupil": {
+                                          "type": "boolean"
+                                        },
+                                        "isGuardian": {
+                                          "type": "boolean"
+                                        },
+                                        "isTeacher": {
+                                          "type": "boolean"
+                                        },
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "birthDate",
+                                        "isPupil",
+                                        "wasPupil",
+                                        "isGuardian",
+                                        "isTeacher",
+                                        "ref",
+                                        "name"
+                                      ]
+                                    }
+                                  },
+                                  "birthDate": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "person": {
+                                    "type": "object",
+                                    "properties": {
+                                      "lastName": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "firstName": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "usageName": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "birthDate": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "contactEmail": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "phone": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "postalAddress": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "lastName",
+                                      "firstName",
+                                      "usageName",
+                                      "birthDate",
+                                      "contactEmail",
+                                      "phone",
+                                      "postalAddress"
+                                    ]
+                                  },
+                                  "classRef": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "groups": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
+                                  "subjects": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
+                                  "teachers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
+                                  "until": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "pupil": {
+                                    "type": "string"
+                                  },
+                                  "pupilRef": {
+                                    "type": "string"
+                                  },
+                                  "guardianRef": {
+                                    "type": "string"
+                                  },
+                                  "groupRef": {
+                                    "type": "string"
+                                  },
+                                  "subjectRef": {
+                                    "type": "string"
+                                  },
+                                  "proposed": {
+                                    "type": "string",
+                                    "enum": ["follow", "full", "none", null],
+                                    "nullable": true
+                                  },
+                                  "access": {
+                                    "type": "string",
+                                    "enum": ["follow", "full", "none", null],
+                                    "nullable": true
+                                  },
+                                  "isEnded": {
+                                    "type": "boolean"
+                                  },
+                                  "weeklyMinutes": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["class", "group"]
+                                  },
+                                  "level": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "levelRef": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "site": {
+                                    "type": "string"
+                                  },
+                                  "siteRef": {
+                                    "type": "string"
+                                  },
+                                  "capacity": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "typeIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "typeNames": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "subject",
+                              "action",
+                              "reason",
+                              "fileId",
+                              "line",
+                              "label",
+                              "values"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["total", "items"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -7301,15 +7950,15 @@
                     ],
                     "nullable": true
                   },
-                  "siteId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "typeIds": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true
+                  },
+                  "siteId": {
+                    "type": "string",
                     "nullable": true
                   },
                   "names": {
@@ -7537,15 +8186,15 @@
                     ],
                     "nullable": true
                   },
-                  "siteId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "typeIds": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true
+                  },
+                  "siteId": {
+                    "type": "string",
                     "nullable": true
                   }
                 }

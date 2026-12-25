@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto'
 import type {
+  Change,
+  FieldValue,
+  ItemValues,
   Decisions,
   ImportRow,
   ItemAction,
@@ -9,13 +12,6 @@ import type {
   Ref,
   SchoolState,
 } from '#services/import/plan_types'
-
-export interface Change {
-  field: string
-  from: unknown
-  to: unknown
-  ref?: Ref
-}
 
 interface Compared {
   field: string
@@ -28,8 +24,8 @@ interface Compared {
   /**
    * What the file says, and what the school has. Empty when there is nothing.
    */
-  file: unknown
-  school: unknown
+  file: FieldValue | undefined
+  school: FieldValue
 
   /**
    * The same value always gives the same text, however it is written
@@ -47,7 +43,7 @@ interface NewItem {
   row?: ImportRow
   ref?: Ref
   label: string
-  values?: Record<string, unknown>
+  values?: ItemValues
 }
 
 const digestOf = (field: string, value: string) =>
@@ -106,14 +102,14 @@ export class PlanDraft {
       this.memory.values.push({ ref, field: rememberedAs, digest })
       if (plainFile === plainSchool || former === digest) return []
 
-      const change = { field, from: school, to: file, ...(target && { ref: target }) }
+      const change = { field, from: school, to: file ?? null, ...(target && { ref: target }) }
       const isUntouched = former
         ? former === digestOf(rememberedAs, plainSchool)
         : plainSchool === ''
       if (isUntouched) return [change]
 
       const key = `conflict:${ref}:${field}`
-      const choice = this.decisionOn(key) === 'file' ? 'file' : 'school'
+      const choice: 'file' | 'school' = this.decisionOn(key) === 'file' ? 'file' : 'school'
       const shown = { ...change, choice }
       this.add({ key, subject, action: 'conflict', reason: field, row, ref, label, values: shown })
       return choice === 'file' ? [change] : []

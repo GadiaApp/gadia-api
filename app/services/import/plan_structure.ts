@@ -1,6 +1,6 @@
-import { type Change, PlanDraft } from '#services/import/plan_draft'
+import type { PlanDraft } from '#services/import/plan_draft'
 import type { PeopleIndex } from '#services/import/people_index'
-import type { ImportRow, KnownPerson, Ref } from '#services/import/plan_types'
+import type { Change, ImportRow, KnownPerson, Ref } from '#services/import/plan_types'
 import { plain, readList, readMinutes } from '#services/import/values'
 import type { GroupKind } from '#models/group'
 
