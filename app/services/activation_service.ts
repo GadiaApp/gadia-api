@@ -11,6 +11,7 @@ import { normalizeLogin } from '#services/login_name'
 import MfaService from '#services/mfa_service'
 import { newPrintedCode, readPrintedCode } from '#services/printed_code'
 import PasswordService from '#services/password_service'
+import { forgetRecovery } from '#services/recovery_email'
 import { keyedHash } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -108,8 +109,9 @@ export default class ActivationService {
 
   /**
    * Uses the code: the person chooses a password and is signed in. Whoever used
-   * the account before is signed out. A second step is still asked: the sheet
-   * may be stolen.
+   * the account before is signed out, and their recovery address is forgotten: a
+   * thief would otherwise come back with it. A second step is still asked: the
+   * sheet may be stolen.
    */
   async activate({ login, code, password, ...browser }: Activation) {
     const account = await this.findAccount(login, code, browser)
@@ -130,6 +132,7 @@ export default class ActivationService {
       await this.attempts.clearLogin(current.login, browser.device, trx)
       await this.devices.forgetAll(id, trx)
       await this.sessions.closeAll(id, undefined, trx)
+      await forgetRecovery(current, trx)
       const { personId } = current
       const author = { actorId: personId, source: browser }
       await this.log.record({ kind: 'activated', personId, ...author }, trx)

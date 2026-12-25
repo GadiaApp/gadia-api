@@ -12,6 +12,7 @@ import { keepAnAdmin } from '#services/last_admin'
 import { changeLinks } from '#services/link_transaction'
 import KnownDevices from '#services/known_devices'
 import MfaService from '#services/mfa_service'
+import { forgetRecovery } from '#services/recovery_email'
 import { workersAmong } from '#services/role_service'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
@@ -87,12 +88,13 @@ export default class StaffRoleService {
   }
 
   /**
-   * Someone else may have chosen the password, or added their phone, when the
-   * account only showed a family.
+   * Someone else may have chosen the password, or added their phone or their
+   * address, when the account only showed a family.
    */
   private async forgetPassword(account: Account) {
     const status = account.status === 'disabled' ? 'disabled' : 'pending'
     await account.merge({ status, passwordHash: null }).save()
+    await forgetRecovery(account, this.trx)
     await new KnownDevices().forgetAll(account.id, this.trx)
     await new MfaService().remove(account.id, this.trx)
   }

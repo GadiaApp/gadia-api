@@ -28,6 +28,7 @@ export const SECURITY_EVENT_KINDS = [
   'mfa_refused',
   'backup_codes_renewed',
   'backup_code_used',
+  'recovery_email_changed',
   'right_lent',
   'right_returned',
   'setting_changed',

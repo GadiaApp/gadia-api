@@ -28,8 +28,9 @@ const DEFAULT_PORTS: Record<MailSecurity, number> = { starttls: 587, tls: 465, n
  * A single address, without any name. Two addresses, or a line break, would
  * send the message to someone else.
  */
-export const isMailAddress = (text: string) =>
-  text.length <= 254 && /^[^\s\p{C}<>(),;:"\\@]+@[^\s\p{C}<>(),;:"\\@]+$/u.test(text)
+export const MAIL_ADDRESS = /^[^\s\p{C}<>(),;:"\\@]+@[^\s\p{C}<>(),;:"\\@]+$/u
+
+export const isMailAddress = (text: string) => text.length <= 254 && MAIL_ADDRESS.test(text)
 
 /**
  * Reads the mail server, that a school may not have. A half of the settings is

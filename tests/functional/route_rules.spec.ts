@@ -29,6 +29,7 @@ const WITHOUT_PROOF = [
   'POST /api/auth/mfa/code',
   'POST /api/auth/proof',
   'POST /api/account/password',
+  'POST /api/account/recovery-email/confirm',
   'DELETE /api/account/sessions',
   'DELETE /api/account/sessions/:id',
   'DELETE /api/delegations/:id',

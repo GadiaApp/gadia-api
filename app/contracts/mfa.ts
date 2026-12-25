@@ -48,6 +48,8 @@ export const GRAVE_ROUTES = [
   'POST /api/account/mfa/confirm',
   'POST /api/account/mfa/backup-codes',
   'DELETE /api/account/mfa',
+  'POST /api/account/recovery-email',
+  'DELETE /api/account/recovery-email',
   'DELETE /api/people/:id/account/mfa',
   'POST /api/accounts/codes',
   'POST /api/people/:id/account/enable',

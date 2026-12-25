@@ -40,6 +40,7 @@ const OWN_KINDS: SecurityEventKind[] = [
   'mfa_refused',
   'backup_codes_renewed',
   'backup_code_used',
+  'recovery_email_changed',
 ]
 
 const startOf = (day: string) => DateTime.fromISO(day, { zone: env.get('TZ') })
