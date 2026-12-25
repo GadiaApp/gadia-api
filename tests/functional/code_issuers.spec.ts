@@ -132,10 +132,10 @@ test.group('Codes after the end of a right', (group) => {
   })
 
   test('stop when an account behind them is disabled', async ({ client, assert }) => {
-    const { cpe, teacher, manager, martin, remi, lea, lend } = await setup(client)
+    const { cpe, teacher, manager, martin, remi, pupilOfMartin, lend } = await setup(client)
     await lend(martin.id)
     const [own] = await print(cpe.browser, remi)
-    const [lent] = await print(teacher, lea)
+    const [lent] = await print(teacher, pupilOfMartin)
     for (const [{ id }, sheet] of [
       [cpe.person, own],
       [manager.person, lent],
