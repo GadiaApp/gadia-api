@@ -8803,6 +8803,32 @@
                             "required": ["id", "kind", "name"]
                           }
                         },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["class", "group"]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "startsOn": {
+                                "type": "string"
+                              },
+                              "endsOn": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "kind", "name", "startsOn", "endsOn"]
+                          },
+                          "nullable": true
+                        },
                         "departure": {
                           "type": "string",
                           "nullable": true
@@ -8924,6 +8950,7 @@
                       },
                       "required": [
                         "groups",
+                        "history",
                         "departure",
                         "record",
                         "guardians",
