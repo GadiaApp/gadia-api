@@ -93,10 +93,11 @@ export default class ImportsController {
    * Read again and again while a job works. It says nothing of anybody, and
    * leaves no line in the log.
    */
-  async state({ request }: HttpContext) {
+  async state({ request, showsNobody }: HttpContext) {
     const { params } = await request.validateUsing(idValidator)
     const found = await Import.query().where({ id: params.id }).first()
     if (!found) throw new StructureNotFound()
+    showsNobody()
     return { state: found.state, failure: found.failure }
   }
 

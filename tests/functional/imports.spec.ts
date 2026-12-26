@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import type { ApiClient } from '@japa/api-client'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import DataAccess from '#models/data_access'
 import Import from '#models/import'
 import SchoolYear from '#models/school_year'
 import { IMPORT_KINDS } from '#services/import/columns'
@@ -78,6 +80,24 @@ test.group('Imports | open', (group) => {
       [1, 2, 3].map(() => codeOf(browser, 'POST', '/api/imports', { yearId }))
     )
     assert.sameMembers(codes, [null, 'E_IMPORT_OPEN', 'E_IMPORT_OPEN'])
+  })
+
+  test('tells its state without a line in the log', async ({ client, assert }) => {
+    const { browser, url } = await setup(client)
+    const countLines = async () => {
+      const lines = await DataAccess.all()
+      return lines.length
+    }
+    const before = await countLines()
+    assert.deepEqual(await dataOf(browser, 'GET', `${url}/state`), {
+      state: 'draft',
+      failure: null,
+    })
+    assert.equal(await countLines(), before)
+    const unknown = `/api/imports/${randomUUID()}/state`
+    assert.equal(await codeOf(browser, 'GET', unknown), 'E_STRUCTURE_NOT_FOUND')
+    const { browser: other } = await signInStaff(client, 'school_life')
+    assert.equal(await codeOf(other, 'GET', `${url}/state`), 'E_RIGHT_MISSING')
   })
 
   test('not in a year that is over', async ({ client, assert }) => {

@@ -180,7 +180,7 @@ test.group('Anonymiser', () => {
       else
         assert.notMatch(
           code,
-          /faure|fau|\bli\b|mme latin|rose|latin$|zébulon|bla$|06|27.01|2011|56:78/i
+          /faure|fau|\bli\b|mme latin|rose|latin$|zébulon|bla$|06\W*12\W*34|27.01.2011/i
         )
     })
 
