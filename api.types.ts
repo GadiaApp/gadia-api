@@ -820,6 +820,7 @@ export interface Api {
       }>
       schoolCode: string | null
       isSchoolKnown: boolean
+      waitingAccesses: Array<{ proposed: 'follow' | 'full' | 'none' | null; count: number }>
       missing: Array<
         'siecle_guardians' | 'siecle_nomenclature' | 'siecle_pupils' | 'siecle_structures' | 'sts'
       >

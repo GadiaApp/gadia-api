@@ -40,6 +40,12 @@ declare module '@adonisjs/core/http' {
     accessed: (target: Target, grants: Grant[]) => void
 
     /**
+     * Tells that the answer says nothing of anybody: no line in the log. It has
+     * to be said, so that a route that only forgets "accessed" still fails.
+     */
+    showsNobody: () => void
+
+    /**
      * Tells what the route changes, in the transaction of the change. It takes
      * the place of "accessed".
      */
@@ -82,6 +88,10 @@ export default class AccessMiddleware {
     const { personId } = ctx.signedIn.account
     let access: { target: Target; grants: Grant[] } | undefined
     let isChangeLogged = false
+    let hasNobody = false
+    ctx.showsNobody = () => {
+      hasNobody = true
+    }
     ctx.accessed = (target, grants) => {
       access = { target, grants }
     }
@@ -94,7 +104,7 @@ export default class AccessMiddleware {
     await next()
 
     if (!access) {
-      if (isChangeLogged || ctx.response.getStatus() >= 400) return
+      if (isChangeLogged || hasNobody || ctx.response.getStatus() >= 400) return
       throw new Error(`The route ${ctx.route?.pattern} does not tell what it shows`)
     }
     const { target, grants } = access
