@@ -52,6 +52,11 @@ test.group('Rights | table', (group) => {
     'guardian (none)': {},
     'teacher': { 'pupil.identity': ['Léa', 'Nina'], 'structure.view': true },
     'nobody': {},
+    'supervisor': {
+      'pupil.identity': ALL,
+      'pupil.guardians': ALL,
+      'structure.view': true,
+    },
     'school_life': {
       'pupil.identity': ALL,
       'pupil.record': ALL,
@@ -90,7 +95,7 @@ test.group('Rights | table', (group) => {
   async function personWho(kind: string): Promise<string> {
     const { classB, classmateOfPaul } = await createReferenceSchool()
     if (kind === 'pupil') return classmateOfPaul.id
-    if (kind in { school_life: 1, management: 1, admin: 1 }) {
+    if (kind in { supervisor: 1, school_life: 1, management: 1, admin: 1 }) {
       const { id } = await giveRole(kind as StaffRoleName)
       return id
     }

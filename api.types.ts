@@ -83,7 +83,9 @@ export interface Api {
           login: string
           firstName: string
           lastName: string
-          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          roles: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
@@ -1454,7 +1456,9 @@ export interface Api {
           login: string
           firstName: string
           lastName: string
-          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          roles: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
@@ -1492,11 +1496,16 @@ export interface Api {
       total: number
       people: Array<{
         classes: Array<string>
-        functions: Array<{ role: 'admin' | 'management' | 'school_life'; levels: Array<string> }>
+        functions: Array<{
+          role: 'admin' | 'management' | 'school_life' | 'supervisor'
+          levels: Array<string>
+        }>
         subjects: Array<string>
         guardians: number | null
         children: number | null
-        roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+        roles: Array<
+          'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+        >
         account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
         id: string
         firstName: string
@@ -1537,7 +1546,9 @@ export interface Api {
         roles: string | null
       }
       hasSecondStep: boolean | null
-      roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+      roles: Array<
+        'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+      >
       account: { login: string; status: 'active' | 'disabled' | 'pending' } | null
       id: string
       firstName: string
@@ -1867,7 +1878,9 @@ export interface Api {
           login: string
           firstName: string
           lastName: string
-          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          roles: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
@@ -1901,7 +1914,9 @@ export interface Api {
           login: string
           firstName: string
           lastName: string
-          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          roles: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
@@ -1935,7 +1950,9 @@ export interface Api {
           login: string
           firstName: string
           lastName: string
-          roles: Array<'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'teacher'>
+          roles: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
           actions: Array<
             | 'class.manage'
             | 'family_account.manage'
@@ -2038,7 +2055,7 @@ export interface Api {
       } | null
       levelIds?: Array<string> | null
       from: string
-      role: 'admin' | 'management' | 'school_life'
+      role: 'admin' | 'management' | 'school_life' | 'supervisor'
     }
     response: { id: string; personId: string }
   }
@@ -2050,7 +2067,7 @@ export interface Api {
     body: {}
     response: Array<{
       id: string
-      role: 'admin' | 'management' | 'school_life'
+      role: 'admin' | 'management' | 'school_life' | 'supervisor'
       startsOn: string
       endsOn: string | null
       levels: Array<{ id: string; name: string }>

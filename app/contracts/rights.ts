@@ -45,6 +45,11 @@ export interface Grant {
   scope: Scope
 
   /**
+   * Role that gives the right: the one of the lender, when the right is lent
+   */
+  role: Role
+
+  /**
    * Person whose links count: the lender, when the right is lent
    */
   personId: string
@@ -69,6 +74,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
   pupil: ['pupil.identity', 'pupil.record'],
   guardian: ['pupil.identity', 'pupil.record'],
   teacher: ['pupil.identity', 'structure.view'],
+  supervisor: ['pupil.identity', 'pupil.guardians', 'structure.view'],
   school_life: [
     'pupil.identity',
     'pupil.record',
@@ -111,6 +117,12 @@ export const isWorkRole = (role: Role) => role !== 'pupil' && role !== 'guardian
 export const isWork = ({ role }: HeldRole) => isWorkRole(role)
 
 /**
+ * Tells whether a right on the guardians also shows a hidden address, and who
+ * lost their access or will. A supervisor covers the whole school without it.
+ */
+export const seesProtected = ({ role }: Grant) => role === 'school_life' || role === 'management'
+
+/**
  * Rights that decide on those of other people stay with their holder. All the
  * staff already has the last one.
  */
@@ -140,6 +152,6 @@ export function grantsOf(personId: string, roles: HeldRole[], enabled: Set<Right
       actions.push('pupil.guardians')
     }
     const scope = scopeOf(held)
-    return actions.map((action) => ({ action, scope, personId, lentBy: null }))
+    return actions.map((action) => ({ action, scope, role: held.role, personId, lentBy: null }))
   })
 }

@@ -20,6 +20,7 @@ const ROLE_NAMES: Record<Role, string> = {
   pupil: 'Élève',
   guardian: 'Responsable',
   teacher: 'Enseignant',
+  supervisor: 'Surveillant',
   school_life: 'Vie scolaire',
   management: 'Direction',
   admin: 'Administrateur',

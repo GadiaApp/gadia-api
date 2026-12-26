@@ -44,11 +44,11 @@ test.group('Fictional school | content', () => {
       )
     }
     assert.equal(new Set(school.teachings.map(({ teacherId }) => teacherId)).size, 51)
-    assert.lengthOf(school.staffRoles, 7)
+    assert.lengthOf(school.staffRoles, 8)
     assert.lengthOf(school.staffRoleLevels, 1)
     const guardians = new Set(school.guardianships.map(({ guardianId }) => guardianId))
     assert.closeTo(guardians.size, 900, 50)
-    assert.equal(school.people.length, 600 + guardians.size - 1 + 51 + 7)
+    assert.equal(school.people.length, 600 + guardians.size - 1 + 51 + 8)
   })
 
   test('is the same at each creation', ({ assert }) => {

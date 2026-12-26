@@ -76,6 +76,7 @@ export const ACCOUNT_NOTICES = {
 export type AccountNotice = keyof typeof ACCOUNT_NOTICES
 
 const ROLE_NAMES: Record<StaffRoleName, string> = {
+  supervisor: 'surveillant',
   school_life: 'vie scolaire',
   management: 'direction',
   admin: 'administrateur',

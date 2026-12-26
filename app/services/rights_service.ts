@@ -116,16 +116,17 @@ export class Rights {
 
   /**
    * Same answer as "explain", for many pupils at once. A pupil out of reach is
-   * missing.
+   * missing. "keep" leaves out some of the rights.
    */
   async explainEach(
     action: Action,
     pupilIds: string[],
-    client: QueryClientContract = this.client
+    client: QueryClientContract = this.client,
+    keep: (grant: Grant) => boolean = () => true
   ): Promise<Map<string, Grant>> {
     const found = new Map<string, Grant>()
     const left = new Set(pupilIds)
-    for (const grant of this.of(action)) {
+    for (const grant of this.of(action).filter(keep)) {
       if (left.size === 0) break
       const { sql, bindings } = pupilsOf(grant, this.day)
       const { rows } = await client.rawQuery(

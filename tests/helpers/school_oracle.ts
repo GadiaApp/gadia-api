@@ -105,7 +105,7 @@ export function drawSchool(random: Random) {
     .map(({ id: personId }) => ({
       id: randomUUID(),
       personId,
-      role: pick<StaffRoleName>(['school_life', 'management', 'admin']),
+      role: pick<StaffRoleName>(['supervisor', 'school_life', 'management', 'admin']),
       levelIds: random() < 0.5 ? [pick(levels).id] : [],
       ...period(),
     }))
@@ -160,6 +160,7 @@ export async function saveSchool(school: DrawnSchool, trx: TransactionClientCont
 }
 
 const STAFF_ACTIONS: Record<StaffRoleName, Action[]> = {
+  supervisor: ['pupil.identity', 'pupil.guardians'],
   school_life: [
     'pupil.identity',
     'pupil.record',

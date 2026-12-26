@@ -8,7 +8,7 @@ import { line, newPerson, personId } from '#validators/people'
 export const newRoleValidator = vine.create({
   personId: personId().optional(),
   person: newPerson().optional(),
-  role: vine.enum(['school_life', 'management', 'admin'] as const),
+  role: vine.enum(['supervisor', 'school_life', 'management', 'admin'] as const),
   levelIds: vine.array(vine.string().uuid().toLowerCase()).distinct().maxLength(50).optional(),
   from: day(),
   until: day().optional(),

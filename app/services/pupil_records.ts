@@ -1,4 +1,4 @@
-import type { Grant } from '#contracts/rights'
+import { type Grant, seesProtected } from '#contracts/rights'
 import Guardianship from '#models/guardianship'
 import type Person from '#models/person'
 import { activeOn } from '#services/calendar'
@@ -67,18 +67,18 @@ export default class PupilRecords {
 
   /**
    * Only the school life and the management see a hidden address, and who lost
-   * their access or will. The teachers, when the school allows it, only see whom to
-   * reach. Someone who works at the school never sees how to reach their
+   * their access or will. The supervisors, and the teachers when the school allows it,
+   * only see whom to reach. Someone who works at the school never sees how to reach their
    * own family: a colleague answers in their place.
    */
   async guardiansOf(pupilIds: string[]) {
     const { day } = this.rights
-    const grants = await this.rights.explainEach('pupil.guardians', pupilIds)
+    const grants = await this.explainGuardians(pupilIds)
     const links = await activeOn(
       Guardianship.query().whereIn('pupilId', [...grants.keys()]),
       day
     ).preload('guardian')
-    const forSchool = [...grants].filter(([, grant]) => isSchool(grant)).map(([id]) => id)
+    const forSchool = [...grants].filter(([, grant]) => seesProtected(grant)).map(([id]) => id)
     const later = await this.plannedFor(forSchool)
     const relatives = await this.family.relativesOf(this.rights.personId)
     const [currentOf, plannedOf] = [links, later].map((all) => groupBy(all, (link) => link.pupilId))
@@ -91,14 +91,15 @@ export default class PupilRecords {
           ...current,
           ...planned.filter(({ guardianId }) => !known.has(guardianId)),
         ]
-          .filter(({ access }) => isSchool(grant) || access !== 'none')
+          .filter(({ access }) => seesProtected(grant) || access !== 'none')
           .map(({ guardian, access, startsOn }) => {
             const next = planned.find(({ guardianId }) => guardianId === guardian.id)
             const isContactHidden =
-              relatives.has(guardian.id) || (guardian.isContactConfidential && !isSchool(grant))
+              relatives.has(guardian.id) ||
+              (guardian.isContactConfidential && !seesProtected(grant))
             return {
               ...describeName(guardian),
-              access: isSchool(grant) && startsOn <= day ? access : null,
+              access: seesProtected(grant) && startsOn <= day ? access : null,
               next: next ? { access: next.access, from: next.startsOn } : null,
               ...(isContactHidden ? NO_CONTACT : contactOf(guardian)),
               isContactHidden,
@@ -109,6 +110,17 @@ export default class PupilRecords {
       })
     )
     return { guardians, grants }
+  }
+
+  /**
+   * A right that shows more comes first, even when it is lent: a supervisor who
+   * takes the place of a colleague needs what the colleague sees.
+   */
+  private async explainGuardians(pupilIds: string[]) {
+    const { rights } = this
+    const all = await rights.explainEach('pupil.guardians', pupilIds)
+    const more = await rights.explainEach('pupil.guardians', pupilIds, undefined, seesProtected)
+    return new Map([...all, ...more])
   }
 
   /**

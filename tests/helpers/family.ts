@@ -1,7 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
-import type { Role } from '#contracts/session'
 import type Person from '#models/person'
 import Guardianship, { type GuardianAccess } from '#models/guardianship'
+import type { StaffRoleName } from '#models/staff_role'
 import { createPerson } from '#tests/helpers/people'
 import { createReferenceSchool } from '#tests/helpers/school'
 import { createStaff, signInAs } from '#tests/helpers/signed_in'
@@ -34,11 +34,7 @@ export async function createFamilies() {
  * Someone of the staff who is signed in. With "levels", the role is limited to
  * them.
  */
-export async function signInStaff(
-  client: ApiClient,
-  role: Extract<Role, 'school_life' | 'management' | 'admin'>,
-  levels: string[] = []
-) {
+export async function signInStaff(client: ApiClient, role: StaffRoleName, levels: string[] = []) {
   const person = await createStaff(role, levels)
   return { person, browser: await signInAs(client, person.id) }
 }
