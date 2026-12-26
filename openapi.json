@@ -11323,6 +11323,92 @@
         }
       }
     },
+    "/api/subject-teachers": {
+      "get": {
+        "operationId": "subject_teachers.index",
+        "summary": "subject_teachers.index",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["subject_teachers"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "subjectIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "subjects": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "isNew": {
+                            "type": "boolean"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": ["former_pupil", "guardian", null],
+                            "nullable": true
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "subjectIds",
+                          "subjects",
+                          "isNew",
+                          "origin",
+                          "id",
+                          "firstName",
+                          "lastName"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/subjects/{id}/teachers": {
       "get": {
         "operationId": "subject_teachers.show",

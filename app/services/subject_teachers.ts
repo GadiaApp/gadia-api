@@ -24,6 +24,28 @@ export async function listSubjectTeachers(subjectId: string, rights: Rights) {
 }
 
 /**
+ * Everybody who can be chosen among the teachers of a subject, once each, with
+ * all their subjects.
+ */
+export async function listTeachersOfSubjects(rights: Rights) {
+  const people = await keepTeachers(
+    Person.query().whereHas('subjects', () => {}),
+    rights
+  ).preload('subjects')
+  const subjectIds = new Map(
+    people.map((person) => [person.id, person.subjects.map(({ id }) => id)])
+  )
+  const { teachers, grants } = await describeTeachers(people, rights)
+  return {
+    teachers: teachers.map((teacher) => ({
+      ...teacher,
+      subjectIds: subjectIds.get(teacher.id) ?? [],
+    })),
+    grants,
+  }
+}
+
+/**
  * Adds teachers to a subject, and leaves those who are already there.
  */
 export async function addSubjectTeachers(

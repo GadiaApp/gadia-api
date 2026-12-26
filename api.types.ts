@@ -2018,6 +2018,22 @@ export interface Api {
       }
     }>
   }
+  'subject_teachers.index': {
+    method: 'GET'
+    url: '/api/subject-teachers'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      subjectIds: Array<string>
+      subjects: Array<string>
+      isNew: boolean
+      origin: 'former_pupil' | 'guardian' | null
+      id: string
+      firstName: string
+      lastName: string
+    }>
+  }
   'subject_teachers.show': {
     method: 'GET'
     url: '/api/subjects/:id/teachers'
