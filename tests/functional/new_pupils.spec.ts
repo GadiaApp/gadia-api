@@ -52,9 +52,13 @@ test.group('New pupils', (group) => {
       [[classA.id, TODAY, END]]
     )
     const lines = await listAccesses()
-    assert.containsSubset(
-      lines.find(({ targetId }) => targetId === id),
-      { action: 'pupil.enrol', targetKind: 'pupil', isRefused: false }
+    const own = lines.filter(({ targetId }) => targetId === id)
+    assert.sameDeepMembers(
+      own.map(({ action, targetKind, isRefused }) => [action, targetKind, isRefused]),
+      [
+        ['pupil.enrol', 'pupil', false],
+        ['person.update', 'pupil', false],
+      ]
     )
   })
 
