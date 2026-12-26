@@ -1,5 +1,6 @@
 import { OtherSource } from '#exceptions/import_exceptions'
 import { keyedHash } from '#services/secret'
+import { writeSpreadsheet } from '#services/spreadsheet'
 
 /**
  * What a file can bring, and the words that usually name each column. The words
@@ -229,7 +230,8 @@ export function findMistake(kind: ImportKind, columns: Columns): ColumnMistake |
  */
 export function templateOf(kind: ImportKind) {
   const fields = fieldsOf(kind).map(([, field]) => field)
-  const quote = (value: string) => `"${value.replaceAll('"', '""')}"`
-  const line = (values: string[]) => `${values.map(quote).join(';')}\r\n`
-  return `\uFEFF${line(fields.map(({ names }) => names[0]))}${line(fields.map(({ example }) => example))}`
+  return writeSpreadsheet([
+    fields.map(({ names }) => names[0]),
+    fields.map(({ example }) => example),
+  ])
 }

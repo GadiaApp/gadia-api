@@ -5,7 +5,7 @@ import { GroupNotFound } from '#exceptions/rights_exceptions'
 import Person from '#models/person'
 import { changePeople, readAuthor } from '#services/managed_change'
 import MfaService from '#services/mfa_service'
-import PeopleDirectory from '#services/people_directory'
+import PeopleDirectory, { explainSearch } from '#services/people_directory'
 import PersonScope from '#services/person_scope'
 import PersonService, { type PersonChange } from '#services/person_service'
 import { refuseOldProof } from '#services/recent_proof'
@@ -23,15 +23,9 @@ export default class PeopleController {
     const { page = 1, ...filters } = await request.validateUsing(searchValidator)
     const { rights } = signedIn
     const lentCounts = rights.of('pupil.guardians').filter(({ lentBy }) => lentBy !== null)
-    if (filters.groupId) {
-      const target = { kind: 'group' as const, id: filters.groupId }
-      const grant = await rights.explainGroup('family_account.manage', filters.groupId)
-      accessed(target, grant ? [grant, ...lentCounts] : [])
-      if (!grant) throw new GroupNotFound()
-    } else {
-      const grants = rights.of('family_account.manage')
-      accessed({ kind: 'list', id: null }, [...grants, ...lentCounts])
-    }
+    const { target, grants } = await explainSearch(rights, filters.groupId)
+    accessed(target, grants.length > 0 ? [...grants, ...lentCounts] : [])
+    if (grants.length === 0) throw new GroupNotFound()
     return new PeopleDirectory(rights).search(filters, page)
   }
 

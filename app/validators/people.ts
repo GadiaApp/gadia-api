@@ -90,12 +90,16 @@ export const staffChangeValidator = vine.create({
   ...contact(),
 })
 
-export const searchValidator = vine.create({
+export const peopleFilters = () => ({
   search: vine.string().trim().minLength(2).maxLength(100).optional(),
   groupId: vine.string().uuid().toLowerCase().optional(),
   toActivateFor: vine.string().uuid().toLowerCase().optional(),
   kind: vine.enum(PERSON_KINDS).optional(),
   status: vine.enum(ACCOUNT_STATES).optional(),
+})
+
+export const searchValidator = vine.create({
+  ...peopleFilters(),
   page: vine.number().withoutDecimals().range([1, 10_000]).optional(),
 })
 

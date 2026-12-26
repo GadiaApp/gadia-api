@@ -523,6 +523,42 @@ export interface Api {
       lastName: string
     }>
   }
+  'exports.courses': {
+    method: 'GET'
+    url: '/api/years/:id/courses/export'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: { fileName: string; content: string }
+  }
+  'exports.people': {
+    method: 'GET'
+    url: '/api/people/export'
+    params: {}
+    query: {
+      status?: 'active' | 'disabled' | 'none' | 'pending' | null
+      search?: string | null
+      nationalNumber?: boolean | number | string | null
+      groupId?: string | null
+      kind?: 'guardian' | 'pupil' | 'staff' | null
+      contacts?: boolean | number | string | null
+      toActivateFor?: string | null
+    }
+    body: {}
+    response: { fileName: string; content: string }
+  }
+  'exports.pupils': {
+    method: 'GET'
+    url: '/api/groups/:id/export'
+    params: { id: string | number }
+    query: {
+      nationalNumber?: boolean | number | string | null
+      guardians?: boolean | number | string | null
+      contacts?: boolean | number | string | null
+    }
+    body: {}
+    response: { fileName: string; content: string }
+  }
   'groups.choose_head_teachers': {
     method: 'PUT'
     url: '/api/groups/:id/head-teachers'
@@ -1124,6 +1160,7 @@ export interface Api {
         targetCourse: string | null
         isRefused: boolean
         isChange: boolean
+        exportedRows: number | null
         createdAt: string
       }>
       next: string | null
@@ -1447,8 +1484,8 @@ export interface Api {
       search?: string | null
       groupId?: string | null
       kind?: 'guardian' | 'pupil' | 'staff' | null
-      page?: number | string | null
       toActivateFor?: string | null
+      page?: number | string | null
     }
     body: {}
     response: {
@@ -1557,17 +1594,17 @@ export interface Api {
         contactEmail: string | null
         phone: string | null
         postalAddress: string | null
+        birthDate: string | null
         nationalNumber: string | null
         birthPlace: string | null
-        birthDate: string | null
       } | null
       guardians: Array<{
-        access: 'follow' | 'full' | 'none' | null
-        next: { access: 'follow' | 'full' | 'none'; from: string } | null
+        isContactHidden: boolean
         contactEmail: string | null
         phone: string | null
         postalAddress: string | null
-        isContactHidden: boolean
+        access: 'follow' | 'full' | 'none' | null
+        next: { access: 'follow' | 'full' | 'none'; from: string } | null
         id: string
         firstName: string
         lastName: string

@@ -5,6 +5,7 @@ import Guardianship from '#models/guardianship'
 import StaffRole from '#models/staff_role'
 import Teaching from '#models/teaching'
 import { activeOn } from '#services/calendar'
+import { groupBy } from '#services/group_by'
 import { byLabel } from '#services/names'
 import type { Rights } from '#services/rights_service'
 
@@ -57,18 +58,16 @@ export default class PeopleDetails {
       ),
       this.linksOf(people),
     ])
+    const enrolmentsOf = groupBy(enrolments, ({ pupilId }) => pupilId)
+    const rolesOf = groupBy(roles, ({ personId }) => personId)
+    const teachingsOf = groupBy(teachings, ({ teacherId }) => teacherId)
     return (id) => ({
-      classes: sorted(
-        enrolments.filter(({ pupilId }) => pupilId === id).map(({ group }) => group.name)
-      ),
-      functions: roles
-        .filter(({ personId }) => personId === id)
-        .map(({ role, levels }) => ({ role, levels: sorted(levels.map(({ name }) => name)) })),
-      subjects: sorted(
-        teachings
-          .filter(({ teacherId }) => teacherId === id)
-          .map(({ course }) => course.subject.name)
-      ),
+      classes: sorted(enrolmentsOf(id).map(({ group }) => group.name)),
+      functions: rolesOf(id).map(({ role, levels }) => ({
+        role,
+        levels: sorted(levels.map(({ name }) => name)),
+      })),
+      subjects: sorted(teachingsOf(id).map(({ course }) => course.subject.name)),
       guardians: links && links.guardians(id),
       children: links && links.children(id),
     })

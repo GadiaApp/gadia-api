@@ -2811,6 +2811,276 @@
         }
       }
     },
+    "/api/years/{id}/courses/export": {
+      "get": {
+        "operationId": "exports.courses",
+        "summary": "exports.courses",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["exports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["fileName", "content"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/people/export": {
+      "get": {
+        "operationId": "exports.people",
+        "summary": "exports.people",
+        "description": "Needs the right \"family_account.manage\".",
+        "tags": ["exports"],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["active", "disabled", "none", "pending", null],
+              "nullable": true
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "nationalNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["guardian", "pupil", "staff", null],
+              "nullable": true
+            }
+          },
+          {
+            "name": "contacts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            }
+          },
+          {
+            "name": "toActivateFor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["fileName", "content"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/export": {
+      "get": {
+        "operationId": "exports.pupils",
+        "summary": "exports.pupils",
+        "description": "Needs the right \"pupil.identity\".",
+        "tags": ["exports"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nationalNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            }
+          },
+          {
+            "name": "guardians",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            }
+          },
+          {
+            "name": "contacts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["fileName", "content"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups/{id}/head-teachers": {
       "put": {
         "operationId": "groups.choose_head_teachers",
@@ -6353,6 +6623,10 @@
                               "isChange": {
                                 "type": "boolean"
                               },
+                              "exportedRows": {
+                                "type": "number",
+                                "nullable": true
+                              },
                               "createdAt": {
                                 "type": "string"
                               }
@@ -6368,6 +6642,7 @@
                               "targetCourse",
                               "isRefused",
                               "isChange",
+                              "exportedRows",
                               "createdAt"
                             ]
                           }
@@ -7896,6 +8171,15 @@
             }
           },
           {
+            "name": "toActivateFor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -7908,15 +8192,6 @@
                   "type": "string"
                 }
               ],
-              "nullable": true
-            }
-          },
-          {
-            "name": "toActivateFor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
               "nullable": true
             }
           }
@@ -8550,15 +8825,15 @@
                               "type": "string",
                               "nullable": true
                             },
+                            "birthDate": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "nationalNumber": {
                               "type": "string",
                               "nullable": true
                             },
                             "birthPlace": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "birthDate": {
                               "type": "string",
                               "nullable": true
                             }
@@ -8568,9 +8843,9 @@
                             "contactEmail",
                             "phone",
                             "postalAddress",
+                            "birthDate",
                             "nationalNumber",
-                            "birthPlace",
-                            "birthDate"
+                            "birthPlace"
                           ],
                           "nullable": true
                         },
@@ -8579,6 +8854,21 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "isContactHidden": {
+                                "type": "boolean"
+                              },
+                              "contactEmail": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "phone": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "postalAddress": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "access": {
                                 "type": "string",
                                 "enum": ["follow", "full", "none", null],
@@ -8598,21 +8888,6 @@
                                 "required": ["access", "from"],
                                 "nullable": true
                               },
-                              "contactEmail": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "phone": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "postalAddress": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isContactHidden": {
-                                "type": "boolean"
-                              },
                               "id": {
                                 "type": "string"
                               },
@@ -8624,12 +8899,12 @@
                               }
                             },
                             "required": [
-                              "access",
-                              "next",
+                              "isContactHidden",
                               "contactEmail",
                               "phone",
                               "postalAddress",
-                              "isContactHidden",
+                              "access",
+                              "next",
                               "id",
                               "firstName",
                               "lastName"
