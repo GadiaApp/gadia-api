@@ -139,9 +139,6 @@
          */
         const RULES = new Map(
           Object.entries({
-            keep: words(`
-      MATIERE/CODE_GESTION MATIERE/LIBELLE_COURT MATIERE/LIBELLE_LONG MATIERE/LIBELLE_EDITION
-      MEF/FORMATION MEF/LIBELLE_LONG`),
             code: words(`
       PARAMETRES/ANNEE_SCOLAIRE ANNEE_SCOLAIRE@ANNEE MATIERE@CODE MATIERE@CODE_MATIERE
       MEF@CODE_MEF MEF_APPARTENANCE@CODE ELEVE/CODE_MEF SERVICE@CODE_MATIERE
@@ -149,6 +146,9 @@
             mark: words(
               'SERVICE@CODE_MOD_COURS ENSEIGNANT@TYPE INDIVIDU@TYPE STRUCTURE/TYPE_STRUCTURE'
             ),
+            subject: words(`
+      MATIERE/CODE_GESTION MATIERE/LIBELLE_COURT MATIERE/LIBELLE_LONG MATIERE/LIBELLE_EDITION
+      MEF/FORMATION MEF/LIBELLE_LONG`),
             label: words(`
       DIVISION@CODE DIVISION/LIBELLE_LONG GROUPE@CODE GROUPE/LIBELLE_LONG DIVISION_APPARTENANCE@CODE
       PROF_PRINC/CODE_STRUCTURE STRUCTURE/CODE_STRUCTURE`),
@@ -183,18 +183,36 @@
         )
 
         /**
-         * Words that a class or a group can keep, with those of the subjects
+         * The only words that a subject, a class or a group can keep. They are never
+         * learnt from the files: a school can write a name in its own subjects.
          */
         const VOCABULARY = words(`
-      classe groupe grp gr division section option opt niveau demi atelier soutien accompagnement
-      personnalise orientation aide renforcement tronc commun specialite spe euro europeenne
+      classe classes groupe groupes grp gr division section sections option options opt niveau demi
+      atelier ateliers soutien accompagnement personnalise orientation aide renforcement tronc commun
+      specialite specialites spe euro europeenne facultatif facultative obligatoire enseignement
+      enseignements ens complementaire complementaires approfondissement approfondi methodologie
       seconde premiere terminale nde de ere re eme tle term ter sixieme cinquieme quatrieme troisieme
-      generale general technologique techno professionnelle pro bac cap bts stmg sti sti2d st2s stl std2a
-      sthr stav lva lvb lvc lv tp td ap ses nsi svt eps emc hggsp hlp llce llcer amc si hg
-      francais mathematiques maths physique chimie histoire geographie anglais allemand espagnol
-      italien portugais chinois arabe russe latin grec philosophie sciences theatre musique cinema
-      arts plastiques danse sport`)
-        const TITLE = /(^|[^\p{L}])(M|Mr|Mme|Mlle|Mrs|Ms)([\s._-]+)([\p{L}\p{M}]+)/giu
+      generale general et ou en du des la le les au aux pour sur technologie technologies
+      technologique techno professionnelle professionnel pro bac baccalaureat cap bts segpa ulis upe2a
+      stmg sti sti2d stl std2a st2s sthr stav lva lvb lvc lv langue langues vivante vivantes regionale
+      etrangere etrangeres litterature litteratures civilisation civilisations antiquite culture cultures
+      tp td ap ses nsi svt eps emc hggsp hlp llce llcer llca amc si snt pp hg dnl cdi vie
+      francais mathematiques mathematique maths experts expertes physique chimie histoire geographie
+      geopolitique politique politiques anglais allemand espagnol italien portugais chinois arabe russe
+      hebreu japonais coreen turc polonais neerlandais creole breton basque catalan corse occitan latin
+      grec ancien anciennes philosophie humanites science sciences vie terre ingenieur numerique
+      numeriques informatique economie economiques economique droit gestion management marketing finance
+      ressources humaines communication sociales social sante biologie biotechnologies biochimie
+      ecologie environnement agronomie hippologie equitation laboratoire innovation conception
+      developpement durable energies architecture construction systemes information
+      theatre musique musical education artistique cinema audiovisuel art arts plastiques appliques
+      danse cirque sport sports sportives sportive activites activite physiques pratique pratiques
+      moral civique mondes monde contemporain contemporains grands enjeux projet projets heures heure
+      travaux diriges encadres stage professionnelles documentaire recherche`)
+        const TITLE = /(^|[^\p{L}])(M|Mr|Mme|Mlle|Mrs|Ms)((?:[\s._-]+[\p{L}\p{M}]+){1,3})/giu
+        const LONG_NUMBER = /\d+(?:[\s._/-]\d+){2,}|\d{4,}/g
+        const TAG = /^[A-Z][A-Z0-9_]{0,60}$/
+        const MARKS = new Set(['epp', 'local', 'd', 'g', 'cg', 'td', 'tp'])
 
         const random = (below) => {
           const limit = Math.floor(2 ** 32 / below) * below
@@ -307,18 +325,11 @@
             this.known = new Map()
             this.used = new Set()
             this.names = new Set()
-            this.vocabulary = new Set(VOCABULARY)
           }
 
           learn(text) {
             for (const word of plain(text).match(/[\p{L}\p{N}]+/gu) ?? []) {
               if (word.length > 1) this.names.add(word)
-            }
-          }
-
-          learnSubject(text) {
-            for (const word of plain(text).match(/\p{L}+/gu) ?? []) {
-              if (word.length > 2) this.vocabulary.add(word)
             }
           }
 
@@ -354,40 +365,46 @@
           }
 
           /**
-           * The names of the subjects come from the national list.
+           * A school chooses the names of its groups, and often writes the one of a
+           * teacher, whole, cut or stuck to another word: "LATFAURE". Any word that
+           * is not known is replaced, and so is any long number.
            */
-          keep(text) {
-            return this.hideTitled(text).replace(/[\p{L}\p{M}]+/gu, (word) =>
-              this.names.has(plain(word)) ? this.word(word) : word
-            )
+          label(text) {
+            return this.hideTitled(text)
+              .replace(LONG_NUMBER, (number) => this.digits(number))
+              .replace(/[\p{L}\p{M}]+/gu, (word) => {
+                const isKept = word.length === 1 || this.isSchoolWord(plain(word))
+                return isKept ? word : this.word(word)
+              })
+          }
+
+          subject(text) {
+            return this.label(text)
+          }
+
+          digits(value) {
+            return this.once('digits', value, () => value.replace(/\d/g, () => String(random(10))))
           }
 
           /**
-           * A school chooses the names of its groups, and often writes the one of a
-           * teacher, whole, cut or stuck to another word: "LATFAURE". Any word that
-           * is not known is replaced.
+           * A word can be shortened, unless it could also be the start of a name.
            */
-          label(text) {
-            return this.hideTitled(text).replace(/[\p{L}\p{M}]+/gu, (word) => {
-              const isKept = word.length === 1 || this.isSchoolWord(plain(word))
-              return isKept ? word : this.word(word)
-            })
-          }
-
           isSchoolWord(word) {
             if (this.names.has(word)) return false
-            if (this.vocabulary.has(word)) return true
-            return word.length > 2 && [...this.vocabulary].some((known) => known.startsWith(word))
+            if (VOCABULARY.includes(word)) return true
+            if (word.length < 3 || [...this.names].some((name) => name.startsWith(word)))
+              return false
+            return VOCABULARY.some((known) => known.startsWith(word))
           }
 
           /**
            * "Mme Latin" is a person, even if Latin is a subject.
            */
           hideTitled(text) {
-            return text.replace(
-              TITLE,
-              (_, before, title, space, name) => `${before}${title}${space}${this.word(name)}`
-            )
+            return text.replace(TITLE, (_, before, title, names) => {
+              const hidden = names.replace(/[\p{L}\p{M}]+/gu, (name) => this.word(name))
+              return `${before}${title}${hidden}`
+            })
           }
 
           code(text) {
@@ -395,7 +412,7 @@
           }
 
           mark(text) {
-            return /^[A-Z]{1,5}$/i.test(text) && !this.names.has(plain(text)) ? text : ''
+            return MARKS.has(text.toLowerCase()) ? text : ''
           }
 
           job(text) {
@@ -489,6 +506,19 @@
           }
         }
 
+        /**
+         * The names of the ministry are in capitals. Any other one is hidden, as it
+         * would be written in the report.
+         */
+        const safeTag = (name) => (TAG.test(name) && !/\d{4}/.test(name) ? name : 'INCONNU')
+
+        function renameTags(node) {
+          node.name = safeTag(node.name)
+          const attributes = new Map(node.attributes.map(([key, value]) => [safeTag(key), value]))
+          node.attributes = [...attributes]
+          node.children.forEach(renameTags)
+        }
+
         function shuffleLists(node) {
           if (SHUFFLED.has(node.name)) shuffle(node.children)
           for (const child of node.children) shuffleLists(child)
@@ -510,11 +540,11 @@
           if (new Set(kinds).size < kinds.length)
             throw new Error('Deux fichiers sont de la même sorte. Gardez le plus récent.')
 
+          for (const { root } of read) renameTags(root)
           const inventor = new Inventor()
           for (const { root } of read) {
             visit(root, '', (path, value) => {
               if (RULES.get(path) === 'name') inventor.learn(value)
-              if (RULES.get(path) === 'keep') inventor.learnSubject(value)
               return value
             })
           }

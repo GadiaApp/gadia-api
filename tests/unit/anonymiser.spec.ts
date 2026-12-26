@@ -157,6 +157,11 @@ test.group('Anonymiser', () => {
       ['2 Li', null],
       ['Théâtre Mme Latin', null],
       ['Groupe Zébulon', null],
+      ['GR 0612345678', null],
+      ['LAT 06 12 34 56 78', null],
+      ['LAT 27/01/2011', null],
+      ['ANG BLA', null],
+      ['Théâtre Mme Rose Latin', null],
     ])
     .run(({ assert }, [label, expected]) => {
       const text = officialFiles
@@ -170,8 +175,31 @@ test.group('Anonymiser', () => {
       assert.equal(code, name)
       assert.include([...labels], code)
       if (expected) assert.equal(code, expected)
-      else assert.notMatch(code, /faure|fau|\bli\b|mme latin|zébulon/i)
+      else
+        assert.notMatch(code, /faure|fau|\bli\b|mme latin|rose|latin$|zébulon|bla$|06|27.01|2011/i)
     })
+
+  test('hides a name written in a subject, and does not learn it', ({ assert }) => {
+    const text = officialFiles
+      .sts()
+      .replace('ANGLAIS LV2', 'SOUTIEN DUPONT')
+      .replace('AGL1', 'LATFAURE')
+      .replaceAll('2ANG2', 'GR DUPONT')
+      .replace('Anglais LV2', 'LATFAURE')
+    const written = textOf(tool.run([{ bytes: Buffer.from(text) }]))
+    assert.notMatch(written, /dupont|faure/i)
+    assert.include(written, 'SOUTIEN')
+    assert.include(written, 'ANGLAIS LV1')
+  })
+
+  test('renames an element that could hold a name or a number', ({ assert }) => {
+    const text = officialFiles
+      .sts()
+      .replace('TYPE="local"', 'TYPE="LEROY"')
+      .replace('<SEXE>', '<DUPONT_Jean TEL_0612345678="a"/><SEXE>')
+    const files = tool.run([{ bytes: Buffer.from(text) }])
+    assert.notMatch(`${textOf(files)}${tool.report(files)}`, /dupont|0612345678|leroy/i)
+  })
 
   test('gives the same code to a group in each file', ({ assert }) => {
     const files = everyFile().map((bytes) => {
