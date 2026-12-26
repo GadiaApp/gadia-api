@@ -486,6 +486,20 @@ export interface Api {
     body: { from?: string | null; pupilIds: Array<string> }
     response: null
   }
+  'enrolments.placements': {
+    method: 'GET'
+    url: '/api/years/:id/placements'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      formerClass: { id: string; name: string; levelId: string | null } | null
+      nextClass: { id: string; name: string; levelId: string | null } | null
+      id: string
+      firstName: string
+      lastName: string
+    }>
+  }
   'enrolments.remove': {
     method: 'POST'
     url: '/api/groups/:id/pupils/remove'
@@ -1368,6 +1382,7 @@ export interface Api {
       groups: number
       placed: number
       toPlace: number
+      lastLevel: { name: string; toPlace: number } | null
       courses: number
       coursesWithTeacher: number
       accountsToActivate: number
@@ -1433,6 +1448,7 @@ export interface Api {
       groupId?: string | null
       kind?: 'guardian' | 'pupil' | 'staff' | null
       page?: number | string | null
+      toActivateFor?: string | null
     }
     body: {}
     response: {

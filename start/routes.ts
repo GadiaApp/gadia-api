@@ -224,6 +224,7 @@ router
 router
   .group(() => {
     router.get('/api/years/:id/unplaced-pupils', [EnrolmentsController, 'unplaced'])
+    router.get('/api/years/:id/placements', [EnrolmentsController, 'placements'])
     router.post('/api/groups/:id/pupils', [EnrolmentsController, 'enrol'])
     router.post('/api/groups/:id/new-pupils', [EnrolmentsController, 'create'])
     router.post('/api/groups/:id/pupils/remove', [EnrolmentsController, 'remove'])

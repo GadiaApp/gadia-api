@@ -1,9 +1,10 @@
 import db from '@adonisjs/lucid/services/db'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import type { Action } from '#contracts/rights'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Course from '#models/course'
 import Group from '#models/group'
-import Guardianship from '#models/guardianship'
+import Level from '#models/level'
 import Person from '#models/person'
 import SchoolYear from '#models/school_year'
 import { activeOn, dayWithin } from '#services/calendar'
@@ -29,6 +30,12 @@ export async function findFormerYear(year: SchoolYear, day: string) {
 }
 
 /**
+ * Leaves out the pupils whose departure is known
+ */
+export const withoutDeparture = (query: any, column = 'id') =>
+  query.whereNotIn(column, db.from('departures').select('pupil_id'))
+
+/**
  * Keeps the pupils of the former year who have no class in the next one. Gadia
  * only knows that some leave the school once it has been told.
  */
@@ -40,7 +47,7 @@ export function keepToPlace(
   return query
     .whereHas('enrolments', (link) => activeOn(inClassOf(former.id)(link), former.day))
     .whereDoesntHave('enrolments', inClassOf(yearId))
-    .whereNotIn('id', db.from('departures').select('pupil_id'))
+    .where((stays) => withoutDeparture(stays))
 }
 
 const countOf = async (query: any) => {
@@ -49,8 +56,36 @@ const countOf = async (query: any) => {
 }
 
 /**
+ * Keeps the pupils placed in a year, and their guardians, who still need a code
+ * to come in. "action" is the right that shows these pupils.
+ */
+export function keepToActivate(
+  query: PeopleQuery,
+  year: SchoolYear,
+  rights: Rights,
+  action: Action
+) {
+  const isPlaced = (pupil: any) => pupil.whereHas('enrolments', inClassOf(year.id))
+  return query
+    .where((either) => {
+      either.where((pupil) => isPlaced(pupil.where(rights.pupils(action))))
+      either.orWhereHas('wards', (link) =>
+        activeOn(link.whereNot('access', 'none'), dayWithin(year, rights.day))
+          .where(rights.pupils(action, 'pupil_id'))
+          .whereHas('pupil', isPlaced)
+      )
+    })
+    .where((either) =>
+      either
+        .whereDoesntHave('account', () => {})
+        .orWhereHas('account', (account) => account.where('status', 'pending'))
+    )
+}
+
+/**
  * Counts what is ready for a year, and what is left to do. Only counts the
- * pupils that the person can see.
+ * pupils that the person can see. Those of the last level most likely leave:
+ * they are also counted apart.
  */
 export async function readPreparation(yearId: string, rights: Rights) {
   const year = await SchoolYear.find(yearId)
@@ -60,36 +95,25 @@ export async function readPreparation(yearId: string, rights: Rights) {
   const groups = (kind: string) => countOf(Group.query().where({ schoolYearId: yearId, kind }))
   const courses = () => Course.query().where({ schoolYearId: yearId })
   const former = await findFormerYear(year, rights.day)
-  const placed = await seen().whereHas('enrolments', inClassOf(yearId)).select('id')
+  const toPlace = () => former && keepToPlace(seen(), yearId, former)
+  const lastLevel = await Level.query().orderBy('position', 'desc').first()
+  const inLastLevel = (link: any) =>
+    activeOn(inClassOf(former!.id)(link), former!.day).whereHas('group', (group: any) =>
+      group.where('level_id', lastLevel!.id)
+    )
   return {
     classes: await groups('class'),
     groups: await groups('group'),
-    placed: placed.length,
-    toPlace: former ? await countOf(keepToPlace(seen(), yearId, former)) : 0,
+    placed: await countOf(seen().whereHas('enrolments', inClassOf(yearId))),
+    toPlace: former ? await countOf(toPlace()) : 0,
+    lastLevel: lastLevel && {
+      name: lastLevel.name,
+      toPlace: former ? await countOf(toPlace()!.whereHas('enrolments', inLastLevel)) : 0,
+    },
     courses: await countOf(courses()),
     coursesWithTeacher: await countOf(courses().whereHas('teachings', () => {})),
-    accountsToActivate: await countToActivate(
-      placed.map(({ id }) => id),
-      dayWithin(year, rights.day)
+    accountsToActivate: await countOf(
+      keepToActivate(Person.query(), year, rights, 'pupil.identity')
     ),
   }
-}
-
-/**
- * Pupils and guardians who still need a code to come in
- */
-async function countToActivate(pupilIds: string[], day: string) {
-  const links = await activeOn(Guardianship.query().whereIn('pupilId', pupilIds), day)
-    .whereNot('access', 'none')
-    .select('guardianId')
-  const ids = new Set([...pupilIds, ...links.map(({ guardianId }) => guardianId)])
-  return countOf(
-    Person.query()
-      .whereIn('id', [...ids])
-      .where((either) =>
-        either
-          .whereDoesntHave('account', () => {})
-          .orWhereHas('account', (account) => account.where('status', 'pending'))
-      )
-  )
 }
