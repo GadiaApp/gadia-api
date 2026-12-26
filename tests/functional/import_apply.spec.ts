@@ -414,6 +414,26 @@ test.group('Import | apply', (group) => {
     assert.lengthOf(theirs.files[0].columns, mine.files[0].columns.length)
   })
 
+  test('hides an unknown header from a colleague', async ({ client, assert }) => {
+    const { url, browser } = await setup(client)
+    const headersOf = (found: { files: { columns: { header: string }[] }[] }) =>
+      found.files.map(({ columns }) => columns.map(({ header }) => header))
+    for (const lines of ['Colin;Émile\nPetit;Nour\n', 'Nom;Prénom;Tante Zoé\nPetit;Nour;x\n']) {
+      await browser.upload('POST', `${url}/files`, 'file', Buffer.from(lines), 'a.csv')
+    }
+    const expected = [
+      ['Colin', 'Émile'],
+      ['Nom', 'Prénom', 'Tante Zoé'],
+    ]
+    assert.sameDeepMembers(headersOf(await dataOf(browser, 'GET', url)), expected)
+    const { browser: colleague } = await signInStaff(client, 'management')
+    const seen = headersOf(await dataOf(colleague, 'GET', url))
+    assert.sameDeepMembers(seen, [
+      ['', ''],
+      ['Nom', 'Prénom', ''],
+    ])
+  })
+
   test('hides a staff number in a file without headers', async ({ client, assert }) => {
     const { url, browser } = await setup(client)
     const lines = Buffer.from('Faure;Hélène;09A9912345XYZ\nVidal;Inès;12A3456789BCD\n')

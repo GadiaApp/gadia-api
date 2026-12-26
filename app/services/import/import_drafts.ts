@@ -19,6 +19,7 @@ import {
   findMistake,
   headerKey,
   type ImportKind,
+  isKnownHeader,
   type KnownColumns,
   plainHeader,
   suggest,
@@ -57,7 +58,8 @@ const hideChosen = (text: string) =>
 
 /**
  * What the screen shows of a file, without its content. A colleague does not see
- * the examples: they could be about their own family.
+ * the examples, nor a header that could be the first line of a file without headers:
+ * they could be about their own family.
  */
 export function describeFile(file: ImportFile, readerId: string) {
   const { id, name, rowCount, headers, examples, columns } = file
@@ -69,7 +71,7 @@ export function describeFile(file: ImportFile, readerId: string) {
     kind,
     rowCount,
     columns: headers.map((header, index) => ({
-      header,
+      header: isOwn || isKnownHeader(header) ? header : '',
       examples: isOwn ? examples[index] : [],
       field: columns[index],
     })),

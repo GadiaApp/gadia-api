@@ -151,6 +151,15 @@ export const plainHeader = (header: string) =>
     .replaceAll(/[^a-z0-9]+/g, ' ')
     .trim()
 
+const KNOWN_HEADERS = new Set(
+  IMPORT_KINDS.flatMap((kind) => fieldsOf(kind).flatMap(([, { names }]) => names.map(plainHeader)))
+)
+
+/**
+ * Tells a real header from the first line of a file without headers.
+ */
+export const isKnownHeader = (header: string) => KNOWN_HEADERS.has(plainHeader(header))
+
 /**
  * What is kept of a header to recognize it next time. A file without headers
  * starts with a person, whose name must not stay here.
