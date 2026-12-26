@@ -105,6 +105,14 @@ export const readAccess = (text: string): GuardianAccess | null => ACCESS[plain(
 export const phoneDigits = (text: string) =>
   text.replaceAll(/[^\d+]/g, '').replace(/^(?:\+33|0033)/, '0')
 
+const STAFF_NUMBER_INSIDE = /\d{2}[\s._/-]?[a-z](?:[\s._/-]?\d){7}(?:[\s._/-]?[a-z]){3}/i
+
+/**
+ * Finds a staff number in the middle of a text too, or cut by separators
+ */
+export const hasStaffNumber = (text: string) =>
+  STAFF_NUMBER_INSIDE.test(text) || (/\d/.test(text) && readStaffNumber(text) !== null)
+
 /**
  * Shows that a staff number is there, without giving it. A wrong one is hidden
  * whole: its end could be most of it.

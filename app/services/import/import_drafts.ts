@@ -25,7 +25,7 @@ import {
 } from '#services/import/columns'
 import { type CsvRow, readCsv } from '#services/import/csv_reader'
 import { closeOldImports, eraseContent, erasePreview } from '#services/import/import_purge_service'
-import { hideStaffNumber, readStaffNumber } from '#services/import/values'
+import { hasStaffNumber, hideStaffNumber } from '#services/import/values'
 import { inTransaction } from '#services/queue_service'
 import { lockOpenYear } from '#services/school_calendar'
 import { lockRow } from '#services/structure_change'
@@ -43,11 +43,17 @@ const NO_PREVIEW = { failure: null, counts: null, fingerprint: null, openDoubts:
  */
 function readExamples(rows: CsvRow[], column: number, isStaffNumber: boolean) {
   const hide = (text: string) =>
-    text && (isStaffNumber || readStaffNumber(text)) ? hideStaffNumber(text) : text
+    text && (isStaffNumber || hasStaffNumber(text)) ? hideStaffNumber(text) : text
   return rows
     .slice(0, EXAMPLES)
     .map(({ values }) => hide(values[column] ?? '').slice(0, LONGEST_EXAMPLE))
 }
+
+/**
+ * Leaves what is already hidden, or empty
+ */
+const hideChosen = (text: string) =>
+  text === '' || text.startsWith('•') ? text : hideStaffNumber(text)
 
 /**
  * What the screen shows of a file, without its content
@@ -127,7 +133,10 @@ export default class ImportDrafts {
     if (columns.length !== file.headers.length || mistake?.code === 'E_COLUMN_UNKNOWN') {
       throw new ColumnUnknown()
     }
-    await file.merge({ kind, columns }).save()
+    const examples = file.examples.map((texts, column) =>
+      columns[column] === 'staffNumber' ? texts.map(hideChosen) : texts
+    )
+    await file.merge({ kind, columns, examples }).save()
     await this.forgetAnswers(importId, fileId)
     if (!mistake) await this.remember(kind, file)
     return file

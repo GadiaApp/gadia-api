@@ -360,6 +360,40 @@ test.group('Import | apply', (group) => {
     assert.notMatch(stored.examples.join(), /12A34567|12a 3456789/)
   })
 
+  test('hides the staff numbers of a column that is recognized later', async ({
+    client,
+    assert,
+  }) => {
+    const { id, url, send, read, browser } = await setup(client)
+    await send(
+      'Nom;Prénom;Code;Divers;Prénoms\nVidal;Inès;12A34567;Mme Vidal 12-A-3456789-BCD;Anne-Charlotte\n'
+    )
+    const examplesOf = async () => {
+      const { files } = await read()
+      return files[0].columns.map(({ examples }: { examples: string[] }) => examples[0])
+    }
+    assert.deepEqual(await examplesOf(), [
+      'Vidal',
+      'Inès',
+      '12A34567',
+      '••••••••••',
+      'Anne-Charlotte',
+    ])
+    const file = await ImportFile.query().where('import_id', id).firstOrFail()
+    const columns = ['lastName', 'firstName', 'staffNumber', null, null]
+    const body = { kind: 'teachers', columns }
+    assert.isNull(await codeOf(browser, 'PUT', `${url}/files/${file.id}/columns`, body))
+    assert.deepEqual(await examplesOf(), [
+      'Vidal',
+      'Inès',
+      '••••••••••',
+      '••••••••••',
+      'Anne-Charlotte',
+    ])
+    await file.refresh()
+    assert.notInclude(file.examples.join(), '12A34567')
+  })
+
   test('gives a fingerprint that cannot be guessed without the key', ({ assert }) => {
     const plan = { items: [] } as unknown as ImportPlan
     const guess = createHash('sha256').update(JSON.stringify(plan)).digest('hex')
