@@ -71,6 +71,7 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
     enrolments: [{ pupilId: 'lea', groupId: 'a', kind: 'class', startsOn: '2026-09-01' }],
     guardianships: [{ pupilId: 'lea', guardianId: 'claire', access: 'follow', isEnded: false }],
     subjectTeachers: new Set(),
+    headTeachers: new Set(),
     imported: new Map(),
     ...more,
   }

@@ -1,3 +1,4 @@
+import type { ImportSource } from '#models/import'
 import { NAMED_TEACHER, systemOf } from '#services/import/school_state'
 import type { WriteContext } from '#services/import/write_context'
 
@@ -19,14 +20,14 @@ function* inParts<Row>(rows: Row[]) {
  * Keeps what recognizes the same people and values in the next files. A person
  * has one number of each sort, and a number belongs to one person.
  */
-export async function writeMemory(context: WriteContext) {
+export async function writeMemory(context: WriteContext, source: ImportSource) {
   const { plan, trx } = context
   const { values, numbers, teachers } = plan.memory
 
   const byNumber = new Map<string, Origin>()
   const byPerson = new Map<string, Origin>()
   for (const { ref, role, number: value } of numbers) {
-    const origin = { person_id: context.idOf(ref), system: systemOf(role), value }
+    const origin = { person_id: context.idOf(ref), system: systemOf(role, source), value }
     const former = byNumber.get(`${origin.system} ${value}`)
     if (former) byPerson.delete(`${former.system} ${former.person_id}`)
     byNumber.set(`${origin.system} ${value}`, origin)

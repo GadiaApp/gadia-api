@@ -113,3 +113,9 @@ export class OtherSource extends Exception {
   static code = 'E_IMPORT_SOURCE'
   static message = 'This import takes files of another kind'
 }
+
+export class SchoolToConfirm extends Exception {
+  static status = 409
+  static code = 'E_SCHOOL_TO_CONFIRM'
+  static message = 'Somebody has to confirm the code of the school'
+}

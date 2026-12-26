@@ -3,6 +3,7 @@ import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
+import HeadTeacher from '#models/head_teacher'
 import Level from '#models/level'
 import Person from '#models/person'
 import Room from '#models/room'
@@ -12,6 +13,7 @@ import Site from '#models/site'
 import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import FamilyService from '#services/family_service'
+import type { ImportSource } from '#models/import'
 import type { KnownPerson, PersonRole, SchoolState } from '#services/import/plan_types'
 import { openStaffNumber } from '#services/staff_number'
 import { isOnlyLent } from '#services/lasting_gain'
@@ -19,10 +21,18 @@ import type { Rights } from '#services/rights_service'
 
 const ROLES: PersonRole[] = ['pupil', 'guardian', 'teacher']
 
+const OFFICIAL_SYSTEMS: Record<PersonRole, string> = {
+  pupil: 'siecle-pupil',
+  guardian: 'siecle-guardian',
+  teacher: 'sts-teacher',
+}
+
 /**
- * Where a number of a CSV file comes from: pupils and teachers can have the same
+ * Where a number comes from: a pupil and a teacher can have the same one, and so
+ * can two people in two pieces of software.
  */
-export const systemOf = (role: PersonRole) => `csv-${role}`
+export const systemOf = (role: PersonRole, source: ImportSource) =>
+  source === 'official' ? OFFICIAL_SYSTEMS[role] : `csv-${role}`
 
 /**
  * People that somebody has recognized as the teacher of a file. The value is
@@ -36,6 +46,7 @@ export const NAMED_TEACHER = 'csv-teacher-name'
 export async function readSchoolState(
   year: SchoolYear,
   rights: Rights,
+  source: ImportSource,
   client: TransactionClientContract
 ): Promise<SchoolState> {
   const day = rights.day > year.startsOn ? rights.day : year.startsOn
@@ -48,6 +59,12 @@ export async function readSchoolState(
   const links = await Guardianship.query({ client }).orderBy('startsOn').orderBy('id')
   const relatives = await new FamilyService(client).relativesOf(rights.personId)
   const pairs = await client.from('subject_teachers').select('subject_id', 'teacher_id')
+  const heads = await HeadTeacher.query({ client })
+    .whereIn(
+      'groupId',
+      groups.map(({ id }) => id)
+    )
+    .where((open) => open.whereNull('endsOn').orWhere('endsOn', '>=', day))
   const imported = await client.from('imported_values').select('row_id', 'field', 'digest')
   const isLent = isOnlyLent(rights, 'import.run')
 
@@ -74,7 +91,7 @@ export async function readSchoolState(
       typeIds: types.map((type) => type.id),
     })),
     courses: await readCourses(year, day, client),
-    people: await readPeople(rights.day, links, client),
+    people: await readPeople(rights.day, links, source, client),
     enrolments: await readEnrolments(
       groups.map(({ id }) => id),
       day,
@@ -89,6 +106,7 @@ export async function readSchoolState(
     subjectTeachers: new Set(
       pairs.map(({ subject_id: subject, teacher_id: teacher }) => `${subject} ${teacher}`)
     ),
+    headTeachers: new Set(heads.map(({ groupId, teacherId }) => `${groupId} ${teacherId}`)),
     imported: new Map(
       imported.map(({ row_id: row, field, digest }) => [`${row} ${field}`, digest])
     ),
@@ -151,6 +169,7 @@ async function readEnrolments(groupIds: string[], day: string, client: Transacti
 async function readPeople(
   day: string,
   links: Guardianship[],
+  source: ImportSource,
   client: TransactionClientContract
 ): Promise<KnownPerson[]> {
   const people = await Person.query({ client }).orderBy('lastName').orderBy('id')
@@ -184,7 +203,7 @@ async function readPeople(
     const own = systems.get(person.id)
     const isNamedTeacher = own?.has(NAMED_TEACHER) ?? false
     const numbers = ROLES.flatMap((role) => {
-      const number = own?.get(systemOf(role))
+      const number = own?.get(systemOf(role, source))
       return number ? [[role, number] as const] : []
     })
     return {

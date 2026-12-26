@@ -607,7 +607,7 @@ export interface Api {
     url: '/api/imports/:id/apply'
     params: { id: string | number }
     query: {}
-    body: { fingerprint: string }
+    body: { schoolCode?: string | null; fingerprint: string }
     response: null
   }
   'imports.cancel': {
@@ -662,6 +662,7 @@ export interface Api {
           | 'course'
           | 'group'
           | 'guardian'
+          | 'head_teacher'
           | 'link'
           | 'membership'
           | 'pupil'
@@ -688,6 +689,7 @@ export interface Api {
         | 'course'
         | 'group'
         | 'guardian'
+        | 'head_teacher'
         | 'link'
         | 'membership'
         | 'pupil'
@@ -708,6 +710,7 @@ export interface Api {
           | 'course'
           | 'group'
           | 'guardian'
+          | 'head_teacher'
           | 'link'
           | 'membership'
           | 'pupil'
@@ -761,6 +764,7 @@ export interface Api {
           teachers?: Array<{ ref: string; name: string }>
           until?: string | null
           since?: string
+          leftOn?: string | null
           pupil?: string
           pupilRef?: string
           guardianRef?: string
@@ -771,6 +775,7 @@ export interface Api {
           isEnded?: boolean
           weeklyMinutes?: number | null
           name?: string
+          code?: string | null
           kind?: 'class' | 'group'
           level?: string | null
           levelRef?: string | null
@@ -813,6 +818,8 @@ export interface Api {
           | 'sts'
         rowCount: number
       }>
+      schoolCode: string | null
+      isSchoolKnown: boolean
       missing: Array<
         'siecle_guardians' | 'siecle_nomenclature' | 'siecle_pupils' | 'siecle_structures' | 'sts'
       >
@@ -826,6 +833,7 @@ export interface Api {
           | 'course'
           | 'group'
           | 'guardian'
+          | 'head_teacher'
           | 'link'
           | 'membership'
           | 'pupil'

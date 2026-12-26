@@ -9,6 +9,8 @@ import { today } from '#services/calendar'
 import { csvKindOf } from '#services/import/columns'
 import { readCsv } from '#services/import/csv_reader'
 import { erasePreview } from '#services/import/import_purge_service'
+import type { OfficialKind } from '#services/import/official/closed_list'
+import { type OfficialTree, toSheets } from '#services/import/official/official_rows'
 import type { ImportPlan, ItemValues, PlanItem, Sheets } from '#services/import/plan_types'
 import { planImport } from '#services/import/planner'
 import { readSchoolState } from '#services/import/school_state'
@@ -26,6 +28,21 @@ function readSheet({ id: fileId, content, columns }: ImportFile) {
     return { fileId, line, values: Object.fromEntries(named), ...(isBroken && { isBroken }) }
   })
 }
+
+function readSheets(files: ImportFile[]) {
+  const sheets: Sheets = {}
+  for (const file of files) {
+    const kind = csvKindOf(file)
+    sheets[kind] = [...(sheets[kind] ?? []), ...readSheet(file)]
+  }
+  return sheets
+}
+
+const readTree = ({ id, kind, content }: ImportFile): OfficialTree => ({
+  id,
+  kind: kind as OfficialKind,
+  root: JSON.parse(content.toString()),
+})
 
 function countItems(items: PlanItem[]): ItemCount[] {
   const counts = new Map<string, ItemCount>()
@@ -72,7 +89,7 @@ const isOpenDoubt = ({ action, values }: PlanItem) => action === 'doubt' && !val
 export default class ImportPreview {
   constructor(private client: TransactionClientContract) {}
 
-  async compute({ id, schoolYearId }: Import, readerId: string) {
+  async compute({ id, schoolYearId, source }: Import, readerId: string) {
     const { client } = this
     const year = await lockOpenYear(schoolYearId, client)
     const rights = await new RightsService().load(readerId, today(), client)
@@ -82,17 +99,14 @@ export default class ImportPreview {
       .where('importId', id)
       .orderBy('createdAt')
       .orderBy('id')
-    const sheets: Sheets = {}
-    for (const file of files) {
-      const kind = csvKindOf(file)
-      sheets[kind] = [...(sheets[kind] ?? []), ...readSheet(file)]
-    }
+    const sheets = source === 'official' ? toSheets(files.map(readTree)) : readSheets(files)
     const answers = await client
       .from('import_decisions')
       .where('import_id', id)
       .select('key', 'choice')
     const decisions = new Map<string, string>(answers.map(({ key, choice }) => [key, choice]))
-    const plan = planImport(sheets, await readSchoolState(year, rights, client), decisions)
+    const state = await readSchoolState(year, rights, source, client)
+    const plan = planImport(sheets, state, decisions)
     return { plan, year, rights }
   }
 

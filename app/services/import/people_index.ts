@@ -7,6 +7,7 @@ export interface Identity {
   birthDate: string | null
   number: string
   nationalNumber: string | null
+  staffNumber: string | null
   email: string
   phone: string
 }
@@ -52,6 +53,7 @@ export const isNew = (ref: Ref) => ref.startsWith('new:')
 export class PeopleIndex {
   private byRef = new Map<Ref, KnownPerson>()
   private byNumber = new Map<string, KnownPerson>()
+  private byStaffNumber = new Map<string, KnownPerson>()
   private byNational = new Map<string, KnownPerson>()
   private byName = new Map<string, KnownPerson[]>()
 
@@ -71,6 +73,7 @@ export class PeopleIndex {
     for (const [role, number] of Object.entries(person.numbers)) {
       this.byNumber.set(`${role} ${number}`, person)
     }
+    if (person.staffNumber) this.byStaffNumber.set(person.staffNumber, person)
     if (person.nationalNumber) this.byNational.set(person.nationalNumber, person)
     const lastNames = [person.lastName, person.usageName].filter((name) => name !== null)
     for (const key of new Set(lastNames.map((name) => nameKey(person.firstName, name)))) {
@@ -90,6 +93,13 @@ export class PeopleIndex {
 
   numbered(role: PersonRole, number: string) {
     return this.byNumber.get(`${role} ${number}`)
+  }
+
+  /**
+   * The next lines of the files can then find this person by number.
+   */
+  claimNumber(role: PersonRole, number: string, person: KnownPerson) {
+    this.byNumber.set(`${role} ${number}`, person)
   }
 
   national(number: string) {
@@ -196,6 +206,8 @@ export class PeopleIndex {
   findTeacher(who: Identity): Match {
     const numbered = this.matchNumber('teacher', who)
     if (numbered) return numbered
+    const holder = who.staffNumber ? this.byStaffNumber.get(who.staffNumber) : undefined
+    if (holder) return this.confirm(holder, who)
 
     const namesakes = this.namesakes('teacher', who).filter(({ isPupil }) => !isPupil)
     const recognized = namesakes.filter(({ isNamedTeacher }) => isNamedTeacher)

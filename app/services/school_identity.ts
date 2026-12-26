@@ -8,6 +8,19 @@ import { imageTypeOf } from '#services/image_kind'
 import SecurityLog from '#services/security_log'
 
 /**
+ * Creates the only row of settings when it is missing, and locks it.
+ */
+export async function lockSchoolSettings(client: TransactionClientContract) {
+  const now = new Date()
+  await client.rawQuery(
+    `insert into school_settings (id, created_at, updated_at) values (?, ?, ?)
+     on conflict (is_only) do nothing`,
+    [randomUUID(), now, now] as any
+  )
+  return SchoolSettings.query({ client }).forUpdate().firstOrFail()
+}
+
+/**
  * Name and logo of the school
  */
 export default class SchoolIdentity {
@@ -57,13 +70,7 @@ export default class SchoolIdentity {
    * otherwise be kept for ever.
    */
   private async lock(client: TransactionClientContract) {
-    const now = new Date()
-    await client.rawQuery(
-      `insert into school_settings (id, created_at, updated_at) values (?, ?, ?)
-       on conflict (is_only) do nothing`,
-      [randomUUID(), now, now] as any
-    )
-    return SchoolSettings.query({ client }).forUpdate().firstOrFail()
+    return lockSchoolSettings(client)
   }
 
   private log(detail: 'name' | 'logo', author: Author, trx: TransactionClientContract) {

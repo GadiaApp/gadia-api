@@ -15,7 +15,11 @@ export interface ImportRow {
   isBroken?: true
 }
 
-export type Sheets = Partial<Record<ImportKind, ImportRow[]>>
+/**
+ * The last two only come from the official files
+ */
+export type SheetKind = ImportKind | 'subjects' | 'headTeachers'
+export type Sheets = Partial<Record<SheetKind, ImportRow[]>>
 
 export type PersonRole = 'pupil' | 'guardian' | 'teacher'
 
@@ -125,6 +129,11 @@ export interface SchoolState {
   subjectTeachers: ReadonlySet<string>
 
   /**
+   * A class and its head teacher, such as "id id"
+   */
+  headTeachers: ReadonlySet<string>
+
+  /**
    * Digest of the last imported value, by row and field
    */
   imported: ReadonlyMap<string, string>
@@ -140,6 +149,7 @@ export const ITEM_SUBJECTS = [
   'membership',
   'course',
   'room',
+  'head_teacher',
 ] as const
 export type ItemSubject = (typeof ITEM_SUBJECTS)[number]
 
@@ -226,6 +236,11 @@ export interface ItemValues {
    * Their first day in the class
    */
   since?: string
+
+  /**
+   * Last day that the file gives to somebody who has left
+   */
+  leftOn?: string | null
   pupil?: string
   pupilRef?: Ref
   guardianRef?: Ref
@@ -236,6 +251,7 @@ export interface ItemValues {
   isEnded?: boolean
   weeklyMinutes?: number | null
   name?: string
+  code?: string | null
   kind?: GroupKind
   level?: string | null
   levelRef?: Ref | null

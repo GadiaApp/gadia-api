@@ -13,12 +13,14 @@ export function planImport(sheets: Sheets, state: SchoolState, decisions: Decisi
   const structure = new StructurePlanner(draft)
   const people = new PeoplePlanner(draft, structure)
 
+  structure.planSubjects(sheets.subjects ?? [])
   structure.planGroups(sheets.groups ?? [])
   people.planPupils(sheets.pupils ?? [])
   people.planGuardians(sheets.guardians ?? [])
   people.planTeachers(sheets.teachers ?? [])
   people.planMemberships(sheets.memberships ?? [])
   structure.planCourses(sheets.courses ?? [], people.people, people.waitingTeachers)
+  people.planHeadTeachers(sheets.headTeachers ?? [])
   structure.planRooms(sheets.rooms ?? [])
   return { items: draft.items, memory: draft.memory }
 }

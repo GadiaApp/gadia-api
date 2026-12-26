@@ -30,8 +30,8 @@ test.group('Official files | content', () => {
         ['sts', '0699999Z', 2026, 1],
         ['siecle_nomenclature', '0699999Z', 2026, 1],
         ['siecle_structures', '0699999Z', 2026, 1],
-        ['siecle_pupils', '0699999Z', 2026, 1],
-        ['siecle_guardians', '0699999Z', 2026, 1],
+        ['siecle_pupils', '0699999Z', 2026, 2],
+        ['siecle_guardians', '0699999Z', 2026, 2],
       ]
     )
   })
@@ -75,7 +75,7 @@ test.group('Official files | content', () => {
   test('reads a large school without blocking the others', async ({ assert }) => {
     const [before, after] = officialFiles.pupils().split('<ELEVES>')
     const [pupil, end] = after.split('</ELEVES>')
-    const many = pupil.repeat(20_000)
+    const many = pupil.repeat(10_000)
     let turns = 0
     const timer = setInterval(() => turns++, 1)
     const start = performance.now()

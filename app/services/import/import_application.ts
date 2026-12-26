@@ -19,9 +19,11 @@ import {
 import {
   writeCourses,
   writeGroups,
+  writeHeadTeachers,
   writeRooms,
   writeSubjects,
 } from '#services/import/write_structure'
+import { confirmSchool, rememberSchool } from '#services/import/official/school_code'
 import { inTransaction } from '#services/queue_service'
 
 /**
@@ -34,11 +36,12 @@ export default class ImportApplication {
    * Accepts the preview that somebody has read. The work is done in the
    * background.
    */
-  async start(id: string, readerId: string, fingerprint: string) {
+  async start(id: string, readerId: string, fingerprint: string, schoolCode?: string) {
     const { client } = this
     const found = await lockPreview(id, readerId, client)
     if (found.fingerprint !== fingerprint) throw new PreviewChanged()
     if (found.openDoubts > 0) throw new DoubtsLeft()
+    if (found.source === 'official') await confirmSchool(id, schoolCode, client)
     await found.merge({ state: 'applying', failure: null }).save()
     await ApplyImportJob.dispatch({ importId: id }).with(inTransaction(client))
   }
@@ -70,8 +73,10 @@ export default class ImportApplication {
     await writeGuardians(context)
     await writeTeachers(context)
     await writeCourses(context)
+    await writeHeadTeachers(context)
     await writeRooms(context)
-    await writeMemory(context)
+    await writeMemory(context, found.source)
+    if (found.source === 'official') await rememberSchool(id, client)
     await eraseContent([id], client)
     await found.merge({ state: 'applied', appliedAt: DateTime.now() }).save()
   }
