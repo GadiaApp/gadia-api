@@ -125,6 +125,71 @@ export interface Api {
     }
     response: { id: string }
   }
+  'closures.create_many': {
+    method: 'POST'
+    url: '/api/years/:id/closures/batch'
+    params: { id: string | number }
+    query: {}
+    body: {
+      closures: Array<{
+        name: string
+        startsOn: string
+        endsOn: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+      }>
+    }
+    response: { added: number }
+  }
+  'closures.read_official': {
+    method: 'GET'
+    url: '/api/years/:id/official-closures'
+    params: { id: string | number }
+    query: {
+      academy:
+        | 'aix-marseille'
+        | 'amiens'
+        | 'besancon'
+        | 'bordeaux'
+        | 'clermont-ferrand'
+        | 'corse'
+        | 'creteil'
+        | 'dijon'
+        | 'grenoble'
+        | 'guadeloupe'
+        | 'guyane'
+        | 'lille'
+        | 'limoges'
+        | 'lyon'
+        | 'martinique'
+        | 'mayotte'
+        | 'montpellier'
+        | 'nancy-metz'
+        | 'nancy-metz-moselle'
+        | 'nantes'
+        | 'nice'
+        | 'normandie'
+        | 'orleans-tours'
+        | 'paris'
+        | 'poitiers'
+        | 'polynesie'
+        | 'reims'
+        | 'rennes'
+        | 'reunion'
+        | 'saint-pierre-et-miquelon'
+        | 'strasbourg'
+        | 'toulouse'
+        | 'versailles'
+    }
+    body: {}
+    response: Array<{
+      isKnown: boolean
+      name: string
+      kind: 'bridge' | 'holidays' | 'public_holiday'
+      isLocal: boolean
+      startsOn: string
+      endsOn: string
+    }>
+  }
   'closures.remove': {
     method: 'DELETE'
     url: '/api/closures/:id'
@@ -230,6 +295,7 @@ export interface Api {
     query: {}
     body: {
       weeklyMinutes?: number | string | null
+      version: number | string
       subjectId: string
       groupIds: Array<string>
       teachers: Array<{
@@ -238,7 +304,6 @@ export interface Api {
         id?: string | null
         teacherId: string
       }>
-      version: number | string
     }
     response: null
   }

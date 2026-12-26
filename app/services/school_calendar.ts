@@ -68,6 +68,8 @@ export async function lockOpenYear(id: string, client: TransactionClientContract
   return year
 }
 
+export const daysOf = ({ startsOn, endsOn }: Period) => `${startsOn} ${endsOn}`
+
 const LINKS = {
   enrolments: 'group_id in (select id from groups where school_year_id = :year)',
   head_teachers: 'group_id in (select id from groups where school_year_id = :year)',
@@ -175,6 +177,26 @@ export default class SchoolCalendar {
     const year = await this.openYear(yearId)
     checkInside(values, year)
     return ClosedPeriod.create({ ...values, schoolYearId: year.id }, { client: this.client })
+  }
+
+  /**
+   * Leaves out those that the year already has on the same days: adding a
+   * calendar twice changes nothing.
+   */
+  async createClosures(yearId: string, values: Closure[]) {
+    const year = await this.openYear(yearId)
+    for (const closure of values) checkInside(closure, year)
+    const present = await year.related('closures').query()
+    const known = new Set(present.map(daysOf))
+    const missing = values.filter((closure) => {
+      const days = daysOf(closure)
+      return !known.has(days) && known.add(days)
+    })
+    await ClosedPeriod.createMany(
+      missing.map((closure) => ({ ...closure, schoolYearId: year.id })),
+      { client: this.client }
+    )
+    return missing.length
   }
 
   async changeClosure(id: string, values: Partial<Closure>) {

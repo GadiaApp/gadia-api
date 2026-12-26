@@ -48,6 +48,19 @@ export class YearsOverlap extends Exception {
   static message = 'Another school year already covers a part of these dates'
 }
 
+/**
+ * The official calendars did not answer, or no longer have the same form
+ */
+export class OfficialCalendarUnreachable extends Exception {
+  static status = 503
+  static code = 'E_OFFICIAL_CALENDAR_UNREACHABLE'
+  static message = 'The official calendar cannot be read for the moment'
+
+  constructor(options?: ErrorOptions) {
+    super(undefined, options)
+  }
+}
+
 export class YearOver extends Exception {
   static status = 409
   static code = 'E_YEAR_OVER'
