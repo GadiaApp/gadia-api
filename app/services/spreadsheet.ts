@@ -9,6 +9,12 @@ export type CellValue = string | number | null
  */
 const FORMULA = /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]|^[\t\r\n]/u
 
+/**
+ * The same after a separator inside a cell: a spreadsheet that expects commas
+ * would cut the cell there.
+ */
+const INNER_FORMULA = /(?<=[^])([,;\t\r\n][\s"\p{Cc}\p{Cf}]*)(?=[=+\-@＝＋－＠])/gu
+
 const quote = (text: string) => `"${text.replaceAll('"', '""')}"`
 
 /**
@@ -17,7 +23,7 @@ const quote = (text: string) => `"${text.replaceAll('"', '""')}"`
  */
 function writeCell(value: CellValue) {
   if (typeof value === 'number') return quote(String(value))
-  const text = value ?? ''
+  const text = (value ?? '').replace(INNER_FORMULA, "$1'")
   return quote(FORMULA.test(text) ? `'${text}` : text)
 }
 

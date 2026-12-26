@@ -4,6 +4,7 @@ import type Person from '#models/person'
 import { activeOn } from '#services/calendar'
 import FamilyService from '#services/family_service'
 import { byName, describeName } from '#services/names'
+import { groupBy } from '#services/group_by'
 import type { Rights } from '#services/rights_service'
 
 const isSchool = ({ scope }: Grant) => scope.kind === 'school'
@@ -30,8 +31,7 @@ export default class PupilRecords {
   /**
    * A pupil often lives at the address of a guardian who hides it: families
    * then see no address. A family can share the session of the pupil, so the
-   * pupil does not see it either. "protectedIds" tells whose address is hidden
-   * from somebody.
+   * pupil does not see it either.
    */
   async recordsOf(pupils: Person[]) {
     const grants = await this.rights.explainEach(
@@ -62,15 +62,14 @@ export default class PupilRecords {
           ] as const
         })
     )
-    return { records, protectedIds, grants }
+    return { records, grants }
   }
 
   /**
    * Only the school life and the management see a hidden address, and who lost
    * their access or will. The teachers, when the school allows it, only see whom to
    * reach. Someone who works at the school never sees how to reach their
-   * own family: a colleague answers in their place. "protectedIds" tells whose
-   * address is hidden from somebody.
+   * own family: a colleague answers in their place.
    */
   async guardiansOf(pupilIds: string[]) {
     const { day } = this.rights
@@ -82,10 +81,11 @@ export default class PupilRecords {
     const forSchool = [...grants].filter(([, grant]) => isSchool(grant)).map(([id]) => id)
     const later = await this.plannedFor(forSchool)
     const relatives = await this.family.relativesOf(this.rights.personId)
+    const [currentOf, plannedOf] = [links, later].map((all) => groupBy(all, (link) => link.pupilId))
     const guardians = new Map(
       [...grants].map(([pupilId, grant]) => {
-        const current = links.filter((link) => link.pupilId === pupilId)
-        const planned = later.filter((link) => link.pupilId === pupilId)
+        const current = currentOf(pupilId)
+        const planned = plannedOf(pupilId)
         const known = new Set(current.map(({ guardianId }) => guardianId))
         const described = [
           ...current,
@@ -108,12 +108,7 @@ export default class PupilRecords {
         return [pupilId, described] as const
       })
     )
-    const protectedIds = new Set(
-      [...links, ...later]
-        .filter(({ guardian }) => guardian.isContactConfidential)
-        .map(({ guardianId }) => guardianId)
-    )
-    return { guardians, protectedIds, grants }
+    return { guardians, grants }
   }
 
   /**

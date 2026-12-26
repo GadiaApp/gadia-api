@@ -11,6 +11,7 @@ import { activeOn, dayWithin } from '#services/calendar'
 import { listCourses } from '#services/course_directory'
 import GroupDirectory from '#services/group_directory'
 import PeopleDirectory from '#services/people_directory'
+import { findProtectedContacts } from '#services/protected_contacts'
 import PupilRecords from '#services/pupil_records'
 import type { Rights } from '#services/rights_service'
 import { type CellValue, writeAddress, writePhone, writeSpreadsheet } from '#services/spreadsheet'
@@ -67,12 +68,30 @@ function writeDuration(minutes: number | null) {
   return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`
 }
 
-function writeContact(contact: Contact | undefined, isProtected: boolean): CellValue[] {
-  if (!contact) return ['', '', '']
-  if (contact.isContactHidden) return [HIDDEN, HIDDEN, HIDDEN]
-  if (isProtected) return [PROTECTED, PROTECTED, PROTECTED]
-  return [writePhone(contact.phone), contact.contactEmail, writeAddress(contact.postalAddress)]
+/**
+ * Returns a function that writes how to reach somebody, once it knows who is
+ * protected among them
+ */
+async function contactWriter(personIds: string[]) {
+  const { contacts, addresses } = await findProtectedContacts(personIds)
+  return (id: string | undefined, contact: Contact | undefined): CellValue[] => {
+    if (!id || !contact) return ['', '', '']
+    if (contact.isContactHidden) return [HIDDEN, HIDDEN, HIDDEN]
+    if (contacts.has(id)) return [PROTECTED, PROTECTED, PROTECTED]
+    return [
+      writePhone(contact.phone),
+      contact.contactEmail,
+      addresses.has(id) ? PROTECTED : writeAddress(contact.postalAddress),
+    ]
+  }
 }
+
+/**
+ * Leaves out a guardian who lost their access, and one whose access has not
+ * started. Only the school life and the management know of the latter.
+ */
+const isPresent = ({ access, next }: { access: string | null; next: object | null }) =>
+  access !== 'none' && !(access === null && next)
 
 const asFileName = (text: string) =>
   text
@@ -105,6 +124,7 @@ export default class ListExports {
     const asGuardian = await this.guardianContacts(
       extras.contacts ? persons.map(({ id }) => id) : []
     )
+    const writeContact = await contactWriter(persons.map(({ id }) => id))
     const headers = [
       'Nom',
       'Prénom',
@@ -117,7 +137,6 @@ export default class ListExports {
     const rows = people.map((person) => {
       const record = own.records.get(person.id)
       const functions = person.functions.flatMap(({ levels }) => levels)
-      const isProtected = own.protectedIds.has(person.id) || asGuardian.protectedIds.has(person.id)
       return [
         person.lastName,
         person.firstName,
@@ -126,7 +145,7 @@ export default class ListExports {
         ACCOUNT_NAMES[person.account?.status ?? 'none'],
         ...(extras.nationalNumber ? [record?.nationalNumber ?? null] : []),
         ...(extras.contacts
-          ? writeContact(record ?? asGuardian.contacts.get(person.id), isProtected)
+          ? writeContact(person.id, record ?? asGuardian.contacts.get(person.id))
           : []),
       ]
     })
@@ -145,8 +164,9 @@ export default class ListExports {
       needsRecord ? await Person.query().whereIn('id', ids) : []
     )
     const family = await this.records.guardiansOf(extras.guardians ? ids : [])
-    const guardiansOf = (id: string) =>
-      (family.guardians.get(id) ?? []).filter(({ access }) => access !== 'none')
+    const guardiansOf = (id: string) => (family.guardians.get(id) ?? []).filter(isPresent)
+    const guardianIds = ids.flatMap((id) => guardiansOf(id).map((guardian) => guardian.id))
+    const writeContact = await contactWriter([...ids, ...guardianIds])
     const columns = Math.max(0, ...ids.map((id) => guardiansOf(id).length))
     const numbers = Array.from({ length: columns }, (_, index) => index)
     const headers = [
@@ -171,12 +191,12 @@ export default class ListExports {
         writeDay(pupil.arrivedOn),
         writeDay(pupil.leavesOn),
         ...(extras.nationalNumber ? [record?.nationalNumber ?? null] : []),
-        ...(extras.contacts ? writeContact(record, own.protectedIds.has(pupil.id)) : []),
+        ...(extras.contacts ? writeContact(pupil.id, record) : []),
         ...numbers.flatMap((index) => {
           const guardian = guardians.at(index)
           return [
             guardian ? `${guardian.lastName} ${guardian.firstName}` : null,
-            ...writeContact(guardian, !!guardian && family.protectedIds.has(guardian.id)),
+            ...writeContact(guardian?.id, guardian),
           ]
         }),
       ]
@@ -215,13 +235,13 @@ export default class ListExports {
       this.rights.day
     )
     const pupilIds = [...new Set(links.map(({ pupilId }) => pupilId))]
-    const { guardians, protectedIds, grants } = await this.records.guardiansOf(pupilIds)
+    const { guardians, grants } = await this.records.guardiansOf(pupilIds)
     const contacts = new Map<string, Contact>()
     for (const { pupilId, guardianId } of links) {
       const found = guardians.get(pupilId)?.find(({ id }) => id === guardianId)
       if (found && !contacts.get(guardianId)?.isContactHidden) contacts.set(guardianId, found)
     }
-    return { contacts, protectedIds, grants: [...grants.values()] }
+    return { contacts, grants: [...grants.values()] }
   }
 
   private finish(name: string, table: CellValue[][], grants: Grant[]): Export {

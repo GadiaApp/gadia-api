@@ -94,6 +94,40 @@ test.group('Exports | pupils of a class', (group) => {
     assert.include(content, 'Confidentiel')
   })
 
+  test('never write it through the rest of the family', async ({ client, assert }) => {
+    const { management, cpe, lea, martin, marc, classUrl } = await setup(client)
+    const home = { postalAddress: '9 rue Secrète', phone: '+33639984444' }
+    await Person.query().where({ id: marc.id }).update(home)
+    const urls = [`${classUrl}?${EVERYTHING}`, '/api/people/export?contacts=1']
+    const check = async () => {
+      for (const url of urls) {
+        for (const { browser } of [management, cpe]) {
+          const { content } = await dataOf(browser, 'GET', url)
+          assert.notInclude(content, '9 rue Secrète')
+          assert.include(content, '06 39 98 44 44')
+        }
+      }
+    }
+    await check()
+    await Person.query().where({ id: martin.id }).update({ isContactConfidential: false })
+    await Person.query().where({ id: lea.id }).update({ isContactConfidential: true })
+    await check()
+  })
+
+  test('never write the address that the reader hides', async ({ client, assert }) => {
+    const { martin, classUrl } = await setup(client)
+    const browser = await signInAs(client, martin.id)
+    const { lineOf } = await linesOf(browser, `${classUrl}?contacts=1`)
+    assert.equal(lineOf('Martin', 'Léa')['Adresse'], 'Confidentiel')
+  })
+
+  test('leave out a guardian whose access has not started', async ({ client, assert }) => {
+    const { management, pupilOfMartin, marc, classUrl } = await setup(client)
+    await addGuardian(marc, pupilOfMartin, 'full', { startsOn: '2027-03-01' })
+    const { lineOf } = await linesOf(management.browser, `${classUrl}?guardians=1`)
+    assert.equal(lineOf('Roussel', 'Nina')['Responsable 2'], '')
+  })
+
   test('leave out what a teacher or an administrator cannot read', async ({ client, assert }) => {
     const { admin, martin, classUrl } = await setup(client)
     const teacher = await signInAs(client, martin.id)

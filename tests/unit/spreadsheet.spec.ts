@@ -25,6 +25,12 @@ test.group('Spreadsheet', () => {
     assert.equal(cellOf('\tMartin'), `"'\tMartin"`)
   })
 
+  test('protects a sheet that expects commas', ({ assert }) => {
+    assert.equal(cellOf('Jean,=1+1'), `"Jean,'=1+1"`)
+    assert.equal(cellOf('Jean; "@x'), `"Jean; ""'@x"`)
+    assert.equal(cellOf('3 rue Haute, 69000 Lyon'), '"3 rue Haute, 69000 Lyon"')
+  })
+
   test('leaves the ordinary names alone', ({ assert }) => {
     for (const name of ['Martin-Roy', 'D’Arc', 'a+b@example.test', '2de B', "O'Neil"]) {
       assert.equal(cellOf(name), `"${name}"`)
