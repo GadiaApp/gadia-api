@@ -1,3 +1,4 @@
+import db from '@adonisjs/lucid/services/db'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Course from '#models/course'
@@ -29,7 +30,7 @@ export async function findFormerYear(year: SchoolYear, day: string) {
 
 /**
  * Keeps the pupils of the former year who have no class in the next one. Gadia
- * cannot tell those who leave the school from those who stay.
+ * only knows that some leave the school once it has been told.
  */
 export function keepToPlace(
   query: PeopleQuery,
@@ -39,6 +40,7 @@ export function keepToPlace(
   return query
     .whereHas('enrolments', (link) => activeOn(inClassOf(former.id)(link), former.day))
     .whereDoesntHave('enrolments', inClassOf(yearId))
+    .whereNotIn('id', db.from('departures').select('pupil_id'))
 }
 
 const countOf = async (query: any) => {

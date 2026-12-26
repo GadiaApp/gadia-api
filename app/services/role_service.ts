@@ -1,27 +1,30 @@
 import db from '@adonisjs/lucid/services/db'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { HeldRole } from '#contracts/rights'
+import { hasArrived, isFollowed } from '#services/pupil_scope'
 
 const isActive = (table: string) =>
   `${table}.starts_on <= :day and (${table}.ends_on is null or ${table}.ends_on >= :day)`
 
 /**
- * A link without a last day stops with the school year of its group or course
+ * A link without a last day stops with the school year of its course
  */
-const inYear = (table: 'groups' | 'courses', column: string) => `
-  join ${table} on ${table}.id = link.${column}
-  join school_years on school_years.id = ${table}.school_year_id
+const TAUGHT_IN_YEAR = `
+  join courses on courses.id = link.course_id
+  join school_years on school_years.id = courses.school_year_id
     and :day between school_years.starts_on and school_years.ends_on
 `
 
 const rolesQuery = (person: string) => `
   select 'pupil' as role, null::uuid[] as levels where exists
-    (select from enrolments link ${inYear('groups', 'group_id')} where pupil_id = ${person} and ${isActive('link')})
+    (select from people where people.id = ${person}
+      and ${isFollowed('people.id', ':day')} and ${hasArrived('people.id', ':day')})
   union all select 'guardian', null where exists
     (select from guardianships link
-      where guardian_id = ${person} and access <> 'none' and ${isActive('link')})
+      where guardian_id = ${person} and access <> 'none' and ${isActive('link')}
+        and ${isFollowed('link.pupil_id', ':day')})
   union all select 'teacher', null where exists
-    (select from teachings link ${inYear('courses', 'course_id')} where teacher_id = ${person} and ${isActive('link')})
+    (select from teachings link ${TAUGHT_IN_YEAR} where teacher_id = ${person} and ${isActive('link')})
   union all select role,
     (select array_agg(level_id) from staff_role_levels where staff_role_id = link.id)
     from staff_roles link where person_id = ${person} and ${isActive('link')}

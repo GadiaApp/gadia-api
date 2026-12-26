@@ -1802,6 +1802,70 @@
         }
       }
     },
+    "/api/departures/cancel": {
+      "post": {
+        "operationId": "enrolments.cancel_departure",
+        "summary": "enrolments.cancel_departure",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["pupilIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/class-changes": {
       "post": {
         "operationId": "enrolments.change_class",
@@ -1819,20 +1883,20 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "fromId": {
-                    "type": "string"
-                  },
-                  "toId": {
-                    "type": "string"
-                  },
                   "pupilIds": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "fromId": {
+                    "type": "string"
+                  },
+                  "toId": {
+                    "type": "string"
                   }
                 },
-                "required": ["fromId", "toId", "pupilIds"]
+                "required": ["pupilIds", "fromId", "toId"]
               }
             }
           }
@@ -2023,6 +2087,73 @@
                         }
                       },
                       "required": ["id", "namesakes"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/departures": {
+      "post": {
+        "operationId": "enrolments.depart",
+        "summary": "enrolments.depart",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "lastDay": {
+                    "type": "string"
+                  }
+                },
+                "required": ["pupilIds", "lastDay"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -8048,6 +8179,10 @@
                             "required": ["id", "kind", "name"]
                           }
                         },
+                        "departure": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "record": {
                           "type": "object",
                           "properties": {
@@ -8163,7 +8298,15 @@
                           "type": "string"
                         }
                       },
-                      "required": ["groups", "record", "guardians", "id", "firstName", "lastName"]
+                      "required": [
+                        "groups",
+                        "departure",
+                        "record",
+                        "guardians",
+                        "id",
+                        "firstName",
+                        "lastName"
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]

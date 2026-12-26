@@ -180,7 +180,9 @@ test.group('Rights | reference cases', (group) => {
     assert.deepEqual(await visible(martin.id), ['Léa', 'Nina'])
   })
 
-  test('forget a pupil who left, except for the management', async ({ assert }) => {
+  test('hide a pupil who left from their teachers, and from themselves after the year', async ({
+    assert,
+  }) => {
     const { martin, pupilOfMartin, classB } = await createReferenceSchool()
     const { id: manager } = await giveRole('management')
     const link = { pupilId: pupilOfMartin.id, groupId: classB.id }
@@ -188,7 +190,8 @@ test.group('Rights | reference cases', (group) => {
     assert.include(await visible(martin.id, DAY), 'Nina')
     assert.notInclude(await visible(martin.id, '2026-10-02'), 'Nina')
     assert.include(await visible(manager, '2026-10-02'), 'Nina')
-    assert.isEmpty(await visible(pupilOfMartin.id, '2026-10-02'))
+    assert.deepEqual(await visible(pupilOfMartin.id, '2027-08-31'), ['Nina'])
+    assert.isEmpty(await visible(pupilOfMartin.id, '2027-09-01'))
   })
 
   test('stop with the school year, even without a last day', async ({ assert }) => {

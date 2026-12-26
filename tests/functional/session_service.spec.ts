@@ -5,6 +5,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import type { Role } from '#contracts/session'
 import type Account from '#models/account'
 import Enrolment from '#models/enrolment'
+import Group from '#models/group'
 import Guardianship from '#models/guardianship'
 import type Person from '#models/person'
 import Session from '#models/session'
@@ -26,16 +27,25 @@ async function rolesOf(person: string, day: string) {
   return held.map(({ role }) => role)
 }
 
+async function findClass() {
+  const found = await Group.findBy('name', '2de A')
+  if (found) return found
+  const { classA } = await createStructure()
+  return classA
+}
+
 async function give(person: Person, role: Role) {
   if (role === 'pupil' || role === 'teacher') {
-    const { classA } = await createStructure()
-    const link = { groupId: classA.id, startsOn: START }
+    const { id: groupId } = await findClass()
+    const link = { groupId, startsOn: START }
     return role === 'pupil'
       ? Enrolment.create({ ...link, pupilId: person.id, kind: 'class' })
       : createTeaching({ ...link, teacherId: person.id, subject: 'Maths' })
   }
   if (role === 'guardian') {
     const { id: pupilId } = await createPerson('Léa')
+    const { id: groupId } = await findClass()
+    await Enrolment.create({ groupId, pupilId, kind: 'class', startsOn: START })
     return Guardianship.create({ pupilId, guardianId: person.id, access: 'full', startsOn: START })
   }
   return StaffRole.create({ personId: person.id, role, startsOn: START })

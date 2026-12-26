@@ -110,6 +110,15 @@ export class LastingGain extends Exception {
 }
 
 /**
+ * A pupil cannot both leave and be placed after their departure
+ */
+export class DepartureAhead extends Exception {
+  static status = 409
+  static code = 'E_DEPARTURE_AHEAD'
+  static message = 'This pupil is about to leave: cancel the departure first'
+}
+
+/**
  * A person without any link is no longer seen as a pupil
  */
 export class LastEnrolment extends Exception {
