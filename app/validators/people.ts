@@ -48,6 +48,26 @@ export const personChangeValidator = vine.create({
   firstName: line(100).optional(),
   lastName: line(100).optional(),
   birthDate: day().nullable().optional(),
+  nationalNumber: vine
+    .string()
+    .toUpperCase()
+    .regex(/^[0-9A-Z]{10}[A-Z]$/)
+    .nullable()
+    .optional(),
+  birthPlace: line(100).nullable().optional(),
+  ...contact(),
+})
+
+export const staffChangeValidator = vine.create({
+  params: vine.object({ id: personId() }),
+  firstName: line(100).optional(),
+  lastName: line(100).optional(),
+  staffNumber: vine
+    .string()
+    .toUpperCase()
+    .regex(/^[0-9A-Z]{13}$/)
+    .nullable()
+    .optional(),
   ...contact(),
 })
 

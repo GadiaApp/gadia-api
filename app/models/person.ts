@@ -32,6 +32,24 @@ export default class Person extends UuidModel {
   declare birthDate: string | null
 
   /**
+   * INE, only filled for pupils
+   */
+  @column()
+  declare nationalNumber: string | null
+
+  /**
+   * Only filled for pupils: an examination asks for it
+   */
+  @column()
+  declare birthPlace: string | null
+
+  /**
+   * NUMEN, encrypted: see the service of staff numbers
+   */
+  @column({ serializeAs: null })
+  declare staffNumber: string | null
+
+  /**
    * Written by the school: it never gives access to the account
    */
   @column()

@@ -42,6 +42,9 @@ test.group('Import planner | pupils', () => {
         contactEmail: 'e@example.org',
         phone: null,
         postalAddress: null,
+        nationalNumber: null,
+        birthPlace: null,
+        staffNumber: null,
       },
       classRef: 'b',
       className: '2de B',
@@ -534,6 +537,51 @@ test.group('Import planner | classes and rooms', () => {
     assert.deepEqual(actions, [
       ['error', 'PUPIL_UNKNOWN'],
       ['error', 'PUPIL_UNKNOWN'],
+    ])
+  })
+
+  test('recognizes a pupil by national number', ({ assert }) => {
+    const lea = { ...pupil('lea', 'Léa', 'Martin', '2011-05-04'), nationalNumber: '123456789AB' }
+    const people = [lea]
+    const row = { ...LEA, nationalNumber: '123 456 789 ab' }
+    assert.deepEqual(see({ pupils: [row] }, { people }), [])
+    assert.deepEqual(see({ pupils: [{ ...row, birthDate: '05/05/2011' }] }, { people }), [
+      'conflict pupil Léa Martin birthDate',
+    ])
+    const stranger = { ...EMILE, nationalNumber: '123456789AB' }
+    assert.include(see({ pupils: [stranger] }, { people }), 'doubt pupil Émile Colin NUMBER_REUSED')
+    assert.include(
+      see({ pupils: [stranger] }, { people }, [['doubt:pupil:file:2', 'new']]),
+      'error pupil Émile Colin NATIONAL_NUMBER_TAKEN'
+    )
+  })
+
+  test('tells apart two pupils with other national numbers', ({ assert }) => {
+    const lea = { ...pupil('lea', 'Léa', 'Martin', '2011-05-04'), nationalNumber: '123456789AB' }
+    const other = { ...LEA, nationalNumber: '999999999ZZ', className: '2de A' }
+    assert.include(
+      see({ pupils: [other] }, { people: [lea] }),
+      'doubt pupil Lea MARTIN NATIONAL_NUMBER_DIFFERS'
+    )
+    const namesake = { ...other, birthDate: '09/09/2010' }
+    assert.include(see({ pupils: [namesake] }, { people: [lea] }), 'add pupil Lea MARTIN')
+    const wrong = { ...EMILE, nationalNumber: '12' }
+    assert.include(see({ pupils: [wrong] }), 'error pupil Émile Colin NATIONAL_NUMBER_WRONG')
+  })
+
+  test('adds a missing staff number, and never replaces one', ({ assert }) => {
+    const row = { lastName: 'Faure', firstName: 'Hélène', staffNumber: '12A3456789BCD' }
+    const teacher = (staffNumber: string | null) => ({
+      people: [
+        person('helene', 'Hélène', 'Faure', { isTeacher: true, isNamedTeacher: true, staffNumber }),
+      ],
+      enrolments: [],
+      guardianships: [],
+    })
+    assert.deepEqual(see({ teachers: [row] }, teacher(null)), ['change teacher Hélène Faure'])
+    assert.deepEqual(see({ teachers: [row] }, teacher('12A3456789BCD')), [])
+    assert.deepEqual(see({ teachers: [row] }, teacher('99Z9999999ZZZ')), [
+      'note teacher Hélène Faure STAFF_RECORD',
     ])
   })
 })

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { ImportClosed } from '#exceptions/import_exceptions'
 import Import, { type ImportFailure, type ItemCount } from '#models/import'
@@ -12,8 +12,10 @@ import { erasePreview } from '#services/import/import_purge_service'
 import type { ImportPlan, ItemValues, PlanItem, Sheets } from '#services/import/plan_types'
 import { planImport } from '#services/import/planner'
 import { readSchoolState } from '#services/import/school_state'
+import { hideStaffNumber } from '#services/import/values'
 import RightsService from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
+import { keyedHash } from '#services/secret'
 
 function readSheet({ id: fileId, content, columns }: ImportFile) {
   const { rows } = readCsv(content)
@@ -37,10 +39,29 @@ function countItems(items: PlanItem[]): ItemCount[] {
 }
 
 /**
- * The same files, answers and school always give the same text.
+ * The same files, answers and school always give the same text. It needs the key
+ * of the instance: the plan holds staff numbers, which could be guessed.
  */
-export const fingerprintOf = (plan: ImportPlan) =>
-  createHash('sha256').update(JSON.stringify(plan)).digest('hex')
+export const fingerprintOf = (plan: ImportPlan) => keyedHash('import-plan', JSON.stringify(plan))
+
+/**
+ * The preview tells that a number is there, without giving it.
+ */
+function hideStaffNumbers({ person, changes, ...values }: ItemValues): ItemValues {
+  return {
+    ...values,
+    ...(person && {
+      person: { ...person, staffNumber: person.staffNumber && hideStaffNumber(person.staffNumber) },
+    }),
+    ...(changes && {
+      changes: changes.map((change) =>
+        change.field === 'staffNumber'
+          ? { ...change, to: hideStaffNumber(String(change.to)) }
+          : change
+      ),
+    }),
+  }
+}
 
 const isOpenDoubt = ({ action, values }: PlanItem) => action === 'doubt' && !values.choice
 
@@ -104,7 +125,7 @@ export default class ImportPreview {
         id: randomUUID(),
         importId: id,
         position,
-        values: JSON.stringify(values) as unknown as ItemValues,
+        values: JSON.stringify(hideStaffNumbers(values)) as unknown as ItemValues,
       })),
       client
     )

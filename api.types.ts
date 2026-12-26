@@ -751,6 +751,9 @@ export interface Api {
             contactEmail: string | null
             phone: string | null
             postalAddress: string | null
+            nationalNumber: string | null
+            birthPlace: string | null
+            staffNumber: string | null
           }
           classRef?: string | null
           groups?: Array<{ ref: string; name: string }>
@@ -1301,6 +1304,9 @@ export interface Api {
         lastName: string
         usageName: string | null
         birthDate: string | null
+        nationalNumber: string | null
+        birthPlace: string | null
+        staffNumber: string | null
         contactEmail: string | null
         phone: string | null
         postalAddress: string | null
@@ -1336,6 +1342,8 @@ export interface Api {
       firstName?: string | null
       usageName?: string | null
       birthDate?: string | null
+      nationalNumber?: string | null
+      birthPlace?: string | null
       contactEmail?: string | null
       phone?: string | null
       postalAddress?: string | null
@@ -1352,7 +1360,7 @@ export interface Api {
       lastName?: string | null
       firstName?: string | null
       usageName?: string | null
-      birthDate?: string | null
+      staffNumber?: string | null
       contactEmail?: string | null
       phone?: string | null
       postalAddress?: string | null
@@ -1373,6 +1381,8 @@ export interface Api {
         contactEmail: string | null
         phone: string | null
         postalAddress: string | null
+        nationalNumber: string | null
+        birthPlace: string | null
         birthDate: string | null
       } | null
       guardians: Array<{

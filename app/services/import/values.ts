@@ -17,6 +17,22 @@ export const isLastDay = (day: string, startsOn: string, yearEndsOn: string) =>
   day <= yearEndsOn
 
 /**
+ * The number that the ministry gives to a pupil (INE), without its spaces
+ */
+export function readNationalNumber(text: string): string | null {
+  const number = text.replaceAll(/\s/g, '').toUpperCase()
+  return /^[0-9A-Z]{10}[A-Z]$/.test(number) ? number : null
+}
+
+/**
+ * The number that the ministry gives to its staff (NUMEN)
+ */
+export function readStaffNumber(text: string): string | null {
+  const number = text.replaceAll(/\s/g, '').toUpperCase()
+  return /^[0-9A-Z]{13}$/.test(number) ? number : null
+}
+
+/**
  * "LEFÈVRE-DUVAL" and "Lefevre Duval" are the same words.
  */
 export const plain = (text: string) =>
@@ -88,3 +104,18 @@ export const readAccess = (text: string): GuardianAccess | null => ACCESS[plain(
  */
 export const phoneDigits = (text: string) =>
   text.replaceAll(/[^\d+]/g, '').replace(/^(?:\+33|0033)/, '0')
+
+const STAFF_NUMBER_INSIDE = /\d{2}[\s._/-]?[a-z](?:[\s._/-]?\d){7}(?:[\s._/-]?[a-z]){3}/i
+
+/**
+ * Finds a staff number in the middle of a text too, or cut by separators
+ */
+export const hasStaffNumber = (text: string) =>
+  STAFF_NUMBER_INSIDE.test(text) || (/\d/.test(text) && readStaffNumber(text) !== null)
+
+/**
+ * Shows that a staff number is there, without giving it. A wrong one is hidden
+ * whole: its end could be most of it.
+ */
+export const hideStaffNumber = (text: string) =>
+  `••••••••••${readStaffNumber(text) ? text.trim().slice(-3) : ''}`
