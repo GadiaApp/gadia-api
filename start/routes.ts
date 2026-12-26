@@ -210,6 +210,7 @@ router
     router.delete('/api/groups/:id', [GroupsController, 'remove'])
     router.put('/api/groups/:id/head-teachers', [GroupsController, 'chooseHeadTeachers'])
     router.get('/api/teachers', [TeachersController, 'index'])
+    router.get('/api/subject-teachers', [SubjectTeachersController, 'index'])
     router.get('/api/subjects/:id/teachers', [SubjectTeachersController, 'show'])
     router.put('/api/subjects/:id/teachers', [SubjectTeachersController, 'update'])
     router.get('/api/years/:id/courses', [CoursesController, 'index'])

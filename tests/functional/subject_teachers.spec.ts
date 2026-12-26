@@ -45,6 +45,26 @@ test.group('Teachers of a subject', (group) => {
     ])
   })
 
+  test('are listed at once, with all their subjects', async ({ client, assert }) => {
+    const { browser, subjectId, choose, martin, substitute, lea } = await setup(client)
+    const english = await findSubject('Anglais')
+    const all = '/api/subject-teachers'
+    assert.deepEqual(await dataOf(browser, 'GET', all), [])
+    await choose(martin.id, substitute.id)
+    await codeOf(browser, 'PUT', `/api/subjects/${english.id}/teachers`, {
+      teacherIds: [martin.id],
+    })
+    const teachers: { id: string; subjectIds: string[] }[] = await dataOf(browser, 'GET', all)
+    const found = new Map(teachers.map(({ id, subjectIds }) => [id, subjectIds]))
+    assert.sameMembers([...found.keys()], [martin.id, substitute.id])
+    assert.sameMembers(found.get(martin.id)!, [subjectId, english.id])
+    assert.deepEqual(found.get(substitute.id), [subjectId])
+    const teacher = await signInAs(client, martin.id)
+    assert.equal(await codeOf(teacher, 'GET', all), 'E_RIGHT_MISSING')
+    const pupil = await signInAs(client, lea.id)
+    assert.equal(await codeOf(pupil, 'GET', all), 'E_RIGHT_MISSING')
+  })
+
   test('do not see any pupil because of it', async ({ client, assert }) => {
     const { choose, classB, browser } = await setup(client)
     const newcomer = await createPerson('Enzo', 'Rey')

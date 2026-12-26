@@ -1,11 +1,21 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { ReferenceNotFound } from '#exceptions/structure_exceptions'
 import { changeStructure } from '#services/structure_change'
-import { chooseSubjectTeachers, listSubjectTeachers } from '#services/subject_teachers'
+import {
+  chooseSubjectTeachers,
+  listSubjectTeachers,
+  listTeachersOfSubjects,
+} from '#services/subject_teachers'
 import { subjectTeachersValidator } from '#validators/classes'
 import { idValidator } from '#validators/id'
 
 export default class SubjectTeachersController {
+  async index({ signedIn: { rights }, accessed }: HttpContext) {
+    const { teachers, grants } = await listTeachersOfSubjects(rights)
+    accessed({ kind: 'list', id: null }, grants)
+    return teachers
+  }
+
   async show({ request, signedIn: { rights }, accessed }: HttpContext) {
     const { params } = await request.validateUsing(idValidator)
     const { teachers, grants } = await listSubjectTeachers(params.id, rights)
