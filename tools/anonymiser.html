@@ -210,7 +210,7 @@
       moral civique mondes monde contemporain contemporains grands enjeux projet projets heures heure
       travaux diriges encadres stage professionnelles documentaire recherche`)
         const TITLE = /(^|[^\p{L}])(M|Mr|Mme|Mlle|Mrs|Ms)((?:[\s._-]+[\p{L}\p{M}]+){1,3})/giu
-        const LONG_NUMBER = /\d+(?:[\s._/-]\d+){2,}|\d{4,}/g
+        const LONG_NUMBER = /\d+(?:[^\p{L}\p{N}]+\d+)+|\d{3,}/gu
         const TAG = /^[A-Z][A-Z0-9_]{0,60}$/
         const MARKS = new Set(['epp', 'local', 'd', 'g', 'cg', 'td', 'tp'])
 
@@ -506,17 +506,29 @@
           }
         }
 
-        /**
-         * The names of the ministry are in capitals. Any other one is hidden, as it
-         * would be written in the report.
-         */
-        const safeTag = (name) => (TAG.test(name) && !/\d{4}/.test(name) ? name : 'INCONNU')
+        const KNOWN_TAGS = new Set(
+          [...RULES.keys(), ...Object.keys(KINDS), ...SHUFFLED].flatMap((path) =>
+            path.split(/[/@]/)
+          )
+        )
 
-        function renameTags(node) {
-          node.name = safeTag(node.name)
-          const attributes = new Map(node.attributes.map(([key, value]) => [safeTag(key), value]))
-          node.attributes = [...attributes]
-          node.children.forEach(renameTags)
+        /**
+         * The report gives the names of unknown elements. One that is not written as
+         * the ministry does, or that holds a name or a number, is hidden.
+         */
+        function isSafeTag(tag, names) {
+          if (KNOWN_TAGS.has(tag)) return true
+          const isPerson = tag.split('_').some((part) => part.length > 1 && names.has(plain(part)))
+          return TAG.test(tag) && !isPerson && !/\d{4}/.test(tag.replaceAll('_', ''))
+        }
+
+        function renameTags(node, names) {
+          const rename = (tag) => (isSafeTag(tag, names) ? tag : 'INCONNU')
+          node.name = rename(node.name)
+          node.attributes = [
+            ...new Map(node.attributes.map(([key, value]) => [rename(key), value])),
+          ]
+          for (const child of node.children) renameTags(child, names)
         }
 
         function shuffleLists(node) {
@@ -540,7 +552,6 @@
           if (new Set(kinds).size < kinds.length)
             throw new Error('Deux fichiers sont de la même sorte. Gardez le plus récent.')
 
-          for (const { root } of read) renameTags(root)
           const inventor = new Inventor()
           for (const { root } of read) {
             visit(root, '', (path, value) => {
@@ -548,6 +559,7 @@
               return value
             })
           }
+          for (const { root } of read) renameTags(root, inventor.names)
           return read.map(({ kind, encoding, root }) => {
             const emptied = new Map()
             const counts = new Map()

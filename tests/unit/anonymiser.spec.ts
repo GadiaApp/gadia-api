@@ -160,6 +160,8 @@ test.group('Anonymiser', () => {
       ['GR 0612345678', null],
       ['LAT 06 12 34 56 78', null],
       ['LAT 27/01/2011', null],
+      ['LAT 06  12 - 34, 56:78', null],
+      ['LAT 27/01', null],
       ['ANG BLA', null],
       ['Théâtre Mme Rose Latin', null],
     ])
@@ -176,7 +178,10 @@ test.group('Anonymiser', () => {
       assert.include([...labels], code)
       if (expected) assert.equal(code, expected)
       else
-        assert.notMatch(code, /faure|fau|\bli\b|mme latin|rose|latin$|zébulon|bla$|06|27.01|2011/i)
+        assert.notMatch(
+          code,
+          /faure|fau|\bli\b|mme latin|rose|latin$|zébulon|bla$|06|27.01|2011|56:78/i
+        )
     })
 
   test('hides a name written in a subject, and does not learn it', ({ assert }) => {
@@ -196,9 +201,12 @@ test.group('Anonymiser', () => {
     const text = officialFiles
       .sts()
       .replace('TYPE="local"', 'TYPE="LEROY"')
-      .replace('<SEXE>', '<DUPONT_Jean TEL_0612345678="a"/><SEXE>')
+      .replace(
+        '<SEXE>',
+        '<DUPONT_Jean TEL_0612345678="a"/><NOTE_FAURE TEL_06_12_34_56_78="a"/><SEXE>'
+      )
     const files = tool.run([{ bytes: Buffer.from(text) }])
-    assert.notMatch(`${textOf(files)}${tool.report(files)}`, /dupont|0612345678|leroy/i)
+    assert.notMatch(`${textOf(files)}${tool.report(files)}`, /dupont|faure|0612345678|06_12|leroy/i)
   })
 
   test('gives the same code to a group in each file', ({ assert }) => {
