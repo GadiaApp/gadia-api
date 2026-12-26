@@ -98,6 +98,10 @@ export const searchValidator = vine.create({
   page: vine.number().withoutDecimals().range([1, 10_000]).optional(),
 })
 
+/**
+ * "yearId" gives the year whose classes are printed: the next one, in summer.
+ */
 export const codesValidator = vine.create({
   personIds: vine.array(personId()).minLength(1).maxLength(200),
+  yearId: vine.string().uuid().toLowerCase().optional(),
 })

@@ -10,6 +10,7 @@ import { listCourses } from '#services/course_directory'
 import { byLabel, byName, describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 import { stateOf } from '#services/school_calendar'
+import { findFormerYear, keepToPlace } from '#services/year_preparation'
 
 const COUNTS = `
   select g.id,
@@ -133,17 +134,29 @@ export default class GroupDirectory {
   }
 
   /**
-   * Lists the pupils who follow a group without being in a class.
+   * Lists the pupils who follow a group without being in a class. For a year to
+   * come, also those of the year before who have no class yet: "formerClass" is
+   * then their present one.
    */
   async unplaced(yearId: string) {
-    const day = dayWithin(await findYear(yearId), this.rights.day)
+    const year = await findYear(yearId)
+    const day = dayWithin(year, this.rights.day)
+    const isToCome = stateOf(year, this.rights.day) === 'upcoming'
+    const former = isToCome ? await findFormerYear(year, this.rights.day) : null
     const inYear = (link: any) =>
       activeOn(link, day).whereHas('group', (group: any) => group.where('school_year_id', yearId))
     const pupils = await Person.query()
       .where(this.rights.pupils('pupil.enrol'))
-      .whereHas('enrolments', inYear)
-      .whereDoesntHave('enrolments', (link) => inYear(link).where('kind', 'class'))
+      .where((either) => {
+        either.where((here) =>
+          here
+            .whereHas('enrolments', inYear)
+            .whereDoesntHave('enrolments', (link) => inYear(link).where('kind', 'class'))
+        )
+        if (former) either.orWhere((there) => keepToPlace(there, yearId, former))
+      })
       .preload('enrolments', (link) => inYear(link).preload('group'))
+    const formerClasses = former ? await this.classesOf(pupils, former) : new Map<string, string>()
     const ids = pupils.map(({ id }) => id)
     const readable = await Person.query()
       .whereIn('id', ids)
@@ -154,6 +167,7 @@ export default class GroupDirectory {
         .map((pupil) => ({
           ...describeName(pupil),
           birthDate: known.has(pupil.id) ? pupil.birthDate : null,
+          formerClass: formerClasses.get(pupil.id) ?? null,
           groups: pupil.enrolments.map(({ group }) => group.name).sort(),
         }))
         .sort(byName),
@@ -162,5 +176,14 @@ export default class GroupDirectory {
         ...(await this.rights.explainAll('pupil.record', [...known])),
       ],
     }
+  }
+
+  private async classesOf(pupils: Person[], former: { id: string; day: string }) {
+    const pupilIds = pupils.map(({ id }) => id)
+    const links = await activeOn(Enrolment.query().whereIn('pupilId', pupilIds), former.day)
+      .where('kind', 'class')
+      .whereHas('group', (group) => group.where('schoolYearId', former.id))
+      .preload('group')
+    return new Map(links.map(({ pupilId, group }) => [pupilId, group.name]))
   }
 }
