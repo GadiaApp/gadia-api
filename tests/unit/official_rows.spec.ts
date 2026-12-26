@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { readOfficialFile } from '#services/import/official/official_file'
 import { toSheets } from '#services/import/official/official_rows'
+import { townName } from '#services/import/official/towns'
 import { planImport } from '#services/import/planner'
 import type { SchoolState } from '#services/import/plan_types'
 import { person, pupil, schoolState, summarize } from '#tests/helpers/import_state'
@@ -129,6 +130,24 @@ test.group('Official rows', () => {
   test('leave aside a course without a known subject', async ({ assert }) => {
     const seen = await see(EVERY, empty(), (text) => text.replaceAll('CODE="030202"', 'CODE="1"'))
     assert.include(seen, 'error course 2ANG2 SUBJECT_MISSING')
+  })
+
+  test('give the birth place as a name', async ({ assert }) => {
+    const placeOf = async (change?: (text: string) => string) => {
+      const { pupils } = await sheetsOf(['pupils'], change)
+      return pupils![0].values.birthPlace
+    }
+    assert.equal(await placeOf(), 'Lyon')
+    assert.equal(await placeOf((text) => text.replace('69123', '99999')), '')
+    const abroad = '<VILLE_NAISS>Porto</VILLE_NAISS><CODE_COMMUNE_INSEE_NAISS>'
+    const isAbroad = (text: string) => text.replace('<CODE_COMMUNE_INSEE_NAISS>', abroad)
+    assert.equal(await placeOf(isAbroad), 'Porto')
+  })
+
+  test('keep the name of a town before its merger', ({ assert }) => {
+    assert.equal(townName('50129', '2011-01-27'), 'Cherbourg-Octeville')
+    assert.equal(townName('50129', '2020-01-27'), 'Cherbourg-en-Cotentin')
+    assert.equal(townName('2a004', null), 'Ajaccio')
   })
 
   test('compare a large school in a few seconds', async ({ assert }) => {

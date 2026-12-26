@@ -142,7 +142,7 @@ test.group('Official imports', (group) => {
     const pupil = await Person.query()
       .where({ nationalNumber: OFFICIAL_NUMBERS.pupil })
       .firstOrFail()
-    assert.equal(pupil.firstName, 'Émile')
+    assert.deepEqual([pupil.firstName, pupil.birthPlace], ['Émile', 'Lyon'])
     const enrolments = await Enrolment.query().where({ pupilId: pupil.id }).preload('group')
     assert.sameMembers(
       enrolments.map((link) => link.group.name),

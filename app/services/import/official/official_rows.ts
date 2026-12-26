@@ -1,7 +1,9 @@
+import { today } from '#services/calendar'
 import type { OfficialKind } from '#services/import/official/closed_list'
 import { childrenOf, findAll, textOf, type XmlNode } from '#services/import/official/xml_reader'
+import { townName } from '#services/import/official/towns'
 import type { ImportRow, SheetKind, Sheets } from '#services/import/plan_types'
-import { readNationalNumber, readStaffNumber } from '#services/import/values'
+import { readBirthDate, readNationalNumber, readStaffNumber } from '#services/import/values'
 
 export interface OfficialTree {
   id: string
@@ -170,6 +172,7 @@ class OfficialRows {
     )
     for (const node of this.all('siecle_pupils', 'DONNEES', 'ELEVES', 'ELEVE')) {
       const origin = textOf(node, '@ELEVE_ID')
+      const birthDate = textOf(node, 'DATE_NAISS')
       const listed = places.get(origin) ?? []
       const codesOf = (isClass: boolean) =>
         listed
@@ -178,9 +181,11 @@ class OfficialRows {
       this.rows.add('pupils', this.idOf('siecle_pupils'), {
         ...describePerson(node, addresses),
         origin,
-        birthDate: textOf(node, 'DATE_NAISS'),
+        birthDate,
         nationalNumber: readNationalNumber(textOf(node, 'ID_NATIONAL')) ?? '',
-        birthPlace: textOf(node, 'VILLE_NAISS'),
+        birthPlace:
+          textOf(node, 'VILLE_NAISS') ||
+          townName(textOf(node, 'CODE_COMMUNE_INSEE_NAISS'), readBirthDate(birthDate, today())),
         className: codesOf(true)[0] ?? '',
         groupNames: codesOf(false).join('\n'),
         leftOn: textOf(node, 'DATE_SORTIE'),
