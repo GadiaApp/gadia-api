@@ -88,16 +88,16 @@ export function readList(text: string): string[] {
   return [...names.values()]
 }
 
-const ACCESS: Record<string, GuardianAccess> = {
-  'acces complet': 'full',
-  'complet': 'full',
-  'suivi': 'follow',
-  'acces suivi': 'follow',
-  'aucun acces': 'none',
-  'aucun': 'none',
-}
+const ACCESS = new Map<string, GuardianAccess>([
+  ['acces complet', 'full'],
+  ['complet', 'full'],
+  ['suivi', 'follow'],
+  ['acces suivi', 'follow'],
+  ['aucun acces', 'none'],
+  ['aucun', 'none'],
+])
 
-export const readAccess = (text: string): GuardianAccess | null => ACCESS[plain(text)] ?? null
+export const readAccess = (text: string): GuardianAccess | null => ACCESS.get(plain(text)) ?? null
 
 /**
  * What tells two phone numbers apart, however they are written.

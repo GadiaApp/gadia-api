@@ -579,10 +579,11 @@ test.group('Import planner | classes and rooms', () => {
       guardianships: [],
     })
     assert.deepEqual(see({ teachers: [row] }, teacher(null)), ['change teacher Hélène Faure'])
-    assert.deepEqual(see({ teachers: [row] }, teacher('12A3456789BCD')), [])
-    assert.deepEqual(see({ teachers: [row] }, teacher('99Z9999999ZZZ')), [
-      'note teacher Hélène Faure STAFF_RECORD',
-    ])
+    for (const known of ['12A3456789BCD', '99Z9999999ZZZ']) {
+      assert.deepEqual(see({ teachers: [row] }, teacher(known)), [
+        'note teacher Hélène Faure STAFF_RECORD',
+      ])
+    }
   })
 })
 

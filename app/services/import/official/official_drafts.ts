@@ -53,16 +53,19 @@ export default class OfficialDrafts {
   /**
    * A second file of the same kind replaces the first one.
    */
-  async addFiles(importId: string, files: ReadFile[]) {
+  async addFiles(importId: string, uploaderId: string, files: ReadFile[]) {
     const { client } = this
-    const draft = await new ImportDrafts(client).lock(importId)
+    const drafts = new ImportDrafts(client)
+    const draft = await drafts.lock(importId)
     if (draft.source !== 'official') throw new OtherSource()
     await this.checkOrigin(importId, draft.schoolYearId, files)
 
+    await drafts.forgetAnswers(importId)
     const kinds = files.map(({ kind }) => kind)
     await ImportFile.query({ client }).where({ importId }).whereIn('kind', kinds).delete()
     const rows = files.map(({ name, kind, count, schoolCode, root }) => ({
       importId,
+      uploaderId,
       name,
       kind,
       schoolCode,

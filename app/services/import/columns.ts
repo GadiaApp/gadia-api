@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto'
 import { OtherSource } from '#exceptions/import_exceptions'
+import { keyedHash } from '#services/secret'
 
 /**
  * What a file can bring, and the words that usually name each column. The words
@@ -156,9 +156,7 @@ export const plainHeader = (header: string) =>
  * starts with a person, whose name must not stay here.
  */
 export const headerKey = (kind: ImportKind, header: string) =>
-  createHash('sha256')
-    .update(`${kind} ${plainHeader(header)}`)
-    .digest('hex')
+  keyedHash('import-header', `${kind} ${plainHeader(header)}`)
 
 /**
  * What the school chose last time for each header, by key

@@ -5,7 +5,7 @@ import { findSharedLevel } from '#services/import/school_levels'
 import { plain, readList, readMinutes } from '#services/import/values'
 import type { GroupKind } from '#models/group'
 
-const LONGEST = { group: 50, subject: 100, code: 20, room: 50 }
+const LONGEST = { group: 50, subject: 100, code: 20, room: 50, teacher: 200 }
 const MAX_CAPACITY = 10_000
 
 export interface Place {
@@ -28,7 +28,11 @@ interface PlannedCourse {
   teachers: Map<Ref, string>
 }
 
-const KINDS: Record<string, GroupKind> = { classe: 'class', class: 'class', groupe: 'group' }
+const KINDS = new Map<string, GroupKind>([
+  ['classe', 'class'],
+  ['class', 'class'],
+  ['groupe', 'group'],
+])
 
 export const isWritable = (text: string, longest: number) =>
   text.length > 0 && text.length <= longest && !/\p{C}/u.test(text)
@@ -110,7 +114,7 @@ export class StructurePlanner {
       const { longName = '', training = '' } = row.values
       const refuse = (reason: string, value?: string) =>
         draft.refuse('group', row, name, reason, value)
-      const kind = KINDS[plain(groupKind)]
+      const kind = KINDS.get(plain(groupKind))
       const level = training
         ? findSharedLevel(training.split('\n'), levels)
         : levels.find((one) => plain(one.name) === plain(levelName))
@@ -228,7 +232,11 @@ export class StructurePlanner {
    * Several lines about the same subject and class are one course with several
    * teachers. Nobody is ever removed from a course.
    */
-  planCourses(rows: ImportRow[], people: PeopleIndex, waitingTeachers: ReadonlySet<string>) {
+  planCourses(
+    rows: ImportRow[],
+    people: PeopleIndex,
+    waitingTeachers: ReadonlyMap<string, string>
+  ) {
     const planned = new Map<string, PlannedCourse>()
     for (const row of rows) this.readCourse(row, people, waitingTeachers, planned)
     for (const course of planned.values()) this.addCourse(course)
@@ -237,7 +245,7 @@ export class StructurePlanner {
   private readCourse(
     row: ImportRow,
     people: PeopleIndex,
-    waitingTeachers: ReadonlySet<string>,
+    waitingTeachers: ReadonlyMap<string, string>,
     planned: Map<string, PlannedCourse>
   ) {
     const { draft } = this
@@ -249,7 +257,9 @@ export class StructurePlanner {
       teacherOrigin = '',
       groupKind = '',
     } = row.values
-    const kinds = groupKind ? [KINDS[plain(groupKind)]] : (['class', 'group'] as const)
+    const kinds = groupKind
+      ? [KINDS.get(plain(groupKind)) ?? 'class']
+      : (['class', 'group'] as const)
     const places = kinds.flatMap((kind) => this.findPlace(kind, placeName) ?? [])
     const shownPlace = places.length === 1 ? places[0].name : placeName
     const label = [this.subjects.get(plain(subjectName))?.name ?? subjectName, shownPlace]
@@ -265,17 +275,18 @@ export class StructurePlanner {
     const minutes = hours ? readMinutes(hours) : null
     if (hours && minutes === null) return refuse('HOURS_UNREADABLE', hours)
 
+    if (teacher.length > LONGEST.teacher) return refuse('TEACHER_UNKNOWN')
+    const waiting = teacher && waitingTeachers.get(teacherOrigin || sortedWords(teacher))
+    if (waiting) {
+      const values = { value: teacher }
+      return draft.add({ subject: 'course', action: 'held', reason: waiting, row, label, values })
+    }
+
     const named = teacherOrigin
       ? [people.numbered('teacher', teacherOrigin) ?? []].flat()
       : people.written(teacher)
     const teachers = named.filter(({ isTeacher, isPupil }) => isTeacher && !isPupil)
-    if (teacher && teachers.length === 0) {
-      if (!waitingTeachers.has(teacherOrigin || sortedWords(teacher)))
-        return refuse('TEACHER_UNKNOWN', teacher)
-      const values = { value: teacher }
-      const reason = 'TEACHER_IN_DOUBT'
-      return draft.add({ subject: 'course', action: 'held', reason, row, label, values })
-    }
+    if (teacher && teachers.length === 0) return refuse('TEACHER_UNKNOWN', teacher)
     if (teachers.length > 1) return refuse('TEACHER_AMBIGUOUS', teacher)
     const { isLent, authorId, courses, relatives } = draft.state
     const [chosen] = teachers

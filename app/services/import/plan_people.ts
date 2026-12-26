@@ -13,6 +13,7 @@ import type {
 } from '#services/import/plan_types'
 import {
   ACCESSES,
+  hasStaffNumber,
   isLastDay,
   phoneDigits,
   plain,
@@ -42,6 +43,7 @@ const FIELDS = [
  */
 const OF_PUPILS = ['birthDate', 'nationalNumber', 'birthPlace']
 type PersonField = (typeof FIELDS)[number]
+const PRIVATE = new Set<PersonField>([...CONTACT, 'nationalNumber', 'birthPlace'])
 type PersonValues = ImportedPerson
 
 const nameOf = ({ firstName, lastName }: { firstName: string; lastName: string }) =>
@@ -83,9 +85,10 @@ export class PeoplePlanner {
   readonly people: PeopleIndex
 
   /**
-   * Teachers that somebody still has to recognize, by name
+   * Why the teacher of a line cannot be used, by name and by number. A course
+   * must never go to somebody else who has the same one.
    */
-  readonly waitingTeachers = new Set<string>()
+  readonly waitingTeachers = new Map<string, string>()
   private waitingPupils = new Map<string, string>()
   private seenPupils = new Set<Ref>()
   private links = new Map<string, { access: GuardianAccess; isEnded: boolean }>()
@@ -152,7 +155,8 @@ export class PeoplePlanner {
     if (found === 'skipped') return waitAs('PUPIL_SKIPPED')
 
     if (found !== 'new') {
-      if (this.isOnlyStaff(found)) return refuse('STAFF_PERSON')
+      const isTeaching = !draft.state.isAdmin && found.isTeacher && !found.isPupil
+      if (isTeaching || this.isOnlyStaff(found)) return refuse('STAFF_PERSON')
       this.rememberNumber('pupil', found, who)
     }
 
@@ -220,14 +224,20 @@ export class PeoplePlanner {
     const isMoved =
       (inClass && inClass.ref !== this.classes.get(person.ref)) ||
       groups.some(({ ref }) => !this.memberships.has(`${person.ref}:${ref}`))
-    if (!isMoved && !this.isDifferent(this.differences(row, person))) return
+    if (!isMoved && !this.isTold(this.differences(row, person))) return
     const target = { subject: 'pupil', ref: person.ref, label: shownName(person), row } as const
     this.draft.add({ ...target, action: 'note', reason: 'OWN_FAMILY' })
   }
 
-  private isDifferent(fields: { plainFile: string; plainSchool: string }[]) {
+  /**
+   * Tells that the file speaks of a record that this person cannot change. A
+   * private value counts even when it is right: saying nothing would confirm a
+   * guess.
+   */
+  private isTold(fields: { field: PersonField; plainFile: string; plainSchool: string }[]) {
     return fields.some(
-      ({ plainFile, plainSchool }) => plainFile !== '' && plainFile !== plainSchool
+      ({ field, plainFile, plainSchool }) =>
+        plainFile !== '' && (PRIVATE.has(field) || plainFile !== plainSchool)
     )
   }
 
@@ -394,19 +404,24 @@ export class PeoplePlanner {
     const { draft, structure } = this
     const who = this.identityOf(row)
     const label = nameOf(who)
+    const waitAs = (reason: string) => {
+      this.waitingTeachers.set(sortedWords(label), reason)
+      if (who.number) this.waitingTeachers.set(who.number, reason)
+    }
     const problem = this.checkPerson(row)
-    if (problem) return draft.refuse('teacher', row, label, ...problem)
+    if (problem) {
+      waitAs('TEACHER_IN_ERROR')
+      return draft.refuse('teacher', row, label, ...problem)
+    }
     const names = readList(row.values.subjects ?? '')
     const wrong = names.find((name) => !structure.isSubjectName(name))
     if (wrong) return draft.refuse('teacher', row, label, 'SUBJECT_MISSING', wrong)
 
     const found = this.resolve('teacher', row, who, this.people.findTeacher(who))
-    if (found === 'doubt') {
-      this.waitingTeachers.add(sortedWords(label))
-      if (who.number) this.waitingTeachers.add(who.number)
-    }
-    if (found === 'doubt' || found === 'skipped') return
+    if (found === 'doubt') return waitAs('TEACHER_IN_DOUBT')
+    if (found === 'skipped') return waitAs('TEACHER_SKIPPED')
     if (found !== 'new' && found.isPupil) {
+      waitAs('TEACHER_IN_ERROR')
       return draft.refuse('teacher', row, label, 'TEACHER_REFUSED')
     }
     if (found !== 'new' && seen.has(found.ref)) {
@@ -442,9 +457,8 @@ export class PeoplePlanner {
     const staffNumber = readStaffNumber(row.values.staffNumber ?? '')
     const isOwn = draft.state.relatives.has(person.ref)
     const isNumberAdded = staffNumber !== null && person.staffNumber === null && !isOwn
-    const isNumberKept =
-      staffNumber !== null && staffNumber !== person.staffNumber && !isNumberAdded
-    if (isNumberKept || this.isDifferent(this.differences(row, person)))
+    const isNumberKept = staffNumber !== null && !isNumberAdded
+    if (isNumberKept || this.isTold(this.differences(row, person)))
       draft.add({ ...target, action: 'note', reason: 'STAFF_RECORD' })
     const added = subjects.filter(({ ref }) => !subjectTeachers.has(`${ref} ${person.ref}`))
     const isNewTeacher = !person.isTeacher
@@ -469,7 +483,7 @@ export class PeoplePlanner {
       const target = { subject: 'head_teacher', row, label } as const
       if (!place) draft.refuse('head_teacher', row, label, 'CLASS_UNKNOWN', className)
       else if (this.waitingTeachers.has(teacherOrigin)) {
-        draft.add({ ...target, action: 'held', reason: 'TEACHER_IN_DOUBT' })
+        draft.add({ ...target, action: 'held', reason: this.waitingTeachers.get(teacherOrigin) })
       } else if (!person || !person.isTeacher || person.isPupil) {
         draft.refuse('head_teacher', row, label, 'TEACHER_UNKNOWN', teacher)
       } else if (seen.has(`${place.ref} ${person.ref}`)) continue
@@ -536,7 +550,11 @@ export class PeoplePlanner {
       return null
     }
     const numbered = pupilOrigin ? this.people.numbered('pupil', pupilOrigin) : undefined
-    if (numbered && isAnyPupil(numbered)) return numbered
+    if (numbered && isAnyPupil(numbered)) {
+      if (!this.people.contradicts(numbered, who)) return numbered
+      draft.refuse(subject, row, label, 'PUPIL_MISMATCH', pupilOrigin)
+      return null
+    }
     const found = birthDate
       ? this.people
           .named(pupilFirstName, pupilLastName)
@@ -632,13 +650,13 @@ export class PeoplePlanner {
     const target = { subject: role, ref: person.ref, label: shownName(person), row } as const
     const fields = this.differences(row, person)
     if (draft.state.relatives.has(person.ref)) {
-      if (this.isDifferent(fields)) draft.add({ ...target, action: 'note', reason: 'OWN_FAMILY' })
+      if (this.isTold(fields)) draft.add({ ...target, action: 'note', reason: 'OWN_FAMILY' })
       return []
     }
     const isContact = ({ field }: { field: string }) =>
       (CONTACT as readonly string[]).includes(field)
     if (!person.isContactConfidential) return draft.compare(target, fields)
-    if (this.isDifferent(fields.filter(isContact))) {
+    if (this.isTold(fields.filter(isContact))) {
       draft.add({ ...target, action: 'note', reason: 'CONFIDENTIAL' })
     }
     return draft.compare(
@@ -704,7 +722,9 @@ export class PeoplePlanner {
     }
     if (birthPlace && !isWritable(birthPlace, 100)) return ['BIRTH_PLACE_WRONG']
     if (staffNumber && !readStaffNumber(staffNumber)) return ['STAFF_NUMBER_WRONG']
-    if (origin && !isWritable(origin, 50)) return ['NUMBER_WRONG', origin]
+    if (origin && (!isWritable(origin, 50) || hasStaffNumber(origin))) {
+      return ['NUMBER_WRONG', origin]
+    }
     return null
   }
 

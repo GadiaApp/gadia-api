@@ -56,11 +56,13 @@ const hideChosen = (text: string) =>
   text === '' || text.startsWith('•') ? text : hideStaffNumber(text)
 
 /**
- * What the screen shows of a file, without its content
+ * What the screen shows of a file, without its content. A colleague does not see
+ * the examples: they could be about their own family.
  */
-export function describeFile(file: ImportFile) {
+export function describeFile(file: ImportFile, readerId: string) {
   const { id, name, rowCount, headers, examples, columns } = file
   const kind = csvKindOf(file)
+  const isOwn = file.uploaderId === readerId
   return {
     id,
     name,
@@ -68,7 +70,7 @@ export function describeFile(file: ImportFile) {
     rowCount,
     columns: headers.map((header, index) => ({
       header,
-      examples: examples[index],
+      examples: isOwn ? examples[index] : [],
       field: columns[index],
     })),
     fields: describeFields(kind),
@@ -98,7 +100,12 @@ export default class ImportDrafts {
     await found.merge({ state: 'cancelled' }).save()
   }
 
-  async addFile(importId: string, name: string, content: Buffer): Promise<ImportFile> {
+  async addFile(
+    importId: string,
+    uploaderId: string,
+    name: string,
+    content: Buffer
+  ): Promise<ImportFile> {
     const draft = await this.lock(importId)
     if (draft.source !== 'csv') throw new OtherSource()
     const files = await this.client.from('import_files').where('import_id', importId).select('id')
@@ -110,8 +117,21 @@ export default class ImportDrafts {
       const isNamed = plainHeader(header).includes('numen')
       return readExamples(rows, column, isNamed || proposal.columns[column] === 'staffNumber')
     })
+    await this.forgetAnswers(importId)
+    const shown = headers.map((header) =>
+      hasStaffNumber(header) ? hideStaffNumber(header) : header
+    )
     return ImportFile.create(
-      { importId, name, content, headers, examples, rowCount: rows.length, ...proposal },
+      {
+        importId,
+        uploaderId,
+        name,
+        content,
+        headers: shown,
+        examples,
+        rowCount: rows.length,
+        ...proposal,
+      },
       { client: this.client }
     )
   }
@@ -119,7 +139,7 @@ export default class ImportDrafts {
   async removeFile(importId: string, fileId: string) {
     const file = await this.lockFile(importId, fileId)
     await file.delete()
-    await this.forgetAnswers(importId, fileId)
+    await this.forgetAnswers(importId)
   }
 
   /**
@@ -137,20 +157,17 @@ export default class ImportDrafts {
       columns[column] === 'staffNumber' ? texts.map(hideChosen) : texts
     )
     await file.merge({ kind, columns, examples }).save()
-    await this.forgetAnswers(importId, fileId)
+    await this.forgetAnswers(importId)
     if (!mistake) await this.remember(kind, file)
     return file
   }
 
   /**
-   * With other columns, the same line can speak about somebody else.
+   * An answer was given for what the files said: with another file, the same key
+   * can ask for something else.
    */
-  private async forgetAnswers(importId: string, fileId: string) {
-    await this.client
-      .from('import_decisions')
-      .where('import_id', importId)
-      .where('key', 'like', `%${fileId}%`)
-      .delete()
+  async forgetAnswers(importId: string) {
+    await this.client.from('import_decisions').where('import_id', importId).delete()
   }
 
   private async remember(kind: ImportKind, { headers, columns }: ImportFile) {

@@ -61,6 +61,7 @@ export default class ImportsController {
           .select(
             'id',
             'importId',
+            'uploaderId',
             'name',
             'kind',
             'rowCount',
@@ -79,7 +80,7 @@ export default class ImportsController {
     const settings = await SchoolSettings.first()
     return {
       ...describe(found),
-      files: isCsv ? found.files.map(describeFile) : [],
+      files: isCsv ? found.files.map((file) => describeFile(file, signedIn.account.personId)) : [],
       officialFiles: isCsv ? [] : found.files.map(describeOfficialFile),
       schoolCode: found.files[0]?.schoolCode ?? null,
       isSchoolKnown: Boolean(settings?.officialCode),
