@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
@@ -15,6 +16,8 @@ import Room from '#models/room'
 import SchoolYear from '#models/school_year'
 import SecurityEvent from '#models/security_event'
 import Site from '#models/site'
+import { fingerprintOf } from '#services/import/import_preview'
+import type { ImportPlan } from '#services/import/plan_types'
 import { openStaffNumber } from '#services/staff_number'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
@@ -340,7 +343,28 @@ test.group('Import | apply', (group) => {
     assert.notMatch(JSON.stringify(rows), /12A3456789BCD|Vidal/)
     const files = await ImportFile.query().where('import_id', id)
     const texts = files.map(({ content, examples }) => `${content.toString()}${examples.join()}`)
-    assert.lengthOf(texts.join().match(/12A3456789BCD/g)!, 2)
+    assert.lengthOf(texts.join().match(/12A3456789BCD/g)!, 1)
+  })
+
+  test('hides the staff numbers in the examples of any column', async ({ client, assert }) => {
+    const { id, url, send, read, browser } = await setup(client)
+    await send('Nom;Prénom;NUMEN;Divers\nVidal;Inès;12A34567;12a 3456789 bcd\n')
+    const seen = await browser.send('GET', url)
+    assert.notMatch(seen.text(), /12A34567|12a 3456789/)
+    const { files } = await read()
+    assert.deepEqual(
+      files[0].columns.map(({ examples }: { examples: string[] }) => examples[0]),
+      ['Vidal', 'Inès', '••••••••••', '••••••••••bcd']
+    )
+    const stored = await ImportFile.query().where('import_id', id).firstOrFail()
+    assert.notMatch(stored.examples.join(), /12A34567|12a 3456789/)
+  })
+
+  test('gives a fingerprint that cannot be guessed without the key', ({ assert }) => {
+    const plan = { items: [] } as unknown as ImportPlan
+    const guess = createHash('sha256').update(JSON.stringify(plan)).digest('hex')
+    assert.notEqual(fingerprintOf(plan), guess)
+    assert.equal(fingerprintOf(plan), fingerprintOf(plan))
   })
 
   test('writes a whole school in a few seconds', async ({ client, assert }) => {

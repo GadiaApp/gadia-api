@@ -104,3 +104,10 @@ export const readAccess = (text: string): GuardianAccess | null => ACCESS[plain(
  */
 export const phoneDigits = (text: string) =>
   text.replaceAll(/[^\d+]/g, '').replace(/^(?:\+33|0033)/, '0')
+
+/**
+ * Shows that a staff number is there, without giving it. A wrong one is hidden
+ * whole: its end could be most of it.
+ */
+export const hideStaffNumber = (text: string) =>
+  `••••••••••${readStaffNumber(text) ? text.trim().slice(-3) : ''}`

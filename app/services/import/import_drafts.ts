@@ -25,6 +25,7 @@ import {
 } from '#services/import/columns'
 import { type CsvRow, readCsv } from '#services/import/csv_reader'
 import { closeOldImports, eraseContent, erasePreview } from '#services/import/import_purge_service'
+import { hideStaffNumber, readStaffNumber } from '#services/import/values'
 import { inTransaction } from '#services/queue_service'
 import { lockOpenYear } from '#services/school_calendar'
 import { lockRow } from '#services/structure_change'
@@ -36,8 +37,17 @@ const LONGEST_EXAMPLE = 100
 
 const NO_PREVIEW = { failure: null, counts: null, fingerprint: null, openDoubts: 0 }
 
-const readExamples = (rows: CsvRow[], column: number) =>
-  rows.slice(0, EXAMPLES).map(({ values }) => (values[column] ?? '').slice(0, LONGEST_EXAMPLE))
+/**
+ * Colleagues read the examples too. A staff number is hidden wherever it is, as
+ * its column can be wrong.
+ */
+function readExamples(rows: CsvRow[], column: number, isStaffNumber: boolean) {
+  const hide = (text: string) =>
+    text && (isStaffNumber || readStaffNumber(text)) ? hideStaffNumber(text) : text
+  return rows
+    .slice(0, EXAMPLES)
+    .map(({ values }) => hide(values[column] ?? '').slice(0, LONGEST_EXAMPLE))
+}
 
 /**
  * What the screen shows of a file, without its content
@@ -89,8 +99,11 @@ export default class ImportDrafts {
     if (files.length >= MAX_FILES) throw new TooManyFiles()
 
     const { headers, rows } = readCsv(content)
-    const examples = headers.map((_, column) => readExamples(rows, column))
     const proposal = suggest(headers, undefined, await this.knownColumns())
+    const examples = headers.map((header, column) => {
+      const isNamed = plainHeader(header).includes('numen')
+      return readExamples(rows, column, isNamed || proposal.columns[column] === 'staffNumber')
+    })
     return ImportFile.create(
       { importId, name, content, headers, examples, rowCount: rows.length, ...proposal },
       { client: this.client }
