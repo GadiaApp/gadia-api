@@ -1,9 +1,9 @@
 import type { Grant } from '#contracts/rights'
 import Enrolment from '#models/enrolment'
+import Departure from '#models/departure'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
 import { activeOn } from '#services/calendar'
-import { findDeparture } from '#services/departure'
 import FamilyService from '#services/family_service'
 import { byLabel, byName, describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
@@ -50,7 +50,7 @@ export default class PupilFile {
    * school, or has left it
    */
   private async lastDayOf(pupilId: string) {
-    const departure = await findDeparture(pupilId)
+    const departure = await Departure.findBy({ pupilId })
     return departure && departure.lastDay
   }
 

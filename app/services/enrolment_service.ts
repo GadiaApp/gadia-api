@@ -4,6 +4,7 @@ import { ChangedMeanwhile } from '#exceptions/structure_exceptions'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import { activeOn, dayBefore } from '#services/calendar'
+import { limitToDeparture } from '#services/departure'
 import { changeLinks } from '#services/link_transaction'
 
 interface Target {
@@ -82,8 +83,9 @@ export default class EnrolmentService {
     if (!group) throw new LinkNotFound()
 
     const { startsOn, endsOn } = group.schoolYear
-    const last = until ?? endsOn
-    if (from < startsOn || last > endsOn || last < from) throw new InvalidLinkDates()
+    const planned = until ?? endsOn
+    if (from < startsOn || planned > endsOn || planned < from) throw new InvalidLinkDates()
+    const last = await limitToDeparture({ pupilId, from, last: planned }, client)
     const former = await Enrolment.query({ client })
       .where({ pupilId, groupId, endsOn: dayBefore(from) })
       .first()

@@ -172,10 +172,12 @@ export async function writeTeachers(context: WriteContext) {
 
 /**
  * Ends the schooling of those who are absent from the file, when the school
- * gave their last day.
+ * gave their last day. The order is the one of the screens, so that two changes
+ * wait for each other.
  */
 export async function writeDepartures(context: WriteContext) {
-  for (const { ref, values } of context.pick('pupil', 'absent')) {
+  const absents = context.pick('pupil', 'absent').sort((a, b) => (a.ref! < b.ref! ? -1 : 1))
+  for (const { ref, values } of absents) {
     if (values.until) await endSchooling(ref!, values.until, context.trx)
   }
 }

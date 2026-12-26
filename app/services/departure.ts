@@ -1,59 +1,103 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { LastEnrolment } from '#exceptions/structure_exceptions'
+import Departure from '#models/departure'
 import Enrolment from '#models/enrolment'
+import Group from '#models/group'
+import Person from '#models/person'
+import { stateOf } from '#services/school_calendar'
+
+const linksOf = (pupilId: string, client: TransactionClientContract) =>
+  Enrolment.query({ client })
+    .where({ pupilId })
+    .preload('group', (group) => group.preload('schoolYear'))
+
+function remember({ id, groupId, kind, startsOn, endsOn, group }: Enrolment) {
+  const isWhole = !endsOn || endsOn >= group.schoolYear.endsOn
+  return { id, groupId, kind, startsOn, endsOn: isWhole ? null : endsOn }
+}
 
 /**
  * Ends the class and every group of a pupil who leaves the school, "lastDay"
  * included. What starts later disappears, in the next year too. The record
- * stays.
+ * stays. A departure that was already known is corrected. "check" receives the
+ * enrolments of the last day. Gives the groups that changed.
  */
 export async function endSchooling(
   pupilId: string,
   lastDay: string,
-  client: TransactionClientContract
+  client: TransactionClientContract,
+  check: (current: Enrolment[], reopened: Group[]) => Promise<void> = async () => {}
 ) {
-  const links = await Enrolment.query({ client }).where({ pupilId })
-  if (!links.some(({ startsOn }) => startsOn <= lastDay)) throw new LastEnrolment()
-  for (const link of links) {
+  await Person.query({ client }).where('id', pupilId).forUpdate()
+  const reopened = await resumeSchooling(pupilId, client)
+  const links = await linksOf(pupilId, client)
+  const isCurrent = ({ startsOn, endsOn }: Enrolment) =>
+    startsOn <= lastDay && (!endsOn || endsOn >= lastDay)
+  await check(links.filter(isCurrent), reopened ?? [])
+
+  const cut = links.filter(({ endsOn }) => !endsOn || endsOn > lastDay)
+  const formerLinks = cut.map(remember)
+  for (const link of cut) {
     if (link.startsOn > lastDay) await link.delete()
-    else if (!link.endsOn || link.endsOn > lastDay) await link.merge({ endsOn: lastDay }).save()
+    else await link.merge({ endsOn: lastDay }).save()
   }
+  await Departure.create({ pupilId, lastDay, formerLinks }, { client })
+  return cut.map(({ group }) => group)
 }
 
-const dayOf = ({ endsOn, group }: Enrolment) => endsOn ?? group.schoolYear.endsOn
-
 /**
- * Finds what ended on the day a pupil left, or null for one who is still here:
- * their last class or group then goes on until the end of its year.
+ * Puts back what a departure ended or deleted, as it was, and forgets this
+ * departure. An enrolment that somebody has changed since stays as it is, and
+ * one added since goes on until the end of its year. A year that is over does
+ * not change. Gives the groups that change, or null without any departure.
  */
-export async function findDeparture(pupilId: string, client?: TransactionClientContract) {
-  const links = await Enrolment.query({ client })
-    .where({ pupilId })
-    .preload('group', (group) => group.preload('schoolYear'))
-  const last = links.reduce<Enrolment | null>(
-    (latest, link) => (!latest || dayOf(link) > dayOf(latest) ? link : latest),
-    null
-  )
-  if (!last || dayOf(last) >= last.group.schoolYear.endsOn) return null
-  const lastDay = dayOf(last)
-  return {
-    lastDay,
-    year: last.group.schoolYear,
-    links: links.filter((link) => dayOf(link) === lastDay),
+export async function resumeSchooling(pupilId: string, client: TransactionClientContract) {
+  const departure = await Departure.query({ client }).where({ pupilId }).forUpdate().first()
+  if (!departure) return null
+  const { lastDay, formerLinks, createdAt } = departure
+  const former = new Map(formerLinks.map((link) => [link.id, link]))
+  const kept = await linksOf(pupilId, client)
+  const groups = await Group.query({ client })
+    .whereIn(
+      'id',
+      formerLinks.map(({ groupId }) => groupId)
+    )
+    .preload('schoolYear')
+  const changed: Group[] = []
+
+  for (const link of kept) {
+    const before = former.get(link.id)
+    former.delete(link.id)
+    const isAdded = !before && link.createdAt > createdAt
+    const { schoolYear } = link.group
+    if (link.endsOn !== lastDay || !(before || isAdded) || stateOf(schoolYear) === 'over') continue
+    await link.merge({ endsOn: before?.endsOn ?? schoolYear.endsOn }).save()
+    changed.push(link.group)
   }
+  for (const { endsOn, startsOn, ...link } of former.values()) {
+    const group = groups.find(({ id }) => id === link.groupId)
+    if (!group || startsOn <= lastDay || stateOf(group.schoolYear) === 'over') continue
+    const { schoolYear: year } = group
+    const first = startsOn < year.startsOn ? year.startsOn : startsOn
+    const last = endsOn && endsOn < year.endsOn ? endsOn : year.endsOn
+    if (last < first) continue
+    await Enrolment.create({ ...link, pupilId, startsOn: first, endsOn: last }, { client })
+    changed.push(group)
+  }
+  await departure.delete()
+  return changed
 }
 
-export type Departure = NonNullable<Awaited<ReturnType<typeof findDeparture>>>
-
 /**
- * Goes on with the class and the groups that ended on the last day. What was
- * planned after it does not come back.
+ * Applies a departure that is already known to a new enrolment: it stops on the
+ * last day, unless the pupil comes back after it.
  */
-export async function resumeSchooling(
-  { links, year }: Departure,
+export async function limitToDeparture(
+  { pupilId, from, last }: { pupilId: string; from: string; last: string },
   client: TransactionClientContract
 ) {
-  for (const link of links) {
-    await link.useTransaction(client).merge({ endsOn: year.endsOn }).save()
-  }
+  const departure = await Departure.query({ client }).where({ pupilId }).first()
+  if (!departure) return last
+  if (from <= departure.lastDay) return last < departure.lastDay ? last : departure.lastDay
+  await departure.delete()
+  return last
 }

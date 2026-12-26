@@ -2,6 +2,7 @@ import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Enrolment from '#models/enrolment'
+import Level from '#models/level'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
 import SchoolYear from '#models/school_year'
@@ -143,6 +144,124 @@ test.group('Departures', (group) => {
     ])
     const after = await dataOf(browser, 'GET', `/api/pupils/${lea.id}`)
     assert.isNull(after.departure)
+  })
+
+  test('give back every date and every group when undone', async ({ client, assert }) => {
+    const { browser, lea, spanish, leave } = await setup(client)
+    const { id: groupId } = await addNextClass()
+    const service = new EnrolmentService()
+    await service.enrol({ pupilId: lea.id, groupId, from: NEXT.startsOn })
+    await service.leave({ pupilId: lea.id, groupId: spanish.id, on: '2026-12-18' })
+    await service.enrol({ pupilId: lea.id, groupId: spanish.id, from: '2027-03-01' })
+    const before = await linksOf(lea.id)
+    await leave([lea.id])
+    assert.lengthOf(await linksOf(lea.id), 2)
+    await dataOf(browser, 'POST', '/api/departures/cancel', { pupilIds: [lea.id] })
+    assert.sameDeepMembers(await linksOf(lea.id), before)
+  })
+
+  test('can be moved to a later day, or to the last day of the year', async ({
+    client,
+    assert,
+  }) => {
+    const { browser, lea, leave } = await setup(client)
+    const { id: groupId } = await addNextClass()
+    await new EnrolmentService().enrol({ pupilId: lea.id, groupId, from: NEXT.startsOn })
+    await leave([lea.id])
+    await leave([lea.id], '2026-11-10')
+    for (const [, , endsOn] of await linksOf(lea.id)) assert.equal(endsOn, '2026-11-10')
+    await leave([lea.id], END)
+    assert.lengthOf(await linksOf(lea.id), 2)
+    const file = await dataOf(browser, 'GET', `/api/pupils/${lea.id}`)
+    assert.equal(file.departure, END)
+    await dataOf(browser, 'POST', '/api/departures/cancel', { pupilIds: [lea.id] })
+    assert.lengthOf(await linksOf(lea.id), 3)
+  })
+
+  test('refuse a day when the pupil had no class yet', async ({ client, assert }) => {
+    const { browser, lea } = await setup(client)
+    await Enrolment.query().where({ pupilId: lea.id }).update({ startsOn: '2026-09-08' })
+    const body = { pupilIds: [lea.id], lastDay: '2026-09-05' }
+    assert.equal(await codeOf(browser, 'POST', '/api/departures', body), 'E_LAST_ENROLMENT')
+  })
+
+  test('limit a group that the pupil joins before they leave', async ({ client, assert }) => {
+    const { browser, lea, leave } = await setup(client)
+    const { schoolYearId } = await Group.findByOrFail('name', '2de B')
+    const { id: groupId } = await Group.create({ schoolYearId, kind: 'group', name: 'Soutien' })
+    await leave([lea.id], '2026-12-18')
+    const joined = { pupilIds: [lea.id], from: '2026-11-03' }
+    await dataOf(browser, 'POST', `/api/groups/${groupId}/pupils`, joined)
+    assert.deepInclude(await linksOf(lea.id), ['Soutien', '2026-11-03', '2026-12-18'])
+    await dataOf(browser, 'POST', '/api/departures/cancel', { pupilIds: [lea.id] })
+    assert.deepInclude(await linksOf(lea.id), ['Soutien', '2026-11-03', END])
+  })
+
+  test('are forgotten when the pupil comes back', async ({ client, assert }) => {
+    const { browser, lea, leave } = await setup(client)
+    await leave([lea.id])
+    const { id } = await Group.findByOrFail('name', '1re A')
+    const back = { pupilIds: [lea.id], from: '2027-01-04' }
+    await dataOf(browser, 'POST', `/api/groups/${id}/pupils`, back)
+    assert.deepInclude(await linksOf(lea.id), ['1re A', '2027-01-04', END])
+    const file = await dataOf(browser, 'GET', `/api/pupils/${lea.id}`)
+    assert.isNull(file.departure)
+  })
+
+  test('belong to whoever follows the class of the pupil', async ({ client, assert }) => {
+    const { lea, leave } = await setup(client)
+    const { id: levelId } = await Level.create({ name: 'Première', position: 9 })
+    const next = await addNextClass()
+    await next.merge({ levelId }).save()
+    await new EnrolmentService().enrol({
+      pupilId: lea.id,
+      groupId: next.id,
+      from: NEXT.startsOn,
+    })
+    const { browser: limited } = await signInStaff(client, 'school_life', [levelId])
+    const body = { pupilIds: [lea.id], lastDay: LEFT }
+    assert.equal(await codeOf(limited, 'POST', '/api/departures', body), 'E_PERSON_NOT_FOUND')
+    await Group.query().where('name', '2de B').update({ levelId })
+    assert.isNull(await codeOf(limited, 'POST', '/api/departures', body))
+    await leave([lea.id])
+  })
+
+  test('leave a line for each group', async ({ client, assert }) => {
+    const { lea, spanish, leave } = await setup(client)
+    await leave([lea.id])
+    const lines = await listAccesses()
+    assert.include(
+      lines.map(({ targetId }) => targetId),
+      spanish.id
+    )
+  })
+
+  test('take the pupil off the list of those to place', async ({ client, assert }) => {
+    const { browser, lea, leave } = await setup(client)
+    const { schoolYearId } = await addNextClass()
+    const toPlace = async () => {
+      const pupils = await dataOf(browser, 'GET', `/api/years/${schoolYearId}/unplaced-pupils`)
+      return pupils.map(({ id }: { id: string }) => id)
+    }
+    assert.include(await toPlace(), lea.id)
+    await leave([lea.id], '2026-12-18')
+    assert.notInclude(await toPlace(), lea.id)
+  })
+
+  test('wait for each other', async ({ client, assert }) => {
+    const { browser, lea, paul, leave } = await setup(client)
+    await leave([lea.id, paul.id])
+    const cancel = { pupilIds: [paul.id, lea.id] }
+    const later = { pupilIds: [lea.id, paul.id], lastDay: '2026-11-10' }
+    const codes = await Promise.all([
+      codeOf(browser, 'POST', '/api/departures/cancel', cancel),
+      codeOf(browser, 'POST', '/api/departures', later),
+      codeOf(browser, 'POST', '/api/departures', later),
+    ])
+    assert.isTrue(codes.every((code) => code === null))
+    const links = await linksOf(lea.id)
+    const ends = new Set(links.map(([, , endsOn]) => endsOn))
+    assert.lengthOf([...ends], 1)
   })
 
   test('do not give back pupils to a borrower who teaches them', async ({ client, assert }) => {
