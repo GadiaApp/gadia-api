@@ -158,6 +158,7 @@ export default class LogReader {
         targetCourse: courseNames.get(row.targetId ?? '') ?? null,
         isRefused: row.isRefused,
         isChange: row.isChange,
+        exportedRows: row.exportedRows,
         createdAt: asText(row.createdAt),
       }
     })

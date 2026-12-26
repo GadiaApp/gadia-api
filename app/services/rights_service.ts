@@ -110,7 +110,20 @@ export class Rights {
     pupilIds: string[],
     client: QueryClientContract = this.client
   ): Promise<Grant[]> {
-    const used: Grant[] = []
+    const grants = await this.explainEach(action, pupilIds, client)
+    return [...new Set(grants.values())]
+  }
+
+  /**
+   * Same answer as "explain", for many pupils at once. A pupil out of reach is
+   * missing.
+   */
+  async explainEach(
+    action: Action,
+    pupilIds: string[],
+    client: QueryClientContract = this.client
+  ): Promise<Map<string, Grant>> {
+    const found = new Map<string, Grant>()
     const left = new Set(pupilIds)
     for (const grant of this.of(action)) {
       if (left.size === 0) break
@@ -119,10 +132,12 @@ export class Rights {
         `select distinct pupil_id from (${sql}) shown where pupil_id = any(?)`,
         [...bindings, [...left]] as any
       )
-      if (rows.length > 0) used.push(grant)
-      for (const { pupil_id: id } of rows) left.delete(id)
+      for (const { pupil_id: id } of rows) {
+        found.set(id, grant)
+        left.delete(id)
+      }
     }
-    return used
+    return found
   }
 
   /**
