@@ -6,6 +6,7 @@ import {
   NationalNumberTaken,
   PupilElsewhere,
 } from '#exceptions/management_exceptions'
+import { InvalidLinkDates } from '#exceptions/people_exceptions'
 import { GroupNotFound, RightMissing } from '#exceptions/rights_exceptions'
 import Person from '#models/person'
 import { dayWithin } from '#services/calendar'
@@ -102,13 +103,14 @@ export default class PupilCreation {
     const { group, year } = await openGroup(classId, trx, 'class')
     if (grants.some(isLent)) await refuseLastingGain(rights, group, trx)
     if (person.birthDate >= rights.day) throw new BirthDateInvalid()
+    const day = from ?? dayWithin(year, rights.day)
+    if (day < year.startsOn || day > year.endsOn) throw new InvalidLinkDates()
 
     await trx.rawQuery('select pg_advisory_xact_lock(?)', [NEW_PUPIL_LOCK])
     const namesakes = await this.findNamesakes(person, new Set(notThese))
     if (namesakes.length > 0) return { id: null, namesakes }
 
     const { id } = await Person.create(person, { client: trx })
-    const day = from ?? dayWithin(year, rights.day)
     await new EnrolmentService().enrol({ pupilId: id, groupId: classId, from: day }, trx)
     await this.writers.log({ kind: 'pupil', id }, grants)
     await this.writers.log({ kind: 'group', id: classId }, grants)
@@ -125,6 +127,10 @@ export default class PupilCreation {
     return grants
   }
 
+  /**
+   * Only shows the pupils whose record can be read. The others count by their name
+   * alone: an answer that changes with the birth date would let somebody guess it.
+   */
   private async findNamesakes(person: NewPupil, told: Set<string>) {
     const pupils = await Person.query({ client: this.trx })
       .whereHas('enrolments', () => {})
@@ -135,13 +141,11 @@ export default class PupilCreation {
     const holder = pupils.find(
       ({ nationalNumber }) => nationalNumber !== null && nationalNumber === person.nationalNumber
     )
-    const visible = await this.readable('pupil.enrol', [...alike])
+    const visible = await this.readable([...alike])
     if (holder && (told.has(holder.id) || !visible.has(holder.id))) throw new NationalNumberTaken()
 
-    const hidden = pupils.find(
-      ({ id, birthDate }) => alike.has(id) && !visible.has(id) && birthDate === person.birthDate
-    )
-    if (hidden) throw new PupilElsewhere(hidden.id)
+    const hidden = index.sameName(person).find(({ ref }) => !visible.has(ref))
+    if (hidden) throw new PupilElsewhere(hidden.ref)
     return this.describe(
       ids.filter((id) => visible.has(id)),
       person
@@ -154,10 +158,9 @@ export default class PupilCreation {
     const people = await Person.query({ client })
       .whereIn('id', ids)
       .preload('enrolments', (links) => links.orderBy('startsOn', 'desc').preload('group'))
-    const known = await this.readable('pupil.record', ids)
     this.writers.shows([
       ...(await rights.explainAll('pupil.enrol', ids, client)),
-      ...(await rights.explainAll('pupil.record', [...known], client)),
+      ...(await rights.explainAll('pupil.record', ids, client)),
     ])
     return people
       .map((pupil) => {
@@ -168,7 +171,7 @@ export default class PupilCreation {
         )
         return {
           ...describeName(pupil),
-          birthDate: known.has(pupil.id) ? pupil.birthDate : null,
+          birthDate: pupil.birthDate,
           className: last.group.name,
           leftOn: hasLeft ? last.endsOn : null,
           hasSameNumber: nationalNumber ? pupil.nationalNumber === nationalNumber : false,
@@ -177,10 +180,11 @@ export default class PupilCreation {
       .sort(byName)
   }
 
-  private async readable(action: 'pupil.enrol' | 'pupil.record', ids: string[]) {
+  private async readable(ids: string[]) {
     const people = await Person.query({ client: this.trx })
       .whereIn('id', ids)
-      .where(this.rights.pupils(action))
+      .where(this.rights.pupils('pupil.enrol'))
+      .where(this.rights.pupils('pupil.record'))
       .select('id')
     return new Set(people.map(({ id }) => id))
   }

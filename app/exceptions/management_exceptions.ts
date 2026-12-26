@@ -90,5 +90,5 @@ export class BirthDateInvalid extends Exception {
 export class PupilElsewhere extends PersonRefused {
   static status = 409
   static code = 'E_PUPIL_ELSEWHERE'
-  static message = 'A pupil you cannot see has the same name and birth date'
+  static message = 'A pupil whose record you cannot see has the same name'
 }

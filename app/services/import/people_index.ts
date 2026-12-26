@@ -206,6 +206,15 @@ export class PeopleIndex {
   }
 
   /**
+   * Those who have this name, as a birth name or in use
+   */
+  sameName(who: { firstName: string; lastName: string; usageName?: string | null }) {
+    return [who.lastName, who.usageName ?? '']
+      .filter((name) => plain(name) !== '')
+      .flatMap((lastName) => this.named(who.firstName, lastName))
+  }
+
+  /**
    * Those who can be this pupil: the same national number, the same name, or a
    * shorter one and the same birth date
    */
@@ -217,11 +226,10 @@ export class PeopleIndex {
     nationalNumber?: string | null
   }) {
     const holder = who.nationalNumber ? this.national(who.nationalNumber) : undefined
-    const names = [who.lastName, who.usageName ?? ''].filter((name) => plain(name) !== '')
-    const found = names.flatMap((lastName) => [
-      ...this.named(who.firstName, lastName),
-      ...this.closeTo({ firstName: who.firstName, lastName, birthDate: who.birthDate }),
-    ])
+    const close = [who.lastName, who.usageName ?? ''].flatMap((lastName) =>
+      this.closeTo({ firstName: who.firstName, lastName, birthDate: who.birthDate })
+    )
+    const found = [...this.sameName(who), ...close]
     return [...new Set(holder ? [holder, ...found] : found)]
   }
 

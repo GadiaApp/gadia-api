@@ -125,8 +125,39 @@ test.group('New pupils', (group) => {
     assert.equal(refused, 'E_GROUP_NOT_FOUND')
     const url = urlOf(classB)
     assert.equal(await codeOf(limited, 'POST', url, { person: ZOE }), 'E_PUPIL_ELSEWHERE')
-    const namesake = { person: { ...ZOE, birthDate: '2011-05-13' } }
-    const { id, namesakes } = await dataOf(limited, 'POST', url, namesake)
+    const { browser: whole } = await signInStaff(client, 'school_life')
+    const other = { person: { ...ZOE, firstName: 'Zoé-Lou' } }
+    const seen = await dataOf(whole, 'POST', url, other)
+    assert.lengthOf(seen.namesakes, 1)
+    const { id, namesakes } = await dataOf(limited, 'POST', url, other)
+    assert.isString(id)
+    assert.deepEqual(namesakes, [])
+  })
+
+  test('never help to guess a birth date', async ({ client, assert }) => {
+    const { browser, classB, classOfPaul, urlOf } = await setup(client)
+    await dataOf(browser, 'POST', urlOf(classOfPaul), { person: ZOE })
+    const { browser: limited } = await signInStaff(client, 'school_life', [classB.levelId!])
+    const guess = (birthDate: string, from?: string) =>
+      codeOf(limited, 'POST', urlOf(classB), { person: { ...ZOE, birthDate }, from })
+    for (const birthDate of [ZOE.birthDate, '2011-05-13']) {
+      assert.equal(await guess(birthDate), 'E_PUPIL_ELSEWHERE')
+      assert.equal(await guess(birthDate, '2027-09-01'), 'E_LINK_DATES')
+    }
+  })
+
+  test('hide the pupils whose record is out of reach', async ({ client, assert }) => {
+    const { manager, martin, classA, classOfPaul, urlOf } = await setup(client)
+    const { browser } = await signInStaff(client, 'management')
+    await dataOf(browser, 'POST', urlOf(classOfPaul), { person: ZOE })
+    for (const action of ['pupil.enrol', 'person.update'] as const) {
+      await lendRights(manager.id, martin.id, action)
+    }
+    const teacher = await signInAs(client, martin.id)
+    const url = urlOf(classA)
+    assert.equal(await codeOf(teacher, 'POST', url, { person: ZOE }), 'E_PUPIL_ELSEWHERE')
+    const close = { person: { ...ZOE, firstName: 'Zoé-Lou' } }
+    const { id, namesakes } = await dataOf(teacher, 'POST', url, close)
     assert.isString(id)
     assert.deepEqual(namesakes, [])
   })
