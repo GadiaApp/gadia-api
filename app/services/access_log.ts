@@ -10,6 +10,11 @@ interface Refusal {
   targetId: string | null
 }
 
+interface Circumstances {
+  change?: TransactionClientContract
+  exportedRows?: number | null
+}
+
 /**
  * Log of those who read or change data about people
  */
@@ -17,13 +22,14 @@ export default class AccessLog {
   /**
    * Writes one line for each right used, however many pupils were shown. A
    * person who reads their own data leaves no line. A change gives its
-   * transaction: both are written, or none.
+   * transaction: both are written, or none. An export also tells how many lines
+   * left.
    */
   async record(
     personId: string,
     target: Target,
     grants: Grant[],
-    change?: TransactionClientContract
+    { change, exportedRows = null }: Circumstances = {}
   ) {
     const used = new Map<string, Grant>()
     for (const grant of grants) {
@@ -38,6 +44,7 @@ export default class AccessLog {
         targetId: target.id,
         isRefused: false,
         isChange: change !== undefined,
+        exportedRows,
       })),
       { client: change }
     )

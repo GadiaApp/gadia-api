@@ -41,6 +41,12 @@ export default class DataAccess extends BaseModel {
   @column()
   declare isChange: boolean
 
+  /**
+   * Lines written to a file, or null for what was only shown
+   */
+  @column()
+  declare exportedRows: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

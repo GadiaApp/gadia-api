@@ -36,8 +36,9 @@ declare module '@adonisjs/core/http' {
      * Tells what the route shows, and the rights that allow it. Without any
      * right, the access is logged as refused. Required on the routes that need a
      * right, and missing on the others and on those that only show the structure.
+     * An export tells how many lines leave the application.
      */
-    accessed: (target: Target, grants: Grant[]) => void
+    accessed: (target: Target, grants: Grant[], exportedRows?: number) => void
 
     /**
      * Tells that the answer says nothing of anybody: no line in the log. It has
@@ -86,19 +87,19 @@ export default class AccessMiddleware {
    */
   private async logAccess(ctx: HttpContext, next: NextFn, action: Action) {
     const { personId } = ctx.signedIn.account
-    let access: { target: Target; grants: Grant[] } | undefined
+    let access: { target: Target; grants: Grant[]; exportedRows?: number } | undefined
     let isChangeLogged = false
     let hasNobody = false
     ctx.showsNobody = () => {
       hasNobody = true
     }
-    ctx.accessed = (target, grants) => {
-      access = { target, grants }
+    ctx.accessed = (target, grants, exportedRows) => {
+      access = { target, grants, exportedRows }
     }
     ctx.changed = async (trx, target, grants) => {
       if (grants.length === 0)
         throw new Error(`The route ${ctx.route?.pattern} changes without a right`)
-      await this.log.record(personId, target, grants, trx)
+      await this.log.record(personId, target, grants, { change: trx })
       isChangeLogged = true
     }
     await next()
@@ -107,8 +108,8 @@ export default class AccessMiddleware {
       if (isChangeLogged || hasNobody || ctx.response.getStatus() >= 400) return
       throw new Error(`The route ${ctx.route?.pattern} does not tell what it shows`)
     }
-    const { target, grants } = access
-    if (grants.length > 0) await this.log.record(personId, target, grants)
+    const { target, grants, exportedRows } = access
+    if (grants.length > 0) await this.log.record(personId, target, grants, { exportedRows })
     else await this.log.recordRefusal({ personId, action, target, targetId: target.id })
   }
 

@@ -1,6 +1,7 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import type { AccountState, PeopleFilters, PersonKind } from '#contracts/people'
+import type { Grant } from '#contracts/rights'
 import type Account from '#models/account'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Person from '#models/person'
@@ -21,6 +22,20 @@ const describeAccount = (account: Account | null) =>
   account && { login: account.login, status: account.status }
 
 /**
+ * Tells what a search in the list shows, for the log, and the rights that allow
+ * it: none when the class is out of reach.
+ */
+export async function explainSearch(rights: Rights, groupId?: string) {
+  if (!groupId) {
+    const target = { kind: 'list' as const, id: null }
+    return { target, grants: rights.of('family_account.manage') }
+  }
+  const grant = await rights.explainGroup('family_account.manage', groupId)
+  const grants: Grant[] = grant ? [grant] : []
+  return { target: { kind: 'group' as const, id: groupId }, grants }
+}
+
+/**
  * Finds people by their names, among those whose account can be managed or
  * seen. It never gives a contact detail.
  */
@@ -28,6 +43,23 @@ export default class PeopleDirectory {
   constructor(private rights: Rights) {}
 
   async search(filters: PeopleFilters, page: number) {
+    const { query } = await this.matching(filters)
+    const found = await query.paginate(page, PER_PAGE)
+    return { total: found.total, people: await this.describeAll(found.all()) }
+  }
+
+  /**
+   * The same list as the search, without its pages
+   */
+  async listAll(filters: PeopleFilters) {
+    const { query } = await this.matching(filters)
+    return this.describeAll(await query)
+  }
+
+  /**
+   * Returns the query in an object: alone, it would run as soon as it is awaited.
+   */
+  private async matching(filters: PeopleFilters) {
     const { search = '', groupId, toActivateFor, kind, status } = filters
     const query = this.visible()
     matchNames(query, search)
@@ -35,17 +67,17 @@ export default class PeopleDirectory {
     if (toActivateFor) await this.keepYear(query, toActivateFor)
     if (kind) this.keepKind(query, kind)
     if (status) this.keepStatus(query, status)
-    const found = await query
+    query
       .preload('account')
       .orderByRaw("unaccent(lower(coalesce(nullif(usage_name, ''), last_name)))")
       .orderByRaw('unaccent(lower(first_name)), id')
-      .paginate(page, PER_PAGE)
-    const people = await this.describe(found.all())
+    return { query }
+  }
+
+  private async describeAll(found: Person[]) {
+    const people = await this.describe(found)
     const detailsOf = await new PeopleDetails(this.rights).of(people.map(({ id }) => id))
-    return {
-      total: found.total,
-      people: people.map((person) => ({ ...person, ...detailsOf(person.id) })),
-    }
+    return people.map((person) => ({ ...person, ...detailsOf(person.id) }))
   }
 
   async describe(people: Person[], client?: QueryClientContract) {
