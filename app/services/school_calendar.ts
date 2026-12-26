@@ -11,11 +11,14 @@ import {
   YearOver,
 } from '#exceptions/structure_exceptions'
 import ClosedPeriod, { type ClosureKind } from '#models/closed_period'
+import DaySlot from '#models/day_slot'
 import SchoolYear from '#models/school_year'
 import Term from '#models/term'
 import TermPlan from '#models/term_plan'
+import WeekKind from '#models/week_kind'
 import { today } from '#services/calendar'
 import { lockRow } from '#services/structure_change'
+import { listWeeks } from '#services/year_weeks'
 
 const LONGEST_YEAR = { months: 15 }
 
@@ -74,6 +77,7 @@ const LINKS = {
   enrolments: 'group_id in (select id from groups where school_year_id = :year)',
   head_teachers: 'group_id in (select id from groups where school_year_id = :year)',
   teachings: 'course_id in (select id from courses where school_year_id = :year)',
+  timetables: 'school_year_id = :year',
 }
 
 /**
@@ -141,17 +145,21 @@ export default class SchoolCalendar {
     }
     for (const closure of await year.related('closures').query()) checkInside(closure, year)
     await year.save()
-    if (isMoved) await moveLinks(year, former, this.client)
+    if (!isMoved) return
+    await moveLinks(year, former, this.client)
+    await this.dropWeeksOutside(year)
   }
 
   /**
-   * Its terms and closures leave with it. The database refuses while a class
-   * belongs to it.
+   * Its calendar and its hours leave with it. The database refuses while a class
+   * or a timetable belongs to it.
    */
   async removeYear(id: string) {
     const year = await this.openYear(id)
     await year.related('termPlans').query().delete()
     await year.related('closures').query().delete()
+    await DaySlot.query({ client: this.client }).where('schoolYearId', id).delete()
+    await WeekKind.query({ client: this.client }).where('schoolYearId', id).delete()
     await year.delete()
   }
 
@@ -209,6 +217,14 @@ export default class SchoolCalendar {
   async removePart(model: typeof TermPlan | typeof ClosedPeriod, id: string) {
     const { row } = await this.openPart(model, id)
     await row.delete()
+  }
+
+  private async dropWeeksOutside(year: SchoolYear) {
+    const mondays = listWeeks(year, [], []).map(({ monday }) => monday)
+    await WeekKind.query({ client: this.client })
+      .where('schoolYearId', year.id)
+      .whereNotIn('monday', mondays)
+      .delete()
   }
 
   private openYear(id: string) {

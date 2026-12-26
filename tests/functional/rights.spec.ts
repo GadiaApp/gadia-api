@@ -77,6 +77,7 @@ test.group('Rights | table', (group) => {
       'log.read': true,
       'school.update': true,
       'structure.view': true,
+      'timetable.build': true,
       'structure.manage': true,
       'import.run': true,
     },

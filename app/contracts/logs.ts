@@ -65,5 +65,6 @@ export interface Target {
     | 'structure'
     | 'course'
     | 'import'
+    | 'timetable'
   id: string | null
 }

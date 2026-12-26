@@ -1,0 +1,104 @@
+import { randomUUID } from 'node:crypto'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { ChangedMeanwhile, OutOfYear, StructureNotFound } from '#exceptions/structure_exceptions'
+import { LessonsOffGrid } from '#exceptions/timetable_exceptions'
+import DaySlot from '#models/day_slot'
+import Lesson from '#models/lesson'
+import SchoolYear from '#models/school_year'
+import WeekKind, { type WeekLetter } from '#models/week_kind'
+import { bulkInsert } from '#services/bulk_insert'
+import DayGrid, { type Slot } from '#services/day_grid'
+import { unplace } from '#services/lesson_place'
+import { lockOpenYear } from '#services/school_calendar'
+import { listWeeks } from '#services/year_weeks'
+
+const describeSlot = (slot: DaySlot): Slot => ({
+  weekday: slot.weekday,
+  startMinute: slot.startMinute,
+  endMinute: slot.endMinute,
+  countedMinutes: slot.countedMinutes,
+  hasBreakAfter: slot.hasBreakAfter,
+})
+
+async function findYear(id: string) {
+  const year = await SchoolYear.query().where({ id }).preload('closures').first()
+  if (!year) throw new StructureNotFound()
+  return year
+}
+
+export async function readSlots(yearId: string) {
+  const { slotsVersion } = await findYear(yearId)
+  const slots = await DaySlot.query().where('schoolYearId', yearId)
+  const grid = new DayGrid(slots.map(describeSlot))
+  return { version: slotsVersion, slots: grid.slots }
+}
+
+/**
+ * Lists the weeks of a year with the letters that the school has saved.
+ */
+export async function readWeeks(yearId: string) {
+  const year = await findYear(yearId)
+  const { slots } = await readSlots(yearId)
+  const kinds = await WeekKind.query().where('schoolYearId', yearId)
+  const weekdays = slots.map(({ weekday }) => weekday)
+  const letters = new Map(kinds.map(({ monday, kind }) => [monday, kind]))
+  return {
+    version: year.weeksVersion,
+    weeks: listWeeks(year, year.closures, weekdays, letters),
+  }
+}
+
+/**
+ * Replaces the slots of a year. The lessons of the drafts that no longer fit are
+ * counted, and only leave their place when the person accepts it. Returns how
+ * many did.
+ */
+export async function saveSlots(
+  yearId: string,
+  { version, slots, acceptsUnplaced }: { version: number; slots: Slot[]; acceptsUnplaced: boolean },
+  trx: TransactionClientContract
+) {
+  const year = await lockOpenYear(yearId, trx)
+  if (year.slotsVersion !== version) throw new ChangedMeanwhile()
+  const grid = new DayGrid(slots)
+  grid.check()
+
+  const placed = await Lesson.query({ client: trx })
+    .where('schoolYearId', yearId)
+    .whereNotNull('weekday')
+    .whereHas('timetable', (timetable) => timetable.where('state', 'draft'))
+  const lost = placed.filter(({ weekday, startMinute, endMinute, slotCount }) => {
+    const place = { weekday: weekday!, startMinute: startMinute!, endMinute: endMinute! }
+    return !grid.holds(place, slotCount)
+  })
+  if (lost.length > 0 && !acceptsUnplaced) throw new LessonsOffGrid(lost.length)
+  await unplace(
+    lost.map(({ id }) => id),
+    trx
+  )
+
+  await DaySlot.query({ client: trx }).where('schoolYearId', yearId).delete()
+  const rows = grid.slots.map((slot) => ({ id: randomUUID(), schoolYearId: yearId, ...slot }))
+  await bulkInsert(DaySlot, rows, trx)
+  await year.merge({ slotsVersion: version + 1 }).save()
+  return lost.length
+}
+
+/**
+ * Replaces the letters of the weeks. A week that is left out has none.
+ */
+export async function saveWeeks(
+  yearId: string,
+  { version, weeks }: { version: number; weeks: { monday: string; kind: WeekLetter }[] },
+  trx: TransactionClientContract
+) {
+  const year = await lockOpenYear(yearId, trx)
+  if (year.weeksVersion !== version) throw new ChangedMeanwhile()
+  const mondays = new Set(listWeeks(year, [], []).map(({ monday }) => monday))
+  if (weeks.some(({ monday }) => !mondays.has(monday))) throw new OutOfYear()
+
+  await WeekKind.query({ client: trx }).where('schoolYearId', yearId).delete()
+  const rows = weeks.map((week) => ({ id: randomUUID(), schoolYearId: yearId, ...week }))
+  await bulkInsert(WeekKind, rows, trx)
+  await year.merge({ weeksVersion: version + 1 }).save()
+}

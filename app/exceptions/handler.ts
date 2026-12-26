@@ -32,6 +32,11 @@ export interface ErrorResponse extends BasicResponse {
      * Who stops a change that is about several people
      */
     personId?: string
+
+    /**
+     * How many rows stop the change
+     */
+    count?: number
   }
 }
 
@@ -83,6 +88,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       ...(own && 'fields' in own ? { fields: own.fields as FieldError[] } : {}),
       ...(own && 'needs' in own ? { needs: own.needs as Proof } : {}),
       ...(own && 'personId' in own ? { personId: own.personId as string } : {}),
+      ...(own && 'count' in own ? { count: own.count as number } : {}),
     }
   }
 

@@ -11,6 +11,7 @@ import type { GuardianAccess } from '#models/guardianship'
  * - structure.view: school years, levels, subjects and rooms
  * - structure.manage: change them
  * - import.run: create or change people and classes from files
+ * - timetable.build: read and change the drafts of the timetable. It opens no pupil.
  */
 export const ACTIONS = [
   'pupil.identity',
@@ -27,6 +28,7 @@ export const ACTIONS = [
   'structure.view',
   'structure.manage',
   'import.run',
+  'timetable.build',
 ] as const
 
 export type Action = (typeof ACTIONS)[number]
@@ -97,6 +99,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'structure.view',
     'structure.manage',
     'import.run',
+    'timetable.build',
   ],
   admin: [
     'pupil.identity',

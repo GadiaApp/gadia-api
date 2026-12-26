@@ -8,6 +8,7 @@ import {
   type DemoStructure,
   SUBJECT_NAMES,
 } from '#services/demo_school/structure'
+import { buildDemoTimetable, type DemoTimetable } from '#services/demo_school/timetable'
 
 interface Period {
   startsOn: string
@@ -52,6 +53,7 @@ export interface DemoSchool {
   } & Period)[]
   staffRoles: ({ id: string; personId: string; role: StaffRoleName } & Period)[]
   staffRoleLevels: { staffRoleId: string; levelId: string }[]
+  timetable: DemoTimetable
   /**
    * People worth trying, by the reason why
    */
@@ -128,7 +130,7 @@ export function buildDemoSchool(day: string): DemoSchool {
     position: index + 1,
   }))
   const levelIds = levels.map(({ id }) => id)
-  const school: DemoSchool = {
+  const school: Omit<DemoSchool, 'timetable'> = {
     schoolYear,
     levels,
     structure: buildDemoStructure({ id: schoolYear.id, first, last }, levelIds, idOf),
@@ -336,5 +338,11 @@ export function buildDemoSchool(day: string): DemoSchool {
     if (family === 2) note('Guardian without access', second.id)
     if (family === 4) note('Guardian with a confidential address', second.id)
   }
-  return school
+  const mixed = new Set(mixedGroups.flat().map(({ id }) => id))
+  const lessonCourses = school.courseGroups.map(({ courseId, groupId }) => ({
+    id: courseId,
+    isShared: mixed.has(groupId),
+  }))
+  const { closures } = school.structure
+  return { ...school, timetable: buildDemoTimetable(schoolYear, closures, lessonCourses, idOf) }
 }

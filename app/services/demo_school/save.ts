@@ -2,10 +2,12 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import ClosedPeriod from '#models/closed_period'
 import Course from '#models/course'
+import DaySlot from '#models/day_slot'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
 import HeadTeacher from '#models/head_teacher'
+import Lesson from '#models/lesson'
 import Level from '#models/level'
 import Person from '#models/person'
 import Room from '#models/room'
@@ -17,10 +19,13 @@ import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import Term from '#models/term'
 import TermPlan from '#models/term_plan'
+import Timetable from '#models/timetable'
+import WeekKind from '#models/week_kind'
 import AccountService from '#services/account_service'
 import { bulkInsert } from '#services/bulk_insert'
 import { buildDemoSchool } from '#services/demo_school/build'
 import type { DemoStructure } from '#services/demo_school/structure'
+import type { DemoTimetable } from '#services/demo_school/timetable'
 
 async function saveStructure(structure: DemoStructure, trx: TransactionClientContract) {
   await bulkInsert(TermPlan, structure.termPlans, trx)
@@ -43,6 +48,13 @@ async function saveStructure(structure: DemoStructure, trx: TransactionClientCon
       room_type_id: roomTypeId,
     }))
   )
+}
+
+async function saveTimetable(timetable: DemoTimetable, trx: TransactionClientContract) {
+  await bulkInsert(DaySlot, timetable.slots, trx)
+  await bulkInsert(WeekKind, timetable.weekKinds, trx)
+  await bulkInsert(Timetable, timetable.timetables, trx)
+  await bulkInsert(Lesson, timetable.lessons, trx)
 }
 
 /**
@@ -69,6 +81,7 @@ export async function saveDemoSchool(day: string) {
         school_year_id: school.schoolYear.id,
       }))
     )
+    await saveTimetable(school.timetable, trx)
     await bulkInsert(Teaching, school.teachings, trx)
     const subjectOf = new Map(school.courses.map(({ id, subjectId }) => [id, subjectId]))
     const pairs = school.teachings.map(({ courseId, teacherId }) => ({

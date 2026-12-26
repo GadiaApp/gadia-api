@@ -33,9 +33,12 @@ const SubjectsController = () => import('#controllers/subjects_controller')
 const SitesController = () => import('#controllers/sites_controller')
 const RoomTypesController = () => import('#controllers/room_types_controller')
 const RoomsController = () => import('#controllers/rooms_controller')
+const SchoolHoursController = () => import('#controllers/school_hours_controller')
 const SchoolYearsController = () => import('#controllers/school_years_controller')
+const TimetablesController = () => import('#controllers/timetables_controller')
 const TermPlansController = () => import('#controllers/term_plans_controller')
 const ClosuresController = () => import('#controllers/closures_controller')
+const LessonsController = () => import('#controllers/lessons_controller')
 const LogsController = () => import('#controllers/logs_controller')
 const RecoveryEmailController = () => import('#controllers/recovery_email_controller')
 const PasswordResetController = () => import('#controllers/password_reset_controller')
@@ -169,6 +172,8 @@ router
     router.get('/api/rooms', [RoomsController, 'index'])
     router.get('/api/years', [SchoolYearsController, 'index'])
     router.get('/api/years/:id', [SchoolYearsController, 'show'])
+    router.get('/api/years/:id/slots', [SchoolHoursController, 'slots'])
+    router.get('/api/years/:id/weeks', [SchoolHoursController, 'weeks'])
   })
   .use(middleware.access('structure.view'))
 
@@ -201,8 +206,24 @@ router
     router.post('/api/years/:id/closures/batch', [ClosuresController, 'createMany'])
     router.patch('/api/closures/:id', [ClosuresController, 'update'])
     router.delete('/api/closures/:id', [ClosuresController, 'remove'])
+    router.put('/api/years/:id/slots', [SchoolHoursController, 'updateSlots'])
+    router.get('/api/years/:id/week-proposal', [SchoolHoursController, 'proposeWeeks'])
+    router.put('/api/years/:id/weeks', [SchoolHoursController, 'updateWeeks'])
   })
   .use(middleware.access('structure.manage'))
+
+router
+  .group(() => {
+    router.get('/api/years/:id/timetables', [TimetablesController, 'index'])
+    router.post('/api/years/:id/timetables', [TimetablesController, 'create'])
+    router.patch('/api/timetables/:id', [TimetablesController, 'update'])
+    router.delete('/api/timetables/:id', [TimetablesController, 'remove'])
+    router.get('/api/timetables/:id/lessons', [LessonsController, 'index'])
+    router.post('/api/timetables/:id/lessons', [LessonsController, 'create'])
+    router.post('/api/timetables/:id/lessons/remove', [LessonsController, 'remove'])
+    router.patch('/api/lessons/:id', [LessonsController, 'update'])
+  })
+  .use(middleware.access('timetable.build'))
 
 router
   .group(() => {

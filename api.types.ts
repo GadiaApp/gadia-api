@@ -21,6 +21,7 @@ export interface ApiError {
     fields?: Array<{ field: string; rule: string; message: string }>
     needs?: 'code' | 'password'
     personId?: string
+    count?: number
   }
   requestId: string
 }
@@ -101,6 +102,7 @@ export interface Api {
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
           >
           canLend: boolean
         }
@@ -339,6 +341,7 @@ export interface Api {
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'timetable.build'
       >
       given: Array<{
         id: string
@@ -358,6 +361,7 @@ export interface Api {
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'timetable.build'
         >
         from: string
         until: string
@@ -380,6 +384,7 @@ export interface Api {
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'timetable.build'
         >
         from: string
         until: string
@@ -410,6 +415,7 @@ export interface Api {
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'timetable.build'
       >
     }
     response: { id: string }
@@ -1049,6 +1055,94 @@ export interface Api {
     body: {}
     response: { name: string; version: string }
   }
+  'lessons.create': {
+    method: 'POST'
+    url: '/api/timetables/:id/lessons'
+    params: { id: string | number }
+    query: {}
+    body: {
+      courseIds: Array<string>
+      lessons: Array<{
+        roomTypeId?: string | null
+        count: number | string
+        weeks: 'a' | 'all' | 'b' | 'either'
+        slotCount: number | string
+        countedMinutes: number | string
+      }>
+    }
+    response: { added: number }
+  }
+  'lessons.index': {
+    method: 'GET'
+    url: '/api/timetables/:id/lessons'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      timetable: {
+        id: string
+        name: string
+        startsOn: string
+        endsOn: string
+        state: 'archived' | 'draft' | 'published'
+        version: number
+      }
+      lessons: Array<{
+        id: string
+        courseId: string
+        slotCount: number
+        countedMinutes: number
+        weeks: 'a' | 'all' | 'b' | 'either'
+        roomTypeId: string | null
+        weekday: number | null
+        startMinute: number | null
+        endMinute: number | null
+        isLocked: boolean
+        version: number
+        teacherIds: Array<string> | null
+        groupIds: Array<string> | null
+        roomIds: Array<string>
+      }>
+      courses: Array<{
+        id: string
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{
+          id: string
+          teacher: { id: string; firstName: string; lastName: string }
+          startsOn: string
+          endsOn: string | null
+        }>
+        weeklyMinutes: number | null
+        remainingMinutes: number | null
+      }>
+    }
+  }
+  'lessons.remove': {
+    method: 'POST'
+    url: '/api/timetables/:id/lessons/remove'
+    params: { id: string | number }
+    query: {}
+    body: { ids: Array<string> }
+    response: null
+  }
+  'lessons.update': {
+    method: 'PATCH'
+    url: '/api/lessons/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      weeks?: 'a' | 'all' | 'b' | 'either' | null
+      groupIds?: Array<string> | null
+      teacherIds?: Array<string> | null
+      slotCount?: number | string | null
+      countedMinutes?: number | string | null
+      roomTypeId?: string | null
+      roomIds?: Array<string> | null
+      version: number | string
+    }
+    response: { isUnplaced: boolean }
+  }
   'levels.create': {
     method: 'POST'
     url: '/api/levels'
@@ -1113,6 +1207,7 @@ export interface Api {
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'timetable.build'
         | null
     }
     body: {}
@@ -1134,6 +1229,7 @@ export interface Api {
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'timetable.build'
         person:
           | { id: string; firstName: null; lastName: null }
           | { id: string; firstName: string; lastName: string }
@@ -1153,6 +1249,7 @@ export interface Api {
           | 'pupil'
           | 'setting'
           | 'structure'
+          | 'timetable'
           | null
         targetPerson:
           | { id: string; firstName: null; lastName: null }
@@ -1474,6 +1571,7 @@ export interface Api {
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
           >
           canLend: boolean
         }
@@ -1799,6 +1897,68 @@ export interface Api {
     body: { name: string }
     response: null
   }
+  'school_hours.propose_weeks': {
+    method: 'GET'
+    url: '/api/years/:id/week-proposal'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{ monday: string; kind: 'a' | 'b' | null; isOpen: boolean }>
+  }
+  'school_hours.slots': {
+    method: 'GET'
+    url: '/api/years/:id/slots'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      slots: Array<{
+        weekday: number
+        countedMinutes: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
+  'school_hours.update_slots': {
+    method: 'PUT'
+    url: '/api/years/:id/slots'
+    params: { id: string | number }
+    query: {}
+    body: {
+      acceptsUnplaced?: boolean | number | string | null
+      version: number | string
+      slots: Array<{
+        weekday: number | string
+        countedMinutes: number | string
+        startMinute: number | string
+        endMinute: number | string
+        hasBreakAfter: boolean | number | string
+      }>
+    }
+    response: { unplaced: number }
+  }
+  'school_hours.update_weeks': {
+    method: 'PUT'
+    url: '/api/years/:id/weeks'
+    params: { id: string | number }
+    query: {}
+    body: { weeks: Array<{ kind: 'a' | 'b'; monday: string }>; version: number | string }
+    response: null
+  }
+  'school_hours.weeks': {
+    method: 'GET'
+    url: '/api/years/:id/weeks'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      weeks: Array<{ monday: string; kind: 'a' | 'b' | null; isOpen: boolean }>
+    }
+  }
   'school_years.create': {
     method: 'POST'
     url: '/api/years'
@@ -1896,6 +2056,7 @@ export interface Api {
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
           >
           canLend: boolean
         }
@@ -1932,6 +2093,7 @@ export interface Api {
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
           >
           canLend: boolean
         }
@@ -1968,6 +2130,7 @@ export interface Api {
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
           >
           canLend: boolean
         }
@@ -2214,6 +2377,52 @@ export interface Api {
       version: number | string
       terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
       levelIds: Array<string>
+    }
+    response: null
+  }
+  'timetables.create': {
+    method: 'POST'
+    url: '/api/years/:id/timetables'
+    params: { id: string | number }
+    query: {}
+    body: { startsOn?: string | null; endsOn?: string | null; fromId?: string | null; name: string }
+    response: { id: string }
+  }
+  'timetables.index': {
+    method: 'GET'
+    url: '/api/years/:id/timetables'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      lessonCount: number
+      unplacedCount: number
+      id: string
+      name: string
+      startsOn: string
+      endsOn: string
+      state: 'archived' | 'draft' | 'published'
+      version: number
+    }>
+  }
+  'timetables.remove': {
+    method: 'DELETE'
+    url: '/api/timetables/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'timetables.update': {
+    method: 'PATCH'
+    url: '/api/timetables/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name?: string | null
+      startsOn?: string | null
+      endsOn?: string | null
+      version: number | string
     }
     response: null
   }
