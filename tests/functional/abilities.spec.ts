@@ -68,7 +68,7 @@ test.group('Abilities | session', (group) => {
 
   test('lists what each role opens', async ({ client, assert }) => {
     const { martin, remi, lea } = await createFamilies()
-    for (const role of ['admin', 'management', 'school_life'] as const) {
+    for (const role of ['admin', 'management', 'school_life', 'supervisor'] as const) {
       const { browser } = await signInStaff(client, role)
       const { canLend } = await assertMenu(browser, assert)
       assert.isTrue(canLend)

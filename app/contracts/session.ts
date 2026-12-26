@@ -1,6 +1,13 @@
 import { Duration } from 'luxon'
 
-export type Role = 'pupil' | 'guardian' | 'teacher' | 'school_life' | 'management' | 'admin'
+export type Role =
+  | 'pupil'
+  | 'guardian'
+  | 'teacher'
+  | 'supervisor'
+  | 'school_life'
+  | 'management'
+  | 'admin'
 
 export interface SessionLimits {
   /**
@@ -27,7 +34,7 @@ const SHARED = {
 
 export const LONGEST_SESSION: SessionLimits = FAMILY
 
-const STAFF_ROLES: Role[] = ['school_life', 'management', 'admin']
+const STAFF_ROLES: Role[] = ['supervisor', 'school_life', 'management', 'admin']
 
 /**
  * Tells how long a session lasts. The strictest role decides, and a shared

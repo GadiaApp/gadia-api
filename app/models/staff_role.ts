@@ -5,7 +5,7 @@ import Level from '#models/level'
 import Person from '#models/person'
 import UuidModel from '#models/uuid_model'
 
-export type StaffRoleName = 'school_life' | 'management' | 'admin'
+export type StaffRoleName = 'supervisor' | 'school_life' | 'management' | 'admin'
 
 export default class StaffRole extends UuidModel {
   @column()

@@ -98,6 +98,7 @@ test.group('SessionService', (group) => {
       { name: 'nobody', roles: [], shared: false, idle: 720, total: 4320 },
       { name: 'teacher', roles: ['teacher'], shared: false, idle: 168, total: 720 },
       { name: 'both', roles: ['teacher', 'guardian'], shared: false, idle: 168, total: 720 },
+      { name: 'supervisor', roles: ['supervisor'], shared: false, idle: 12, total: 168 },
       { name: 'school life', roles: ['school_life'], shared: false, idle: 12, total: 168 },
       { name: 'management', roles: ['management'], shared: false, idle: 12, total: 168 },
       { name: 'admin', roles: ['admin', 'teacher'], shared: false, idle: 12, total: 168 },

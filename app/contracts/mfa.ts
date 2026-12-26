@@ -11,7 +11,7 @@ export type SignInStep = 'code' | 'setup' | 'done'
  */
 export const CODE_WAIT = { minutes: 10 }
 
-const PROTECTED_ROLES: Role[] = ['school_life', 'management', 'admin']
+const PROTECTED_ROLES: Role[] = ['supervisor', 'school_life', 'management', 'admin']
 
 /**
  * The roles include those behind a lent right: it gives the same power.

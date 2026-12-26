@@ -360,6 +360,7 @@
                                   "management",
                                   "pupil",
                                   "school_life",
+                                  "supervisor",
                                   "teacher"
                                 ]
                               }
@@ -8051,6 +8052,7 @@
                                   "management",
                                   "pupil",
                                   "school_life",
+                                  "supervisor",
                                   "teacher"
                                 ]
                               }
@@ -8235,7 +8237,7 @@
                                   "properties": {
                                     "role": {
                                       "type": "string",
-                                      "enum": ["admin", "management", "school_life"]
+                                      "enum": ["admin", "management", "school_life", "supervisor"]
                                     },
                                     "levels": {
                                       "type": "array",
@@ -8271,6 +8273,7 @@
                                     "management",
                                     "pupil",
                                     "school_life",
+                                    "supervisor",
                                     "teacher"
                                   ]
                                 }
@@ -8487,6 +8490,7 @@
                               "management",
                               "pupil",
                               "school_life",
+                              "supervisor",
                               "teacher"
                             ]
                           }
@@ -10581,6 +10585,7 @@
                                   "management",
                                   "pupil",
                                   "school_life",
+                                  "supervisor",
                                   "teacher"
                                 ]
                               }
@@ -10714,6 +10719,7 @@
                                   "management",
                                   "pupil",
                                   "school_life",
+                                  "supervisor",
                                   "teacher"
                                 ]
                               }
@@ -10871,6 +10877,7 @@
                                   "management",
                                   "pupil",
                                   "school_life",
+                                  "supervisor",
                                   "teacher"
                                 ]
                               }
@@ -11476,7 +11483,7 @@
                   },
                   "role": {
                     "type": "string",
-                    "enum": ["admin", "management", "school_life"]
+                    "enum": ["admin", "management", "school_life", "supervisor"]
                   }
                 },
                 "required": ["from", "role"]
@@ -11559,7 +11566,7 @@
                           },
                           "role": {
                             "type": "string",
-                            "enum": ["admin", "management", "school_life"]
+                            "enum": ["admin", "management", "school_life", "supervisor"]
                           },
                           "startsOn": {
                             "type": "string"

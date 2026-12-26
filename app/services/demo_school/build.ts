@@ -255,6 +255,7 @@ export function buildDemoSchool(day: string): DemoSchool {
   addStaff('management-1', 'management', 'Management')
   addStaff('management-2', 'management', '')
   addStaff('admin', 'admin', 'Administrator')
+  addStaff('supervisor-1', 'supervisor', 'Supervisor')
 
   const seats = Array.from({ length: PUPILS_PER_CLASS }, (_, seat) =>
     classes.map((_item, index) => ({ classIndex: index, seat }))
