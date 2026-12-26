@@ -18,6 +18,18 @@ export default class SchoolYear extends UuidModel {
   @dayColumn()
   declare endsOn: string
 
+  /**
+   * Goes up each time the slots of the days change
+   */
+  @column()
+  declare slotsVersion: number
+
+  /**
+   * Goes up each time the weeks A and B change
+   */
+  @column()
+  declare weeksVersion: number
+
   @hasMany(() => TermPlan)
   declare termPlans: HasMany<typeof TermPlan>
 

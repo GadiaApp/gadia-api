@@ -14,6 +14,8 @@ import SchoolYear from '#models/school_year'
 import StaffRole from '#models/staff_role'
 import Subject from '#models/subject'
 import Teaching from '#models/teaching'
+import { readSlots, readWeeks } from '#services/school_hours'
+import { listTimetables, readLessons } from '#services/timetable_directory'
 import { activeOn, today } from '#services/calendar'
 import { buildDemoSchool } from '#services/demo_school/build'
 import { saveDemoSchool } from '#services/demo_school/save'
@@ -131,6 +133,21 @@ test.group('Fictional school | database', (group) => {
     const rooms = await Room.query().preload('types')
     assert.lengthOf(rooms, 30)
     for (const { types } of rooms) assert.lengthOf(types, 1)
+  })
+
+  test('has its hours, its weeks and a draft that shares out every course', async ({ assert }) => {
+    await saveDemoSchool(DAY)
+    const { id } = await SchoolYear.firstOrFail()
+    const { slots } = await readSlots(id)
+    assert.lengthOf(slots, 36)
+    const { weeks } = await readWeeks(id)
+    assert.isTrue(weeks.every(({ kind, isOpen }) => isOpen === (kind !== null)))
+    const [draft] = await listTimetables(id)
+    assert.equal(draft.state, 'draft')
+    const { lessons, courses } = await readLessons(draft.id)
+    assert.equal(draft.unplacedCount, lessons.length)
+    assert.isTrue(courses.every(({ remainingMinutes }) => remainingMinutes === 0))
+    assert.sameMembers([...new Set(lessons.map(({ weeks: kind }) => kind))], ['all', 'a', 'b'])
   })
 
   test('is saved with an account for everyone', async ({ assert }) => {

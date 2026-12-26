@@ -33,6 +33,7 @@ const OPENED = {
   'structure.view': ['GET', '/api/levels'],
   'structure.manage': ['POST', '/api/levels'],
   'import.run': ['GET', '/api/imports'],
+  'timetable.build': ['GET', `/api/timetables/${randomUUID()}/lessons`],
 } as const
 
 async function codeOf(answer: ReturnType<TestBrowser['send']>): Promise<string | null> {
