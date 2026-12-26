@@ -394,6 +394,36 @@ test.group('Import | apply', (group) => {
     assert.notInclude(file.examples.join(), '12A34567')
   })
 
+  test('forgets the answers when a file changes', async ({ client, assert }) => {
+    const { id, url, send, decide, browser } = await setup(client)
+    await send(GROUPS, `${PUPILS}\n${EMILE}\n`, GUARDIANS)
+    assert.isNull(await decide({ acceptAccess: 'full' }))
+    assert.isNotEmpty(await db.from('import_decisions').where('import_id', id))
+    await browser.upload('POST', `${url}/files`, 'file', Buffer.from(TEACHERS), 'b.csv')
+    assert.isEmpty(await db.from('import_decisions').where('import_id', id))
+  })
+
+  test('shows the examples of a file to whoever sent it only', async ({ client, assert }) => {
+    const { url, send, browser } = await setup(client)
+    await send(`${PUPILS}\n${EMILE}\n`)
+    const mine = await dataOf(browser, 'GET', url)
+    assert.include(JSON.stringify(mine.files), 'Colin')
+    const { browser: colleague } = await signInStaff(client, 'management')
+    const theirs = await dataOf(colleague, 'GET', url)
+    assert.notInclude(JSON.stringify(theirs.files), 'Colin')
+    assert.lengthOf(theirs.files[0].columns, mine.files[0].columns.length)
+  })
+
+  test('hides a staff number in a file without headers', async ({ client, assert }) => {
+    const { url, browser } = await setup(client)
+    const lines = Buffer.from('Faure;Hélène;09A9912345XYZ\nVidal;Inès;12A3456789BCD\n')
+    await browser.upload('POST', `${url}/files`, 'file', lines, 'a.csv')
+    const seen = await browser.send('GET', url)
+    assert.notMatch(seen.text(), /09A9912345|12A3456789/)
+    const { rows } = await db.rawQuery('select headers::text as headers from import_files')
+    assert.notMatch(JSON.stringify(rows), /Faure|09A9912345/)
+  })
+
   test('gives a fingerprint that cannot be guessed without the key', ({ assert }) => {
     const plan = { items: [] } as unknown as ImportPlan
     const guess = createHash('sha256').update(JSON.stringify(plan)).digest('hex')

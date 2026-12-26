@@ -150,6 +150,16 @@ test.group('Official rows', () => {
     assert.equal(townName('2a004', null), 'Ajaccio')
   })
 
+  test('count the groups of a pupil once', async ({ assert }) => {
+    const { pupils } = await sheetsOf(['pupils'], (text) => {
+      const [pupil] = /<ELEVE ELEVE_ID="1204".*?<\/ELEVE>/s.exec(text)!
+      const [group] = /<STRUCTURE><CODE_STRUCTURE>2ANG2.*?<\/STRUCTURE>/s.exec(text)!
+      return text.replace(pupil, pupil.repeat(3)).replace(group, group.repeat(500))
+    })
+    const lists = pupils!.map(({ values }) => values.groupNames)
+    assert.deepEqual(lists, ['2ANG2', '', '', ''])
+  })
+
   test('compare a large school in a few seconds', async ({ assert }) => {
     const [before, after] = officialFiles.pupils().split('<ELEVES>')
     const [list, end] = after.split('</ELEVES>')
