@@ -13,6 +13,7 @@ import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import FamilyService from '#services/family_service'
 import type { KnownPerson, PersonRole, SchoolState } from '#services/import/plan_types'
+import { openStaffNumber } from '#services/staff_number'
 import { isOnlyLent } from '#services/lasting_gain'
 import type { Rights } from '#services/rights_service'
 
@@ -195,6 +196,9 @@ async function readPeople(
       contactEmail: person.contactEmail,
       phone: person.phone,
       postalAddress: person.postalAddress,
+      nationalNumber: person.nationalNumber,
+      birthPlace: person.birthPlace,
+      staffNumber: openStaffNumber(person),
       isContactConfidential: hidden.has(person.id),
       isPupil: current.has(person.id),
       wasPupil: former.has(person.id),

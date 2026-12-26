@@ -19,13 +19,28 @@ import {
   readAccess,
   readBirthDate,
   readList,
+  readNationalNumber,
+  readStaffNumber,
 } from '#services/import/values'
 
 const rankOf = (access: GuardianAccess | null) => ACCESSES.indexOf(access ?? 'none')
 const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>.]+(?:\.[^\s@,;<>.]+)+$/
 
 const CONTACT = ['contactEmail', 'phone', 'postalAddress'] as const
-const FIELDS = ['lastName', 'firstName', 'usageName', 'birthDate', ...CONTACT] as const
+const FIELDS = [
+  'lastName',
+  'firstName',
+  'usageName',
+  'birthDate',
+  'nationalNumber',
+  'birthPlace',
+  ...CONTACT,
+] as const
+
+/**
+ * Only written for pupils
+ */
+const OF_PUPILS = ['birthDate', 'nationalNumber', 'birthPlace']
 type PersonField = (typeof FIELDS)[number]
 type PersonValues = ImportedPerson
 
@@ -41,7 +56,7 @@ function plainValue(field: PersonField, value: string | null) {
   if (!value) return ''
   if (field === 'phone') return phoneDigits(value)
   if (field === 'contactEmail') return value.toLowerCase()
-  return field === 'birthDate' ? value : plain(value)
+  return field === 'birthDate' || field === 'nationalNumber' ? value : plain(value)
 }
 
 const plainValues = (values: PersonValues) =>
@@ -131,6 +146,11 @@ export class PeoplePlanner {
       if (this.isOnlyStaff(found)) return refuse('STAFF_PERSON')
       this.rememberNumber('pupil', found, who)
     }
+
+    const { nationalNumber } = who
+    const holder = nationalNumber ? this.people.national(nationalNumber) : undefined
+    if (holder && holder !== found) return refuse('NATIONAL_NUMBER_TAKEN', nationalNumber!)
+    if (nationalNumber && found !== 'new') this.people.claimNational(nationalNumber, found)
 
     const places = this.readPlaces(row)
     if ('reason' in places) return refuse(places.reason, places.value)
@@ -382,7 +402,7 @@ export class PeoplePlanner {
 
   /**
    * The record of a colleague belongs to the administrator. An import only adds
-   * what they can teach, which gives no access.
+   * what they can teach, which gives no access, and a missing staff number.
    */
   private changeTeacher(
     row: ImportRow,
@@ -393,13 +413,19 @@ export class PeoplePlanner {
     const { subjectTeachers } = draft.state
     const target = { subject: 'teacher', ref: person.ref, label: shownName(person), row } as const
     draft.memory.teachers.push(person.ref)
-    if (this.isDifferent(this.differences(row, person)))
+    const staffNumber = readStaffNumber(row.values.staffNumber ?? '')
+    const isOwn = draft.state.relatives.has(person.ref)
+    const isNumberAdded = staffNumber !== null && person.staffNumber === null && !isOwn
+    const isNumberKept =
+      staffNumber !== null && staffNumber !== person.staffNumber && !isNumberAdded
+    if (isNumberKept || this.isDifferent(this.differences(row, person)))
       draft.add({ ...target, action: 'note', reason: 'STAFF_RECORD' })
     const added = subjects.filter(({ ref }) => !subjectTeachers.has(`${ref} ${person.ref}`))
     const isNewTeacher = !person.isTeacher
     person.isTeacher = true
-    if (added.length === 0 && !isNewTeacher) return
-    draft.add({ ...target, action: 'change', values: { changes: [], subjects: added } })
+    if (added.length === 0 && !isNewTeacher && !isNumberAdded) return
+    const changes = isNumberAdded ? [{ field: 'staffNumber', from: null, to: staffNumber }] : []
+    draft.add({ ...target, action: 'change', values: { changes, subjects: added } })
   }
 
   planMemberships(rows: ImportRow[]) {
@@ -567,7 +593,7 @@ export class PeoplePlanner {
 
   private differences(row: ImportRow, person: KnownPerson) {
     const values = this.valuesOf(row, this.identityOf(row))
-    return FIELDS.filter((field) => field !== 'birthDate' || person.wasPupil).map((field) => ({
+    return FIELDS.filter((field) => !OF_PUPILS.includes(field) || person.wasPupil).map((field) => ({
       field,
       file: values[field],
       school: person[field],
@@ -583,6 +609,7 @@ export class PeoplePlanner {
       firstName: firstName.trim(),
       birthDate: readBirthDate(birthDate, this.draft.state.day),
       number: origin.trim(),
+      nationalNumber: readNationalNumber(values.nationalNumber ?? ''),
       email: values.email ?? '',
       phone: values.phone ?? '',
     }
@@ -597,12 +624,16 @@ export class PeoplePlanner {
       contactEmail: values.email || null,
       phone: values.phone || null,
       postalAddress: values.address || null,
+      nationalNumber: who.nationalNumber,
+      birthPlace: values.birthPlace || null,
+      staffNumber: readStaffNumber(values.staffNumber ?? ''),
     }
   }
 
   private checkPerson({ values, isBroken }: ImportRow): [string, string?] | null {
     const { lastName = '', firstName = '', usageName = '', email = '', phone = '' } = values
     const { address = '', origin = '' } = values
+    const { nationalNumber = '', birthPlace = '', staffNumber = '' } = values
     if (isBroken) return ['LINE_BROKEN']
     if (!plain(lastName) || !plain(firstName)) return ['NAME_MISSING']
     if (![lastName, firstName].every((name) => isWritable(name, 100))) return ['NAME_WRONG']
@@ -611,6 +642,11 @@ export class PeoplePlanner {
     if (phone && (!isWritable(phone, 30) || !/\d/.test(phone))) return ['PHONE_WRONG', phone]
     const lines = address.replaceAll(/[\r\n]/g, '')
     if (address && (address.length > 500 || !isWritable(lines, 500))) return ['ADDRESS_WRONG']
+    if (nationalNumber && !readNationalNumber(nationalNumber)) {
+      return ['NATIONAL_NUMBER_WRONG', nationalNumber]
+    }
+    if (birthPlace && !isWritable(birthPlace, 100)) return ['BIRTH_PLACE_WRONG']
+    if (staffNumber && !readStaffNumber(staffNumber)) return ['STAFF_NUMBER_WRONG']
     if (origin && !isWritable(origin, 50)) return ['NUMBER_WRONG', origin]
     return null
   }

@@ -9,9 +9,10 @@ import PeopleDirectory from '#services/people_directory'
 import PersonScope from '#services/person_scope'
 import PersonService, { type PersonChange } from '#services/person_service'
 import { refuseOldProof } from '#services/recent_proof'
+import { openStaffNumber } from '#services/staff_number'
 import WardDirectory from '#services/ward_directory'
 import { idValidator } from '#validators/id'
-import { personChangeValidator, searchValidator } from '#validators/people'
+import { personChangeValidator, staffChangeValidator, searchValidator } from '#validators/people'
 
 export default class PeopleController {
   /**
@@ -60,6 +61,9 @@ export default class PeopleController {
         lastName: person.lastName,
         usageName: person.usageName,
         birthDate: person.birthDate,
+        nationalNumber: person.nationalNumber,
+        birthPlace: person.birthPlace,
+        staffNumber: rights.can('staff.manage') ? openStaffNumber(person) : null,
         contactEmail: person.contactEmail,
         phone: person.phone,
         postalAddress: person.postalAddress,
@@ -84,7 +88,7 @@ export default class PeopleController {
   }
 
   async updateStaff(ctx: HttpContext) {
-    const { params, ...change } = await ctx.request.validateUsing(personChangeValidator)
+    const { params, ...change } = await ctx.request.validateUsing(staffChangeValidator)
     await this.change(ctx, params.id, change, (scope) => scope.forStaffRecord(params.id))
     return null
   }

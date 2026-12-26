@@ -71,3 +71,9 @@ export class LevelsRefused extends Exception {
   static code = 'E_ROLE_LEVELS'
   static message = 'Only the school life can be limited to some levels'
 }
+
+export class NationalNumberTaken extends Exception {
+  static status = 409
+  static code = 'E_NATIONAL_NUMBER_TAKEN'
+  static message = 'Another person already has this national number'
+}

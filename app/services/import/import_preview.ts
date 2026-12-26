@@ -42,6 +42,24 @@ function countItems(items: PlanItem[]): ItemCount[] {
 export const fingerprintOf = (plan: ImportPlan) =>
   createHash('sha256').update(JSON.stringify(plan)).digest('hex')
 
+/**
+ * The preview tells that a number is there, without giving it.
+ */
+function hideStaffNumbers({ person, changes, ...values }: ItemValues): ItemValues {
+  const hide = (number: string) => `••••••••••${number.slice(-3)}`
+  return {
+    ...values,
+    ...(person && {
+      person: { ...person, staffNumber: person.staffNumber && hide(person.staffNumber) },
+    }),
+    ...(changes && {
+      changes: changes.map((change) =>
+        change.field === 'staffNumber' ? { ...change, to: hide(String(change.to)) } : change
+      ),
+    }),
+  }
+}
+
 const isOpenDoubt = ({ action, values }: PlanItem) => action === 'doubt' && !values.choice
 
 /**
@@ -104,7 +122,7 @@ export default class ImportPreview {
         id: randomUUID(),
         importId: id,
         position,
-        values: JSON.stringify(values) as unknown as ItemValues,
+        values: JSON.stringify(hideStaffNumbers(values)) as unknown as ItemValues,
       })),
       client
     )

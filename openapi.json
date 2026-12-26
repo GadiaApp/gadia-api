@@ -4786,6 +4786,18 @@
                                       "postalAddress": {
                                         "type": "string",
                                         "nullable": true
+                                      },
+                                      "nationalNumber": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "birthPlace": {
+                                        "type": "string",
+                                        "nullable": true
+                                      },
+                                      "staffNumber": {
+                                        "type": "string",
+                                        "nullable": true
                                       }
                                     },
                                     "required": [
@@ -4795,7 +4807,10 @@
                                       "birthDate",
                                       "contactEmail",
                                       "phone",
-                                      "postalAddress"
+                                      "postalAddress",
+                                      "nationalNumber",
+                                      "birthPlace",
+                                      "staffNumber"
                                     ]
                                   },
                                   "classRef": {
@@ -7225,6 +7240,18 @@
                               "type": "string",
                               "nullable": true
                             },
+                            "nationalNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "birthPlace": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "staffNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "contactEmail": {
                               "type": "string",
                               "nullable": true
@@ -7246,6 +7273,9 @@
                             "lastName",
                             "usageName",
                             "birthDate",
+                            "nationalNumber",
+                            "birthPlace",
+                            "staffNumber",
                             "contactEmail",
                             "phone",
                             "postalAddress",
@@ -7407,6 +7437,14 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "nationalNumber": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "birthPlace": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "contactEmail": {
                     "type": "string",
                     "nullable": true
@@ -7502,7 +7540,7 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "birthDate": {
+                  "staffNumber": {
                     "type": "string",
                     "nullable": true
                   },
@@ -7637,6 +7675,14 @@
                               "type": "string",
                               "nullable": true
                             },
+                            "nationalNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "birthPlace": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "birthDate": {
                               "type": "string",
                               "nullable": true
@@ -7647,6 +7693,8 @@
                             "contactEmail",
                             "phone",
                             "postalAddress",
+                            "nationalNumber",
+                            "birthPlace",
                             "birthDate"
                           ],
                           "nullable": true

@@ -17,6 +17,22 @@ export const isLastDay = (day: string, startsOn: string, yearEndsOn: string) =>
   day <= yearEndsOn
 
 /**
+ * The number that the ministry gives to a pupil (INE), without its spaces
+ */
+export function readNationalNumber(text: string): string | null {
+  const number = text.replaceAll(/\s/g, '').toUpperCase()
+  return /^[0-9A-Z]{10}[A-Z]$/.test(number) ? number : null
+}
+
+/**
+ * The number that the ministry gives to its staff (NUMEN)
+ */
+export function readStaffNumber(text: string): string | null {
+  const number = text.replaceAll(/\s/g, '').toUpperCase()
+  return /^[0-9A-Z]{13}$/.test(number) ? number : null
+}
+
+/**
  * "LEFÈVRE-DUVAL" and "Lefevre Duval" are the same words.
  */
 export const plain = (text: string) =>

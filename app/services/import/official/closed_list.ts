@@ -2,7 +2,7 @@
  * The only elements and attributes that Gadia reads in the files of the French
  * ministry. Attributes start with "@". "true" keeps a text, and an object keeps
  * a list of elements. Anything else is skipped while reading: these files also
- * hold national numbers, professions, places of birth and payments.
+ * hold professions and payments.
  *
  * The names come from what GEPI reads. They are to be checked on recent files.
  */
@@ -85,6 +85,7 @@ const STS: Wanted = {
       INDIVIDU: {
         '@ID': true,
         '@TYPE': true,
+        'NUMEN': true,
         'NOM_USAGE': true,
         'NOM_PATRONYMIQUE': true,
         'PRENOM': true,
@@ -114,11 +115,14 @@ const PUPILS: Wanted = {
     ELEVES: {
       ELEVE: {
         '@ELEVE_ID': true,
+        'ID_NATIONAL': true,
         'NOM': true,
         'NOM_DE_FAMILLE': true,
         'NOM_USAGE': true,
         'PRENOM': true,
         'DATE_NAISS': true,
+        'CODE_COMMUNE_INSEE_NAISS': true,
+        'VILLE_NAISS': true,
         'DATE_ENTREE': true,
         'DATE_SORTIE': true,
         'CODE_MEF': true,

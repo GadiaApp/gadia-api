@@ -62,15 +62,21 @@ export default class PupilFile {
   private async readRecord(pupil: Person, grant: Grant) {
     const { birthDate, isContactConfidential } = pupil
     const contact = contactOf(pupil)
+    const isForSchool = isSchool(grant)
+    const official = {
+      nationalNumber: isForSchool ? pupil.nationalNumber : null,
+      birthPlace: isForSchool ? pupil.birthPlace : null,
+    }
     const relatives = await this.family.relativesOf(this.rights.personId)
     if (isSchool(grant) && !relatives.has(pupil.id)) {
-      return { birthDate, ...contact, isContactHidden: false }
+      return { birthDate, ...official, ...contact, isContactHidden: false }
     }
 
     const isHidden = isContactConfidential || (await this.hasHiddenGuardian(pupil.id))
-    if (!isHidden) return { birthDate, ...contact, isContactHidden: false }
+    if (!isHidden) return { birthDate, ...official, ...contact, isContactHidden: false }
     return {
       birthDate,
+      ...official,
       contactEmail: null,
       phone: null,
       postalAddress: null,

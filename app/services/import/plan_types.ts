@@ -28,6 +28,9 @@ export interface KnownPerson {
   contactEmail: string | null
   phone: string | null
   postalAddress: string | null
+  nationalNumber: string | null
+  birthPlace: string | null
+  staffNumber: string | null
 
   /**
    * Their own choice, or the one of a guardian of theirs
@@ -162,6 +165,13 @@ export interface ImportedPerson {
   contactEmail: string | null
   phone: string | null
   postalAddress: string | null
+  nationalNumber: string | null
+  birthPlace: string | null
+
+  /**
+   * Secret: the preview only shows its end
+   */
+  staffNumber: string | null
 }
 
 export interface Candidate extends Linked {

@@ -1,6 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
+import ImportFile from '#models/import_file'
 import testUtils from '@adonisjs/core/services/test_utils'
 import ApplyImportJob from '#jobs/apply_import_job'
 import Account from '#models/account'
@@ -14,6 +15,7 @@ import Room from '#models/room'
 import SchoolYear from '#models/school_year'
 import SecurityEvent from '#models/security_event'
 import Site from '#models/site'
+import { openStaffNumber } from '#services/staff_number'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { runJobs } from '#tests/helpers/jobs'
@@ -305,6 +307,40 @@ test.group('Import | apply', (group) => {
     const body = { kind, columns: columns.map((one: any) => one?.field ?? one) }
     assert.isNull(await codeOf(browser, 'PUT', `${url}/files/${fileId}/columns`, body))
     assert.isEmpty(await db.from('import_decisions'))
+  })
+
+  test('keeps the official numbers, and hides those of the staff', async ({ client, assert }) => {
+    const { id, send, apply, items } = await setup(client)
+    await send(
+      GROUPS,
+      'Nom;Prénom;Date de naissance;Classe;INE;Lieu de naissance\n' +
+        'Colin;Émile;27/01/2011;2de Z;123456789ab;Lyon\n',
+      'Nom;Prénom;NUMEN\nVidal;Inès;12A3456789BCD\n'
+    )
+    const [teacher] = await items('?subject=teacher')
+    assert.equal(teacher.values.person.staffNumber, '••••••••••BCD')
+    const preview = await db.from('import_items').where('import_id', id)
+    assert.notInclude(JSON.stringify(preview), '12A3456789')
+    assert.isNull(await apply())
+
+    const emile = await find('Émile', 'Colin')
+    assert.deepEqual([emile.nationalNumber, emile.birthPlace], ['123456789AB', 'Lyon'])
+    const ines = await find('Inès', 'Vidal')
+    assert.notInclude(ines.staffNumber!, '12A3456789BCD')
+    assert.equal(openStaffNumber(ines), '12A3456789BCD')
+  })
+
+  test('keeps the files unreadable in the database', async ({ client, assert }) => {
+    const { id, send } = await setup(client)
+    await send(GROUPS, 'Nom;Prénom;NUMEN\nVidal;Inès;12A3456789BCD\n')
+    const { rows } = await db.rawQuery(
+      `select encode(content, 'escape') as content, examples::text as examples from import_files`
+    )
+    assert.isNotEmpty(rows)
+    assert.notMatch(JSON.stringify(rows), /12A3456789BCD|Vidal/)
+    const files = await ImportFile.query().where('import_id', id)
+    const texts = files.map(({ content, examples }) => `${content.toString()}${examples.join()}`)
+    assert.lengthOf(texts.join().match(/12A3456789BCD/g)!, 2)
   })
 
   test('writes a whole school in a few seconds', async ({ client, assert }) => {

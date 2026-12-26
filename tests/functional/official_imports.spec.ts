@@ -2,10 +2,17 @@ import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import ImportFile from '#models/import_file'
 import SchoolSettings from '#models/school_settings'
 import SchoolYear from '#models/school_year'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
-import { FORBIDDEN, inLatin, officialFiles, zip } from '#tests/helpers/official_files'
+import {
+  FORBIDDEN,
+  inLatin,
+  OFFICIAL_NUMBERS,
+  officialFiles,
+  zip,
+} from '#tests/helpers/official_files'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
 
@@ -60,12 +67,14 @@ test.group('Official imports', (group) => {
     )
     for (const { name } of tables) {
       const { rows } = await db.rawQuery(`select to_jsonb(t)::text as text from "${name}" t`)
-      const files = name === 'import_files' ? await db.from(name).select('content') : []
+      const files = name === 'import_files' ? await ImportFile.all() : []
       const texts = [
         ...rows.map(({ text }: { text: string }) => text),
         ...files.map(({ content }) => content.toString('utf8')),
       ].join('\n')
       for (const value of Object.values(FORBIDDEN)) assert.notInclude(texts, value, name)
+      const kept = Object.values(OFFICIAL_NUMBERS).filter((value) => texts.includes(value))
+      assert.lengthOf(kept, name === 'import_files' ? 3 : 0, name)
     }
   })
 

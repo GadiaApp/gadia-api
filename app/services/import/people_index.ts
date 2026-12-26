@@ -6,6 +6,7 @@ export interface Identity {
   firstName: string
   birthDate: string | null
   number: string
+  nationalNumber: string | null
   email: string
   phone: string
 }
@@ -51,6 +52,7 @@ export const isNew = (ref: Ref) => ref.startsWith('new:')
 export class PeopleIndex {
   private byRef = new Map<Ref, KnownPerson>()
   private byNumber = new Map<string, KnownPerson>()
+  private byNational = new Map<string, KnownPerson>()
   private byName = new Map<string, KnownPerson[]>()
 
   /**
@@ -69,6 +71,7 @@ export class PeopleIndex {
     for (const [role, number] of Object.entries(person.numbers)) {
       this.byNumber.set(`${role} ${number}`, person)
     }
+    if (person.nationalNumber) this.byNational.set(person.nationalNumber, person)
     const lastNames = [person.lastName, person.usageName].filter((name) => name !== null)
     for (const key of new Set(lastNames.map((name) => nameKey(person.firstName, name)))) {
       this.push(this.byName, key, person)
@@ -87,6 +90,17 @@ export class PeopleIndex {
 
   numbered(role: PersonRole, number: string) {
     return this.byNumber.get(`${role} ${number}`)
+  }
+
+  national(number: string) {
+    return this.byNational.get(number)
+  }
+
+  /**
+   * Two pupils cannot have the same national number.
+   */
+  claimNational(number: string, person: KnownPerson) {
+    this.byNational.set(number, person)
   }
 
   named(firstName: string, lastName: string) {
@@ -112,7 +126,10 @@ export class PeopleIndex {
    */
   private matchNumber(role: PersonRole, who: Identity): Match | null {
     const person = who.number ? this.numbered(role, who.number) : undefined
-    if (!person) return null
+    return person ? this.confirm(person, who) : null
+  }
+
+  private confirm(person: KnownPerson, who: Identity): Match {
     const isNamed = this.named(who.firstName, who.lastName).includes(person)
     const isBorn = who.birthDate !== null && person.birthDate === who.birthDate
     const isFirstName = sameWords(person.firstName, who.firstName)
@@ -131,6 +148,8 @@ export class PeopleIndex {
   }
 
   findPupil(who: Identity): Match {
+    const holder = who.nationalNumber ? this.national(who.nationalNumber) : undefined
+    if (holder) return this.confirm(holder, who)
     const numbered = this.matchNumber('pupil', who)
     if (numbered) return numbered
 
@@ -138,9 +157,13 @@ export class PeopleIndex {
       ({ wasPupil, birthDate, isGuardian, isTeacher }) =>
         wasPupil || birthDate !== null || (!isGuardian && !isTeacher)
     )
+    const isOther = ({ nationalNumber }: KnownPerson) =>
+      Boolean(nationalNumber && who.nationalNumber && nationalNumber !== who.nationalNumber)
     const exact = namesakes.filter(({ birthDate }) => birthDate === who.birthDate)
-    if (exact.length === 1) return { kind: 'known', person: exact[0] }
-    if (namesakes.length > 0) return this.doubt('NAMESAKE', namesakes)
+    if (exact.length === 1 && !isOther(exact[0])) return { kind: 'known', person: exact[0] }
+    if (exact.some(isOther)) return this.doubt('NATIONAL_NUMBER_DIFFERS', exact)
+    const possible = namesakes.filter((person) => !isOther(person))
+    if (possible.length > 0) return this.doubt('NAMESAKE', possible)
 
     const close = this.closeTo(who)
     return close.length > 0 ? this.doubt('CLOSE_NAME', close) : { kind: 'new' }

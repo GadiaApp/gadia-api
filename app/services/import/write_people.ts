@@ -10,6 +10,7 @@ import { dayWithin } from '#services/calendar'
 import EnrolmentService from '#services/enrolment_service'
 import type { PlanItem, Ref } from '#services/import/plan_types'
 import { findChange, type WriteContext } from '#services/import/write_context'
+import { sealStaffNumber } from '#services/staff_number'
 import { addSubjectTeachers } from '#services/subject_teachers'
 
 const PLACE = 'className'
@@ -24,10 +25,11 @@ export async function writeNewPeople(context: WriteContext) {
     context.pick(subject, 'add')
   )
   const rows = items.map(({ ref, values }) => {
-    const { firstName, lastName, ...others } = values.person!
+    const { firstName, lastName, staffNumber, ...others } = values.person!
     const id = randomUUID()
     context.created(ref, id)
-    return { id, firstName: firstName!, lastName: lastName!, ...others }
+    const sealed = staffNumber && sealStaffNumber(id, staffNumber)
+    return { id, firstName: firstName!, lastName: lastName!, ...others, staffNumber: sealed }
   })
   await bulkInsert(Person, rows, trx)
   await new AccountService().create(
@@ -37,7 +39,9 @@ export async function writeNewPeople(context: WriteContext) {
 }
 
 export async function writeRecords(context: WriteContext) {
-  const items = [...context.pick('pupil', 'change'), ...context.pick('guardian', 'change')]
+  const items = (['pupil', 'guardian', 'teacher'] as const).flatMap((subject) =>
+    context.pick(subject, 'change')
+  )
   const people = await Person.query({ client: context.trx }).whereIn(
     'id',
     items.map(({ ref }) => ref!)
@@ -46,7 +50,12 @@ export async function writeRecords(context: WriteContext) {
   for (const { ref, values } of items) {
     const changes = (values.changes ?? []).filter(({ field }) => field !== PLACE)
     if (changes.length === 0) continue
-    const fields = Object.fromEntries(changes.map(({ field, to }) => [field, to]))
+    const fields = Object.fromEntries(
+      changes.map(({ field, to }) => [
+        field,
+        field === 'staffNumber' ? sealStaffNumber(ref!, String(to)) : to,
+      ])
+    )
     await byId.get(ref!)!.merge(fields).save()
   }
 }
