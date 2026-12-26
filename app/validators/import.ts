@@ -45,6 +45,7 @@ export const importDecisionsValidator = vine.create({
 export const importApplicationValidator = vine.create({
   params: vine.object({ id: id() }),
   fingerprint: vine.string().fixedLength(64),
+  schoolCode: vine.string().maxLength(8).optional(),
 })
 
 export const importTemplateValidator = vine.create({

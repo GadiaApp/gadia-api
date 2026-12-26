@@ -1,6 +1,8 @@
 import Course from '#models/course'
 import Group from '#models/group'
+import HeadTeacher from '#models/head_teacher'
 import Room from '#models/room'
+import { dayWithin } from '#services/calendar'
 import CourseManager from '#services/course_manager'
 import { findChange, type WriteContext } from '#services/import/write_context'
 import { lockRow } from '#services/structure_change'
@@ -13,7 +15,10 @@ const confirm = async () => {}
 
 export async function writeSubjects(context: WriteContext) {
   for (const { ref, values } of context.pick('subject', 'add')) {
-    const { id } = await createSubject({ name: values.name! }, context.trx)
+    const { id } = await createSubject(
+      { name: values.name!, code: values.code ?? null },
+      context.trx
+    )
     context.created(ref, id)
   }
 }
@@ -63,6 +68,20 @@ export async function writeCourses(context: WriteContext) {
         ...(values.teachers ?? []).map((one) => ({ teacherId: context.idOf(one.ref) })),
       ],
     })
+  }
+}
+
+/**
+ * After the courses: only those who teach can be head teachers.
+ */
+export async function writeHeadTeachers(context: WriteContext) {
+  const { trx: client, year, rights } = context
+  const startsOn = dayWithin(year, rights.day)
+  for (const { values } of context.pick('head_teacher', 'add')) {
+    const groupId = context.idOf(values.groupRef)
+    for (const { ref } of values.teachers ?? []) {
+      await HeadTeacher.create({ groupId, teacherId: context.idOf(ref), startsOn }, { client })
+    }
   }
 }
 

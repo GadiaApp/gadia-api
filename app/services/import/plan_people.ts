@@ -91,6 +91,7 @@ export class PeoplePlanner {
   private links = new Map<string, { access: GuardianAccess; isEnded: boolean }>()
   private classes = new Map<string, string>()
   private arrivals = new Map<string, string>()
+  private departures = new Map<Ref, string>()
   private memberships = new Set<string>()
   private groupNames = new Map<string, string>()
 
@@ -134,7 +135,15 @@ export class PeoplePlanner {
     if (!typed) return refuse('BIRTH_DATE_MISSING')
     if (!who.birthDate) return refuse('BIRTH_DATE_UNREADABLE', typed)
 
-    const found = this.resolve('pupil', row, who, this.people.findPupil(who))
+    const match = this.people.findPupil(who)
+    const { leftOn: departure = '' } = row.values
+    const leftOn = readBirthDate(departure, draft.state.day)
+    if (leftOn) {
+      waitAs('PUPIL_GONE')
+      return this.leave(row, label, match, leftOn)
+    }
+
+    const found = this.resolve('pupil', row, who, match)
     if (typeof found === 'object') {
       if (this.seenPupils.has(found.ref)) return draft.refuse('pupil', row, label, 'DUPLICATE')
       this.seenPupils.add(found.ref)
@@ -161,6 +170,19 @@ export class PeoplePlanner {
     if (this.draft.state.relatives.has(found.ref)) return this.noteRelative(row, found, places)
     if (places.inClass || places.groups.length > 0) found.isPupil = true
     this.changePupil(row, found, places)
+  }
+
+  /**
+   * A pupil who has left is not created. If the school still has them, they come
+   * with those who are absent, and the school decides.
+   */
+  private leave(row: ImportRow, label: string, match: Match, leftOn: string) {
+    const isEnrolled = match.kind === 'known' && this.classes.has(match.person.ref)
+    if (isEnrolled) this.departures.set(match.person.ref, leftOn)
+    else {
+      const target = { subject: 'pupil', action: 'note', reason: 'PUPIL_GONE' } as const
+      this.draft.add({ ...target, row, label, values: { leftOn } })
+    }
   }
 
   /**
@@ -249,6 +271,7 @@ export class PeoplePlanner {
       const values = {
         className: this.groupNames.get(groupId) ?? null,
         since,
+        leftOn: this.departures.get(ref) ?? null,
         until: isLastDay(choice, since, yearEndsOn) ? choice : null,
       }
       const label = shownName(person)
@@ -378,7 +401,10 @@ export class PeoplePlanner {
     if (wrong) return draft.refuse('teacher', row, label, 'SUBJECT_MISSING', wrong)
 
     const found = this.resolve('teacher', row, who, this.people.findTeacher(who))
-    if (found === 'doubt') this.waitingTeachers.add(sortedWords(label))
+    if (found === 'doubt') {
+      this.waitingTeachers.add(sortedWords(label))
+      if (who.number) this.waitingTeachers.add(who.number)
+    }
     if (found === 'doubt' || found === 'skipped') return
     if (found !== 'new' && found.isPupil) {
       return draft.refuse('teacher', row, label, 'TEACHER_REFUSED')
@@ -426,6 +452,35 @@ export class PeoplePlanner {
     if (added.length === 0 && !isNewTeacher && !isNumberAdded) return
     const changes = isNumberAdded ? [{ field: 'staffNumber', from: null, to: staffNumber }] : []
     draft.add({ ...target, action: 'change', values: { changes, subjects: added } })
+  }
+
+  /**
+   * Adds the head teachers of the classes, and never removes one. It gives no
+   * right. Whoever teaches nothing yet cannot be one, as on the screens.
+   */
+  planHeadTeachers(rows: ImportRow[]) {
+    const { draft, structure } = this
+    const seen = new Set(draft.state.headTeachers)
+    for (const row of rows) {
+      const { teacher = '', teacherOrigin = '', className = '' } = row.values
+      const place = structure.findPlace('class', className)
+      const label = `${teacher}, ${place?.name ?? className}`
+      const person = this.people.numbered('teacher', teacherOrigin)
+      const target = { subject: 'head_teacher', row, label } as const
+      if (!place) draft.refuse('head_teacher', row, label, 'CLASS_UNKNOWN', className)
+      else if (this.waitingTeachers.has(teacherOrigin)) {
+        draft.add({ ...target, action: 'held', reason: 'TEACHER_IN_DOUBT' })
+      } else if (!person || !person.isTeacher || person.isPupil) {
+        draft.refuse('head_teacher', row, label, 'TEACHER_UNKNOWN', teacher)
+      } else if (seen.has(`${place.ref} ${person.ref}`)) continue
+      else if (!structure.teaching.has(person.ref)) {
+        draft.add({ ...target, action: 'note', reason: 'TEACHER_WITHOUT_COURSE' })
+      } else {
+        seen.add(`${place.ref} ${person.ref}`)
+        const teachers = [{ ref: person.ref, name: shownName(person) }]
+        draft.add({ ...target, action: 'add', values: { groupRef: place.ref, teachers } })
+      }
+    }
   }
 
   planMemberships(rows: ImportRow[]) {
@@ -541,6 +596,7 @@ export class PeoplePlanner {
    */
   private rememberNumber(role: PersonRole, person: KnownPerson, { number }: Identity) {
     if (number && person.numbers[role] !== number) {
+      this.people.claimNumber(role, number, person)
       this.draft.memory.numbers.push({ ref: person.ref, role, number })
     }
   }
@@ -610,6 +666,7 @@ export class PeoplePlanner {
       birthDate: readBirthDate(birthDate, this.draft.state.day),
       number: origin.trim(),
       nationalNumber: readNationalNumber(values.nationalNumber ?? ''),
+      staffNumber: readStaffNumber(values.staffNumber ?? ''),
       email: values.email ?? '',
       phone: values.phone ?? '',
     }
@@ -626,7 +683,7 @@ export class PeoplePlanner {
       postalAddress: values.address || null,
       nationalNumber: who.nationalNumber,
       birthPlace: values.birthPlace || null,
-      staffNumber: readStaffNumber(values.staffNumber ?? ''),
+      staffNumber: who.staffNumber,
     }
   }
 

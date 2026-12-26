@@ -3683,6 +3683,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "schoolCode": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "fingerprint": {
                     "type": "string"
                   }
@@ -3942,6 +3946,13 @@
                             "required": ["id", "name", "kind", "rowCount"]
                           }
                         },
+                        "schoolCode": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "isSchoolKnown": {
+                          "type": "boolean"
+                        },
                         "missing": {
                           "type": "array",
                           "items": {
@@ -3993,6 +4004,7 @@
                                   "course",
                                   "group",
                                   "guardian",
+                                  "head_teacher",
                                   "link",
                                   "membership",
                                   "pupil",
@@ -4057,6 +4069,8 @@
                       "required": [
                         "files",
                         "officialFiles",
+                        "schoolCode",
+                        "isSchoolKnown",
                         "missing",
                         "id",
                         "yearId",
@@ -4278,6 +4292,7 @@
                                     "course",
                                     "group",
                                     "guardian",
+                                    "head_teacher",
                                     "link",
                                     "membership",
                                     "pupil",
@@ -4488,6 +4503,7 @@
                 "course",
                 "group",
                 "guardian",
+                "head_teacher",
                 "link",
                 "membership",
                 "pupil",
@@ -4574,6 +4590,7 @@
                                   "course",
                                   "group",
                                   "guardian",
+                                  "head_teacher",
                                   "link",
                                   "membership",
                                   "pupil",
@@ -4869,6 +4886,10 @@
                                   "since": {
                                     "type": "string"
                                   },
+                                  "leftOn": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
                                   "pupil": {
                                     "type": "string"
                                   },
@@ -4903,6 +4924,10 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "nullable": true
                                   },
                                   "kind": {
                                     "type": "string",

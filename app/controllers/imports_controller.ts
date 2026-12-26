@@ -3,6 +3,7 @@ import { PreviewOfColleague } from '#exceptions/import_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Import from '#models/import'
 import ImportItem from '#models/import_item'
+import SchoolSettings from '#models/school_settings'
 import ImportApplication from '#services/import/import_application'
 import ImportDecisions from '#services/import/import_decisions'
 import ImportDrafts, { describeFile } from '#services/import/import_drafts'
@@ -57,7 +58,17 @@ export default class ImportsController {
       .preload('author')
       .preload('files', (files) =>
         files
-          .select('id', 'importId', 'name', 'kind', 'rowCount', 'headers', 'examples', 'columns')
+          .select(
+            'id',
+            'importId',
+            'name',
+            'kind',
+            'rowCount',
+            'schoolCode',
+            'headers',
+            'examples',
+            'columns'
+          )
           .orderBy('createdAt')
           .orderBy('id')
       )
@@ -65,10 +76,13 @@ export default class ImportsController {
     if (!found) throw new StructureNotFound()
     accessed({ kind: 'import', id: found.id }, signedIn.rights.of('import.run'))
     const isCsv = found.source === 'csv'
+    const settings = await SchoolSettings.first()
     return {
       ...describe(found),
       files: isCsv ? found.files.map(describeFile) : [],
       officialFiles: isCsv ? [] : found.files.map(describeOfficialFile),
+      schoolCode: found.files[0]?.schoolCode ?? null,
+      isSchoolKnown: Boolean(settings?.officialCode),
       missing: isCsv ? [] : listMissing(found.files),
     }
   }
@@ -142,12 +156,14 @@ export default class ImportsController {
   }
 
   async apply(ctx: HttpContext) {
-    const { params, fingerprint } = await ctx.request.validateUsing(importApplicationValidator)
+    const { params, fingerprint, schoolCode } = await ctx.request.validateUsing(
+      importApplicationValidator
+    )
     const { personId } = ctx.signedIn.account
     await changeStructure(
       ctx,
       async (trx) => {
-        await new ImportApplication(trx).start(params.id, personId, fingerprint)
+        await new ImportApplication(trx).start(params.id, personId, fingerprint, schoolCode)
         return { id: params.id }
       },
       StructureNotFound,

@@ -1,10 +1,11 @@
 import type { PlanDraft } from '#services/import/plan_draft'
 import type { PeopleIndex } from '#services/import/people_index'
 import type { Change, ImportRow, KnownPerson, Ref } from '#services/import/plan_types'
+import { findSharedLevel } from '#services/import/school_levels'
 import { plain, readList, readMinutes } from '#services/import/values'
 import type { GroupKind } from '#models/group'
 
-const LONGEST = { group: 50, subject: 100, room: 50 }
+const LONGEST = { group: 50, subject: 100, code: 20, room: 50 }
 const MAX_CAPACITY = 10_000
 
 export interface Place {
@@ -42,9 +43,15 @@ export class StructurePlanner {
   private places = new Map<string, Place>()
   private subjects = new Map<string, { ref: Ref; name: string }>()
 
+  /**
+   * Those who teach something, in the school or in the files
+   */
+  readonly teaching = new Set<Ref>()
+
   constructor(private draft: PlanDraft) {
     const { groups, subjects } = draft.state
-    const { closedGroupIds, closedLevelIds } = draft.state
+    const { closedGroupIds, closedLevelIds, courses } = draft.state
+    for (const { teacherIds } of courses) for (const id of teacherIds) this.teaching.add(id)
     for (const { id, kind, name, levelId } of groups) {
       const isClosed = closedGroupIds.has(id) || closedLevelIds.has(levelId ?? '')
       this.addPlace({ ref: id, kind, name, isClosed })
@@ -61,7 +68,7 @@ export class StructurePlanner {
   /**
    * Finds a subject, or plans it once.
    */
-  findSubject(name: string, row: ImportRow) {
+  findSubject(name: string, row: ImportRow, code: string | null = null) {
     const known = this.subjects.get(plain(name))
     if (known) return known
     const subject = { ref: `new:subject:${plain(name)}`, name: name.trim() }
@@ -72,9 +79,24 @@ export class StructurePlanner {
       row,
       ref: subject.ref,
       label: subject.name,
-      values: { name: subject.name },
+      values: { name: subject.name, ...(code && { code }) },
     })
     return subject
+  }
+
+  /**
+   * Subjects with their national code, which finds them first. Several codes can
+   * lead to the same one.
+   */
+  planSubjects(rows: ImportRow[]) {
+    for (const row of rows) {
+      const { name, code } = row.values
+      if (this.subjects.has(plain(code))) {
+        this.addSubject(name, this.subjects.get(plain(code))!)
+      } else if (!this.isSubjectName(name) || !isWritable(code, LONGEST.code)) {
+        this.draft.refuse('subject', row, name, 'NAME_WRONG')
+      } else this.addSubject(code, this.findSubject(name, row, code))
+    }
   }
 
   isSubjectName = (name: string) => isWritable(name, LONGEST.subject) && plain(name) !== ''
@@ -85,10 +107,13 @@ export class StructurePlanner {
     const seen = new Set<string>()
     for (const row of rows) {
       const { name = '', groupKind = '', level: levelName = '' } = row.values
+      const { longName = '', training = '' } = row.values
       const refuse = (reason: string, value?: string) =>
         draft.refuse('group', row, name, reason, value)
       const kind = KINDS[plain(groupKind)]
-      const level = levels.find((one) => plain(one.name) === plain(levelName))
+      const level = training
+        ? findSharedLevel(training.split('\n'), levels)
+        : levels.find((one) => plain(one.name) === plain(levelName))
       const key = `${kind} ${plain(name)}`
 
       if (row.isBroken) refuse('LINE_BROKEN')
@@ -98,7 +123,14 @@ export class StructurePlanner {
       else if (seen.has(key)) refuse('DUPLICATE')
       else {
         seen.add(key)
-        const known = groups.find((group) => group.id === this.places.get(key)?.ref)
+        const place = this.places.get(key) ?? this.findPlace(kind, longName)
+        if (place) this.places.set(key, place)
+        const known = groups.find((group) => group.id === place?.ref)
+        if (training && !level && !known?.levelId) {
+          const values = { value: training }
+          const reason = 'LEVEL_NOT_FOUND'
+          draft.add({ subject: 'group', action: 'note', reason, row, label: name, values })
+        }
         if (known && draft.state.isLent && level && level.id !== known.levelId) {
           refuse('LEVEL_CLOSED', level.name)
           continue
@@ -214,8 +246,13 @@ export class StructurePlanner {
       place: placeName = '',
       teacher = '',
       hours = '',
+      teacherOrigin = '',
+      groupKind = '',
     } = row.values
-    const label = [this.subjects.get(plain(subjectName))?.name ?? subjectName, placeName]
+    const kinds = groupKind ? [KINDS[plain(groupKind)]] : (['class', 'group'] as const)
+    const places = kinds.flatMap((kind) => this.findPlace(kind, placeName) ?? [])
+    const shownPlace = places.length === 1 ? places[0].name : placeName
+    const label = [this.subjects.get(plain(subjectName))?.name ?? subjectName, shownPlace]
       .filter(Boolean)
       .join(', ')
     const refuse = (reason: string, value?: string) =>
@@ -223,19 +260,18 @@ export class StructurePlanner {
     if (row.isBroken) return refuse('LINE_BROKEN')
     if (!this.isSubjectName(subjectName)) return refuse('SUBJECT_MISSING')
 
-    const places = (['class', 'group'] as const).flatMap(
-      (kind) => this.findPlace(kind, placeName) ?? []
-    )
     if (places.length === 0) return refuse('PLACE_UNKNOWN', placeName)
     if (places.length > 1) return refuse('PLACE_AMBIGUOUS', placeName)
     const minutes = hours ? readMinutes(hours) : null
     if (hours && minutes === null) return refuse('HOURS_UNREADABLE', hours)
 
-    const teachers = people
-      .written(teacher)
-      .filter(({ isTeacher, isPupil }) => isTeacher && !isPupil)
+    const named = teacherOrigin
+      ? [people.numbered('teacher', teacherOrigin) ?? []].flat()
+      : people.written(teacher)
+    const teachers = named.filter(({ isTeacher, isPupil }) => isTeacher && !isPupil)
     if (teacher && teachers.length === 0) {
-      if (!waitingTeachers.has(sortedWords(teacher))) return refuse('TEACHER_UNKNOWN', teacher)
+      if (!waitingTeachers.has(teacherOrigin || sortedWords(teacher)))
+        return refuse('TEACHER_UNKNOWN', teacher)
       const values = { value: teacher }
       const reason = 'TEACHER_IN_DOUBT'
       return draft.add({ subject: 'course', action: 'held', reason, row, label, values })
@@ -275,6 +311,7 @@ export class StructurePlanner {
 
   private addCourse({ row, subject, place, known, minutes, teachers }: PlannedCourse) {
     const { draft } = this
+    for (const ref of teachers.keys()) this.teaching.add(ref)
     const label = `${subject.name}, ${place.name}`
     const listed = [...teachers].map(([ref, name]) => ({ ref, name }))
     if (!known) {

@@ -199,11 +199,12 @@ export default class ImportDrafts {
    */
   async check(id: string, checkerId: string) {
     const draft = await this.lock(id)
-    if (draft.source !== 'csv') throw new FilesNotReady()
     const files = await ImportFile.query({ client: this.client })
       .where('importId', id)
       .select('id', 'kind', 'columns')
-    const isReady = files.every((file) => !findMistake(csvKindOf(file), file.columns))
+    const isReady =
+      draft.source === 'official' ||
+      files.every((file) => !findMistake(csvKindOf(file), file.columns))
     if (files.length === 0 || !isReady) throw new FilesNotReady()
     await lockOpenYear(draft.schoolYearId, this.client)
     await draft.merge({ state: 'checking', checkerId }).save()
