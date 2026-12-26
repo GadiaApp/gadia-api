@@ -588,6 +588,221 @@
         }
       }
     },
+    "/api/years/{id}/closures/batch": {
+      "post": {
+        "operationId": "closures.create_many",
+        "summary": "closures.create_many",
+        "description": "Needs the right \"structure.manage\".",
+        "tags": ["closures"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "closures": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "startsOn": {
+                          "type": "string"
+                        },
+                        "endsOn": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": ["bridge", "holidays", "public_holiday"]
+                        }
+                      },
+                      "required": ["name", "startsOn", "endsOn", "kind"]
+                    }
+                  }
+                },
+                "required": ["closures"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "added": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["added"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/official-closures": {
+      "get": {
+        "operationId": "closures.read_official",
+        "summary": "closures.read_official",
+        "description": "Needs the right \"structure.manage\".",
+        "tags": ["closures"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "academy",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aix-marseille",
+                "amiens",
+                "besancon",
+                "bordeaux",
+                "clermont-ferrand",
+                "corse",
+                "creteil",
+                "dijon",
+                "grenoble",
+                "guadeloupe",
+                "guyane",
+                "lille",
+                "limoges",
+                "lyon",
+                "martinique",
+                "mayotte",
+                "montpellier",
+                "nancy-metz",
+                "nancy-metz-moselle",
+                "nantes",
+                "nice",
+                "normandie",
+                "orleans-tours",
+                "paris",
+                "poitiers",
+                "polynesie",
+                "reims",
+                "rennes",
+                "reunion",
+                "saint-pierre-et-miquelon",
+                "strasbourg",
+                "toulouse",
+                "versailles"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "isKnown": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["bridge", "holidays", "public_holiday"]
+                          },
+                          "isLocal": {
+                            "type": "boolean"
+                          },
+                          "startsOn": {
+                            "type": "string"
+                          },
+                          "endsOn": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["isKnown", "name", "kind", "isLocal", "startsOn", "endsOn"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/closures/{id}": {
       "delete": {
         "operationId": "closures.remove",
@@ -1232,6 +1447,16 @@
                     ],
                     "nullable": true
                   },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
                   "subjectId": {
                     "type": "string"
                   },
@@ -1264,19 +1489,9 @@
                       },
                       "required": ["teacherId"]
                     }
-                  },
-                  "version": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
                   }
                 },
-                "required": ["subjectId", "groupIds", "teachers", "version"]
+                "required": ["version", "subjectId", "groupIds", "teachers"]
               }
             }
           }

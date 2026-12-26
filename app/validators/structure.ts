@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { ACADEMIES, type Academy } from '#contracts/academies'
 import { CLOSURE_KINDS } from '#models/closed_period'
 import { day } from '#validators/day'
 import { line, paragraph } from '#validators/people'
@@ -96,6 +97,28 @@ export const newClosureValidator = vine.create({
   kind: vine.enum(CLOSURE_KINDS),
   startsOn: day(),
   endsOn: day(),
+})
+
+/**
+ * Several closures at once, as the official calendar gives them
+ */
+export const closureListValidator = vine.create({
+  params: params(),
+  closures: vine
+    .array(
+      vine.object({
+        name: line(100),
+        kind: vine.enum(CLOSURE_KINDS),
+        startsOn: day(),
+        endsOn: day(),
+      })
+    )
+    .minLength(1)
+    .maxLength(100),
+})
+export const officialClosuresValidator = vine.create({
+  params: params(),
+  academy: vine.enum(Object.keys(ACADEMIES) as Academy[]),
 })
 export const closureChangeValidator = vine.create({
   params: params(),

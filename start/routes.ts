@@ -194,6 +194,8 @@ router
     router.put('/api/term-plans/:id', [TermPlansController, 'update'])
     router.delete('/api/term-plans/:id', [TermPlansController, 'remove'])
     router.post('/api/years/:id/closures', [ClosuresController, 'create'])
+    router.get('/api/years/:id/official-closures', [ClosuresController, 'readOfficial'])
+    router.post('/api/years/:id/closures/batch', [ClosuresController, 'createMany'])
     router.patch('/api/closures/:id', [ClosuresController, 'update'])
     router.delete('/api/closures/:id', [ClosuresController, 'remove'])
   })
