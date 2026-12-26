@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gadia : rendre des exports anonymes</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --line: #8886;
+        --accent: #2f5bd3;
+      }
+      body {
+        font:
+          17px/1.55 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.7rem;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      .drop {
+        display: block;
+        border: 2px dashed var(--line);
+        border-radius: 10px;
+        padding: 1.5rem;
+      }
+      .drop input {
+        display: block;
+        margin-top: 0.75rem;
+        font: inherit;
+        max-width: 100%;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 0.7rem 1.2rem;
+        min-height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+        margin: 0 0.5rem 0.5rem 0;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 1rem;
+        font-size: 0.9rem;
+      }
+      [role='alert']:not(:empty) {
+        border-left: 4px solid #c62828;
+        padding: 0.5rem 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Rendre des exports SIECLE et STS-Web anonymes</h1>
+    <p>
+      Cette page remplace les noms, les dates, les adresses et les numéros par des valeurs
+      inventées. Tout se passe sur cet ordinateur : la page n’envoie rien et fonctionne sans
+      connexion.
+    </p>
+    <label class="drop"
+      >Choisissez tous les fichiers <strong>en une seule fois</strong> (XML ou ZIP). Sinon, un élève
+      n’aura pas le même numéro d’un fichier à l’autre.
+      <input type="file" id="files" multiple accept=".xml,.zip"
+    /></label>
+    <p role="alert" id="error"></p>
+    <section id="result" hidden>
+      <h2>C’est prêt</h2>
+      <p>
+        <button type="button" id="save">Enregistrer les fichiers anonymes</button
+        ><button type="button" id="save-report">Enregistrer le rapport</button>
+      </p>
+      <p>
+        Avant l’envoi, ouvrez les fichiers obtenus et vérifiez qu’aucun nom réel n’y figure. Les
+        classes, les groupes et l’année de naissance sont gardés : une personne qui connaît bien le
+        lycée pourrait encore reconnaître quelqu’un. Ne publiez donc pas ces fichiers.
+      </p>
+      <h2>Rapport</h2>
+      <pre id="report" tabindex="0"></pre>
+    </section>
+    <script id="core">
+      /**
+       * Makes the exports of SIECLE and STS-Web anonymous. Only the elements of a
+       * closed list are kept or replaced; any other one is emptied.
+       */
+      const Anonymiser = (() => {
+        const LIMIT = 100 * 1024 * 1024
+        const ENCODINGS = ['utf-8', 'iso-8859-1', 'iso-8859-15', 'windows-1252']
+        const KINDS = {
+          STS_EDT: 'sts',
+          EDT_STS: 'sts',
+          BEE_NOMENCLATURES: 'Nomenclature',
+          BEE_STRUCTURES: 'Structures',
+          BEE_ELEVES: 'Eleves',
+          BEE_RESPONSABLES: 'Responsables',
+        }
+        const SHUFFLED = new Set([
+          'ELEVES',
+          'STRUCTURES',
+          'PERSONNES',
+          'RESPONSABLES',
+          'ADRESSES',
+          'INDIVIDUS',
+          'ENSEIGNANTS',
+        ])
+
+        const words = (list) => list.trim().split(/\s+/)
+
+        /**
+         * How each value is treated, by "PARENT/ELEMENT" or "ELEMENT@ATTRIBUTE"
+         */
+        const RULES = new Map(
+          Object.entries({
+            keep: words(`
+      PARAMETRES/ANNEE_SCOLAIRE ANNEE_SCOLAIRE@ANNEE
+      MATIERE@CODE MATIERE@CODE_MATIERE MATIERE/CODE_GESTION MATIERE/LIBELLE_COURT MATIERE/LIBELLE_LONG MATIERE/LIBELLE_EDITION
+      MEF@CODE_MEF MEF/FORMATION MEF/LIBELLE_LONG MEF_APPARTENANCE@CODE
+      DIVISION@CODE DIVISION/LIBELLE_LONG GROUPE@CODE GROUPE/LIBELLE_LONG DIVISION_APPARTENANCE@CODE
+      SERVICE@CODE_MATIERE SERVICE@CODE_MOD_COURS ENSEIGNANT@TYPE INDIVIDU@TYPE
+      PROF_PRINC/CODE_STRUCTURE STRUCTURE/CODE_STRUCTURE STRUCTURE/TYPE_STRUCTURE ELEVE/CODE_MEF
+      RESPONSABLE_ELEVE/RESP_LEGAL RESPONSABLE_ELEVE/NIVEAU_RESPONSABILITE RESPONSABLE_ELEVE/PERS_CONTACT`),
+            job: ['INDIVIDU/FONCTION'],
+            school: ['PARAMETRES/UAJ', 'UAJ@CODE'],
+            name: words(`INDIVIDU/NOM_USAGE INDIVIDU/NOM_PATRONYMIQUE INDIVIDU/PRENOM
+      ELEVE/NOM ELEVE/NOM_DE_FAMILLE ELEVE/NOM_USAGE ELEVE/PRENOM
+      PERSONNE/NOM PERSONNE/NOM_DE_FAMILLE PERSONNE/NOM_USAGE PERSONNE/PRENOM`),
+            birth: ['ELEVE/DATE_NAISS'],
+            month: ['ELEVE/DATE_ENTREE', 'ELEVE/DATE_SORTIE'],
+            town: ['ELEVE/CODE_COMMUNE_INSEE_NAISS'],
+            abroad: ['ELEVE/VILLE_NAISS', 'ADRESSE/COMMUNE_ETRANGERE'],
+            pupil: ['ELEVE@ELEVE_ID', 'STRUCTURES_ELEVE@ELEVE_ID', 'RESPONSABLE_ELEVE/ELEVE_ID'],
+            guardian: ['PERSONNE@PERSONNE_ID', 'RESPONSABLE_ELEVE/PERSONNE_ID'],
+            staff: ['INDIVIDU@ID', 'ENSEIGNANT@ID'],
+            address: ['ADRESSE@ADRESSE_ID', 'ELEVE/ADRESSE_ID', 'PERSONNE/ADRESSE_ID'],
+            shape: ['ELEVE/ID_NATIONAL', 'INDIVIDU/NUMEN'],
+            phone: words(
+              'ELEVE/TEL_PERSONNEL ELEVE/TEL_PORTABLE PERSONNE/TEL_PERSONNEL PERSONNE/TEL_PORTABLE'
+            ),
+            email: ['ELEVE/MEL', 'PERSONNE/MEL'],
+            street: [
+              'ADRESSE/LIGNE1_ADRESSE',
+              'ADRESSE/LIGNE2_ADRESSE',
+              'ADRESSE/LIGNE3_ADRESSE',
+              'ADRESSE/LIGNE4_ADRESSE',
+            ],
+            postcode: ['ADRESSE/CODE_POSTAL'],
+            city: ['ADRESSE/LIBELLE_POSTAL'],
+            country: ['ADRESSE/LL_PAYS'],
+          }).flatMap(([rule, paths]) => paths.map((path) => [path, rule]))
+        )
+
+        const random = (below) => {
+          const limit = Math.floor(2 ** 32 / below) * below
+          const box = new Uint32Array(1)
+          do crypto.getRandomValues(box)
+          while (box[0] >= limit)
+          return box[0] % below
+        }
+        const pick = (list) => list[random(list.length)]
+
+        function shuffle(list) {
+          for (let last = list.length - 1; last > 0; last--) {
+            const other = random(last + 1)
+            ;[list[last], list[other]] = [list[other], list[last]]
+          }
+        }
+
+        const plain = (text) =>
+          text
+            .normalize('NFD')
+            .replace(/\p{Diacritic}/gu, '')
+            .toLowerCase()
+
+        const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+        const unescape = (text) =>
+          text.replace(/&([^;]*;?)/g, (_, name) => {
+            const number = /^#(?:x([0-9a-f]{1,6})|(\d{1,7}));$/i.exec(name)
+            const code = number && (number[1] ? parseInt(number[1], 16) : Number(number[2]))
+            if (code && code <= 0x10ffff) return String.fromCodePoint(code)
+            const known = name.endsWith(';') && Object.hasOwn(ENTITIES, name.slice(0, -1))
+            if (!known) throw new Error('Ce fichier XML est abîmé.')
+            return ENTITIES[name.slice(0, -1)]
+          })
+        const escape = (text) =>
+          text.replace(
+            /[&<>"]/g,
+            (sign) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[sign]
+          )
+
+        function decode(bytes) {
+          const start = new TextDecoder('latin1').decode(bytes.subarray(0, 200))
+          const declared = /^(?:ï»¿)?<\?xml[^>]*\bencoding=["']([\w-]+)["']/.exec(start)
+          const encoding = declared ? declared[1].toLowerCase() : 'utf-8'
+          if (!ENCODINGS.includes(encoding))
+            throw new Error('L’encodage de ce fichier n’est pas reconnu.')
+          return { encoding, text: new TextDecoder(encoding, { fatal: true }).decode(bytes) }
+        }
+
+        const TOKEN =
+          /<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\/([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>|([^<]+)/y
+
+        /**
+         * Reads a whole file, and refuses anything unexpected. Comments are dropped.
+         */
+        function parse(text) {
+          const root = { name: '', attributes: [], children: [], text: '' }
+          const open = [root]
+          TOKEN.lastIndex = text.startsWith('\uFEFF') ? 1 : 0
+          while (TOKEN.lastIndex < text.length) {
+            const found = TOKEN.exec(text)
+            if (!found) throw new Error('Ce fichier XML est abîmé.')
+            const [, data, closed, name, attributes, isEmpty, content] = found
+            const current = open.at(-1)
+            if (closed) {
+              if (open.length < 2 || open.pop().name !== closed)
+                throw new Error('Ce fichier XML est abîmé.')
+            } else if (name) {
+              const node = { name, children: [], text: '', attributes: [] }
+              for (const [, key, one, two] of attributes.matchAll(
+                /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+              )) {
+                node.attributes.push([key, unescape(one ?? two)])
+              }
+              current.children.push(node)
+              if (!isEmpty) open.push(node)
+            } else if (data !== undefined) current.text += data
+            else if (content) current.text += unescape(content)
+          }
+          if (open.length !== 1 || root.children.length !== 1 || root.text.trim())
+            throw new Error('Ce fichier XML est abîmé.')
+          return root.children[0]
+        }
+
+        const write = ({ name, attributes, children, text }) => {
+          const start = [
+            name,
+            ...attributes.map(([key, value]) => `${key}="${escape(value)}"`),
+          ].join(' ')
+          const inside = escape(text) + children.map(write).join('')
+          return inside ? `<${start}>${inside}</${name}>` : `<${start}/>`
+        }
+
+        /**
+         * Visits each value with its path. The visitor returns what replaces it.
+         */
+        function visit(node, parent, change) {
+          node.attributes = node.attributes.map(([key, value]) => [
+            key,
+            change(`${node.name}@${key}`, value),
+          ])
+          node.text = node.text.trim() && change(`${parent}/${node.name}`, node.text.trim())
+          for (const child of node.children) visit(child, node.name, change)
+        }
+
+        /**
+         * The same value always gives the same invented one, until the page is closed.
+         */
+        class Inventor {
+          constructor() {
+            this.known = new Map()
+            this.used = new Set()
+            this.names = new Set()
+          }
+
+          learn(text) {
+            for (const word of plain(text).match(/[\p{L}\p{N}]+/gu) ?? [])
+              if (word.length > 2) this.names.add(word)
+          }
+
+          once(sort, value, invent) {
+            const key = `${sort} ${value}`
+            const known = this.known.get(key)
+            if (known !== undefined || value === '') return known ?? ''
+            for (let attempt = 0; attempt < 1000; attempt++) {
+              const made = invent()
+              if (made === value || this.used.has(`${sort} ${made}`)) continue
+              this.used.add(`${sort} ${made}`)
+              this.known.set(key, made)
+              return made
+            }
+            throw new Error('Une valeur de ces fichiers ne peut pas être remplacée.')
+          }
+
+          word(word) {
+            const made = this.once('word', plain(word), () => {
+              const size = 2 + random(2)
+              const text = Array.from(
+                { length: size },
+                () => pick([...'bcdfglmnprstv']) + pick(['a', 'e', 'i', 'o', 'u', 'an', 'in', 'ou'])
+              ).join('')
+              return this.names.has(text) ? plain(word) : text
+            })
+            if (word === word.toUpperCase()) return made.toUpperCase()
+            return word[0] === word[0].toUpperCase() ? made[0].toUpperCase() + made.slice(1) : made
+          }
+
+          name(text) {
+            return text.replace(/[\p{L}\p{M}\p{N}]+/gu, (word) => this.word(word))
+          }
+
+          /**
+           * A label can hold the name of a teacher, such as "Latin Mme Faure".
+           */
+          keep(text) {
+            return text.replace(/[\p{L}\p{M}]+/gu, (word) =>
+              this.names.has(plain(word)) ? this.word(word) : word
+            )
+          }
+
+          job(text) {
+            return /^[A-Z]{2,4}$/.test(text) ? text : ''
+          }
+
+          school(text) {
+            return this.once('school', text, () => `069${1000 + random(9000)}Z`)
+          }
+
+          number(sort, value) {
+            return this.once(sort, value, () => String(100000 + random(900000)))
+          }
+
+          pupil(value) {
+            return this.number('pupil', value)
+          }
+          guardian(value) {
+            return this.number('guardian', value)
+          }
+          staff(value) {
+            return this.number('staff', value)
+          }
+          address(value) {
+            return this.number('address', value)
+          }
+
+          shape(value) {
+            return this.once('shape', value, () =>
+              value
+                .replace(/[0-9]/g, () => String(random(10)))
+                .replace(/[A-Z]/gi, () => pick([...'ABCDEFGHJKLMNPRSTUVWXYZ']))
+            )
+          }
+
+          phone(value) {
+            const digits = this.once(
+              'phone',
+              value.replace(/\D/g, ''),
+              () =>
+                `${pick(['019900', '026191', '035301', '046571', '053649', '063998'])}${String(random(10000)).padStart(4, '0')}`
+            )
+            const isPlain = /^0\d{9}$/.test(value.replace(/\D/g, ''))
+            let next = 0
+            return isPlain ? value.replace(/\d/g, () => digits[next++]) : digits
+          }
+
+          email(value) {
+            return this.once(
+              'email',
+              value.toLowerCase(),
+              () => `personne.${100000 + random(900000)}@example.org`
+            )
+          }
+
+          date(value, change) {
+            const french = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value)
+            const other = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+            if (french) return change(french[2], french[3]).join('/')
+            return other ? change(other[2], other[1]).reverse().join('-') : ''
+          }
+
+          birth(value) {
+            const two = (number) => String(number).padStart(2, '0')
+            return this.date(value, (_, year) => [two(1 + random(28)), two(1 + random(12)), year])
+          }
+
+          month(value) {
+            return this.date(value, (month, year) => ['01', month, year])
+          }
+          town() {
+            return pick(['69123', '75112', '13055', '31555', '59350', '44109', '33063', '67482'])
+          }
+          abroad() {
+            return pick(['Porto', 'Turin', 'Gand'])
+          }
+          street() {
+            return `${1 + random(99)} rue Inventée`
+          }
+          postcode() {
+            return '69000'
+          }
+          city() {
+            return 'LYON'
+          }
+          country(value) {
+            return plain(value) === 'france' ? 'FRANCE' : 'PORTUGAL'
+          }
+        }
+
+        function shuffleLists(node) {
+          if (SHUFFLED.has(node.name)) shuffle(node.children)
+          for (const child of node.children) shuffleLists(child)
+        }
+
+        /**
+         * Changes all the files together. Returns them with what was emptied: only the
+         * names of the elements, never their values.
+         */
+        function run(files) {
+          const read = files.map(({ bytes }) => {
+            const { encoding, text } = decode(bytes)
+            const root = parse(text)
+            if (!Object.hasOwn(KINDS, root.name))
+              throw new Error('Ce n’est pas un des cinq fichiers attendus de SIECLE ou STS-Web.')
+            return { kind: KINDS[root.name], encoding, root }
+          })
+          const kinds = read.map(({ kind }) => kind)
+          if (new Set(kinds).size < kinds.length)
+            throw new Error('Deux fichiers sont de la même sorte. Gardez le plus récent.')
+
+          const inventor = new Inventor()
+          for (const { root } of read) {
+            visit(root, '', (path, value) => {
+              if (RULES.get(path) === 'name') inventor.learn(value)
+              return value
+            })
+          }
+          return read.map(({ kind, encoding, root }) => {
+            const emptied = new Map()
+            const counts = new Map()
+            visit(root, '', (path, value) => {
+              const rule = RULES.get(path)
+              if (rule) return inventor[rule](value)
+              if (value) emptied.set(path, (emptied.get(path) ?? 0) + 1)
+              return ''
+            })
+            const count = (node) => {
+              counts.set(node.name, (counts.get(node.name) ?? 0) + 1)
+              node.children.forEach(count)
+            }
+            count(root)
+            shuffleLists(root)
+            const text = `<?xml version="1.0" encoding="UTF-8"?>\n${write(root)}\n`
+            return {
+              name: `${kind}.xml`,
+              kind,
+              encoding,
+              emptied,
+              counts,
+              content: new TextEncoder().encode(text),
+            }
+          })
+        }
+
+        const list = (entries) =>
+          [...entries]
+            .sort(([one], [other]) => (one < other ? -1 : 1))
+            .map(([name, count]) => `  ${name} : ${count}`)
+
+        const report = (files) =>
+          [
+            'Ce rapport ne contient que des noms de balises et des nombres.',
+            ...files.flatMap(({ name, encoding, emptied, counts }) => [
+              '',
+              `${name} (encodage d’origine : ${encoding})`,
+              ' Balises présentes',
+              ...list(counts),
+              emptied.size > 0 ? ' Valeurs effacées' : ' Aucune valeur effacée',
+              ...list(emptied),
+            ]),
+          ].join('\n')
+
+        async function pipe(bytes, stream) {
+          const parts = []
+          let size = 0
+          for await (const part of new Blob([bytes]).stream().pipeThrough(stream)) {
+            size += part.length
+            if (size > LIMIT) throw new Error('Cette archive est trop grande.')
+            parts.push(part)
+          }
+          return new Uint8Array(await new Blob(parts).arrayBuffer())
+        }
+
+        /**
+         * Returns the XML files of an archive, or the file itself.
+         */
+        async function unpack(bytes) {
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+          if (bytes.length < 22 || view.getUint32(0, true) !== 0x04034b50) return [{ bytes }]
+          let end = bytes.length - 22
+          while (end > 0 && view.getUint32(end, true) !== 0x06054b50) end--
+          const files = []
+          let at = view.getUint32(end + 16, true)
+          for (let left = view.getUint16(end + 10, true); left > 0; left--) {
+            const method = view.getUint16(at + 10, true)
+            const size = view.getUint32(at + 20, true)
+            const lengths = [28, 30, 32].map((offset) => view.getUint16(at + offset, true))
+            const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + lengths[0]))
+            const local = view.getUint32(at + 42, true)
+            const start =
+              local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
+            const packed = bytes.slice(start, start + size)
+            if (/\.xml$/i.test(name)) {
+              if (method !== 0 && method !== 8)
+                throw new Error('Cette archive ne peut pas être lue.')
+              files.push({
+                bytes:
+                  method === 8
+                    ? await pipe(packed, new DecompressionStream('deflate-raw'))
+                    : packed,
+              })
+            }
+            at += 46 + lengths[0] + lengths[1] + lengths[2]
+          }
+          if (files.length === 0) throw new Error('Cette archive ne contient aucun fichier XML.')
+          return files
+        }
+
+        const CRC = Uint32Array.from({ length: 256 }, (_, start) => {
+          let value = start
+          for (let bit = 0; bit < 8; bit++)
+            value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1
+          return value
+        })
+        const crc32 = (bytes) =>
+          ~bytes.reduce((sum, byte) => (sum >>> 8) ^ CRC[(sum ^ byte) & 255], -1) >>> 0
+
+        async function pack(files) {
+          const parts = []
+          const directory = []
+          let offset = 0
+          for (const { name, content } of files) {
+            const label = new TextEncoder().encode(name)
+            const packed = await pipe(content, new CompressionStream('deflate-raw'))
+            const header = new DataView(new ArrayBuffer(46))
+            header.setUint32(0, 0x02014b50, true)
+            header.setUint16(4, 20, true)
+            header.setUint16(6, 20, true)
+            header.setUint16(10, 8, true)
+            header.setUint16(14, 0x21, true)
+            header.setUint32(16, crc32(content), true)
+            header.setUint32(20, packed.length, true)
+            header.setUint32(24, content.length, true)
+            header.setUint16(28, label.length, true)
+            header.setUint32(42, offset, true)
+            const local = new Uint8Array(30)
+            local.set([0x50, 0x4b, 3, 4])
+            local.set(new Uint8Array(header.buffer, 6, 26), 4)
+            parts.push(local, label, packed)
+            directory.push(new Uint8Array(header.buffer), label)
+            offset += 30 + label.length + packed.length
+          }
+          const size = directory.reduce((sum, part) => sum + part.length, 0)
+          const end = new DataView(new ArrayBuffer(22))
+          end.setUint32(0, 0x06054b50, true)
+          end.setUint16(8, files.length, true)
+          end.setUint16(10, files.length, true)
+          end.setUint32(12, size, true)
+          end.setUint32(16, offset, true)
+          return new Blob([...parts, ...directory, end.buffer])
+        }
+
+        return { rules: RULES, run, report, unpack, pack }
+      })()
+    </script>
+    <script>
+      const find = (id) => document.getElementById(id)
+      let ready = null
+
+      function save(blob, name) {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(blob)
+        link.download = name
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+      }
+
+      find('files').addEventListener('change', async ({ target }) => {
+        find('error').textContent = ''
+        find('result').hidden = true
+        ready = null
+        if (target.files.length === 0) return
+        try {
+          const unpacked = []
+          for (const file of target.files)
+            unpacked.push(...(await Anonymiser.unpack(new Uint8Array(await file.arrayBuffer()))))
+          const files = Anonymiser.run(unpacked)
+          ready = { archive: await Anonymiser.pack(files), report: Anonymiser.report(files) }
+          find('report').textContent = ready.report
+          find('result').hidden = false
+        } catch (error) {
+          const isKnown = error instanceof Error && error.constructor === Error
+          find('error').textContent = isKnown
+            ? error.message
+            : 'Ces fichiers ne peuvent pas être lus. Rien n’a été enregistré.'
+        }
+      })
+      find('save').addEventListener('click', () => save(ready.archive, 'exports-anonymes.zip'))
+      find('save-report').addEventListener('click', () =>
+        save(new Blob([ready.report], { type: 'text/plain' }), 'rapport.txt')
+      )
+    </script>
+  </body>
+</html>
