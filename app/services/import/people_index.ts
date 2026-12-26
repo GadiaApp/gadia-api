@@ -205,7 +205,39 @@ export class PeopleIndex {
     return close.length > 0 ? this.doubt('CLOSE_NAME', close) : { kind: 'new' }
   }
 
-  private closeTo({ birthDate, firstName, lastName }: Identity) {
+  /**
+   * Those who have this name, as a birth name or in use
+   */
+  sameName(who: { firstName: string; lastName: string; usageName?: string | null }) {
+    return [who.lastName, who.usageName ?? '']
+      .filter((name) => plain(name) !== '')
+      .flatMap((lastName) => this.named(who.firstName, lastName))
+  }
+
+  /**
+   * Those who can be this pupil: the same national number, the same name, or a
+   * shorter one and the same birth date
+   */
+  alike(who: {
+    firstName: string
+    lastName: string
+    usageName?: string | null
+    birthDate: string
+    nationalNumber?: string | null
+  }) {
+    const holder = who.nationalNumber ? this.national(who.nationalNumber) : undefined
+    const close = [who.lastName, who.usageName ?? ''].flatMap((lastName) =>
+      this.closeTo({ firstName: who.firstName, lastName, birthDate: who.birthDate })
+    )
+    const found = [...this.sameName(who), ...close]
+    return [...new Set(holder ? [holder, ...found] : found)]
+  }
+
+  private closeTo({
+    birthDate,
+    firstName,
+    lastName,
+  }: Pick<Identity, 'birthDate' | 'firstName' | 'lastName'>) {
     if (!birthDate) return []
     const longer = this.byShortBirth.get(bornKey(birthDate, firstName, lastName)) ?? []
     const shorter = shortenedKeys(birthDate, firstName, lastName).flatMap(

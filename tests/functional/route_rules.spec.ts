@@ -38,6 +38,7 @@ const WITHOUT_PROOF = [
   'PUT /api/courses/:id',
   'DELETE /api/courses/:id',
   'POST /api/groups/:id/pupils',
+  'POST /api/groups/:id/new-pupils',
   'POST /api/groups/:id/pupils/remove',
   'POST /api/class-changes',
   'PUT /api/levels/order',

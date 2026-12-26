@@ -1872,6 +1872,173 @@
         }
       }
     },
+    "/api/groups/{id}/new-pupils": {
+      "post": {
+        "operationId": "enrolments.create",
+        "summary": "enrolments.create",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "notThese": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
+                  "person": {
+                    "type": "object",
+                    "properties": {
+                      "usageName": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "nationalNumber": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "birthPlace": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "contactEmail": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "phone": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "postalAddress": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "isContactConfidential": {
+                        "type": "boolean",
+                        "nullable": true
+                      },
+                      "lastName": {
+                        "type": "string"
+                      },
+                      "firstName": {
+                        "type": "string"
+                      },
+                      "birthDate": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["lastName", "firstName", "birthDate"]
+                  }
+                },
+                "required": ["person"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "namesakes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              },
+                              "birthDate": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "className": {
+                                "type": "string"
+                              },
+                              "leftOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "hasSameNumber": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "birthDate",
+                              "className",
+                              "leftOn",
+                              "hasSameNumber"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["id", "namesakes"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups/{id}/pupils": {
       "post": {
         "operationId": "enrolments.enrol",

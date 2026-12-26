@@ -34,6 +34,13 @@ const contact = () => ({
   isContactConfidential: vine.boolean({ strict: true }).optional(),
 })
 
+const nationalNumber = () =>
+  vine
+    .string()
+    .toUpperCase()
+    .regex(/^[0-9A-Z]{10}[A-Z]$/)
+    .nullable()
+
 /**
  * Someone who is not in the school yet
  */
@@ -48,14 +55,26 @@ export const personChangeValidator = vine.create({
   firstName: line(100).optional(),
   lastName: line(100).optional(),
   birthDate: day().nullable().optional(),
-  nationalNumber: vine
-    .string()
-    .toUpperCase()
-    .regex(/^[0-9A-Z]{10}[A-Z]$/)
-    .nullable()
-    .optional(),
+  nationalNumber: nationalNumber().optional(),
   birthPlace: line(100).nullable().optional(),
   ...contact(),
+})
+
+/**
+ * "notThese" are the pupils of a close name who are somebody else.
+ */
+export const newPupilValidator = vine.create({
+  params: vine.object({ id: personId() }),
+  person: vine.object({
+    firstName: line(100),
+    lastName: line(100),
+    birthDate: day(),
+    nationalNumber: nationalNumber().optional(),
+    birthPlace: line(100).nullable().optional(),
+    ...contact(),
+  }),
+  from: day().optional(),
+  notThese: vine.array(personId()).distinct().maxLength(200).optional(),
 })
 
 export const staffChangeValidator = vine.create({
