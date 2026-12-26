@@ -97,6 +97,12 @@
         classes, les groupes et l’année de naissance sont gardés : une personne qui connaît bien le
         lycée pourrait encore reconnaître quelqu’un. Ne publiez donc pas ces fichiers.
       </p>
+      <h2>Noms de classes et de groupes à relire</h2>
+      <p>
+        Les mots inconnus ont été remplacés. Si vous reconnaissez encore quelqu’un ici, n’envoyez
+        pas les fichiers et prévenez Gadia.
+      </p>
+      <pre id="labels" tabindex="0"></pre>
       <h2>Rapport</h2>
       <pre id="report" tabindex="0"></pre>
     </section>
@@ -134,13 +140,18 @@
         const RULES = new Map(
           Object.entries({
             keep: words(`
-      PARAMETRES/ANNEE_SCOLAIRE ANNEE_SCOLAIRE@ANNEE
-      MATIERE@CODE MATIERE@CODE_MATIERE MATIERE/CODE_GESTION MATIERE/LIBELLE_COURT MATIERE/LIBELLE_LONG MATIERE/LIBELLE_EDITION
-      MEF@CODE_MEF MEF/FORMATION MEF/LIBELLE_LONG MEF_APPARTENANCE@CODE
-      DIVISION@CODE DIVISION/LIBELLE_LONG GROUPE@CODE GROUPE/LIBELLE_LONG DIVISION_APPARTENANCE@CODE
-      SERVICE@CODE_MATIERE SERVICE@CODE_MOD_COURS ENSEIGNANT@TYPE INDIVIDU@TYPE
-      PROF_PRINC/CODE_STRUCTURE STRUCTURE/CODE_STRUCTURE STRUCTURE/TYPE_STRUCTURE ELEVE/CODE_MEF
+      MATIERE/CODE_GESTION MATIERE/LIBELLE_COURT MATIERE/LIBELLE_LONG MATIERE/LIBELLE_EDITION
+      MEF/FORMATION MEF/LIBELLE_LONG`),
+            code: words(`
+      PARAMETRES/ANNEE_SCOLAIRE ANNEE_SCOLAIRE@ANNEE MATIERE@CODE MATIERE@CODE_MATIERE
+      MEF@CODE_MEF MEF_APPARTENANCE@CODE ELEVE/CODE_MEF SERVICE@CODE_MATIERE
       RESPONSABLE_ELEVE/RESP_LEGAL RESPONSABLE_ELEVE/NIVEAU_RESPONSABILITE RESPONSABLE_ELEVE/PERS_CONTACT`),
+            mark: words(
+              'SERVICE@CODE_MOD_COURS ENSEIGNANT@TYPE INDIVIDU@TYPE STRUCTURE/TYPE_STRUCTURE'
+            ),
+            label: words(`
+      DIVISION@CODE DIVISION/LIBELLE_LONG GROUPE@CODE GROUPE/LIBELLE_LONG DIVISION_APPARTENANCE@CODE
+      PROF_PRINC/CODE_STRUCTURE STRUCTURE/CODE_STRUCTURE`),
             job: ['INDIVIDU/FONCTION'],
             school: ['PARAMETRES/UAJ', 'UAJ@CODE'],
             name: words(`INDIVIDU/NOM_USAGE INDIVIDU/NOM_PATRONYMIQUE INDIVIDU/PRENOM
@@ -170,6 +181,20 @@
             country: ['ADRESSE/LL_PAYS'],
           }).flatMap(([rule, paths]) => paths.map((path) => [path, rule]))
         )
+
+        /**
+         * Words that a class or a group can keep, with those of the subjects
+         */
+        const VOCABULARY = words(`
+      classe groupe grp gr division section option opt niveau demi atelier soutien accompagnement
+      personnalise orientation aide renforcement tronc commun specialite spe euro europeenne
+      seconde premiere terminale nde de ere re eme tle term ter sixieme cinquieme quatrieme troisieme
+      generale general technologique techno professionnelle pro bac cap bts stmg sti sti2d st2s stl std2a
+      sthr stav lva lvb lvc lv tp td ap ses nsi svt eps emc hggsp hlp llce llcer amc si hg
+      francais mathematiques maths physique chimie histoire geographie anglais allemand espagnol
+      italien portugais chinois arabe russe latin grec philosophie sciences theatre musique cinema
+      arts plastiques danse sport`)
+        const TITLE = /(^|[^\p{L}])(M|Mr|Mme|Mlle|Mrs|Ms)([\s._-]+)([\p{L}\p{M}]+)/giu
 
         const random = (below) => {
           const limit = Math.floor(2 ** 32 / below) * below
@@ -282,11 +307,19 @@
             this.known = new Map()
             this.used = new Set()
             this.names = new Set()
+            this.vocabulary = new Set(VOCABULARY)
           }
 
           learn(text) {
-            for (const word of plain(text).match(/[\p{L}\p{N}]+/gu) ?? [])
-              if (word.length > 2) this.names.add(word)
+            for (const word of plain(text).match(/[\p{L}\p{N}]+/gu) ?? []) {
+              if (word.length > 1) this.names.add(word)
+            }
+          }
+
+          learnSubject(text) {
+            for (const word of plain(text).match(/\p{L}+/gu) ?? []) {
+              if (word.length > 2) this.vocabulary.add(word)
+            }
           }
 
           once(sort, value, invent) {
@@ -321,16 +354,52 @@
           }
 
           /**
-           * A label can hold the name of a teacher, such as "Latin Mme Faure".
+           * The names of the subjects come from the national list.
            */
           keep(text) {
-            return text.replace(/[\p{L}\p{M}]+/gu, (word) =>
+            return this.hideTitled(text).replace(/[\p{L}\p{M}]+/gu, (word) =>
               this.names.has(plain(word)) ? this.word(word) : word
             )
           }
 
+          /**
+           * A school chooses the names of its groups, and often writes the one of a
+           * teacher, whole, cut or stuck to another word: "LATFAURE". Any word that
+           * is not known is replaced.
+           */
+          label(text) {
+            return this.hideTitled(text).replace(/[\p{L}\p{M}]+/gu, (word) => {
+              const isKept = word.length === 1 || this.isSchoolWord(plain(word))
+              return isKept ? word : this.word(word)
+            })
+          }
+
+          isSchoolWord(word) {
+            if (this.names.has(word)) return false
+            if (this.vocabulary.has(word)) return true
+            return word.length > 2 && [...this.vocabulary].some((known) => known.startsWith(word))
+          }
+
+          /**
+           * "Mme Latin" is a person, even if Latin is a subject.
+           */
+          hideTitled(text) {
+            return text.replace(
+              TITLE,
+              (_, before, title, space, name) => `${before}${title}${space}${this.word(name)}`
+            )
+          }
+
+          code(text) {
+            return /^\d{1,20}$/.test(text) ? text : ''
+          }
+
+          mark(text) {
+            return /^[A-Z]{1,5}$/i.test(text) && !this.names.has(plain(text)) ? text : ''
+          }
+
           job(text) {
-            return /^[A-Z]{2,4}$/.test(text) ? text : ''
+            return ['ENS', 'DIR', 'DOC', 'EDU'].includes(text) ? text : 'AUTRE'
           }
 
           school(text) {
@@ -354,23 +423,26 @@
             return this.number('address', value)
           }
 
+          /**
+           * A value of another shape is emptied: it could hold a text.
+           */
           shape(value) {
-            return this.once('shape', value, () =>
-              value
+            const number = value.replace(/\s/g, '')
+            if (!/^[0-9A-Z]{11}$|^[0-9A-Z]{13}$/i.test(number) || !/\d/.test(number)) return ''
+            return this.once('shape', number, () =>
+              number
                 .replace(/[0-9]/g, () => String(random(10)))
                 .replace(/[A-Z]/gi, () => pick([...'ABCDEFGHJKLMNPRSTUVWXYZ']))
             )
           }
 
           phone(value) {
-            const digits = this.once(
-              'phone',
-              value.replace(/\D/g, ''),
-              () =>
-                `${pick(['019900', '026191', '035301', '046571', '053649', '063998'])}${String(random(10000)).padStart(4, '0')}`
-            )
-            const isPlain = /^0\d{9}$/.test(value.replace(/\D/g, ''))
+            const digits = this.once('phone', value.replace(/\D/g, ''), () => {
+              const start = pick(['019900', '026191', '035301', '046571', '053649', '063998'])
+              return `${start}${String(random(10000)).padStart(4, '0')}`
+            })
             let next = 0
+            const isPlain = /^0\d(?:[ .-]?\d{2}){4}$/.test(value)
             return isPlain ? value.replace(/\d/g, () => digits[next++]) : digits
           }
 
@@ -442,17 +514,20 @@
           for (const { root } of read) {
             visit(root, '', (path, value) => {
               if (RULES.get(path) === 'name') inventor.learn(value)
+              if (RULES.get(path) === 'keep') inventor.learnSubject(value)
               return value
             })
           }
           return read.map(({ kind, encoding, root }) => {
             const emptied = new Map()
             const counts = new Map()
+            const labels = new Set()
             visit(root, '', (path, value) => {
               const rule = RULES.get(path)
-              if (rule) return inventor[rule](value)
-              if (value) emptied.set(path, (emptied.get(path) ?? 0) + 1)
-              return ''
+              const made = rule ? inventor[rule](value) : ''
+              if (rule === 'label') labels.add(made)
+              if (value && !made) emptied.set(path, (emptied.get(path) ?? 0) + 1)
+              return made
             })
             const count = (node) => {
               counts.set(node.name, (counts.get(node.name) ?? 0) + 1)
@@ -467,6 +542,7 @@
               encoding,
               emptied,
               counts,
+              labels,
               content: new TextEncoder().encode(text),
             }
           })
@@ -607,6 +683,8 @@
           const files = Anonymiser.run(unpacked)
           ready = { archive: await Anonymiser.pack(files), report: Anonymiser.report(files) }
           find('report').textContent = ready.report
+          const labels = new Set(files.flatMap((file) => [...file.labels]))
+          find('labels').textContent = [...labels].sort().join('\n') || 'Aucun'
           find('result').hidden = false
         } catch (error) {
           const isKnown = error instanceof Error && error.constructor === Error

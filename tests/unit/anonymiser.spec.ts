@@ -17,6 +17,7 @@ import {
 interface Anonymous {
   name: string
   content: Uint8Array
+  labels: Set<string>
 }
 
 interface Tool {
@@ -146,9 +147,58 @@ test.group('Anonymiser', () => {
       assert.match(message, /^Ce /)
     })
 
-  test('stops when a value cannot be replaced', ({ assert }) => {
-    const text = officialFiles.sts().replace(OFFICIAL_NUMBERS.staff, '--')
-    assert.throws(() => tool.run([{ bytes: Buffer.from(text) }]), /remplacée/)
+  test('keeps only the known words of a class or a group: {0}')
+    .with([
+      ['2ANG2', '2ANG2'],
+      ['1STMG-LATIN 3', '1STMG-LATIN 3'],
+      ['Seconde générale', 'Seconde générale'],
+      ['LATFAURE', null],
+      ['LAT_FAU', null],
+      ['2 Li', null],
+      ['Théâtre Mme Latin', null],
+      ['Groupe Zébulon', null],
+    ])
+    .run(({ assert }, [label, expected]) => {
+      const text = officialFiles
+        .sts()
+        .replaceAll('2ANG2', label!)
+        .replace('Anglais LV2', label!)
+        .replace('PAULE', 'LI')
+      const [{ content, labels }] = tool.run([{ bytes: Buffer.from(text) }])
+      const written = new TextDecoder().decode(content)
+      const [, code, name] = /<GROUPE CODE="([^"]*)"><LIBELLE_LONG>([^<]*)</.exec(written) ?? []
+      assert.equal(code, name)
+      assert.include([...labels], code)
+      if (expected) assert.equal(code, expected)
+      else assert.notMatch(code, /faure|fau|\bli\b|mme latin|zébulon/i)
+    })
+
+  test('gives the same code to a group in each file', ({ assert }) => {
+    const files = everyFile().map((bytes) => {
+      const encoding = bytes.includes('ISO-8859-15') ? 'latin1' : 'utf8'
+      return {
+        bytes: Buffer.from(bytes.toString(encoding).replaceAll('2ANG2', 'LATFAURE'), encoding),
+      }
+    })
+    const made = tool.run(files)
+    const [, code] = /<GROUPE CODE="([^"]*)"/.exec(textOf(made))!
+    assert.notInclude(textOf(made), 'FAURE')
+    assert.include(textOf(made), `<CODE_STRUCTURE>${code}</CODE_STRUCTURE>`)
+  })
+
+  test('never copies a text written in a phone, a number or a mark', ({ assert }) => {
+    const text = officialFiles
+      .guardians()
+      .replace('0199000001', '01 98 76 54 32 bureau Zoé')
+      .replace('<RESP_LEGAL>0<', '<RESP_LEGAL>tante Zoé<')
+    const pupils = officialFiles.pupils().replace(OFFICIAL_NUMBERS.pupil, 'à demander Zoé 12')
+    const made = tool.run([{ bytes: inLatin(text) }, { bytes: inLatin(pupils) }])
+    assert.notMatch(textOf(made), /bureau|tante|demander|zoé|98 76/i)
+    assert.include(tool.report(made), 'RESPONSABLE_ELEVE/RESP_LEGAL : 1')
+    assert.notMatch(tool.report(made), /tante|zoé/i)
+    const spaced = officialFiles.guardians().replace('0199000001', '01 98 76 54 32')
+    const written = textOf(tool.run([{ bytes: inLatin(spaced) }]))
+    assert.match(written, /<TEL_PORTABLE>0\d( \d\d){4}</)
   })
 
   test('cannot reach the network', ({ assert }) => {
