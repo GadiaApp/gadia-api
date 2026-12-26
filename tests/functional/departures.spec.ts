@@ -197,6 +197,46 @@ test.group('Departures', (group) => {
     assert.deepInclude(await linksOf(lea.id), ['Soutien', '2026-11-03', END])
   })
 
+  test('keep a move that was planned, even after another one', async ({ client, assert }) => {
+    const { browser, lea, leave } = await setup(client)
+    const { id: former, schoolYearId } = await Group.findByOrFail('name', '2de B')
+    const [second, third] = await Group.createMany([
+      { schoolYearId, kind: 'class', name: '2de C' },
+      { schoolYearId, kind: 'class', name: '2de D' },
+    ])
+    const service = new EnrolmentService()
+    await service.changeClass({ pupilId: lea.id, groupId: third.id, from: '2027-01-11' })
+    await leave([lea.id], '2026-12-18')
+    const move = { fromId: former, toId: second.id, pupilIds: [lea.id], on: '2026-11-03' }
+    await dataOf(browser, 'POST', '/api/class-changes', move)
+    assert.deepInclude(await linksOf(lea.id), ['2de C', '2026-11-03', '2026-12-18'])
+    await dataOf(browser, 'POST', '/api/departures/cancel', { pupilIds: [lea.id] })
+    const links = await linksOf(lea.id)
+    assert.deepInclude(links, ['2de B', START, '2026-11-02'])
+    assert.deepInclude(links, ['2de C', '2026-11-03', '2027-01-10'])
+    assert.deepInclude(links, ['2de D', '2027-01-11', END])
+  })
+
+  test('give back a group that the pupil left, then joined again', async ({ client, assert }) => {
+    const { browser, lea, spanish, leave } = await setup(client)
+    await new EnrolmentService().leave({ pupilId: lea.id, groupId: spanish.id, on: '2026-11-02' })
+    await leave([lea.id], '2026-12-18')
+    const joined = { pupilIds: [lea.id], from: '2026-11-03' }
+    await dataOf(browser, 'POST', `/api/groups/${spanish.id}/pupils`, joined)
+    assert.deepInclude(await linksOf(lea.id), ['Espagnol 1', START, '2026-12-18'])
+    await dataOf(browser, 'POST', '/api/departures/cancel', { pupilIds: [lea.id] })
+    assert.deepInclude(await linksOf(lea.id), ['Espagnol 1', START, END])
+  })
+
+  test('must be cancelled before a place in the next year', async ({ client, assert }) => {
+    const { browser, lea, leave } = await setup(client)
+    const { id } = await addNextClass()
+    await leave([lea.id], '2026-12-18')
+    const next = { pupilIds: [lea.id], from: NEXT.startsOn }
+    const url = `/api/groups/${id}/pupils`
+    assert.equal(await codeOf(browser, 'POST', url, next), 'E_DEPARTURE_AHEAD')
+  })
+
   test('are forgotten when the pupil comes back', async ({ client, assert }) => {
     const { browser, lea, leave } = await setup(client)
     await leave([lea.id])

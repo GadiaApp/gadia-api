@@ -29,13 +29,13 @@ interface Opened {
 }
 
 /**
- * Tells whether a right covers the class that a pupil leaves
+ * Tells whether a right covers the class that a pupil leaves or finds again
  */
-function decidesFor({ scope }: Grant, links: Enrolment[]) {
+function decidesFor({ scope }: Grant, groups: Group[]) {
   if (scope.kind !== 'school' || scope.levelIds === null) return true
   const { levelIds } = scope
-  return links.some(
-    ({ kind, group }) => kind === 'class' && group.levelId && levelIds.includes(group.levelId)
+  return groups.some(
+    ({ kind, levelId }) => kind === 'class' && levelId && levelIds.includes(levelId)
   )
 }
 
@@ -112,9 +112,11 @@ export default class EnrolmentManager {
     await this.lockYears([year, ...years.filter(({ id }) => id !== year.id)])
     await this.forPupils(pupilIds, (pupilId, grant) =>
       endSchooling(pupilId, lastDay, client, async (current, reopened) => {
-        const links = current.filter(({ group }) => group.schoolYearId === year.id)
-        if (links.length === 0) throw new LastEnrolment()
-        if (!decidesFor(grant, links)) throw new PersonOutOfReach(pupilId)
+        const groups = current
+          .map(({ group }) => group)
+          .filter(({ schoolYearId }) => schoolYearId === year.id)
+        if (groups.length === 0) throw new LastEnrolment()
+        if (!decidesFor(grant, groups)) throw new PersonOutOfReach(pupilId)
         await this.refuseGains(grant, reopened)
       })
     )
@@ -129,6 +131,7 @@ export default class EnrolmentManager {
     await this.forPupils(pupilIds, async (pupilId, grant) => {
       const groups = await resumeSchooling(pupilId, this.trx)
       if (!groups) throw new ChangedMeanwhile()
+      if (!decidesFor(grant, groups)) throw new PersonOutOfReach(pupilId)
       await this.refuseGains(grant, groups)
       return groups
     })
@@ -137,7 +140,10 @@ export default class EnrolmentManager {
   private async yearsOfDepartures(pupilIds: string[]) {
     const { trx: client } = this
     const departures = await Departure.query({ client }).whereIn('pupilId', pupilIds)
-    const days = departures.map(({ lastDay }) => lastDay)
+    const days = departures.flatMap(({ lastDay, formerLinks }) => [
+      lastDay,
+      ...formerLinks.map((link) => link.startsOn),
+    ])
     const years = await SchoolYear.query({ client })
     return years.filter(({ startsOn, endsOn }) =>
       days.some((day) => startsOn <= day && day <= endsOn)

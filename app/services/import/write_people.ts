@@ -7,6 +7,7 @@ import SecurityEvent from '#models/security_event'
 import AccountService from '#services/account_service'
 import { bulkInsert } from '#services/bulk_insert'
 import { dayWithin } from '#services/calendar'
+import { isOnlyLent, refuseLastingGain } from '#services/lasting_gain'
 import { endSchooling } from '#services/departure'
 import EnrolmentService from '#services/enrolment_service'
 import type { PlanItem, Ref } from '#services/import/plan_types'
@@ -173,11 +174,17 @@ export async function writeTeachers(context: WriteContext) {
 /**
  * Ends the schooling of those who are absent from the file, when the school
  * gave their last day. The order is the one of the screens, so that two changes
- * wait for each other.
+ * wait for each other. A lent right cannot postpone the departure of a pupil
+ * that the borrower would then keep.
  */
 export async function writeDepartures(context: WriteContext) {
   const absents = context.pick('pupil', 'absent').sort((a, b) => (a.ref! < b.ref! ? -1 : 1))
+  const { rights, trx } = context
+  const isLent = isOnlyLent(rights, 'import.run')
   for (const { ref, values } of absents) {
-    if (values.until) await endSchooling(ref!, values.until, context.trx)
+    if (!values.until) continue
+    await endSchooling(ref!, values.until, trx, async (_current, reopened) => {
+      for (const group of isLent ? reopened : []) await refuseLastingGain(rights, group, trx)
+    })
   }
 }

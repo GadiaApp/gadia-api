@@ -1,8 +1,10 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { DepartureAhead } from '#exceptions/structure_exceptions'
 import Departure from '#models/departure'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Person from '#models/person'
+import { today } from '#services/calendar'
 import { stateOf } from '#services/school_calendar'
 
 const linksOf = (pupilId: string, client: TransactionClientContract) =>
@@ -46,14 +48,13 @@ export async function endSchooling(
 
 /**
  * Puts back what a departure ended or deleted, as it was, and forgets this
- * departure. An enrolment that somebody has changed since stays as it is, and
- * one added since goes on until the end of its year. A year that is over does
- * not change. Gives the groups that change, or null without any departure.
+ * departure. An enrolment that somebody has changed since stays as it is. A year
+ * that is over does not change. Gives the groups that change, or null without any departure.
  */
 export async function resumeSchooling(pupilId: string, client: TransactionClientContract) {
   const departure = await Departure.query({ client }).where({ pupilId }).forUpdate().first()
   if (!departure) return null
-  const { lastDay, formerLinks, createdAt } = departure
+  const { lastDay, formerLinks } = departure
   const former = new Map(formerLinks.map((link) => [link.id, link]))
   const kept = await linksOf(pupilId, client)
   const groups = await Group.query({ client })
@@ -67,10 +68,10 @@ export async function resumeSchooling(pupilId: string, client: TransactionClient
   for (const link of kept) {
     const before = former.get(link.id)
     former.delete(link.id)
-    const isAdded = !before && link.createdAt > createdAt
     const { schoolYear } = link.group
-    if (link.endsOn !== lastDay || !(before || isAdded) || stateOf(schoolYear) === 'over') continue
-    await link.merge({ endsOn: before?.endsOn ?? schoolYear.endsOn }).save()
+    if (!before || link.endsOn !== lastDay || stateOf(schoolYear) === 'over') continue
+    const isWhole = !before.endsOn || before.endsOn > schoolYear.endsOn
+    await link.merge({ endsOn: isWhole ? schoolYear.endsOn : before.endsOn }).save()
     changed.push(link.group)
   }
   for (const { endsOn, startsOn, ...link } of former.values()) {
@@ -88,16 +89,53 @@ export async function resumeSchooling(pupilId: string, client: TransactionClient
 }
 
 /**
- * Applies a departure that is already known to a new enrolment: it stops on the
- * last day, unless the pupil comes back after it.
+ * Finds the departure that limits a new enrolment. A pupil who comes back after
+ * they left has none any more.
  */
-export async function limitToDeparture(
-  { pupilId, from, last }: { pupilId: string; from: string; last: string },
+async function findLimit(pupilId: string, from: string, client: TransactionClientContract) {
+  const departure = await Departure.query({ client }).where({ pupilId }).first()
+  if (!departure || from <= departure.lastDay) return departure
+  if (departure.lastDay >= today()) throw new DepartureAhead()
+  await departure.delete()
+  return null
+}
+
+interface Planned {
+  pupilId: string
+  from: string
+  planned: string
+  yearEndsOn: string
+}
+
+/**
+ * Writes an enrolment that stops with a departure already known. The day it
+ * should have ended comes back if the departure is undone.
+ */
+export async function writeWithinDeparture(
+  { pupilId, from, planned, yearEndsOn }: Planned,
+  client: TransactionClientContract,
+  write: (last: string) => Promise<Enrolment>
+) {
+  const departure = await findLimit(pupilId, from, client)
+  if (!departure || planned <= departure.lastDay) return write(planned)
+  const link = await write(departure.lastDay)
+  const { id, groupId, kind, startsOn } = link
+  const others = departure.formerLinks.filter((former) => former.id !== id)
+  const endsOn = planned < yearEndsOn ? planned : null
+  const formerLinks = [...others, { id, groupId, kind, startsOn, endsOn }]
+  await departure.merge({ formerLinks }).save()
+  return link
+}
+
+/**
+ * Gives the day an enrolment should end without the departure of the pupil, or
+ * nothing when it is the end of the year.
+ */
+export async function plannedEndOf(
+  { id, pupilId, endsOn }: Enrolment,
   client: TransactionClientContract
 ) {
   const departure = await Departure.query({ client }).where({ pupilId }).first()
-  if (!departure) return last
-  if (from <= departure.lastDay) return last < departure.lastDay ? last : departure.lastDay
-  await departure.delete()
-  return last
+  const former = departure?.formerLinks.find((link) => link.id === id)
+  return (former ? former.endsOn : endsOn) ?? undefined
 }

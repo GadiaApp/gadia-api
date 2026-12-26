@@ -4,7 +4,7 @@ import { ChangedMeanwhile } from '#exceptions/structure_exceptions'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import { activeOn, dayBefore } from '#services/calendar'
-import { limitToDeparture } from '#services/departure'
+import { plannedEndOf, writeWithinDeparture } from '#services/departure'
 import { changeLinks } from '#services/link_transaction'
 
 interface Target {
@@ -61,7 +61,7 @@ export default class EnrolmentService {
         const current = await activeOn(query, from).first()
         if (formerId && current?.groupId !== formerId) throw new ChangedMeanwhile()
         if (current?.groupId === groupId) return current
-        const until = current?.endsOn ?? undefined
+        const until = current ? await plannedEndOf(current, client) : undefined
 
         if (current?.startsOn === from) await current.delete()
         else await current?.merge({ endsOn: dayBefore(from) }).save()
@@ -85,14 +85,15 @@ export default class EnrolmentService {
     const { startsOn, endsOn } = group.schoolYear
     const planned = until ?? endsOn
     if (from < startsOn || planned > endsOn || planned < from) throw new InvalidLinkDates()
-    const last = await limitToDeparture({ pupilId, from, last: planned }, client)
-    const former = await Enrolment.query({ client })
-      .where({ pupilId, groupId, endsOn: dayBefore(from) })
-      .first()
-    if (former) return former.merge({ endsOn: last }).save()
-    return Enrolment.create(
-      { pupilId, groupId, kind: group.kind, startsOn: from, endsOn: last },
-      { client }
-    )
+    const { kind } = group
+    const period = { pupilId, from, planned, yearEndsOn: endsOn }
+    return writeWithinDeparture(period, client, async (last) => {
+      const former = await Enrolment.query({ client })
+        .where({ pupilId, groupId, endsOn: dayBefore(from) })
+        .first()
+      if (former) return former.merge({ endsOn: last }).save()
+      const link = { pupilId, groupId, kind, startsOn: from, endsOn: last }
+      return Enrolment.create(link, { client })
+    })
   }
 }
