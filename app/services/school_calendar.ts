@@ -10,7 +10,7 @@ import {
   StructureNotFound,
   YearOver,
 } from '#exceptions/structure_exceptions'
-import ClosedPeriod from '#models/closed_period'
+import ClosedPeriod, { type ClosureKind } from '#models/closed_period'
 import SchoolYear from '#models/school_year'
 import Term from '#models/term'
 import TermPlan from '#models/term_plan'
@@ -22,6 +22,11 @@ const LONGEST_YEAR = { months: 15 }
 interface Period {
   startsOn: string
   endsOn: string
+}
+
+interface Closure extends Period {
+  name: string
+  kind: ClosureKind
 }
 
 interface TermPlanContent {
@@ -166,13 +171,13 @@ export default class SchoolCalendar {
     await this.fillPlan(plan, year, content)
   }
 
-  async createClosure(yearId: string, values: Period & { name: string }) {
+  async createClosure(yearId: string, values: Closure) {
     const year = await this.openYear(yearId)
     checkInside(values, year)
     return ClosedPeriod.create({ ...values, schoolYearId: year.id }, { client: this.client })
   }
 
-  async changeClosure(id: string, values: Partial<Period & { name: string }>) {
+  async changeClosure(id: string, values: Partial<Closure>) {
     const { row: closure, year } = await this.openPart(ClosedPeriod, id)
     closure.merge(values)
     checkInside(closure, year)
@@ -202,6 +207,22 @@ export default class SchoolCalendar {
     return { row: await lockRow(model, id, this.client), year }
   }
 
+  /**
+   * A level follows one plan at a time: it leaves the former one, whose version
+   * goes up so that nobody gives it back without seeing it.
+   */
+  private async freeLevels(plan: TermPlan, levelIds: string[]) {
+    const links = () =>
+      this.client
+        .from('term_plan_levels')
+        .where('school_year_id', plan.schoolYearId)
+        .whereNot('term_plan_id', plan.id)
+        .whereIn('level_id', levelIds)
+    const former = links().select('term_plan_id')
+    await TermPlan.query({ client: this.client }).whereIn('id', former).increment('version', 1)
+    await links().delete()
+  }
+
   private async fillPlan(plan: TermPlan, year: SchoolYear, { levelIds, terms }: TermPlanContent) {
     for (const term of terms) checkInside(term, year)
     const names = new Set(terms.map(({ name }) => name.toLowerCase()))
@@ -219,6 +240,7 @@ export default class SchoolCalendar {
     for (const term of current.values()) await term.delete()
     await this.client.rawQuery('set constraints terms_overlap immediate')
 
+    await this.freeLevels(plan, levelIds)
     const links = levelIds.map((id) => [id, { school_year_id: year.id }])
     await plan.related('levels').sync(Object.fromEntries(links), true, this.client)
   }

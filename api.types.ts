@@ -117,7 +117,12 @@ export interface Api {
     url: '/api/years/:id/closures'
     params: { id: string | number }
     query: {}
-    body: { name: string; startsOn: string; endsOn: string }
+    body: {
+      name: string
+      startsOn: string
+      endsOn: string
+      kind: 'bridge' | 'holidays' | 'public_holiday'
+    }
     response: { id: string }
   }
   'closures.remove': {
@@ -133,7 +138,12 @@ export interface Api {
     url: '/api/closures/:id'
     params: { id: string | number }
     query: {}
-    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
+    body: {
+      name?: string | null
+      startsOn?: string | null
+      endsOn?: string | null
+      kind?: 'bridge' | 'holidays' | 'public_holiday' | null
+    }
     response: null
   }
   'courses.create': {
@@ -1697,7 +1707,13 @@ export interface Api {
         levelIds: Array<string>
         terms: Array<{ id: string; name: string; startsOn: string; endsOn: string }>
       }>
-      closures: Array<{ id: string; name: string; startsOn: string; endsOn: string }>
+      closures: Array<{
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+        id: string
+        name: string
+        startsOn: string
+        endsOn: string
+      }>
       state: 'current' | 'over' | 'upcoming'
       id: string
       name: string

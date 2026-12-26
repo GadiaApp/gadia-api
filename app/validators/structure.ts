@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { CLOSURE_KINDS } from '#models/closed_period'
 import { day } from '#validators/day'
 import { line, paragraph } from '#validators/people'
 
@@ -92,12 +93,14 @@ export const termPlanChangeValidator = vine.create({
 export const newClosureValidator = vine.create({
   params: params(),
   name: line(100),
+  kind: vine.enum(CLOSURE_KINDS),
   startsOn: day(),
   endsOn: day(),
 })
 export const closureChangeValidator = vine.create({
   params: params(),
   name: line(100).optional(),
+  kind: vine.enum(CLOSURE_KINDS).optional(),
   startsOn: day().optional(),
   endsOn: day().optional(),
 })

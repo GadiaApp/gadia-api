@@ -100,8 +100,8 @@ test.group('School years', (group) => {
     const plan = await old.related('termPlans').create({ name: 'Trimestres' })
     const closure = await old
       .related('closures')
-      .create({ name: 'Noël', startsOn: '2025-12-20', endsOn: '2026-01-04' })
-    const period = { name: 'X', startsOn: '2026-01-05', endsOn: '2026-01-06' }
+      .create({ name: 'Noël', kind: 'holidays', startsOn: '2025-12-20', endsOn: '2026-01-04' })
+    const period = { name: 'X', kind: 'bridge', startsOn: '2026-01-05', endsOn: '2026-01-06' }
     const content = { name: 'X', levelIds: [], terms: [period] }
     const answers = [
       await send(browser, 'PATCH', `years/${old.id}`, { endsOn: '2026-08-30' }),
@@ -134,12 +134,14 @@ test.group('School years', (group) => {
     const { browser, yearId } = await startYear(client)
     const content = { name: 'Trimestres', levelIds: [], terms: TERMS }
     await send(browser, 'POST', `years/${yearId}/term-plans`, content)
-    const closure = { name: 'Noël', startsOn: '2026-12-19', endsOn: '2027-01-03' }
+    const rest = { startsOn: '2026-12-19', endsOn: '2027-01-03' }
+    const closure = { name: 'Noël', kind: 'holidays', ...rest }
     await send(browser, 'POST', `years/${yearId}/closures`, closure)
     const used = await Group.create({ schoolYearId: yearId, kind: 'class', name: '2de A' })
     const refused = await send(browser, 'DELETE', `years/${yearId}`)
     assert.equal(refused.error.code, 'E_IN_USE')
-    const { termPlans } = await dataOf(browser, 'GET', `years/${yearId}`)
+    const { termPlans, closures } = await dataOf(browser, 'GET', `years/${yearId}`)
+    assert.lengthOf(closures, 1)
     assert.lengthOf(termPlans, 1)
 
     await used.delete()
@@ -161,15 +163,16 @@ test.group('Term plans', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   onSchoolDay(group)
 
-  test('are followed by some levels, each by one plan', async ({ client, assert }) => {
+  test('are followed by some levels, and a level leaves its former plan', async ({
+    client,
+    assert,
+  }) => {
     const { browser, yearId, levelId, show } = await startYear(client)
     const { data: last } = await send(browser, 'POST', 'levels', { name: 'Terminale' })
     const plans = `years/${yearId}/term-plans`
     const first = { name: 'Trimestres', levelIds: [levelId], terms: TERMS.toReversed() }
     assert.equal(await statusOf(browser, 'POST', plans, first), 200)
-    const taken = { name: 'Semestres', levelIds: [last.id, levelId], terms: [TERMS[0]] }
-    assert.equal(await codeOf(browser, 'POST', plans, taken), 'E_LEVEL_TAKEN')
-    const second = { ...taken, levelIds: [last.id] }
+    const second = { name: 'Semestres', levelIds: [last.id], terms: [TERMS[0]] }
     assert.equal(await statusOf(browser, 'POST', plans, second), 200)
     assert.equal(await codeOf(browser, 'POST', plans, second), 'E_NAME_TAKEN')
 
@@ -185,6 +188,30 @@ test.group('Term plans', (group) => {
       termPlans[1].terms.map(({ id: _id, ...term }: any) => term),
       TERMS
     )
+
+    const [semesters, terms] = termPlans
+    const taking = { ...semesters, levelIds: [last.id, levelId] }
+    assert.equal(await statusOf(browser, 'PUT', `term-plans/${semesters.id}`, taking), 200)
+    const { termPlans: after } = await show()
+    assert.sameMembers(after[0].levelIds, [last.id, levelId])
+    assert.deepInclude(after[1], { levelIds: [], version: 2 })
+    assert.equal(
+      await codeOf(browser, 'PUT', `term-plans/${terms.id}`, terms),
+      'E_CHANGED_MEANWHILE'
+    )
+  })
+
+  test('leave the plans of another year alone', async ({ client, assert }) => {
+    const { browser, yearId, levelId, show } = await startYear(client)
+    const { data: next } = await send(browser, 'POST', 'years', NEXT)
+    const plan = { name: 'Trimestres', levelIds: [levelId], terms: TERMS }
+    await send(browser, 'POST', `years/${yearId}/term-plans`, plan)
+    const [term] = TERMS
+    const moved = [{ ...term, startsOn: '2027-09-01', endsOn: '2027-11-26' }]
+    const later = { ...plan, terms: moved }
+    assert.equal(await statusOf(browser, 'POST', `years/${next.id}/term-plans`, later), 200)
+    const { termPlans } = await show()
+    assert.deepInclude(termPlans[0], { levelIds: [levelId], version: 1 })
   })
 
   test('keep their terms when the days move', async ({ client, assert }) => {
@@ -270,7 +297,8 @@ test.group('Term plans', (group) => {
     assert.equal(await shrink(), 'E_OUT_OF_YEAR')
     assert.equal(await statusOf(browser, 'DELETE', `term-plans/${data.id}`), 200)
 
-    const closure = { name: 'Été', startsOn: '2027-07-03', endsOn: '2027-08-31' }
+    const summer = { startsOn: '2027-07-03', endsOn: '2027-08-31' }
+    const closure = { name: 'Été', kind: 'holidays', ...summer }
     const added = await send(browser, 'POST', `years/${yearId}/closures`, closure)
     assert.equal(await shrink(), 'E_OUT_OF_YEAR')
     assert.equal(await statusOf(browser, 'DELETE', `closures/${added.data.id}`), 200)
@@ -287,8 +315,14 @@ test.group('Closures', (group) => {
   test('can cross, and stay in the year', async ({ client, assert }) => {
     const { browser, yearId, show } = await startYear(client)
     const url = `years/${yearId}/closures`
-    const holidays = { name: 'Toussaint', startsOn: '2026-10-17', endsOn: '2026-11-01' }
-    const day = { name: 'Jour férié', startsOn: '2026-11-01', endsOn: '2026-11-01' }
+    const holidays = {
+      name: 'Toussaint',
+      kind: 'holidays',
+      startsOn: '2026-10-17',
+      endsOn: '2026-11-01',
+    }
+    const only = { startsOn: '2026-11-01', endsOn: '2026-11-01' }
+    const day = { name: 'Jour férié', kind: 'public_holiday', ...only }
     const { data } = await send(browser, 'POST', url, holidays)
     assert.equal(await statusOf(browser, 'POST', url, day), 200)
     const { closures } = await show()
@@ -297,16 +331,22 @@ test.group('Closures', (group) => {
       ['Toussaint', 'Jour férié']
     )
 
+    assert.equal(await statusOf(browser, 'POST', url, { ...day, kind: 'party' }), 422)
+    assert.equal(await statusOf(browser, 'POST', url, { ...day, kind: undefined }), 422)
     const outside = { ...day, startsOn: '2027-09-01', endsOn: '2027-09-01' }
     assert.equal(await codeOf(browser, 'POST', url, outside), 'E_OUT_OF_YEAR')
     const backwards = await send(browser, 'PATCH', `closures/${data.id}`, { endsOn: '2026-10-01' })
     assert.equal(backwards.error.code, 'E_INVALID_PERIOD')
-    const moved = await send(browser, 'PATCH', `closures/${data.id}`, { startsOn: '2026-10-16' })
+    const moved = await send(browser, 'PATCH', `closures/${data.id}`, {
+      startsOn: '2026-10-16',
+      kind: 'bridge',
+    })
     assert.equal(moved.status, 200)
     const { closures: after } = await show()
     assert.deepEqual(after[0], {
       id: data.id,
       ...holidays,
+      kind: 'bridge',
       startsOn: '2026-10-16',
     })
     const unknown = await send(browser, 'POST', `years/${randomUUID()}/closures`, day)
