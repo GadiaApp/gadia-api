@@ -394,6 +394,24 @@ test.group('Import | apply', (group) => {
     assert.notInclude(file.examples.join(), '12A34567')
   })
 
+  test('counts the accesses that nobody has confirmed', async ({ client, assert }) => {
+    const { send, decide, read } = await setup(client)
+    const guardians = `${GUARDIANS}Colin;Max;Colin;Émile;27/01/2011;\n`
+    await send(GROUPS, `${PUPILS}\n${EMILE}\n`, guardians)
+    const before = await read()
+    assert.sameDeepMembers(before.waitingAccesses, [
+      { proposed: 'full', count: 1 },
+      { proposed: 'follow', count: 1 },
+      { proposed: null, count: 1 },
+    ])
+    await decide({ acceptAccess: 'full' })
+    const after = await read()
+    assert.sameDeepMembers(after.waitingAccesses, [
+      { proposed: 'follow', count: 1 },
+      { proposed: null, count: 1 },
+    ])
+  })
+
   test('forgets the answers when a file changes', async ({ client, assert }) => {
     const { id, url, send, decide, browser } = await setup(client)
     await send(GROUPS, `${PUPILS}\n${EMILE}\n`, GUARDIANS)

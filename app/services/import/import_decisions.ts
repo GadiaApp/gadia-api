@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   DecisionUnknown,
@@ -39,6 +40,28 @@ export async function lockPreview(id: string, readerId: string, client: Transact
   return found
 }
 
+const queryWaitingAccesses = (importId: string, client?: TransactionClientContract) =>
+  ImportItem.query({ client })
+    .where({ importId, subject: 'link', action: 'add' })
+    .whereRaw(`"values"->>'access' is null`)
+
+export interface WaitingAccess {
+  proposed: GuardianAccess | null
+  count: number
+}
+
+/**
+ * How many new guardians will see nothing, by the access that the file asks for
+ */
+export async function countWaitingAccesses(importId: string): Promise<WaitingAccess[]> {
+  const rows = await queryWaitingAccesses(importId)
+    .select(db.raw(`"values"->>'proposed' as proposed`))
+    .count('* as total')
+    .groupByRaw(`"values"->>'proposed'`)
+    .pojo<{ proposed: GuardianAccess | null; total: string }>()
+  return rows.map(({ proposed, total }) => ({ proposed, count: Number(total) }))
+}
+
 /**
  * Keeps the answers of the school to a preview, which is then calculated again:
  * a pupil who is recognized changes the lines of their guardians.
@@ -75,10 +98,8 @@ export default class ImportDecisions {
   }
 
   private async listProposed(importId: string, access: GuardianAccess): Promise<Decision[]> {
-    const items = await ImportItem.query({ client: this.client })
-      .where({ importId, subject: 'link', action: 'add' })
+    const items = await queryWaitingAccesses(importId, this.client)
       .whereRaw(`"values"->>'proposed' = ?`, [access])
-      .whereRaw(`"values"->>'access' is null`)
       .select('key')
     return items.map(({ key }) => ({ key, choice: access }))
   }

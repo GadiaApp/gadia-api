@@ -5,7 +5,7 @@ import Import from '#models/import'
 import ImportItem from '#models/import_item'
 import SchoolSettings from '#models/school_settings'
 import ImportApplication from '#services/import/import_application'
-import ImportDecisions from '#services/import/import_decisions'
+import ImportDecisions, { countWaitingAccesses } from '#services/import/import_decisions'
 import ImportDrafts, { describeFile } from '#services/import/import_drafts'
 import { describeOfficialFile, listMissing } from '#services/import/official/official_drafts'
 import { describeName } from '#services/names'
@@ -84,6 +84,7 @@ export default class ImportsController {
       officialFiles: isCsv ? [] : found.files.map(describeOfficialFile),
       schoolCode: found.files[0]?.schoolCode ?? null,
       isSchoolKnown: Boolean(settings?.officialCode),
+      waitingAccesses: await countWaitingAccesses(found.id),
       missing: isCsv ? [] : listMissing(found.files),
     }
   }

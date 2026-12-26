@@ -3953,6 +3953,23 @@
                         "isSchoolKnown": {
                           "type": "boolean"
                         },
+                        "waitingAccesses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "proposed": {
+                                "type": "string",
+                                "enum": ["follow", "full", "none", null],
+                                "nullable": true
+                              },
+                              "count": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["proposed", "count"]
+                          }
+                        },
                         "missing": {
                           "type": "array",
                           "items": {
@@ -4071,6 +4088,7 @@
                         "officialFiles",
                         "schoolCode",
                         "isSchoolKnown",
+                        "waitingAccesses",
                         "missing",
                         "id",
                         "yearId",
