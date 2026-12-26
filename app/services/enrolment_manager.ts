@@ -3,19 +3,21 @@ import type { Target } from '#contracts/logs'
 import type { Grant } from '#contracts/rights'
 import { PersonOutOfReach } from '#exceptions/management_exceptions'
 import { InvalidLinkDates, OverlappingLink } from '#exceptions/people_exceptions'
-import { ChangedMeanwhile, LastEnrolment } from '#exceptions/structure_exceptions'
+import { ChangedMeanwhile, LastEnrolment, OutOfYear } from '#exceptions/structure_exceptions'
 import { GroupNotFound } from '#exceptions/rights_exceptions'
 import Enrolment from '#models/enrolment'
 import type Group from '#models/group'
 import type { GroupKind } from '#models/group'
 import Person from '#models/person'
-import type SchoolYear from '#models/school_year'
+import SchoolYear from '#models/school_year'
 import { activeOn, dayBefore, dayWithin } from '#services/calendar'
+import { endSchooling, findDeparture, resumeSchooling } from '#services/departure'
 import EnrolmentService from '#services/enrolment_service'
 import { openGroup } from '#services/group_manager'
 import { isLent, refuseLastingGain } from '#services/lasting_gain'
 import PersonScope from '#services/person_scope'
 import type { Rights } from '#services/rights_service'
+import { lockOpenYear } from '#services/school_calendar'
 
 type Log = (target: Target, grants: Grant[]) => Promise<void>
 
@@ -80,6 +82,55 @@ export default class EnrolmentManager {
       if (link.startsOn < day) await link.merge({ endsOn: dayBefore(day) }).save()
       else await this.erase(link)
     })
+  }
+
+  /**
+   * Ends every class and group of pupils who leave the school.
+   */
+  async depart(pupilIds: string[], lastDay: string) {
+    const { trx: client } = this
+    const year = await SchoolYear.query({ client })
+      .where('startsOn', '<=', lastDay)
+      .where('endsOn', '>=', lastDay)
+      .first()
+    if (!year) throw new OutOfYear()
+    await lockOpenYear(year.id, client)
+    await this.forPupils(pupilIds, (pupilId) => endSchooling(pupilId, lastDay, client))
+  }
+
+  /**
+   * For a departure that was a mistake. It gives pupils back to their teachers,
+   * as an enrolment does.
+   */
+  async cancelDeparture(pupilIds: string[]) {
+    const { trx: client } = this
+    await this.forPupils(pupilIds, async (pupilId, grant) => {
+      const departure = await findDeparture(pupilId, client)
+      if (!departure) throw new ChangedMeanwhile()
+      await lockOpenYear(departure.year.id, client)
+      if (isLent(grant)) {
+        for (const { group } of departure.links) await refuseLastingGain(this.rights, group, client)
+      }
+      await resumeSchooling(departure, client)
+    })
+  }
+
+  /**
+   * Nobody changes the classes of their own family, as for their records.
+   */
+  private async forPupils(
+    pupilIds: string[],
+    change: (pupilId: string, grant: Grant) => Promise<unknown>
+  ) {
+    const scope = new PersonScope(this.rights, this.trx)
+    await Person.query({ client: this.trx }).whereIn('id', pupilIds).orderBy('id').forUpdate()
+    for (const pupilId of pupilIds) {
+      const grant = await this.rights.explain('pupil.enrol', pupilId, this.trx)
+      if (!grant) throw new PersonOutOfReach(pupilId)
+      await scope.refuseFamily(pupilId)
+      await change(pupilId, grant)
+      await this.log({ kind: 'pupil', id: pupilId }, [grant])
+    }
   }
 
   private async erase(link: Enrolment) {

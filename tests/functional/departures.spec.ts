@@ -1,0 +1,210 @@
+import type { ApiClient } from '@japa/api-client'
+import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import Enrolment from '#models/enrolment'
+import Group from '#models/group'
+import Guardianship from '#models/guardianship'
+import SchoolYear from '#models/school_year'
+import EnrolmentService from '#services/enrolment_service'
+import RightsService from '#services/rights_service'
+import { createTeaching } from '#tests/helpers/courses'
+import { createFamilies, signInStaff } from '#tests/helpers/family'
+import { lendRights } from '#tests/helpers/loans'
+import { listAccesses } from '#tests/helpers/logs'
+import { createPerson } from '#tests/helpers/people'
+import { codeOf, dataOf } from '#tests/helpers/requests'
+import { onSchoolDay } from '#tests/helpers/school_day'
+import { signInAs } from '#tests/helpers/signed_in'
+
+const START = '2026-09-01'
+const END = '2027-08-31'
+const LEFT = '2026-09-20'
+const NEXT = { name: '2027-2028', startsOn: '2027-09-10', endsOn: '2028-08-31' }
+
+async function setup(client: ApiClient) {
+  const school = await createFamilies()
+  const spanish = await Group.findByOrFail('name', 'Espagnol 1')
+  const enrolments = new EnrolmentService()
+  await enrolments.enrol({ pupilId: school.lea.id, groupId: spanish.id, from: START })
+  const { person, browser } = await signInStaff(client, 'management')
+  const leave = (pupilIds: string[], lastDay = LEFT) =>
+    dataOf(browser, 'POST', '/api/departures', { pupilIds, lastDay })
+  return { ...school, spanish, browser, manager: person, leave }
+}
+
+async function linksOf(pupilId: string) {
+  const links = await Enrolment.query().where({ pupilId }).preload('group').orderBy('startsOn')
+  return links.map(({ group, startsOn, endsOn }) => [group.name, startsOn, endsOn])
+}
+
+async function addNextClass() {
+  const { id: schoolYearId } = await SchoolYear.create(NEXT)
+  return Group.create({ schoolYearId, kind: 'class', name: '1re B' })
+}
+
+async function isShown(reader: string, pupilId: string, day: string) {
+  const rights = await new RightsService().load(reader, day)
+  return (await rights.explain('pupil.identity', pupilId)) !== null
+}
+
+test.group('Departures', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('end the class and every group together', async ({ client, assert }) => {
+    const { lea, paul, leave } = await setup(client)
+    await leave([lea.id, paul.id])
+    assert.sameDeepMembers(await linksOf(lea.id), [
+      ['2de B', START, LEFT],
+      ['Espagnol 1', START, LEFT],
+    ])
+    assert.deepEqual(await linksOf(paul.id), [['1re A', START, LEFT]])
+    const lines = await listAccesses()
+    for (const { id } of [lea, paul]) {
+      const line = lines.find(({ targetId }) => targetId === id)
+      assert.containsSubset(line, { action: 'pupil.enrol', targetKind: 'pupil' })
+    }
+  })
+
+  test('hide the pupil from the teachers of their groups', async ({ client, assert }) => {
+    const { lea, spanish, leave } = await setup(client)
+    const teacher = await createPerson('Inès', 'Prof')
+    await createTeaching({
+      teacherId: teacher.id,
+      groupId: spanish.id,
+      subject: 'Espagnol',
+      startsOn: START,
+    })
+    assert.isTrue(await isShown(teacher.id, lea.id, '2026-10-01'))
+    await leave([lea.id])
+    assert.isTrue(await isShown(teacher.id, lea.id, LEFT))
+    assert.isFalse(await isShown(teacher.id, lea.id, '2026-09-21'))
+  })
+
+  test('drop what starts later, the next year included', async ({ client, assert }) => {
+    const { lea, spanish, leave } = await setup(client)
+    const { id: groupId } = await addNextClass()
+    const service = new EnrolmentService()
+    await service.enrol({ pupilId: lea.id, groupId, from: NEXT.startsOn })
+    await service.leave({ pupilId: lea.id, groupId: spanish.id, on: '2026-09-10' })
+    await service.enrol({ pupilId: lea.id, groupId: spanish.id, from: '2027-01-04' })
+    await leave([lea.id])
+    assert.sameDeepMembers(await linksOf(lea.id), [
+      ['2de B', START, LEFT],
+      ['Espagnol 1', START, '2026-09-10'],
+    ])
+  })
+
+  test('apply to everybody or to nobody', async ({ client, assert }) => {
+    const { browser, lea, marc } = await setup(client)
+    const url = '/api/departures'
+    const wrong = { pupilIds: [lea.id, marc.id], lastDay: LEFT }
+    assert.equal(await codeOf(browser, 'POST', url, wrong), 'E_PERSON_NOT_FOUND')
+    const late = await createPerson('Zoé', 'Tardive')
+    const { groupId } = await Enrolment.findByOrFail('pupilId', lea.id)
+    await new EnrolmentService().enrol({ pupilId: late.id, groupId, from: '2026-11-02' })
+    const early = { pupilIds: [lea.id, late.id], lastDay: LEFT }
+    assert.equal(await codeOf(browser, 'POST', url, early), 'E_LAST_ENROLMENT')
+    const outside = { pupilIds: [lea.id], lastDay: '2028-01-10' }
+    assert.equal(await codeOf(browser, 'POST', url, outside), 'E_OUT_OF_YEAR')
+    for (const [, , endsOn] of await linksOf(lea.id)) assert.equal(endsOn, END)
+  })
+
+  test('refuse a teacher, and the own child of a manager', async ({ client, assert }) => {
+    const { browser, manager, lea } = await setup(client)
+    await Guardianship.create({
+      guardianId: manager.id,
+      pupilId: lea.id,
+      access: 'none',
+      startsOn: START,
+    })
+    const body = { pupilIds: [lea.id], lastDay: LEFT }
+    assert.equal(await codeOf(browser, 'POST', '/api/departures', body), 'E_OWN_FAMILY')
+    const { browser: admin } = await signInStaff(client, 'admin')
+    for (const url of ['/api/departures', '/api/departures/cancel']) {
+      assert.equal(await codeOf(admin, 'POST', url, body), 'E_RIGHT_MISSING')
+    }
+  })
+
+  test('are undone until the end of the year', async ({ client, assert }) => {
+    const { browser, lea, spanish, leave } = await setup(client)
+    const cancel = (pupilIds: string[]) =>
+      codeOf(browser, 'POST', '/api/departures/cancel', { pupilIds })
+    assert.equal(await cancel([lea.id]), 'E_CHANGED_MEANWHILE')
+    const service = new EnrolmentService()
+    await service.leave({ pupilId: lea.id, groupId: spanish.id, on: '2026-09-10' })
+    await leave([lea.id])
+    const file = await dataOf(browser, 'GET', `/api/pupils/${lea.id}`)
+    assert.equal(file.departure, LEFT)
+    await dataOf(browser, 'POST', '/api/departures/cancel', { pupilIds: [lea.id] })
+    assert.sameDeepMembers(await linksOf(lea.id), [
+      ['2de B', START, END],
+      ['Espagnol 1', START, '2026-09-10'],
+    ])
+    const after = await dataOf(browser, 'GET', `/api/pupils/${lea.id}`)
+    assert.isNull(after.departure)
+  })
+
+  test('do not give back pupils to a borrower who teaches them', async ({ client, assert }) => {
+    const { lea, martin, manager, leave, pupilOfMartin } = await setup(client)
+    await leave([lea.id, pupilOfMartin.id])
+    await lendRights(manager.id, martin.id, 'pupil.enrol')
+    const borrower = await signInAs(client, martin.id)
+    const body = { pupilIds: [pupilOfMartin.id] }
+    assert.equal(await codeOf(borrower, 'POST', '/api/departures/cancel', body), 'E_LASTING_GAIN')
+  })
+})
+
+test.group('Departures | family', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('keep their access until the end of the school year', async ({ client, assert }) => {
+    const { lea, marc, paul, leave } = await setup(client)
+    await leave([lea.id])
+    for (const reader of [lea.id, marc.id]) {
+      assert.isTrue(await isShown(reader, lea.id, '2026-10-01'))
+      assert.isTrue(await isShown(reader, lea.id, END))
+      assert.isFalse(await isShown(reader, lea.id, '2027-09-01'))
+    }
+    const { id: groupId } = await addNextClass()
+    await new EnrolmentService().enrol({ pupilId: paul.id, groupId, from: NEXT.startsOn })
+    assert.isTrue(await isShown(marc.id, paul.id, '2027-09-12'))
+    assert.isFalse(await isShown(marc.id, lea.id, '2027-09-12'))
+  })
+
+  test('keep their access in the summer when a class waits for the pupil', async ({
+    client,
+    assert,
+  }) => {
+    const { lea, marc } = await setup(client)
+    const { id: groupId } = await addNextClass()
+    await new EnrolmentService().enrol({ pupilId: lea.id, groupId, from: NEXT.startsOn })
+    for (const reader of [lea.id, marc.id]) {
+      assert.isTrue(await isShown(reader, lea.id, '2027-09-05'))
+    }
+    const newcomer = await createPerson('Zoé', 'Nouvelle')
+    await new EnrolmentService().enrol({ pupilId: newcomer.id, groupId, from: NEXT.startsOn })
+    assert.isFalse(await isShown(newcomer.id, newcomer.id, '2027-09-05'))
+  })
+
+  test('give nothing to a guardian without access', async ({ client, assert }) => {
+    const { lea, marc, leave } = await setup(client)
+    await Guardianship.query().where({ guardianId: marc.id }).update({ access: 'none' })
+    await leave([lea.id])
+    assert.isFalse(await isShown(marc.id, lea.id, '2026-10-01'))
+  })
+
+  test('tell the last day to those who manage the classes only', async ({ client, assert }) => {
+    const { lea, marc, leave } = await setup(client)
+    await leave([lea.id])
+    for (const { id } of [lea, marc]) {
+      const browser = await signInAs(client, id)
+      const file = await dataOf(browser, 'GET', `/api/pupils/${lea.id}`)
+      assert.isNull(file.departure)
+      assert.isEmpty(file.groups)
+      const body = { pupilIds: [lea.id] }
+      assert.equal(await codeOf(browser, 'POST', '/api/departures/cancel', body), 'E_RIGHT_MISSING')
+    }
+  })
+})

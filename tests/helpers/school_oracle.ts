@@ -192,14 +192,15 @@ export function expectedPupils(school: DrawnSchool, personId: string, action: Ac
   const found = new Set<string>()
   const isForFamilies = action === 'pupil.identity' || action === 'pupil.record'
 
-  for (const { pupilId, groupId, ...period } of school.enrolments) {
-    if (isForFamilies && pupilId === personId && isCurrent(groupId) && isActive(period)) {
-      found.add(pupilId)
-    }
-  }
+  const isOfThisYear = (pupil: string) =>
+    school.enrolments.some(({ pupilId, groupId }) => pupilId === pupil && isCurrent(groupId))
+  const hasComeBefore = (pupil: string) =>
+    school.enrolments.some(({ pupilId, startsOn }) => pupilId === pupil && startsOn <= DAY)
+
+  if (isForFamilies && isOfThisYear(personId) && hasComeBefore(personId)) found.add(personId)
   for (const link of school.guardianships) {
     const counts = link.guardianId === personId && link.access !== 'none' && isActive(link)
-    if (isForFamilies && counts) found.add(link.pupilId)
+    if (isForFamilies && counts && isOfThisYear(link.pupilId)) found.add(link.pupilId)
   }
   for (const teaching of school.teachings) {
     const counts = teaching.teacherId === personId && isActive(teaching)

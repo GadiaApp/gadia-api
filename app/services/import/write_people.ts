@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import Enrolment from '#models/enrolment'
-import Group, { type GroupKind } from '#models/group'
+import type { GroupKind } from '#models/group'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
 import AccountService from '#services/account_service'
 import { bulkInsert } from '#services/bulk_insert'
 import { dayWithin } from '#services/calendar'
+import { endSchooling } from '#services/departure'
 import EnrolmentService from '#services/enrolment_service'
 import type { PlanItem, Ref } from '#services/import/plan_types'
 import { findChange, type WriteContext } from '#services/import/write_context'
@@ -174,22 +175,7 @@ export async function writeTeachers(context: WriteContext) {
  * gave their last day.
  */
 export async function writeDepartures(context: WriteContext) {
-  const { trx: client, year } = context
-  const leaving = context.pick('pupil', 'absent').filter(({ values }) => values.until)
-  if (leaving.length === 0) return
-  const groups = await Group.query({ client }).where('schoolYearId', year.id).select('id')
-  for (const { ref, values } of leaving) {
-    const until = values.until!
-    const links = await Enrolment.query({ client })
-      .where({ pupilId: ref })
-      .whereIn(
-        'groupId',
-        groups.map(({ id }) => id)
-      )
-      .where((open) => open.whereNull('endsOn').orWhere('endsOn', '>', until))
-    for (const link of links) {
-      if (link.startsOn > until) await link.delete()
-      else await link.merge({ endsOn: until }).save()
-    }
+  for (const { ref, values } of context.pick('pupil', 'absent')) {
+    if (values.until) await endSchooling(ref!, values.until, context.trx)
   }
 }

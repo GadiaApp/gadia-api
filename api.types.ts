@@ -345,12 +345,20 @@ export interface Api {
     body: {}
     response: null
   }
+  'enrolments.cancel_departure': {
+    method: 'POST'
+    url: '/api/departures/cancel'
+    params: {}
+    query: {}
+    body: { pupilIds: Array<string> }
+    response: null
+  }
   'enrolments.change_class': {
     method: 'POST'
     url: '/api/class-changes'
     params: {}
     query: {}
-    body: { on?: string | null; fromId: string; toId: string; pupilIds: Array<string> }
+    body: { on?: string | null; pupilIds: Array<string>; fromId: string; toId: string }
     response: null
   }
   'enrolments.create': {
@@ -386,6 +394,14 @@ export interface Api {
         hasSameNumber: boolean
       }>
     }
+  }
+  'enrolments.depart': {
+    method: 'POST'
+    url: '/api/departures'
+    params: {}
+    query: {}
+    body: { pupilIds: Array<string>; lastDay: string }
+    response: null
   }
   'enrolments.enrol': {
     method: 'POST'
@@ -1444,6 +1460,7 @@ export interface Api {
     body: {}
     response: {
       groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+      departure: string | null
       record: {
         isContactHidden: boolean
         contactEmail: string | null

@@ -102,3 +102,6 @@ export const classChangeValidator = vine.create({
   pupilIds: pupilIds(),
   on: day().optional(),
 })
+
+export const departureValidator = vine.create({ pupilIds: pupilIds(), lastDay: day() })
+export const pupilListValidator = vine.create({ pupilIds: pupilIds() })

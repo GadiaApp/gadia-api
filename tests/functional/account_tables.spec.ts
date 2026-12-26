@@ -54,7 +54,7 @@ async function createOldDatabase(cleanup: (callback: () => Promise<void>) => voi
   await rm(target, { recursive: true, force: true })
   await mkdir(target, { recursive: true })
   const files = await readdir(source)
-  for (const file of files.filter((entry) => entry < MIGRATION)) {
+  for (const file of files.filter((entry) => entry.endsWith('.ts') && entry < MIGRATION)) {
     await copyFile(join(source, file), join(target, file))
   }
 

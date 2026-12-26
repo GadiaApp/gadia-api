@@ -226,6 +226,8 @@ router
     router.post('/api/groups/:id/new-pupils', [EnrolmentsController, 'create'])
     router.post('/api/groups/:id/pupils/remove', [EnrolmentsController, 'remove'])
     router.post('/api/class-changes', [EnrolmentsController, 'changeClass'])
+    router.post('/api/departures', [EnrolmentsController, 'depart'])
+    router.post('/api/departures/cancel', [EnrolmentsController, 'cancelDeparture'])
   })
   .use(middleware.access('pupil.enrol'))
 

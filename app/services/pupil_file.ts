@@ -3,6 +3,7 @@ import Enrolment from '#models/enrolment'
 import Guardianship from '#models/guardianship'
 import Person from '#models/person'
 import { activeOn } from '#services/calendar'
+import { findDeparture } from '#services/departure'
 import FamilyService from '#services/family_service'
 import { byLabel, byName, describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
@@ -32,14 +33,25 @@ export default class PupilFile {
 
     const record = await this.rights.explain('pupil.record', pupilId)
     const guardians = await this.rights.explain('pupil.guardians', pupilId)
+    const enrol = await this.rights.explain('pupil.enrol', pupilId)
     const pupil = await Person.findOrFail(pupilId)
     const file = {
       ...describeName(pupil),
       groups: await this.listGroups(pupilId),
+      departure: enrol && isSchool(enrol) ? await this.lastDayOf(pupilId) : null,
       record: record && (await this.readRecord(pupil, record)),
       guardians: guardians && (await this.listGuardians(pupilId, guardians)),
     }
-    return { file, grants: [identity, record, guardians].filter((grant) => grant !== null) }
+    return { file, grants: [identity, record, guardians, enrol].filter((grant) => grant !== null) }
+  }
+
+  /**
+   * For those who choose the classes: the last day of a pupil who leaves the
+   * school, or has left it
+   */
+  private async lastDayOf(pupilId: string) {
+    const departure = await findDeparture(pupilId)
+    return departure && departure.lastDay
   }
 
   private async listGroups(pupilId: string) {

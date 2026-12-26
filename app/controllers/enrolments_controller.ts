@@ -5,7 +5,13 @@ import EnrolmentManager from '#services/enrolment_manager'
 import GroupDirectory from '#services/group_directory'
 import { changePeople } from '#services/managed_change'
 import PupilCreation from '#services/pupil_creation'
-import { classChangeValidator, enrolmentValidator, leavingValidator } from '#validators/classes'
+import {
+  classChangeValidator,
+  departureValidator,
+  enrolmentValidator,
+  leavingValidator,
+  pupilListValidator,
+} from '#validators/classes'
 import { idValidator } from '#validators/id'
 import { newPupilValidator } from '#validators/people'
 
@@ -47,6 +53,16 @@ export default class EnrolmentsController {
   async changeClass(ctx: HttpContext) {
     const { fromId, toId, pupilIds, on } = await ctx.request.validateUsing(classChangeValidator)
     return this.change(ctx, (enrolments) => enrolments.changeClass(fromId, toId, pupilIds, on))
+  }
+
+  async depart(ctx: HttpContext) {
+    const { pupilIds, lastDay } = await ctx.request.validateUsing(departureValidator)
+    return this.change(ctx, (enrolments) => enrolments.depart(pupilIds, lastDay))
+  }
+
+  async cancelDeparture(ctx: HttpContext) {
+    const { pupilIds } = await ctx.request.validateUsing(pupilListValidator)
+    return this.change(ctx, (enrolments) => enrolments.cancelDeparture(pupilIds))
   }
 
   private async change(ctx: HttpContext, apply: (enrolments: EnrolmentManager) => Promise<void>) {

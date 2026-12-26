@@ -11,25 +11,42 @@ export interface Fragment {
 const ACTIVE = (table: string) =>
   `${table}.starts_on <= ? and (${table}.ends_on is null or ${table}.ends_on >= ?)`
 
+/**
+ * Keeps a pupil until the end of the school year, even one who has left, and
+ * during the summer when a class waits for them.
+ */
+export const isFollowed = (pupil: string, day: string) => `exists (
+  select from enrolments f join groups g on g.id = f.group_id
+    join school_years y on y.id = g.school_year_id
+  where f.pupil_id = ${pupil} and y.ends_on >= ${day})`
+
+/**
+ * Leaves out those who have never been here
+ */
+export const hasArrived = (pupil: string, day: string) =>
+  `exists (select from enrolments a where a.pupil_id = ${pupil} and a.starts_on <= ${day})`
+
 const YEAR_OF_GROUP = 'join school_years y on y.id = g.school_year_id'
 
 /**
  * Lists the pupils that a right applies to. This is the only definition of the
- * scopes: it filters the lists, and decides on each pupil.
+ * scopes: it filters the lists, and decides on each pupil. A family only reads:
+ * after a departure, no right to write may use its scopes.
  */
 export function pupilsOf({ scope, personId }: Grant, day: string): Fragment {
   switch (scope.kind) {
     case 'self':
       return {
-        sql: `select e.pupil_id from enrolments e join groups g on g.id = e.group_id ${YEAR_OF_GROUP}
-          where e.pupil_id = ? and ? between y.starts_on and y.ends_on and ${ACTIVE('e')}`,
-        bindings: [personId, day, day, day],
+        sql: `select p.id as pupil_id from people p
+          where p.id = ? and ${isFollowed('p.id', '?')} and ${hasArrived('p.id', '?')}`,
+        bindings: [personId, day, day],
       }
     case 'children':
       return {
         sql: `select l.pupil_id from guardianships l
-          where l.guardian_id = ? and l.access = any(?) and ${ACTIVE('l')}`,
-        bindings: [personId, scope.access, day, day],
+          where l.guardian_id = ? and l.access = any(?) and ${ACTIVE('l')}
+            and ${isFollowed('l.pupil_id', '?')}`,
+        bindings: [personId, scope.access, day, day, day],
       }
     case 'taught':
       return {
