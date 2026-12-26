@@ -4,8 +4,10 @@ import { LastingGain } from '#exceptions/structure_exceptions'
 import EnrolmentManager from '#services/enrolment_manager'
 import GroupDirectory from '#services/group_directory'
 import { changePeople } from '#services/managed_change'
+import PupilCreation from '#services/pupil_creation'
 import { classChangeValidator, enrolmentValidator, leavingValidator } from '#validators/classes'
 import { idValidator } from '#validators/id'
+import { newPupilValidator } from '#validators/people'
 
 export default class EnrolmentsController {
   async unplaced({ request, signedIn, accessed }: HttpContext) {
@@ -20,6 +22,23 @@ export default class EnrolmentsController {
     return this.change(ctx, (enrolments) => enrolments.enrol(params.id, pupilIds, from))
   }
 
+  async create(ctx: HttpContext) {
+    const {
+      params,
+      person,
+      from,
+      notThese = [],
+    } = await ctx.request.validateUsing(newPupilValidator)
+    return this.attempt(ctx, () =>
+      changePeople(ctx, (trx) =>
+        new PupilCreation(ctx.signedIn.rights, trx, {
+          log: (target, grants) => ctx.changed(trx, target, grants),
+          shows: (grants) => ctx.accessed({ kind: 'list', id: null }, grants),
+        }).create({ classId: params.id, person, from, notThese })
+      )
+    )
+  }
+
   async remove(ctx: HttpContext) {
     const { params, pupilIds, on } = await ctx.request.validateUsing(leavingValidator)
     return this.change(ctx, (enrolments) => enrolments.remove(params.id, pupilIds, on))
@@ -31,19 +50,28 @@ export default class EnrolmentsController {
   }
 
   private async change(ctx: HttpContext, apply: (enrolments: EnrolmentManager) => Promise<void>) {
-    try {
-      await changePeople(ctx, (trx) =>
+    await this.attempt(ctx, () =>
+      changePeople(ctx, (trx) =>
         apply(
           new EnrolmentManager(ctx.signedIn.rights, trx, (target, grants) =>
             ctx.changed(trx, target, grants)
           )
         )
       )
+    )
+    return null
+  }
+
+  /**
+   * Logs the refusals about a class or a group.
+   */
+  private async attempt<Result>(ctx: HttpContext, run: () => Promise<Result>) {
+    try {
+      return await run()
     } catch (error) {
       if (error instanceof GroupNotFound) ctx.accessed({ kind: 'group', id: error.groupId }, [])
       if (error instanceof LastingGain) ctx.accessed({ kind: 'group', id: error.targetId }, [])
       throw error
     }
-    return null
   }
 }

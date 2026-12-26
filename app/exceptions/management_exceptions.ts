@@ -77,3 +77,18 @@ export class NationalNumberTaken extends Exception {
   static code = 'E_NATIONAL_NUMBER_TAKEN'
   static message = 'Another person already has this national number'
 }
+
+export class BirthDateInvalid extends Exception {
+  static status = 422
+  static code = 'E_BIRTH_DATE_INVALID'
+  static message = 'A pupil is born before today'
+}
+
+/**
+ * The reader cannot see this pupil, only that somebody else has to look
+ */
+export class PupilElsewhere extends PersonRefused {
+  static status = 409
+  static code = 'E_PUPIL_ELSEWHERE'
+  static message = 'A pupil you cannot see has the same name and birth date'
+}

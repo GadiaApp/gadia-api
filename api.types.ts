@@ -353,6 +353,40 @@ export interface Api {
     body: { on?: string | null; fromId: string; toId: string; pupilIds: Array<string> }
     response: null
   }
+  'enrolments.create': {
+    method: 'POST'
+    url: '/api/groups/:id/new-pupils'
+    params: { id: string | number }
+    query: {}
+    body: {
+      from?: string | null
+      notThese?: Array<string> | null
+      person: {
+        usageName?: string | null
+        nationalNumber?: string | null
+        birthPlace?: string | null
+        contactEmail?: string | null
+        phone?: string | null
+        postalAddress?: string | null
+        isContactConfidential?: boolean | number | string | null
+        lastName: string
+        firstName: string
+        birthDate: string
+      }
+    }
+    response: {
+      id: string | null
+      namesakes: Array<{
+        id: string
+        firstName: string
+        lastName: string
+        birthDate: string | null
+        className: string
+        leftOn: string | null
+        hasSameNumber: boolean
+      }>
+    }
+  }
   'enrolments.enrol': {
     method: 'POST'
     url: '/api/groups/:id/pupils'
