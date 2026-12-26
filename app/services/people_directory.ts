@@ -2,13 +2,16 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import type { AccountState, PeopleFilters, PersonKind } from '#contracts/people'
 import type Account from '#models/account'
+import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Person from '#models/person'
+import SchoolYear from '#models/school_year'
 import { activeOn } from '#services/calendar'
 import { matchNames } from '#services/name_search'
 import { describeName } from '#services/names'
 import PeopleDetails from '#services/people_details'
 import type { Rights } from '#services/rights_service'
 import { rolesOfAll } from '#services/role_service'
+import { keepToActivate } from '#services/year_preparation'
 
 const PER_PAGE = 50
 
@@ -24,10 +27,12 @@ const describeAccount = (account: Account | null) =>
 export default class PeopleDirectory {
   constructor(private rights: Rights) {}
 
-  async search({ search = '', groupId, kind, status }: PeopleFilters, page: number) {
+  async search(filters: PeopleFilters, page: number) {
+    const { search = '', groupId, toActivateFor, kind, status } = filters
     const query = this.visible()
     matchNames(query, search)
     if (groupId) this.keepGroup(query, groupId)
+    if (toActivateFor) await this.keepYear(query, toActivateFor)
     if (kind) this.keepKind(query, kind)
     if (status) this.keepStatus(query, status)
     const found = await query
@@ -72,6 +77,12 @@ export default class PeopleDirectory {
           )
       )
     })
+  }
+
+  private async keepYear(query: PeopleQuery, yearId: string) {
+    const year = await SchoolYear.find(yearId)
+    if (!year) throw new StructureNotFound()
+    keepToActivate(query, year, this.rights, 'family_account.manage')
   }
 
   /**

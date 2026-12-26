@@ -5,12 +5,15 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
+import Level from '#models/level'
+import Person from '#models/person'
 import SchoolYear from '#models/school_year'
 import Teaching from '#models/teaching'
 import { findCourse, findSubject } from '#tests/helpers/courses'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { listAccesses } from '#tests/helpers/logs'
 import { codeOf, dataOf } from '#tests/helpers/requests'
+import { signInAs } from '#tests/helpers/signed_in'
 import { onSchoolDay } from '#tests/helpers/school_day'
 
 const NEXT = { name: '2027-2028', startsOn: '2027-09-01', endsOn: '2028-08-31' }
@@ -117,7 +120,9 @@ test.group('Next year', (group) => {
   })
 
   test('shows what is left to do', async ({ client, assert }) => {
-    const { browser, next, url, copy, lea } = await setup(client)
+    const { browser, next, url, copy, lea, classOfPaul } = await setup(client)
+    const last = await Level.create({ name: 'Terminale', position: 99 })
+    await classOfPaul.merge({ levelId: last.id }).save()
     await copy()
     const read = () => dataOf(browser, 'GET', `${url}/preparation`)
     assert.deepEqual(await read(), {
@@ -125,6 +130,7 @@ test.group('Next year', (group) => {
       groups: 1,
       placed: 0,
       toPlace: 4,
+      lastLevel: { name: 'Terminale', toPlace: 2 },
       courses: 1,
       coursesWithTeacher: 0,
       accountsToActivate: 0,
@@ -152,6 +158,67 @@ test.group('Next year', (group) => {
     assert.lengthOf(left, 2)
     assert.notDeepInclude(left, [lea.id, '2de B'])
     assert.deepEqual(await dataOf(browser, 'GET', `/api/years/${fromId}/unplaced-pupils`), [])
+  })
+
+  test('tells where each pupil goes, and who arrives', async ({ client, assert }) => {
+    const { browser, url, copy, next, lea, paul } = await setup(client)
+    await copy()
+    const classOf = async (schoolYearId: string, name: string) => {
+      const { id, levelId } = await Group.query().where({ schoolYearId, name }).firstOrFail()
+      return { id, name, levelId }
+    }
+    const classB = await classOf(next.id, '2de B')
+    await dataOf(browser, 'POST', `/api/groups/${classB.id}/pupils`, { pupilIds: [lea.id] })
+    const noe = await Person.create({ firstName: 'Noé', lastName: 'Petit' })
+    await Enrolment.create({
+      pupilId: noe.id,
+      groupId: classB.id,
+      kind: 'class',
+      startsOn: NEXT.startsOn,
+    })
+    const rows = await dataOf(browser, 'GET', `${url}/placements`)
+    const find = (id: string) => rows.find((row: any) => row.id === id)
+    assert.equal(find(lea.id).formerClass.name, '2de B')
+    assert.deepEqual(find(lea.id).nextClass, classB)
+    assert.isNull(find(paul.id).nextClass)
+    assert.isNull(find(noe.id).formerClass)
+    assert.lengthOf(rows, 5)
+    const last = { pupilIds: [paul.id], lastDay: '2027-07-02' }
+    await dataOf(browser, 'POST', '/api/departures', last)
+    const left = await dataOf(browser, 'GET', `${url}/placements`)
+    assert.notInclude(
+      left.map(({ id }: any) => id),
+      paul.id
+    )
+  })
+
+  test('only shows the places of the pupils that one can enrol', async ({ client, assert }) => {
+    const { url, copy, classB, paul, martin } = await setup(client)
+    await copy()
+    const teacher = await signInAs(client, martin.id)
+    assert.equal(await codeOf(teacher, 'GET', `${url}/placements`), 'E_RIGHT_MISSING')
+    const { browser } = await signInStaff(client, 'school_life', [classB.levelId!])
+    const rows = await dataOf(browser, 'GET', `${url}/placements`)
+    assert.lengthOf(rows, 2)
+    assert.notInclude(
+      rows.map(({ id }: any) => id),
+      paul.id
+    )
+  })
+
+  test('lists those who need a code for the next year', async ({ client, assert }) => {
+    const { browser, copy, next, url, lea, pupilOfMartin } = await setup(client)
+    await copy()
+    const classB = await Group.query().where({ schoolYearId: next.id, name: '2de B' }).firstOrFail()
+    const pupilIds = [lea.id, pupilOfMartin.id]
+    await dataOf(browser, 'POST', `/api/groups/${classB.id}/pupils`, { pupilIds })
+    const list = `/api/people?toActivateFor=${next.id}`
+    const { total, people } = await dataOf(browser, 'GET', list)
+    const { accountsToActivate } = await dataOf(browser, 'GET', `${url}/preparation`)
+    assert.equal(total, accountsToActivate)
+    assert.isTrue(people.every(({ account }: any) => account?.status !== 'active'))
+    const other = `/api/people?toActivateFor=${randomUUID()}`
+    assert.equal(await codeOf(browser, 'GET', other), 'E_STRUCTURE_NOT_FOUND')
   })
 
   test('sorts the sheets of codes by the class to come', async ({ client, assert }) => {

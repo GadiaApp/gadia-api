@@ -13,6 +13,12 @@ export type AccountState = (typeof ACCOUNT_STATES)[number]
 export interface PeopleFilters {
   search?: string
   groupId?: string
+
+  /**
+   * Those placed in this year, and their guardians, whose account was never
+   * activated
+   */
+  toActivateFor?: string
   kind?: PersonKind
   status?: AccountState
 }

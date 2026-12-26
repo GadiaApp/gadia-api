@@ -5,6 +5,7 @@ import EnrolmentManager from '#services/enrolment_manager'
 import GroupDirectory from '#services/group_directory'
 import { changePeople } from '#services/managed_change'
 import PupilCreation from '#services/pupil_creation'
+import { readPlacements } from '#services/year_placements'
 import {
   classChangeValidator,
   departureValidator,
@@ -21,6 +22,12 @@ export default class EnrolmentsController {
     const { pupils, grants } = await new GroupDirectory(signedIn.rights).unplaced(params.id)
     accessed({ kind: 'list', id: null }, grants)
     return pupils
+  }
+
+  async placements({ request, signedIn: { rights }, accessed }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    accessed({ kind: 'list', id: null }, rights.of('pupil.enrol'))
+    return readPlacements(params.id, rights)
   }
 
   async enrol(ctx: HttpContext) {

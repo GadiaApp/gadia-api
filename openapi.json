@@ -2542,6 +2542,108 @@
         }
       }
     },
+    "/api/years/{id}/placements": {
+      "get": {
+        "operationId": "enrolments.placements",
+        "summary": "enrolments.placements",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["enrolments"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "formerClass": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "levelId": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["id", "name", "levelId"],
+                            "nullable": true
+                          },
+                          "nextClass": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "levelId": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["id", "name", "levelId"],
+                            "nullable": true
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["formerClass", "nextClass", "id", "firstName", "lastName"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups/{id}/pupils/remove": {
       "post": {
         "operationId": "enrolments.remove",
@@ -7410,6 +7512,19 @@
                         "toPlace": {
                           "type": "number"
                         },
+                        "lastLevel": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "toPlace": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["name", "toPlace"],
+                          "nullable": true
+                        },
                         "courses": {
                           "type": "number"
                         },
@@ -7425,6 +7540,7 @@
                         "groups",
                         "placed",
                         "toPlace",
+                        "lastLevel",
                         "courses",
                         "coursesWithTeacher",
                         "accountsToActivate"
@@ -7792,6 +7908,15 @@
                   "type": "string"
                 }
               ],
+              "nullable": true
+            }
+          },
+          {
+            "name": "toActivateFor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
               "nullable": true
             }
           }
