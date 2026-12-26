@@ -1,8 +1,3 @@
-interface Period {
-  startsOn: string
-  endsOn: string
-}
-
 interface DemoYear {
   id: string
   first: number
@@ -39,14 +34,17 @@ const pad = (value: number) => String(value).padStart(2, '0')
  * Days without lessons. They look like those of a real year, without being the
  * official ones.
  */
-function listClosures(first: number, last: number): ({ name: string } & Period)[] {
-  const day = (name: string, date: string) => ({ name, startsOn: date, endsOn: date })
+function listClosures(first: number, last: number) {
+  const rest = (name: string, startsOn: string, endsOn: string) =>
+    ({ name, kind: 'holidays', startsOn, endsOn }) as const
+  const day = (name: string, date: string) =>
+    ({ name, kind: 'public_holiday', startsOn: date, endsOn: date }) as const
   return [
-    { name: 'Vacances de la Toussaint', startsOn: `${first}-10-17`, endsOn: `${first}-11-01` },
+    rest('Vacances de la Toussaint', `${first}-10-17`, `${first}-11-01`),
     day('11 novembre', `${first}-11-11`),
-    { name: 'Vacances de Noël', startsOn: `${first}-12-19`, endsOn: `${last}-01-03` },
-    { name: "Vacances d'hiver", startsOn: `${last}-02-13`, endsOn: `${last}-02-28` },
-    { name: 'Vacances de printemps', startsOn: `${last}-04-10`, endsOn: `${last}-04-25` },
+    rest('Vacances de Noël', `${first}-12-19`, `${last}-01-03`),
+    rest("Vacances d'hiver", `${last}-02-13`, `${last}-02-28`),
+    rest('Vacances de printemps', `${last}-04-10`, `${last}-04-25`),
     day('1er mai', `${last}-05-01`),
     day('8 mai', `${last}-05-08`),
   ]

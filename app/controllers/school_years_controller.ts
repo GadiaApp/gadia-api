@@ -46,7 +46,10 @@ export default class SchoolYearsController {
         levelIds: levels.map((level) => level.id),
         terms: terms.map(describePeriod),
       })),
-      closures: year.closures.map(describePeriod),
+      closures: year.closures.map((closure) => ({
+        ...describePeriod(closure),
+        kind: closure.kind,
+      })),
     }
   }
 

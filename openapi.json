@@ -534,9 +534,13 @@
                   },
                   "endsOn": {
                     "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["bridge", "holidays", "public_holiday"]
                   }
                 },
-                "required": ["name", "startsOn", "endsOn"]
+                "required": ["name", "startsOn", "endsOn", "kind"]
               }
             }
           }
@@ -670,6 +674,11 @@
                   },
                   "endsOn": {
                     "type": "string",
+                    "nullable": true
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["bridge", "holidays", "public_holiday", null],
                     "nullable": true
                   }
                 }
@@ -9712,6 +9721,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["bridge", "holidays", "public_holiday"]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -9725,7 +9738,7 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["id", "name", "startsOn", "endsOn"]
+                            "required": ["kind", "id", "name", "startsOn", "endsOn"]
                           }
                         },
                         "state": {

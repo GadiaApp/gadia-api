@@ -72,12 +72,6 @@ export class TermsOverlap extends Exception {
   static message = 'Two terms cover the same day'
 }
 
-export class LevelTaken extends Exception {
-  static status = 409
-  static code = 'E_LEVEL_TAKEN'
-  static message = 'One of these levels already follows another plan'
-}
-
 /**
  * The same person appears twice in a course, on dates that cross
  */

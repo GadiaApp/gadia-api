@@ -10,7 +10,6 @@ import {
   CodeTaken,
   InUse,
   LastingGain,
-  LevelTaken,
   NameTaken,
   ReferenceNotFound,
   StructureNotFound,
@@ -25,7 +24,6 @@ const FOREIGN_KEY = '23503'
 const REFUSALS: Record<string, new () => Error> = {
   imports_one_open: ImportOpen,
   subjects_code_unique: CodeTaken,
-  term_plan_levels_school_year_id_level_id_unique: LevelTaken,
   school_years_overlap: YearsOverlap,
   terms_overlap: TermsOverlap,
   teachings_teacher_id_course_id_overlap: TeachingOverlap,
