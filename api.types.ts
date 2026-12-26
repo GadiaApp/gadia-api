@@ -1588,6 +1588,13 @@ export interface Api {
     body: {}
     response: {
       groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+      history: Array<{
+        id: string
+        kind: 'class' | 'group'
+        name: string
+        startsOn: string
+        endsOn: string
+      }> | null
       departure: string | null
       record: {
         isContactHidden: boolean

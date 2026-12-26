@@ -29,10 +29,12 @@ export default class PupilFile {
     const enrol = await this.rights.explain('pupil.enrol', pupilId)
     const pupil = await Person.findOrFail(pupilId)
     const own = await this.records.recordsOf([pupil])
+    const record = own.grants.get(pupilId)
     const family = await this.records.guardiansOf([pupilId])
     const file = {
       ...describeName(pupil),
       groups: await this.listGroups(pupilId),
+      history: record && isSchool(record) ? await this.listHistory(pupilId) : null,
       departure: enrol && isSchool(enrol) ? await this.lastDayOf(pupilId) : null,
       record: own.records.get(pupilId) ?? null,
       guardians: family.guardians.get(pupilId) ?? null,
@@ -48,6 +50,25 @@ export default class PupilFile {
   private async lastDayOf(pupilId: string) {
     const departure = await Departure.findBy({ pupilId })
     return departure && departure.lastDay
+  }
+
+  /**
+   * For the school life and the management: every class and group of a pupil,
+   * former and planned ones included. The last one comes first.
+   */
+  private async listHistory(pupilId: string) {
+    const links = await Enrolment.query()
+      .where({ pupilId })
+      .preload('group', (group) => group.preload('schoolYear'))
+      .orderBy('startsOn', 'desc')
+      .orderBy('kind')
+    return links.map(({ id, group: { kind, name, schoolYear }, startsOn, endsOn }) => ({
+      id,
+      kind,
+      name,
+      startsOn,
+      endsOn: endsOn ?? schoolYear.endsOn,
+    }))
   }
 
   private async listGroups(pupilId: string) {
