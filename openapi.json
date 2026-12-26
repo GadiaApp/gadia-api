@@ -139,6 +139,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "yearId": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "personIds": {
                     "type": "array",
                     "items": {
@@ -760,15 +764,15 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "nullable": true
-                        },
                         "startsOn": {
                           "type": "string",
                           "nullable": true
                         },
                         "endsOn": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
                           "type": "string",
                           "nullable": true
                         },
@@ -1233,15 +1237,15 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "nullable": true
-                        },
                         "startsOn": {
                           "type": "string",
                           "nullable": true
                         },
                         "endsOn": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
                           "type": "string",
                           "nullable": true
                         },
@@ -1663,10 +1667,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "from": {
+                  "until": {
                     "type": "string"
                   },
-                  "until": {
+                  "from": {
                     "type": "string"
                   },
                   "borrowerId": {
@@ -1695,7 +1699,7 @@
                     }
                   }
                 },
-                "required": ["from", "until", "borrowerId", "actions"]
+                "required": ["until", "from", "borrowerId", "actions"]
               }
             }
           }
@@ -2301,6 +2305,10 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "formerClass": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "groups": {
                             "type": "array",
                             "items": {
@@ -2317,7 +2325,14 @@
                             "type": "string"
                           }
                         },
-                        "required": ["birthDate", "groups", "id", "firstName", "lastName"]
+                        "required": [
+                          "birthDate",
+                          "formerClass",
+                          "groups",
+                          "id",
+                          "firstName",
+                          "lastName"
+                        ]
                       }
                     }
                   },
@@ -5626,6 +5641,15 @@
         "tags": ["logs"],
         "parameters": [
           {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
             "name": "from",
             "in": "query",
             "required": false,
@@ -5636,15 +5660,6 @@
           },
           {
             "name": "personId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "nullable": true
-            }
-          },
-          {
-            "name": "until",
             "in": "query",
             "required": false,
             "schema": {
@@ -5934,6 +5949,15 @@
         "tags": ["logs"],
         "parameters": [
           {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
             "name": "from",
             "in": "query",
             "required": false,
@@ -5944,15 +5968,6 @@
           },
           {
             "name": "personId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "nullable": true
-            }
-          },
-          {
-            "name": "until",
             "in": "query",
             "required": false,
             "schema": {
@@ -6893,6 +6908,172 @@
                         }
                       },
                       "required": ["events", "next"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/copy": {
+      "post": {
+        "operationId": "next_year.copy",
+        "summary": "next_year.copy",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["next_year"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fromId": {
+                    "type": "string"
+                  },
+                  "withCourses": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["fromId", "withCourses"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "groups": {
+                          "type": "number"
+                        },
+                        "courses": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["groups", "courses"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/preparation": {
+      "get": {
+        "operationId": "next_year.preparation",
+        "summary": "next_year.preparation",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["next_year"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "classes": {
+                          "type": "number"
+                        },
+                        "groups": {
+                          "type": "number"
+                        },
+                        "placed": {
+                          "type": "number"
+                        },
+                        "toPlace": {
+                          "type": "number"
+                        },
+                        "courses": {
+                          "type": "number"
+                        },
+                        "coursesWithTeacher": {
+                          "type": "number"
+                        },
+                        "accountsToActivate": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "classes",
+                        "groups",
+                        "placed",
+                        "toPlace",
+                        "courses",
+                        "coursesWithTeacher",
+                        "accountsToActivate"
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -10444,6 +10625,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "until": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "personId": {
                     "type": "string",
                     "nullable": true
@@ -10479,10 +10664,6 @@
                       }
                     },
                     "required": ["lastName", "firstName"],
-                    "nullable": true
-                  },
-                  "until": {
-                    "type": "string",
                     "nullable": true
                   },
                   "levelIds": {

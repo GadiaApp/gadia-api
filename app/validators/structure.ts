@@ -101,3 +101,12 @@ export const closureChangeValidator = vine.create({
   startsOn: day().optional(),
   endsOn: day().optional(),
 })
+
+/**
+ * "fromId" is the year that is copied.
+ */
+export const yearCopyValidator = vine.create({
+  params: params(),
+  fromId: id(),
+  withCourses: flag(),
+})

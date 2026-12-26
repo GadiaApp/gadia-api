@@ -302,6 +302,7 @@ test.group('Groups | changes', (group) => {
       firstName: 'Léa',
       lastName: 'Martin',
       birthDate: '2011-03-14',
+      formerClass: null,
       groups: ['Espagnol 1'],
     }
     assert.deepEqual(await dataOf(browser, 'GET', url), [expected])

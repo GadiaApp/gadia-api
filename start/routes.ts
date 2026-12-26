@@ -18,6 +18,7 @@ const CoursesController = () => import('#controllers/courses_controller')
 const EnrolmentsController = () => import('#controllers/enrolments_controller')
 const TeachersController = () => import('#controllers/teachers_controller')
 const GroupsController = () => import('#controllers/groups_controller')
+const NextYearController = () => import('#controllers/next_year_controller')
 const PeopleController = () => import('#controllers/people_controller')
 const AccountsController = () => import('#controllers/accounts_controller')
 const GuardiansController = () => import('#controllers/guardians_controller')
@@ -200,6 +201,8 @@ router
 
 router
   .group(() => {
+    router.post('/api/years/:id/copy', [NextYearController, 'copy'])
+    router.get('/api/years/:id/preparation', [NextYearController, 'preparation'])
     router.post('/api/years/:id/groups', [GroupsController, 'create'])
     router.patch('/api/groups/:id', [GroupsController, 'update'])
     router.delete('/api/groups/:id', [GroupsController, 'remove'])

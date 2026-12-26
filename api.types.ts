@@ -47,7 +47,7 @@ export interface Api {
     url: '/api/accounts/codes'
     params: {}
     query: {}
-    body: { personIds: Array<string> }
+    body: { yearId?: string | null; personIds: Array<string> }
     response: Array<{
       login: string
       code: string
@@ -146,9 +146,9 @@ export interface Api {
       subjectId: string
       groupIds: Array<string>
       teachers: Array<{
-        id?: string | null
         startsOn?: string | null
         endsOn?: string | null
+        id?: string | null
         teacherId: string
       }>
     }
@@ -223,9 +223,9 @@ export interface Api {
       subjectId: string
       groupIds: Array<string>
       teachers: Array<{
-        id?: string | null
         startsOn?: string | null
         endsOn?: string | null
+        id?: string | null
         teacherId: string
       }>
       version: number | string
@@ -315,8 +315,8 @@ export interface Api {
     params: {}
     query: {}
     body: {
-      from: string
       until: string
+      from: string
       borrowerId: string
       actions: Array<
         | 'class.manage'
@@ -411,6 +411,7 @@ export interface Api {
     body: {}
     response: Array<{
       birthDate: string | null
+      formerClass: string | null
       groups: Array<string>
       id: string
       firstName: string
@@ -950,9 +951,9 @@ export interface Api {
     url: '/api/logs/accesses'
     params: {}
     query: {
+      until?: string | null
       from?: string | null
       personId?: string | null
-      until?: string | null
       before?: string | null
       action?:
         | 'class.manage'
@@ -1028,9 +1029,9 @@ export interface Api {
     url: '/api/logs/security'
     params: {}
     query: {
+      until?: string | null
       from?: string | null
       personId?: string | null
-      until?: string | null
       before?: string | null
       kind?:
         | 'account_disabled'
@@ -1256,6 +1257,30 @@ export interface Api {
       lastSeenAt: string
       isCurrent: boolean
     }>
+  }
+  'next_year.copy': {
+    method: 'POST'
+    url: '/api/years/:id/copy'
+    params: { id: string | number }
+    query: {}
+    body: { fromId: string; withCourses: boolean | number | string }
+    response: { groups: number; courses: number }
+  }
+  'next_year.preparation': {
+    method: 'GET'
+    url: '/api/years/:id/preparation'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      classes: number
+      groups: number
+      placed: number
+      toPlace: number
+      courses: number
+      coursesWithTeacher: number
+      accountsToActivate: number
+    }
   }
   'password_reset.ask': {
     method: 'POST'
@@ -1842,6 +1867,7 @@ export interface Api {
     params: {}
     query: {}
     body: {
+      until?: string | null
       personId?: string | null
       person?: {
         usageName?: string | null
@@ -1852,7 +1878,6 @@ export interface Api {
         lastName: string
         firstName: string
       } | null
-      until?: string | null
       levelIds?: Array<string> | null
       from: string
       role: 'admin' | 'management' | 'school_life'
