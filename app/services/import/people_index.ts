@@ -17,6 +17,11 @@ export type Match =
   | { kind: 'new' }
   | { kind: 'doubt'; reason: string; candidates: KnownPerson[] }
 
+/**
+ * Nobody would read more of them, and each doubt keeps its own list.
+ */
+const MOST_CANDIDATES = 50
+
 const nameKey = (firstName: string, lastName: string) => `${plain(firstName)}|${plain(lastName)}`
 
 const isSameContact = (person: KnownPerson, { email, phone }: Identity) =>
@@ -139,6 +144,25 @@ export class PeopleIndex {
     return person ? this.confirm(person, who) : null
   }
 
+  /**
+   * Tells that a line that finds a person by number speaks of somebody else.
+   * What the line leaves empty says nothing.
+   */
+  contradicts(
+    person: KnownPerson,
+    { firstName, lastName, birthDate }: Pick<Identity, 'firstName' | 'lastName' | 'birthDate'>
+  ) {
+    const isBorn = birthDate !== null && person.birthDate === birthDate
+    const isFirstName = sameWords(person.firstName, firstName)
+    const isLastName = [person.lastName, person.usageName ?? ''].some((name) =>
+      sameWords(name, lastName)
+    )
+    if (plain(firstName) && plain(lastName)) return !(isFirstName && (isLastName || isBorn))
+    if (plain(firstName)) return !isFirstName
+    if (plain(lastName)) return !isLastName
+    return birthDate !== null && !isBorn
+  }
+
   private confirm(person: KnownPerson, who: Identity): Match {
     const isNamed = this.named(who.firstName, who.lastName).includes(person)
     const isBorn = who.birthDate !== null && person.birthDate === who.birthDate
@@ -159,6 +183,8 @@ export class PeopleIndex {
 
   findPupil(who: Identity): Match {
     const holder = who.nationalNumber ? this.national(who.nationalNumber) : undefined
+    const other = who.number ? this.numbered('pupil', who.number) : undefined
+    if (holder && other && holder !== other) return this.doubt('NUMBER_REUSED', [holder, other])
     if (holder) return this.confirm(holder, who)
     const numbered = this.matchNumber('pupil', who)
     if (numbered) return numbered
@@ -216,7 +242,7 @@ export class PeopleIndex {
   }
 
   private doubt(reason: string, candidates: KnownPerson[]): Match {
-    return { kind: 'doubt', reason, candidates }
+    return { kind: 'doubt', reason, candidates: candidates.slice(0, MOST_CANDIDATES) }
   }
 
   private push(index: Map<string, KnownPerson[]>, key: string, person: KnownPerson) {

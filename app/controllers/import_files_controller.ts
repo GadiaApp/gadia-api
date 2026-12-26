@@ -44,9 +44,9 @@ export default class ImportFilesController {
     const { name, content } = await readUpload(ctx, 'file', MAX_BYTES, FileTooLarge)
     if (content.length === 0) throw new FileEmpty()
     const file = await this.change(ctx, params.id, (drafts) =>
-      drafts.addFile(params.id, cleanName(name), content)
+      drafts.addFile(params.id, ctx.signedIn.account.personId, cleanName(name), content)
     )
-    return describeFile(file)
+    return describeFile(file, ctx.signedIn.account.personId)
   }
 
   /**
@@ -59,7 +59,7 @@ export default class ImportFilesController {
     const files = await readOfficialUpload(upload)
     const named = files.map((file) => ({ ...file, name: cleanName(file.name) }))
     await this.change(ctx, params.id, (_, trx) =>
-      new OfficialDrafts(trx).addFiles(params.id, named)
+      new OfficialDrafts(trx).addFiles(params.id, ctx.signedIn.account.personId, named)
     )
     return named.map(({ kind, name, count }) => ({ kind, name, rowCount: count }))
   }
@@ -75,7 +75,7 @@ export default class ImportFilesController {
     const file: ImportFile = await this.change(ctx, params.id, (drafts) =>
       drafts.chooseColumns(params.id, params.fileId, kind, columns)
     )
-    return describeFile(file)
+    return describeFile(file, ctx.signedIn.account.personId)
   }
 
   async showTemplate({ request, response }: HttpContext) {

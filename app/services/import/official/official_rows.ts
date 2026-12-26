@@ -14,6 +14,7 @@ export interface OfficialTree {
 type Values = Record<string, string>
 
 const TEACHER = 'ENS'
+const MOST_GROUPS = 100
 const CLASS = 'Classe'
 const GROUP = 'Groupe'
 const PLACES = [
@@ -170,14 +171,20 @@ class OfficialRows {
         childrenOf(node, 'STRUCTURE'),
       ])
     )
+    const seen = new Set<string>()
     for (const node of this.all('siecle_pupils', 'DONNEES', 'ELEVES', 'ELEVE')) {
       const origin = textOf(node, '@ELEVE_ID')
       const birthDate = textOf(node, 'DATE_NAISS')
-      const listed = places.get(origin) ?? []
+      const listed = seen.has(origin) ? [] : (places.get(origin) ?? [])
+      seen.add(origin)
       const codesOf = (isClass: boolean) =>
-        listed
-          .filter((place) => (textOf(place, 'TYPE_STRUCTURE') === 'D') === isClass)
-          .map((place) => textOf(place, 'CODE_STRUCTURE'))
+        [
+          ...new Set(
+            listed
+              .filter((place) => (textOf(place, 'TYPE_STRUCTURE') === 'D') === isClass)
+              .map((place) => textOf(place, 'CODE_STRUCTURE'))
+          ),
+        ].slice(0, MOST_GROUPS)
       this.rows.add('pupils', this.idOf('siecle_pupils'), {
         ...describePerson(node, addresses),
         origin,
@@ -251,6 +258,7 @@ class OfficialRows {
         staffNumber: readStaffNumber(textOf(node, 'NUMEN')) ?? '',
         subjects: [...(taught.get(origin) ?? [])].join('\n'),
       })
+      taught.delete(origin)
       for (const place of findAll(node, 'PROFS_PRINC', 'PROF_PRINC')) {
         const teacher = joinWords(firstName, lastName)
         const className = textOf(place, 'CODE_STRUCTURE')

@@ -579,9 +579,138 @@ test.group('Import planner | classes and rooms', () => {
       guardianships: [],
     })
     assert.deepEqual(see({ teachers: [row] }, teacher(null)), ['change teacher Hélène Faure'])
-    assert.deepEqual(see({ teachers: [row] }, teacher('12A3456789BCD')), [])
-    assert.deepEqual(see({ teachers: [row] }, teacher('99Z9999999ZZZ')), [
-      'note teacher Hélène Faure STAFF_RECORD',
+    for (const known of ['12A3456789BCD', '99Z9999999ZZZ']) {
+      assert.deepEqual(see({ teachers: [row] }, teacher(known)), [
+        'note teacher Hélène Faure STAFF_RECORD',
+      ])
+    }
+  })
+})
+
+test.group('Import planner | security review', () => {
+  const NUMBERED = { ...pupil('emile', 'Émile', 'Colin', '2011-01-27'), numbers: { pupil: '1204' } }
+
+  test('does not trust a pupil number against the names of the line', ({ assert }) => {
+    const people = [NUMBERED]
+    const nour = { pupilLastName: 'Petit', pupilFirstName: 'Nour', pupilBirthDate: '02/02/2011' }
+    const guardian = { lastName: 'Petit', firstName: 'Karim', pupilOrigin: '1204' }
+    const mismatch = 'error guardian Karim Petit PUPIL_MISMATCH'
+    assert.deepEqual(see({ guardians: [{ ...guardian, ...nour }] }, { people }), [mismatch])
+    const born = { pupilBirthDate: '02/02/2011' }
+    assert.deepEqual(see({ guardians: [{ ...guardian, ...born }] }, { people }), [mismatch])
+    const named = { pupilLastName: 'Petit' }
+    assert.deepEqual(see({ guardians: [{ ...guardian, ...named }] }, { people }), [mismatch])
+    assert.include(see({ guardians: [guardian] }, { people }), 'add link Karim Petit')
+    const membership = { ...nour, pupilOrigin: '1204', group: 'Latin' }
+    assert.deepEqual(see({ memberships: [membership] }, { people }), [
+      'error membership Nour Petit, Latin PUPIL_MISMATCH',
     ])
   })
+
+  test('gives no course to the former holder of a number', ({ assert }) => {
+    const helene = person('helene', 'Hélène', 'Faure', {
+      isTeacher: true,
+      numbers: { teacher: '5' },
+    })
+    const lines = {
+      teachers: [{ lastName: 'Blanc', firstName: 'Paul', origin: '5' }],
+      courses: [{ subject: 'Anglais', place: '2de A', teacher: 'Paul Blanc', teacherOrigin: '5' }],
+      headTeachers: [{ teacher: 'Paul Blanc', teacherOrigin: '5', className: '2de A' }],
+    }
+    const seen = see(lines, { people: [helene] }, [['doubt:teacher:file:2', 'skip']])
+    assert.includeMembers(seen, [
+      'held course Anglais, 2de A TEACHER_SKIPPED',
+      'held head_teacher Paul Blanc, 2de A TEACHER_SKIPPED',
+    ])
+    const namesake = {
+      teachers: [{ lastName: 'Faure', firstName: 'Hélène', origin: '9' }],
+      courses: [{ subject: 'Anglais', place: '2de A', teacher: 'Hélène Faure' }],
+    }
+    const skipped = see(namesake, {}, [['doubt:teacher:file:2', 'skip']])
+    assert.include(skipped, 'held course Anglais, 2de A TEACHER_SKIPPED')
+  })
+
+  test('does not confirm a hidden contact by its silence', ({ assert }) => {
+    const lea = { ...pupil('lea', 'Léa', 'Martin', '2011-05-04'), phone: '0199000001' }
+    const guess = (phone: string, state: State) => see({ pupils: [{ ...LEA, phone }] }, state)
+    const hidden = { people: [{ ...lea, isContactConfidential: true }] }
+    const family = { people: [lea], relatives: new Set(['manager', 'lea']) }
+    for (const state of [hidden, family]) {
+      assert.deepEqual(guess('0199000001', state), guess('0199000002', state))
+    }
+    const teacher = { lastName: 'Faure', firstName: 'Hélène' }
+    const helene = person('helene', 'Hélène', 'Faure', {
+      isTeacher: true,
+      isNamedTeacher: true,
+      phone: '0199000001',
+      staffNumber: '12A3456789BCD',
+    })
+    const seen = (values: Record<string, string>) =>
+      see({ teachers: [{ ...teacher, ...values }] }, { people: [helene] })
+    assert.deepEqual(seen({ phone: '0199000001' }), seen({ phone: '0199000002' }))
+    assert.deepEqual(seen({ staffNumber: '12A3456789BCD' }), seen({ staffNumber: '99A3456789BCD' }))
+  })
+
+  test('asks when a number would move to another pupil', ({ assert }) => {
+    const nour = { ...pupil('nour', 'Nour', 'Petit', '2011-02-02'), nationalNumber: '123456789AB' }
+    const row = {
+      lastName: 'Petit',
+      firstName: 'Nour',
+      birthDate: '02/02/2011',
+      nationalNumber: '123456789AB',
+      origin: '1204',
+    }
+    assert.include(
+      see({ pupils: [row] }, { people: [nour, NUMBERED] }),
+      'doubt pupil Nour Petit NUMBER_REUSED'
+    )
+  })
+
+  test('leaves to the administrator a teacher who was a pupil', ({ assert }) => {
+    const former = person('emile', 'Émile', 'Colin', {
+      birthDate: '2011-01-27',
+      wasPupil: true,
+      isTeacher: true,
+    })
+    const refused = 'error pupil Émile Colin STAFF_PERSON'
+    assert.include(see({ pupils: [EMILE] }, { people: [former] }), refused)
+    assert.notInclude(see({ pupils: [EMILE] }, { people: [former], isAdmin: true }), refused)
+  })
+
+  test('refuses words that JavaScript knows', ({ assert }) => {
+    const group = { name: 'X', groupKind: 'constructor' }
+    assert.deepEqual(see({ groups: [group] }), ['error group X GROUP_KIND_UNKNOWN'])
+    const guardian = { ...CLAIRE, firstName: 'Marc', access: 'constructor' }
+    assert.deepEqual(see({ guardians: [guardian] }), [
+      'error guardian Marc Martin ACCESS_UNREADABLE',
+    ])
+  })
+
+  test('never takes a staff number for another number', ({ assert }) => {
+    const row = { lastName: 'Blanc', firstName: 'Paul', origin: '12A3456789BCD' }
+    const { items } = planLines({ teachers: [row] })
+    assert.deepEqual(summarize(items), ['error teacher Paul Blanc NUMBER_WRONG'])
+    assert.notInclude(JSON.stringify(items), '12A3456789')
+    const { items: phones } = planLines({
+      teachers: [{ ...row, origin: '', email: '12A3456789BCD' }],
+    })
+    assert.notInclude(JSON.stringify(phones), '12A3456789')
+  })
+
+  test('is not slowed down by a long name or many namesakes', ({ assert }) => {
+    const start = performance.now()
+    const teacher = 'a '.repeat(20_000)
+    assert.deepEqual(see({ courses: [{ subject: 'Anglais', place: '2de A', teacher }] }), [
+      'error course Anglais, 2de A TEACHER_UNKNOWN',
+    ])
+    const names = { lastName: 'Blanc', firstName: 'Paul' }
+    const teachers = [
+      ...Array.from({ length: 2000 }, (_, index) => ({ ...names, origin: String(index) })),
+      ...Array.from({ length: 2000 }, () => names),
+    ]
+    const { items } = planLines({ teachers })
+    const doubts = items.filter(({ action }) => action === 'doubt')
+    assert.isTrue(doubts.every(({ values }) => values.candidates!.length <= 50))
+    assert.isBelow(performance.now() - start, 5000)
+  }).timeout(15_000)
 })

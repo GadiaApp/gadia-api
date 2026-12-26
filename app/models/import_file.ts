@@ -24,6 +24,9 @@ export default class ImportFile extends UuidModel {
   declare importId: string
 
   @column()
+  declare uploaderId: string
+
+  @column()
   declare name: string
 
   @column()
@@ -49,7 +52,10 @@ export default class ImportFile extends UuidModel {
   @column()
   declare rowCount: number
 
-  @jsonColumn()
+  /**
+   * Encrypted: a file without headers starts with a person.
+   */
+  @column({ prepare: sealJson, consume: (sealed?: string) => sealed && openJson(sealed) })
   declare headers: string[]
 
   /**

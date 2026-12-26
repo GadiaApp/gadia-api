@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import type {
   Change,
   FieldValue,
@@ -12,6 +11,8 @@ import type {
   Ref,
   SchoolState,
 } from '#services/import/plan_types'
+import { hasStaffNumber, hideStaffNumber } from '#services/import/values'
+import { keyedHash } from '#services/secret'
 
 interface Compared {
   field: string
@@ -46,8 +47,10 @@ interface NewItem {
   values?: ItemValues
 }
 
-const digestOf = (field: string, value: string) =>
-  createHash('sha256').update(`${field} ${value}`).digest('hex')
+/**
+ * Kept after the import: without the key, a phone number could be guessed.
+ */
+const digestOf = (field: string, value: string) => keyedHash('imported-value', `${field} ${value}`)
 
 /**
  * The preview while it is being written
@@ -77,7 +80,8 @@ export class PlanDraft {
   }
 
   refuse(subject: ItemSubject, row: ImportRow, label: string, reason: string, value?: string) {
-    const values = value === undefined ? {} : { value }
+    const isSecret = value !== undefined && hasStaffNumber(value)
+    const values = value === undefined ? {} : { value: isSecret ? hideStaffNumber(value) : value }
     this.add({ subject, action: 'error', reason, row, label, values })
   }
 
