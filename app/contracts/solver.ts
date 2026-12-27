@@ -123,4 +123,49 @@ export interface SolverCapabilities {
   engineVersion: string
   protocolVersions: string[]
   limits: SolverServiceLimits
+
+  /**
+   * What makes a timetable pleasant, with the weight that the solver advises
+   */
+  preferences: { code: string; weight: number }[]
+}
+
+export interface SolverCalculationRequest {
+  protocolVersion: string
+  id: string
+  kind: 'timetable'
+  problem: SolverProblem
+  preferences: { weights: Record<string, number> }
+  settings: { maxSeconds: number; seed: number }
+  previousTimetable: SolverPlacement[]
+}
+
+export const SOLVER_STAGES = [
+  'checking',
+  'placing',
+  'explaining',
+  'improving',
+  'verifying',
+] as const
+
+export type SolverStage = (typeof SOLVER_STAGES)[number]
+
+export interface SolverProgress {
+  status: 'queued' | 'running' | 'finished' | 'failed'
+
+  /**
+   * Null for a stage that Gadia does not know
+   */
+  stage: SolverStage | null
+  unplacedCount: number | null
+}
+
+export const SOLVER_OUTCOMES = ['complete', 'impossible', 'undecided'] as const
+
+export type SolverOutcome = (typeof SOLVER_OUTCOMES)[number]
+
+export interface SolverResult {
+  outcome: SolverOutcome
+  placements: SolverPlacement[]
+  explanations: SolverExplanation[]
 }

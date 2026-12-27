@@ -1,0 +1,19 @@
+import vine from '@vinejs/vine'
+import { PREFERENCES, type Preference } from '#services/solver/preferences'
+import { line } from '#validators/people'
+
+const params = () => vine.object({ id: vine.string().uuid().toLowerCase() })
+const level = () => vine.number({ strict: true }).withoutDecimals().range([0, 4])
+
+export const newCalculationValidator = vine.create({
+  params: params(),
+  maxSeconds: vine.number({ strict: true }).withoutDecimals().range([10, 3600]),
+  levels: vine.object(
+    Object.fromEntries(PREFERENCES.map((code) => [code, level()])) as Record<
+      Preference,
+      ReturnType<typeof level>
+    >
+  ),
+})
+
+export const acceptanceValidator = vine.create({ params: params(), name: line(100) })

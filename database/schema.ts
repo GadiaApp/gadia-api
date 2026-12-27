@@ -98,6 +98,51 @@ export class AlertSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class CalculationSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
+  $columns = CalculationSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare endedAt: DateTime | null
+  @column()
+  declare failure: string | null
+  @column()
+  declare findings: any | null
+  @column()
+  declare fingerprints: any
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare leftOut: any
+  @column()
+  declare maxSeconds: number
+  @column()
+  declare names: any | null
+  @column()
+  declare outcome: string | null
+  @column()
+  declare places: any | null
+  @column()
+  declare request: Buffer | null
+  @column.dateTime()
+  declare silentSince: DateTime | null
+  @column()
+  declare stage: string | null
+  @column()
+  declare state: string
+  @column()
+  declare timetableId: string
+  @column()
+  declare turn: number
+  @column()
+  declare unplacedCount: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class CalendarAddressSchema extends UuidModel {
   static $columns = ['accountId', 'createdAt', 'id', 'kind', 'lastReadAt', 'personId', 'tokenHash', 'updatedAt'] as const
   $columns = CalendarAddressSchema.$columns
@@ -1253,9 +1298,24 @@ export class TermSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class TimetablePreferenceSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'levels', 'updatedAt'] as const
+  $columns = TimetablePreferenceSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare levels: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class TimetableSchema extends UuidModel {
-  static $columns = ['createdAt', 'endsOn', 'id', 'name', 'publishedAt', 'publishedBy', 'schoolYearId', 'startsOn', 'state', 'updatedAt', 'version'] as const
+  static $columns = ['calculationId', 'createdAt', 'endsOn', 'id', 'name', 'publishedAt', 'publishedBy', 'schoolYearId', 'startsOn', 'state', 'updatedAt', 'version'] as const
   $columns = TimetableSchema.$columns
+  @column()
+  declare calculationId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @dayColumn()

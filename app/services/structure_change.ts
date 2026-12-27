@@ -6,6 +6,7 @@ import type { Target } from '#contracts/logs'
 import type { Action, Grant } from '#contracts/rights'
 import { AbsenceNotFound, LessonNotFound } from '#exceptions/day_exceptions'
 import { ImportOpen } from '#exceptions/import_exceptions'
+import { CalculationOpen } from '#exceptions/solver_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
 import {
   CodeTaken,
@@ -24,6 +25,7 @@ const FOREIGN_KEY = '23503'
 
 const REFUSALS: Record<string, new () => Error> = {
   imports_one_open: ImportOpen,
+  calculations_one_open: CalculationOpen,
   subjects_code_unique: CodeTaken,
   school_years_overlap: YearsOverlap,
   terms_overlap: TermsOverlap,
