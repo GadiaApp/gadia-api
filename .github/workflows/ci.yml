@@ -9,10 +9,15 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  tests:
+    name: tests ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    services: &services
       postgres:
         image: postgres:18
         env:
@@ -25,7 +30,7 @@ jobs:
           --health-cmd "pg_isready -U gadia"
           --health-interval 5s
           --health-retries 10
-    env:
+    env: &env
       TZ: UTC
       HOST: 127.0.0.1
       PORT: 3333
@@ -40,23 +45,40 @@ jobs:
       STORAGE_DISK: local
       STORAGE_PATH: tmp/storage
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - &checkout
+        uses: actions/checkout@v7
+      - &node
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: oven-sh/setup-bun@v2
+      - &bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.0
-      - run: bun install --frozen-lockfile
+      - &install
+        run: bun install --frozen-lockfile
+      - &keys
+        name: Generate throwaway keys
+        run: |
+          echo "APP_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "MFA_KEY_BASE64=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - run: scripts/test-part.sh ${{ matrix.part }} 4
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: *services
+    env: *env
+    steps:
+      - *checkout
+      - *node
+      - *bun
+      - *install
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run format:check
       - run: bun run test:api-types
-      - name: Generate throwaway keys
-        run: |
-          echo "APP_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
-          echo "MFA_KEY_BASE64=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
-      - run: bun run test
+      - *keys
       - name: Start a throwaway S3 server
         run: |
           docker run -d --name s3 -p 127.0.0.1:8333:8333 \
@@ -76,3 +98,15 @@ jobs:
       - run: bun run build
       - name: Start the production build
         run: bun run test:smoke
+
+  check:
+    if: always()
+    needs: [tests, quality]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to succeed
+        run: test "$TESTS" = success && test "$QUALITY" = success
+        env:
+          TESTS: ${{ needs.tests.result }}
+          QUALITY: ${{ needs.quality.result }}
