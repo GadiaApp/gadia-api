@@ -5,6 +5,7 @@ import LessonLink from '#models/lesson_link'
 import SchoolYear from '#models/school_year'
 import Timetable from '#models/timetable'
 import { listCourses } from '#services/course_directory'
+import { describeName } from '#services/names'
 
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id).sort()
 
@@ -53,10 +54,13 @@ export async function listTimetables(schoolYearId: string) {
     .where({ schoolYearId })
     .withCount('lessons', (lessons) => lessons.as('lessonCount'))
     .withCount('lessons', (lessons) => lessons.whereNull('weekday').as('unplacedCount'))
+    .preload('publisher')
     .orderBy('startsOn')
     .orderBy('name')
   return timetables.map((timetable) => ({
     ...describeTimetable(timetable),
+    publishedAt: timetable.publishedAt?.toISO() ?? null,
+    publishedBy: timetable.publisher && describeName(timetable.publisher),
     lessonCount: Number(timetable.$extras.lessonCount),
     unplacedCount: Number(timetable.$extras.unplacedCount),
   }))

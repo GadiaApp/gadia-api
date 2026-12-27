@@ -139,6 +139,14 @@ export default class TimetableRules {
     private trx: TransactionClientContract
   ) {}
 
+  /**
+   * For a change that touches every year: two of them wait for each other, always
+   * in the same order.
+   */
+  static async lockEveryYear(trx: TransactionClientContract) {
+    await SchoolYear.query({ client: trx }).orderBy('id').forUpdate()
+  }
+
   static async open(yearId: string, version: number, trx: TransactionClientContract) {
     const year = await lockOpenYear(yearId, trx)
     if (year.rulesVersion !== version) throw new ChangedMeanwhile()
@@ -212,6 +220,7 @@ export default class TimetableRules {
 
   /**
    * The travels are those of the buildings: they stay the same from year to year.
+   * When they change, a page opened for another year has to be read again.
    */
   async replacePlaces(lunch: LunchInput | null, travels: TravelInput[]) {
     if (lunch && lunch.freeMinutes > lunch.endMinute - lunch.startMinute) throw new InvalidRule()
@@ -226,8 +235,13 @@ export default class TimetableRules {
     const { client, schoolYearId } = this.scope()
     await LunchRule.query({ client }).where({ schoolYearId }).delete()
     if (lunch) await LunchRule.create({ schoolYearId, ...lunch }, { client })
+    const describe = (travel: Pick<SiteTravel, 'siteId' | 'otherSiteId' | 'minutes'>) =>
+      [travel.siteId, travel.otherSiteId, travel.minutes].join(' ')
+    const former = await SiteTravel.query({ client })
+    if (former.map(describe).toSorted().join() === rows.map(describe).toSorted().join()) return
     await SiteTravel.query({ client }).delete()
     await bulkInsert(SiteTravel, rows, this.trx)
+    await SchoolYear.query({ client }).whereNot('id', schoolYearId).increment('rules_version', 1)
   }
 
   private scope() {

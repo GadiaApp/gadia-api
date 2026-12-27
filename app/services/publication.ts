@@ -14,7 +14,9 @@ import {
   WeeksMissing,
 } from '#exceptions/timetable_exceptions'
 import ConflictAgreement, { type ConflictCode } from '#models/conflict_agreement'
+import Course from '#models/course'
 import Enrolment from '#models/enrolment'
+import Lesson from '#models/lesson'
 import Timetable from '#models/timetable'
 import { dayBefore, today } from '#services/calendar'
 import { findClashes } from '#services/occurrences/clashes'
@@ -126,8 +128,25 @@ async function checkWeeks(timetable: Timetable, startsOn: string, client: QueryC
 }
 
 /**
+ * The versions of the lessons and of their courses, and the calendar.
+ */
+async function describeSources(timetable: Timetable, client: QueryClientContract) {
+  const { schoolYearId } = timetable
+  const lessons = await Lesson.query({ client }).where('timetableId', timetable.id).orderBy('id')
+  const courses = await Course.query({ client }).where({ schoolYearId }).orderBy('id')
+  const { closures, letters } = await loadCalendar(schoolYearId, client)
+  return [
+    lessons.map(({ id, version }) => [id, version]),
+    courses.map(({ id, version }) => [id, version]),
+    closures.map(({ startsOn, endsOn }) => `${startsOn} ${endsOn}`).toSorted(),
+    [...letters].map((letter) => letter.join(' ')).toSorted(),
+  ]
+}
+
+/**
  * Says everything that a person has to know before a draft is published. The
- * digest changes as soon as one of these things does.
+ * digest changes as soon as one of these things does, or anything that decides
+ * when and for whom the lessons take place.
  */
 async function prepare(timetable: Timetable, client: QueryClientContract) {
   if (timetable.state !== 'draft') throw new NotDraft()
@@ -172,7 +191,8 @@ async function prepare(timetable: Timetable, client: QueryClientContract) {
     lostChanges: plan.lost.map(describeChange),
     troubledChanges: await findTroubles(plan, client),
   }
-  const digest = createHash('sha256').update(JSON.stringify(report)).digest('hex')
+  const seen = [report, await describeSources(timetable, client)]
+  const digest = createHash('sha256').update(JSON.stringify(seen)).digest('hex')
   return { report: { ...report, digest }, plan, replaced }
 }
 

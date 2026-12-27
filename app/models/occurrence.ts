@@ -5,6 +5,7 @@ import { dayColumn } from '#models/day_column'
 import Group from '#models/group'
 import Person from '#models/person'
 import Room from '#models/room'
+import Subject from '#models/subject'
 import UuidModel from '#models/uuid_model'
 
 /**
@@ -29,6 +30,12 @@ export default class Occurrence extends UuidModel {
 
   @column()
   declare courseId: string
+
+  /**
+   * Stays the same when the course changes, once the lesson has begun
+   */
+  @column()
+  declare subjectId: string
 
   @column()
   declare countedMinutes: number
@@ -71,6 +78,9 @@ export default class Occurrence extends UuidModel {
 
   @belongsTo(() => Course)
   declare course: BelongsTo<typeof Course>
+
+  @belongsTo(() => Subject)
+  declare subject: BelongsTo<typeof Subject>
 
   @manyToMany(() => Person, {
     pivotTable: 'occurrence_teachers',

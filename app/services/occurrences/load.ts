@@ -65,6 +65,7 @@ function describe(lesson: Lesson): TypicalLesson {
     originId: lesson.originId,
     timetableId: lesson.timetableId,
     courseId: lesson.courseId,
+    subjectId: course.subjectId,
     countedMinutes: lesson.countedMinutes,
     weekday: lesson.weekday!,
     startMinute: lesson.startMinute!,
@@ -84,7 +85,8 @@ function describe(lesson: Lesson): TypicalLesson {
 
 const STORED = `
   select o.id, o.timetable_id as "timetableId", o.lesson_id as "lessonId",
-    o.origin_id as "originId", o.course_id as "courseId", o.counted_minutes as "countedMinutes",
+    o.origin_id as "originId", o.course_id as "courseId", o.subject_id as "subjectId",
+    o.counted_minutes as "countedMinutes",
     o.planned_on::text as "plannedOn", o.planned_start_minute as "plannedStartMinute",
     o.planned_end_minute as "plannedEndMinute", o.held_on::text as "heldOn",
     o.start_minute as "startMinute", o.end_minute as "endMinute",
@@ -96,7 +98,8 @@ const STORED = `
     array(select room_id::text from occurrence_rooms r where r.occurrence_id = o.id) as "roomIds"
   from occurrences o
   where o.school_year_id = :year and (o.held_on >= :day or o.planned_on >= :day)
-    and (:every or o.course_id = any(:courses))`
+    and (:every or o.course_id = any(:courses))
+  order by o.id`
 
 /**
  * Reads the real lessons of a year from today, and those that were moved from

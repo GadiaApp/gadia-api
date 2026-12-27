@@ -33,6 +33,8 @@ test.group('Timetables', (group) => {
       endsOn: '2027-08-31',
       state: 'draft',
       version: 1,
+      publishedAt: null,
+      publishedBy: null,
       lessonCount: 2,
       unplacedCount: 2,
     })

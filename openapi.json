@@ -8249,6 +8249,10 @@
                                 "type": "string",
                                 "nullable": true
                               },
+                              "targetTimetable": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "isRefused": {
                                 "type": "boolean"
                               },
@@ -8272,6 +8276,7 @@
                               "targetPerson",
                               "targetGroup",
                               "targetCourse",
+                              "targetTimetable",
                               "isRefused",
                               "isChange",
                               "exportedRows",
@@ -18116,6 +18121,25 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "publishedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "publishedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "firstName", "lastName"]
+                          },
                           "lessonCount": {
                             "type": "number"
                           },
@@ -18143,6 +18167,8 @@
                           }
                         },
                         "required": [
+                          "publishedAt",
+                          "publishedBy",
                           "lessonCount",
                           "unplacedCount",
                           "id",

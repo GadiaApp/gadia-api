@@ -14,6 +14,7 @@ export interface TypicalLesson {
   originId: string
   timetableId: string
   courseId: string
+  subjectId: string
   countedMinutes: number
   weekday: number
   startMinute: number
@@ -40,6 +41,7 @@ export interface PlannedOccurrence {
   lessonId: string
   originId: string
   courseId: string
+  subjectId: string
   countedMinutes: number
   plannedOn: string
   plannedStartMinute: number
@@ -163,6 +165,7 @@ const NAMES = [
   'timetableId',
   'lessonId',
   'courseId',
+  'subjectId',
   'countedMinutes',
   'plannedStartMinute',
   'plannedEndMinute',

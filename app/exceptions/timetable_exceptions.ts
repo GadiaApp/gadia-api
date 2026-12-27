@@ -19,6 +19,21 @@ export class LessonsOffGrid extends Exception {
   }
 }
 
+/**
+ * For those who cannot build the timetables: it does not tell how many lessons
+ */
+export class HoursUsed extends Exception {
+  static status = 409
+  static code = 'E_HOURS_USED_BY_LESSONS'
+  static message = 'Some timetables use the former hours'
+}
+
+export class TooManyLessons extends Exception {
+  static status = 422
+  static code = 'E_TOO_MANY_LESSONS'
+  static message = 'This timetable has too many lessons'
+}
+
 export class NotDraft extends Exception {
   static status = 409
   static code = 'E_NOT_DRAFT'

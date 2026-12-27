@@ -248,10 +248,12 @@ export default class WeekBoard {
     const place = this.placeOf(id, moves)
     if (!roomTypeId || roomIds.length > 0 || !place) return []
     const waiting = this.findWaiting(roomTypeId, place, moves)
+    const starts = new Set(
+      waiting.map(({ taken }) => Math.max(taken.startMinute, place.startMinute))
+    )
     const crowds = WEEKS.filter((week) => (place.weeks & week) !== 0)
       .flatMap((weeks) =>
-        waiting.map(({ taken }) => {
-          const startMinute = Math.max(taken.startMinute, place.startMinute)
+        [...starts].map((startMinute) => {
           const instant = { ...place, weeks, startMinute, endMinute: startMinute + 1 }
           const present = waiting.filter((other) => this.meets(other.taken, instant))
           return { present, isTooMany: present.length > this.freeRooms(id, instant, moves).length }

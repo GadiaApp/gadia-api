@@ -17,6 +17,7 @@ const lesson = (values: Partial<TypicalLesson> = {}): TypicalLesson => ({
   originId: 'origin',
   timetableId: 'timetable',
   courseId: 'course',
+  subjectId: 'maths',
   countedMinutes: 60,
   weekday: 1,
   startMinute: 480,

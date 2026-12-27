@@ -40,6 +40,11 @@ const tool: Tool = runInNewContext(`${core}\nAnonymiser`, {
   Uint8Array,
 })
 
+/**
+ * An invented name can contain a real one by chance, as "Nour" in "Nouran".
+ */
+const wholeWord = (name: string) => new RegExp(`(?<!\\p{L})${name}(?!\\p{L})`, 'u')
+
 const REAL = ['COLIN', 'Émile', 'FAURE', 'Hélène', 'BLANC', 'ROUX', 'Paule', 'PETIT', 'Nour']
 const NUMBERS = [
   '0199000001',
@@ -77,10 +82,10 @@ test.group('Anonymiser', () => {
   test('leaves no real value', ({ assert }) => {
     const files = makeAnonymous()
     const text = `${textOf(files)}\n${tool.report(files)}`
-    const secrets = [...REAL, ...NUMBERS, ...Object.values(FORBIDDEN)]
-    for (const value of [...secrets, OFFICIAL_NUMBERS.pupil, OFFICIAL_NUMBERS.staff, 'Faure']) {
+    for (const name of [...REAL, 'Faure']) assert.notMatch(text, wholeWord(name))
+    const secrets = [...NUMBERS, ...Object.values(FORBIDDEN)]
+    for (const value of [...secrets, OFFICIAL_NUMBERS.pupil, OFFICIAL_NUMBERS.staff])
       assert.notInclude(text, value)
-    }
   })
 
   test('gives files that Gadia imports in the same way', async ({ assert }) => {

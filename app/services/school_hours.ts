@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { ChangedMeanwhile, OutOfYear, StructureNotFound } from '#exceptions/structure_exceptions'
-import { LessonsOffGrid } from '#exceptions/timetable_exceptions'
+import { HoursUsed, LessonsOffGrid } from '#exceptions/timetable_exceptions'
 import DaySlot from '#models/day_slot'
 import Lesson from '#models/lesson'
 import SchoolYear from '#models/school_year'
@@ -51,12 +51,17 @@ export async function readWeeks(yearId: string) {
 
 /**
  * Replaces the slots of a year. The lessons of the drafts that no longer fit are
- * counted, and only leave their place when the person accepts it. Returns how
- * many did.
+ * counted, and only leave their place when a person who builds the timetables
+ * accepts it. Returns how many did, and in which timetables.
  */
 export async function saveSlots(
   yearId: string,
-  { version, slots, acceptsUnplaced }: { version: number; slots: Slot[]; acceptsUnplaced: boolean },
+  {
+    version,
+    slots,
+    acceptsUnplaced,
+    canBuild,
+  }: { version: number; slots: Slot[]; acceptsUnplaced: boolean; canBuild: boolean },
   trx: TransactionClientContract
 ) {
   const year = await lockOpenYear(yearId, trx)
@@ -72,6 +77,7 @@ export async function saveSlots(
     const place = { weekday: weekday!, startMinute: startMinute!, endMinute: endMinute! }
     return !grid.holds(place, slotCount)
   })
+  if (lost.length > 0 && !canBuild) throw new HoursUsed()
   if (lost.length > 0 && !acceptsUnplaced) throw new LessonsOffGrid(lost.length)
   await unplace(
     lost.map(({ id }) => id),
@@ -82,7 +88,10 @@ export async function saveSlots(
   const rows = grid.slots.map((slot) => ({ id: randomUUID(), schoolYearId: yearId, ...slot }))
   await bulkInsert(DaySlot, rows, trx)
   await year.merge({ slotsVersion: version + 1 }).save()
-  return lost.length
+  return {
+    unplaced: lost.length,
+    timetableIds: [...new Set(lost.map(({ timetableId }) => timetableId))],
+  }
 }
 
 /**

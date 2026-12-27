@@ -17,6 +17,7 @@ const describeRow = (one: StoredOccurrence, schoolYearId: string, now: Date) => 
   lesson_id: one.lessonId,
   origin_id: one.originId,
   course_id: one.courseId,
+  subject_id: one.subjectId,
   counted_minutes: one.countedMinutes,
   planned_on: one.plannedOn,
   planned_start_minute: one.plannedStartMinute,
@@ -41,7 +42,9 @@ function* inParts<Item>(items: Item[]) {
 }
 
 /**
- * Writes the difference between the timetables and the real lessons.
+ * Writes the difference between the timetables and the real lessons. The links
+ * are written in the order of what they refer to: two writers that lock the same
+ * people then wait for each other.
  */
 export async function writePlan(
   { created, updated, removed }: Pick<OccurrencePlan, 'created' | 'updated' | 'removed'>,
@@ -68,9 +71,10 @@ export async function writePlan(
   for (const { table, column, name } of LINKS) {
     for (const part of inParts(updated)) await erase(table, 'occurrence_id', part)
     const year = table === 'occurrence_groups' ? { school_year_id: schoolYearId } : {}
-    const rows = [...fresh, ...updated].flatMap((one) =>
-      one[name].map((id) => ({ occurrence_id: one.id, [column]: id, ...year }))
-    )
+    const rows = [...fresh, ...updated]
+      .flatMap((one) => one[name].map((id) => ({ occurrenceId: one.id, id })))
+      .sort((first, second) => (first.id < second.id ? -1 : Number(first.id > second.id)))
+      .map(({ occurrenceId, id }) => ({ occurrence_id: occurrenceId, [column]: id, ...year }))
     for (const part of inParts(rows)) await trx.table(table).multiInsert(part)
   }
 }

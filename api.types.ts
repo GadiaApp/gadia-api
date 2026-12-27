@@ -1536,6 +1536,7 @@ export interface Api {
           | null
         targetGroup: string | null
         targetCourse: string | null
+        targetTimetable: string | null
         isRefused: boolean
         isChange: boolean
         exportedRows: number | null
@@ -3200,6 +3201,8 @@ export interface Api {
     query: {}
     body: {}
     response: Array<{
+      publishedAt: string | null
+      publishedBy: { id: string; firstName: string; lastName: string }
       lessonCount: number
       unplacedCount: number
       id: string

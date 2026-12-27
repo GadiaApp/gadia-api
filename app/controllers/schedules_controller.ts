@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import type { Grant } from '#contracts/rights'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import { InvalidPeriod } from '#exceptions/structure_exceptions'
 import { today } from '#services/calendar'
@@ -36,15 +37,15 @@ export default class SchedulesController {
   }
 
   async group(ctx: HttpContext) {
-    return this.read(ctx, 'group')
+    return this.read(ctx, (id) => ({ kind: 'group', id }))
   }
 
   async teacher(ctx: HttpContext) {
-    return this.read(ctx, 'teacher')
+    return this.read(ctx, (id) => ({ kind: 'teacher', id }))
   }
 
   async room(ctx: HttpContext) {
-    return this.read(ctx, 'room')
+    return this.read(ctx, (id) => ({ kind: 'room', id }))
   }
 
   async pupil(ctx: HttpContext) {
@@ -52,15 +53,23 @@ export default class SchedulesController {
     const grant = await ctx.signedIn.rights.explain('pupil.timetable', params.id)
     ctx.accessed({ kind: 'pupil', id: params.id }, grant ? [grant] : [])
     if (!grant) throw new PupilNotFound()
-    return this.read(ctx, 'pupil')
+    const groupsOn = (await this.seesEveryClass(ctx, grant)) ? null : ctx.signedIn.rights.day
+    return this.read(ctx, (id) => ({ kind: 'pupil', id, groupsOn }))
   }
 
-  private async read(
-    { request }: HttpContext,
-    kind: Exclude<ScheduleOwner, { kind: 'school' }>['kind']
-  ) {
+  /**
+   * The family, and those who follow the whole school. The others only know the
+   * classes of today, as on the page of the pupil.
+   */
+  private async seesEveryClass({ signedIn, params }: HttpContext, { scope }: Grant) {
+    if (scope.kind === 'self' || scope.kind === 'children') return true
+    const record = await signedIn.rights.explain('pupil.record', params.id)
+    return record?.scope.kind === 'school'
+  }
+
+  private async read({ request }: HttpContext, ownerOf: (id: string) => ScheduleOwner) {
     const { params, from, to } = await request.validateUsing(scheduleValidator)
     if (to < from) throw new InvalidPeriod()
-    return readSchedule({ kind, id: params.id }, { from, to })
+    return readSchedule(ownerOf(params.id), { from, to })
   }
 }

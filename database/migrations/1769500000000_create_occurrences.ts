@@ -79,6 +79,7 @@ export default class extends BaseSchema {
       table.uuid('lesson_id').notNullable().index()
       table.uuid('origin_id').notNullable()
       table.uuid('course_id').notNullable().index()
+      table.uuid('subject_id').notNullable().references('id').inTable('subjects').index()
       table.integer('counted_minutes').notNullable()
       table.date('planned_on').notNullable()
       table.integer('planned_start_minute').notNullable()

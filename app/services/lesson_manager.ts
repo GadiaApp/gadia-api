@@ -6,7 +6,7 @@ import {
   StructureNotFound,
   TeacherRefused,
 } from '#exceptions/structure_exceptions'
-import { LessonLocked, NotPlaced } from '#exceptions/timetable_exceptions'
+import { LessonLocked, NotPlaced, TooManyLessons } from '#exceptions/timetable_exceptions'
 import Lesson, { type LessonWeeks } from '#models/lesson'
 import Teaching from '#models/teaching'
 import { bulkInsert } from '#services/bulk_insert'
@@ -14,6 +14,12 @@ import { dropAgreements } from '#services/conflict_agreements'
 import { NO_PLACE } from '#services/lesson_place'
 import { lockRow } from '#services/structure_change'
 import { lockDraft } from '#services/timetable_manager'
+
+/**
+ * Twice what a very large school needs: the checks compare the lessons with each
+ * other.
+ */
+const MOST_LESSONS = 5000
 
 export interface LessonPattern {
   /**
@@ -71,6 +77,11 @@ export default class LessonManager {
         })
       )
     )
+    const [{ total }] = await this.trx
+      .from('lessons')
+      .where('timetable_id', timetableId)
+      .count('* as total')
+    if (Number(total) + rows.length > MOST_LESSONS) throw new TooManyLessons()
     await bulkInsert(Lesson, rows, this.trx)
     return rows.length
   }

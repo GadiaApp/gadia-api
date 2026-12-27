@@ -9,9 +9,11 @@ import {
   TeacherRefused,
 } from '#exceptions/structure_exceptions'
 import Course from '#models/course'
+import Lesson from '#models/lesson'
 import Person from '#models/person'
 import type SchoolYear from '#models/school_year'
 import Teaching from '#models/teaching'
+import { dropAgreements } from '#services/conflict_agreements'
 import { dayBefore } from '#services/calendar'
 import { isOnlyLent } from '#services/lasting_gain'
 import { syncOccurrences } from '#services/occurrences/sync'
@@ -51,6 +53,12 @@ interface Content {
 
 const isSame = (one: Content, other: Content) =>
   one.subjectId === other.subjectId && one.groupIds.join() === other.groupIds.join()
+
+const describeTeachings = (teachings: Teaching[]) =>
+  teachings
+    .map(({ teacherId, startsOn, endsOn }) => [teacherId, startsOn, endsOn].join(' '))
+    .toSorted()
+    .join()
 
 interface Written {
   year: SchoolYear
@@ -121,6 +129,7 @@ export default class CourseManager {
   private async fill(course: Course, year: SchoolYear, { groupIds, teachers }: CourseInput) {
     const current = await course.related('teachings').query()
     this.refuseOwnGain([...current, ...teachers])
+    const taught = describeTeachings(current)
     const former = await this.describe(course)
     await course.merge({ changedBy: this.author.actorId }).save()
     const links = groupIds.map((id) => [id, { school_year_id: year.id }])
@@ -131,6 +140,7 @@ export default class CourseManager {
     const workers = await workersAmong(teacherIds, this.rights.day, this.trx)
     await this.checkTeachers(teacherIds.filter((id) => !workers.has(id)))
     await this.writeTeachings(course, { year, current, teachers, former })
+    await this.dropAgreements(course, former, taught)
     const isMoved = former.subjectId !== course.subjectId
     const chosen = teachers.filter(({ id }) => isMoved || !id).map(({ teacherId }) => teacherId)
     await addSubjectTeachers(course.subjectId, [...new Set(chosen)], this.trx)
@@ -141,6 +151,21 @@ export default class CourseManager {
     await new PersonScope(this.rights, this.trx).forNewTeachers(starting)
     await this.confirm()
     for (const id of starting) await restartAccount(id, this.trx)
+  }
+
+  /**
+   * A conflict was accepted for these pupils and these teachers.
+   */
+  private async dropAgreements(course: Course, { groupIds }: Content, taught: string) {
+    const next = await this.describe(course)
+    const teachings = await course.related('teachings').query()
+    const isSameOnes = describeTeachings(teachings) === taught
+    if (isSameOnes && next.groupIds.join() === groupIds.join()) return
+    const lessons = await Lesson.query({ client: this.trx }).where('courseId', course.id)
+    await dropAgreements(
+      lessons.map(({ id }) => id),
+      this.trx
+    )
   }
 
   /**

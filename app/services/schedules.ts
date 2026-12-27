@@ -24,7 +24,17 @@ export interface Days {
  * Whose lessons are read. Without anybody, all those of the school.
  */
 export type ScheduleOwner =
-  | { kind: 'pupil' | 'group' | 'teacher' | 'room'; id: string }
+  | {
+      kind: 'pupil'
+      id: string
+
+      /**
+       * Keeps the classes and groups of this day for the whole period, so that
+       * nothing tells of a former or a planned one. Null shows those of each day.
+       */
+      groupsOn: string | null
+    }
+  | { kind: 'group' | 'teacher' | 'room'; id: string }
   | { kind: 'school' }
 
 type OccurrenceQuery = ModelQueryBuilderContract<typeof Occurrence, Occurrence>
@@ -39,6 +49,11 @@ const ACTIVE = (table: string) =>
 const OF_PUPIL = `exists (
   select from occurrence_groups l join enrolments e on e.group_id = l.group_id
   where l.occurrence_id = occurrences.id and e.pupil_id = ? and ${ACTIVE('e')})`
+
+const OF_PUPIL_ON = `exists (
+  select from occurrence_groups l join enrolments e on e.group_id = l.group_id
+  where l.occurrence_id = occurrences.id and e.pupil_id = ?
+    and e.starts_on <= ? and (e.ends_on is null or e.ends_on >= ?))`
 
 /**
  * A class also has the lessons of the groups where some of its pupils are.
@@ -60,7 +75,9 @@ const OF_ROOM = `exists (select from occurrence_rooms l
 function keepOwn(query: OccurrenceQuery, owner: ScheduleOwner) {
   switch (owner.kind) {
     case 'pupil':
-      return query.whereRaw(OF_PUPIL, [owner.id])
+      return owner.groupsOn
+        ? query.whereRaw(OF_PUPIL_ON, [owner.id, owner.groupsOn, owner.groupsOn])
+        : query.whereRaw(OF_PUPIL, [owner.id])
     case 'group':
       return query.whereRaw(OF_GROUP, [owner.id, owner.id])
     case 'teacher':
@@ -76,7 +93,7 @@ function keepOwn(query: OccurrenceQuery, owner: ScheduleOwner) {
  * "planned" gives the first place of a lesson that was moved.
  */
 function describe(one: Occurrence) {
-  const { id, name, shortName, colour } = one.course.subject
+  const { id, name, shortName, colour } = one.subject
   return {
     id: one.id,
     date: one.heldOn,
@@ -106,7 +123,7 @@ function describe(one: Occurrence) {
  */
 const withDetails = (query: OccurrenceQuery) =>
   query
-    .preload('course', (course) => course.preload('subject'))
+    .preload('subject')
     .preload('groups')
     .preload('teachers')
     .preload('rooms')
