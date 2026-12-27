@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { DateTime } from 'luxon'
 import type { ApiClient } from '@japa/api-client'
 import Level from '#models/level'
 import { goTo, MONDAY, publishDay } from '#tests/helpers/days'
@@ -46,7 +47,7 @@ export const entry = (pupilId: string, state = 'present', values: object = {}) =
 
 export const sending = (pupils: object[], id = randomUUID()) => ({
   id,
-  deviceTime: new Date().toISOString(),
+  deviceTime: DateTime.now().toISO()!,
   pupils,
 })
 

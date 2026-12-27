@@ -13,6 +13,34 @@ export class LessonCalled extends Exception {
 }
 
 /**
+ * After the day of the lesson, its teacher can still send the first list, but not change it
+ */
+export class RollCallFinished extends Exception {
+  static status = 409
+  static code = 'E_ROLL_CALL_FINISHED'
+  static message = 'The roll call of this past lesson is already finished'
+}
+
+/**
+ * A list that comes after the day of the lesson was made on this day, or the clock of the
+ * device is wrong: it could be about other pupils
+ */
+export class RollCallOtherDay extends Exception {
+  static status = 409
+  static code = 'E_ROLL_CALL_OTHER_DAY'
+  static message = 'This list was not made on the day of the lesson'
+}
+
+/**
+ * The device has changed hands since the list was made
+ */
+export class OtherPerson extends Exception {
+  static status = 409
+  static code = 'E_OTHER_PERSON'
+  static message = 'This list was made by somebody else'
+}
+
+/**
  * Only somebody who follows every pupil of a lesson says that all were called
  */
 export class RollCallPartial extends Exception {

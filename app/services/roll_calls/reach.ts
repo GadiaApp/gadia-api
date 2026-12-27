@@ -1,10 +1,16 @@
+import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { Action, Grant } from '#contracts/rights'
 import type Occurrence from '#models/occurrence'
 import { schoolTime } from '#services/calendar'
 import FamilyService from '#services/family_service'
 import { isLent } from '#services/lasting_gain'
-import type { Rights } from '#services/rights_service'
+import RightsService, { type Rights } from '#services/rights_service'
+
+/**
+ * How long a list that stayed on a device without a network can still come
+ */
+const LATE_FOR_DAYS = 7
 
 const ACTIVE = (table: string) =>
   `${table}.starts_on <= :day and (${table}.ends_on is null or ${table}.ends_on >= :day)`
@@ -60,17 +66,23 @@ export interface Reach {
 }
 
 /**
- * Tells who gives this lesson with this right, today: their own lesson, one that they give
+ * Tells who gives this lesson with this right, on this day: their own lesson, one that they give
  * instead of somebody else, or the one of who lent them the right. A substitute has nothing
  * to see in a cancelled lesson.
  */
-const isGivenToday =
+const isGivenOn =
   ({ teachers, heldOn, isCancelled, hasOwnTeachers }: Occurrence, day: string) =>
   ({ scope, personId }: Grant) =>
     scope.kind === 'taught' &&
     heldOn === day &&
     !(isCancelled && hasOwnTeachers) &&
     teachers.some(({ id }) => id === personId)
+
+/** The same right, of the same person, lent by the same one or by nobody */
+const isLike = (one: Grant) => (other: Grant) =>
+  one.personId === other.personId &&
+  one.lentBy === other.lentBy &&
+  one.scope.kind === other.scope.kind
 
 export const isOwnLesson = (grant: Grant) => grant.scope.kind === 'taught' && !isLent(grant)
 
@@ -93,14 +105,45 @@ export async function reachOf(
   client: QueryClientContract,
   action = callingRight(lesson)
 ): Promise<Reach | null> {
-  const { day } = schoolTime()
-  const bindings = { lesson: lesson.id, course: lesson.courseId, day: lesson.heldOn }
-  const { rows }: { rows: Called[] } = await client.rawQuery(CALLED, bindings)
-  const isGiven = isGivenToday(lesson, day)
+  const isGiven = isGivenOn(lesson, schoolTime().day)
   const covering = rights
     .of(action)
     .filter((grant) => grant.scope.kind === 'school' || isGiven(grant))
-    .sort((one, other) => Number(isOwnLesson(other)) - Number(isOwnLesson(one)))
+  return reachWith(covering, lesson, rights, client)
+}
+
+/**
+ * What the teacher of a past lesson can still send: the list that they made on the day, on a
+ * device without a network. It opens nothing to read. The right must have been theirs on the day
+ * of the lesson, and still be: a loan that begins later opens nothing of the past.
+ */
+export async function lateReachOf(
+  lesson: Occurrence,
+  rights: Rights,
+  client: QueryClientContract
+): Promise<Reach | null> {
+  const { day } = schoolTime()
+  const last = DateTime.fromISO(lesson.heldOn).plus({ days: LATE_FOR_DAYS }).toISODate()!
+  if (day <= lesson.heldOn || day > last) return null
+  const former = await new RightsService().load(rights.personId, lesson.heldOn, client)
+  const isGiven = isGivenOn(lesson, lesson.heldOn)
+  const covering = rights
+    .of('attendance.call')
+    .filter((grant) => isGiven(grant) && former.of('attendance.call').some(isLike(grant)))
+  return reachWith(covering, lesson, rights, client)
+}
+
+async function reachWith(
+  grants: Grant[],
+  lesson: Occurrence,
+  rights: Rights,
+  client: QueryClientContract
+): Promise<Reach | null> {
+  const bindings = { lesson: lesson.id, course: lesson.courseId, day: lesson.heldOn }
+  const { rows }: { rows: Called[] } = await client.rawQuery(CALLED, bindings)
+  const covering = grants.toSorted(
+    (one, other) => Number(isOwnLesson(other)) - Number(isOwnLesson(one))
+  )
 
   const pupils: Reach['pupils'] = new Map()
   for (const grant of covering) {

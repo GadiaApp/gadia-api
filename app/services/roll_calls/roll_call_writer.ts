@@ -6,6 +6,8 @@ import type { Grant } from '#contracts/rights'
 import {
   AttendanceInvalid,
   LessonNotBegun,
+  RollCallFinished,
+  RollCallOtherDay,
   RollCallPartial,
   SendingKnown,
 } from '#exceptions/attendance_exceptions'
@@ -17,14 +19,19 @@ import AttendanceChange from '#models/attendance_change'
 import Occurrence from '#models/occurrence'
 import RollCall from '#models/roll_call'
 import RollCallSubmission from '#models/roll_call_submission'
-import { schoolTime } from '#services/calendar'
+import { schoolTime, today } from '#services/calendar'
 import { hasBegun } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
-import { reachOf, type Reach } from '#services/roll_calls/reach'
+import { lateReachOf, reachOf, type Reach } from '#services/roll_calls/reach'
 
 interface Opened {
   lesson: Occurrence
   reach: Reach
+
+  /**
+   * The list was made on the day of the lesson, and comes after it
+   */
+  isLate: boolean
 }
 
 export function describeNoted(row: Attendance): Noted {
@@ -46,6 +53,9 @@ const columnsOf = ({ state, lateMinutes, exit }: Noted) => ({
 
 const isSame = (one: Noted, other: Noted) =>
   JSON.stringify(columnsOf(one)) === JSON.stringify(columnsOf(other))
+
+const isOfDay = ({ deviceTime }: Sending, { heldOn }: Occurrence) =>
+  today(undefined, DateTime.fromISO(deviceTime)) === heldOn
 
 /**
  * Every change of pupils takes them in this order: two of them wait for each other, and
@@ -101,7 +111,7 @@ export default class RollCallWriter {
    * they came after the list was read, stays without a line: nobody is present by mistake.
    */
   async finish(lessonId: string, sending: Sending, sent: PupilEntry[]): Promise<SendingOutcome> {
-    const { lesson, reach } = await this.open(lessonId)
+    const { lesson, reach, isLate } = await this.open(lessonId, sending)
     const entries = inOrder(sent)
     const digest = digestOf('list', entries)
     const known = await this.findSending(sending.id, lessonId, digest)
@@ -111,13 +121,15 @@ export default class RollCallWriter {
 
     const call = await this.findCall(lessonId)
     const isFirst = call.finishedAt === null
+    if (isLate) this.checkLate(lesson, call, sending)
     if (isFirst && !reach.isWhole) throw new RollCallPartial()
     const { personId } = this.rights
     if (isFirst) await call.merge({ finishedAt: DateTime.now(), finishedBy: personId }).save()
 
     const isMine = ({ pupilId }: PupilEntry) =>
       reach.pupils.has(pupilId) && !reach.relatives.has(pupilId)
-    const kept = await this.merge(call, entries.filter(isMine), reach, isFirst)
+    const list = { reach, isFirst, isLate }
+    const kept = await this.merge(call, entries.filter(isMine), list)
     const ignored = entries.filter((entry) => !isMine(entry)).map(({ pupilId }) => pupilId)
     return this.remember({ ...sending, digest }, call, { kept, ignored })
   }
@@ -136,7 +148,7 @@ export default class RollCallWriter {
     this.checkOpen(lesson)
     check(entry, lesson)
     const call = await this.findCall(lessonId)
-    const kept = await this.merge(call, [entry], reach, false)
+    const kept = await this.merge(call, [entry], { reach, isFirst: false, isLate: false })
     return this.remember({ ...sending, digest }, call, { kept, ignored: [] })
   }
 
@@ -144,8 +156,11 @@ export default class RollCallWriter {
    * Two people who call the same lesson wait for each other. Those who call other lessons do
    * not, but all wait for the end of a change of the timetable, which locks the year: it
    * would not know that the pupils have just been called.
+   *
+   * With a list, the teacher of a past lesson is let in to send the one that they made on the
+   * day, when no other right gives them the whole lesson.
    */
-  private async open(lessonId: string): Promise<Opened> {
+  private async open(lessonId: string, list?: Sending): Promise<Opened> {
     await this.trx.rawQuery(
       `select from school_years
        where id = (select school_year_id from occurrences where id = ?) for key share`,
@@ -157,15 +172,36 @@ export default class RollCallWriter {
       .first()
     if (!lesson) throw new LessonNotFound()
     await lesson.load('teachers')
-    const reach = await reachOf(lesson, this.rights, this.trx)
+    const usual = await reachOf(lesson, this.rights, this.trx)
+    const call = await RollCall.findBy({ occurrenceId: lessonId }, { client: this.trx })
+    const isCorrection =
+      !!call?.finishedAt && !(list && this.isLateAuthor(lesson, call) && isOfDay(list, lesson))
+    const isEnough = usual && (usual.isWhole || isCorrection)
+    const late = isEnough || !list ? null : await lateReachOf(lesson, this.rights, this.trx)
+    const reach = late ?? usual
     if (!reach) throw new LessonNotFound()
     this.grants = reach.grants
-    return { lesson, reach }
+    return { lesson, reach, isLate: !!late }
+  }
+
+  /** The person has finished this roll call after its day */
+  private isLateAuthor({ heldOn }: Occurrence, { finishedAt, finishedBy }: RollCall) {
+    const wasLate = finishedAt !== null && today(undefined, finishedAt) > heldOn
+    return wasLate && finishedBy === this.rights.personId
   }
 
   private checkOpen(lesson: Occurrence) {
     if (lesson.isCancelled) throw new LessonCancelled()
     if (!hasBegun(lesson, schoolTime())) throw new LessonNotBegun()
+  }
+
+  /**
+   * After the day of the lesson comes the first list, then only the corrections that its author
+   * made on the same day: when the list itself was late, they waited with it.
+   */
+  private checkLate(lesson: Occurrence, call: RollCall, list: Sending) {
+    if (call.finishedAt !== null && !this.isLateAuthor(lesson, call)) throw new RollCallFinished()
+    if (!isOfDay(list, lesson)) throw new RollCallOtherDay()
   }
 
   private async findSending(id: string, lessonId: string, digest: string) {
@@ -190,9 +226,14 @@ export default class RollCallWriter {
 
   /**
    * Returns the pupils whose former note stays. The first list of a roll call is not a change,
-   * but what comes before or after it is.
+   * but what comes before or after it is. A late list only replaces what its author has noted,
+   * whatever version it claims to have seen.
    */
-  private async merge(call: RollCall, entries: PupilEntry[], reach: Reach, isFirst: boolean) {
+  private async merge(
+    call: RollCall,
+    entries: PupilEntry[],
+    { reach, isFirst, isLate }: { reach: Reach; isFirst: boolean; isLate: boolean }
+  ) {
     const options = { client: this.trx }
     const rows = await Attendance.query(options)
       .where('rollCallId', call.id)
@@ -228,7 +269,8 @@ export default class RollCallWriter {
       const { pupilId: _pupil, seen, ...after } = entry
       const before = describeNoted(row)
       if (isSame(before, after)) continue
-      const isApplied = seen === row.version
+      const isAllowed = !isLate || (!isFirst && row.notedBy === authorId)
+      const isApplied = isAllowed && seen === row.version
       changes.push({ attendanceId: row.id, authorId, before, after, isApplied })
       if (!isApplied) {
         kept.push(entry.pupilId)

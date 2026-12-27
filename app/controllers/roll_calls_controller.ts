@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type { SendingOutcome } from '#contracts/attendance'
 import type { Grant } from '#contracts/rights'
+import { OtherPerson } from '#exceptions/attendance_exceptions'
 import { LessonNotFound } from '#exceptions/day_exceptions'
 import {
   listCorrections,
@@ -60,8 +61,12 @@ export default class RollCallsController {
     return show(ctx, params.id, await readRollCall(params.id, ctx.signedIn.rights, db.connection()))
   }
 
+  /**
+   * "login" tells who made the list: a device can have changed hands before it is sent
+   */
   async finish(ctx: HttpContext) {
-    const { params, pupils, ...sending } = await ctx.request.validateUsing(rollCallValidator)
+    const { params, pupils, login, ...sending } = await ctx.request.validateUsing(rollCallValidator)
+    if (login && login !== ctx.signedIn.account.login) throw new OtherPerson()
     return write(ctx, params.id, (writer) => writer.finish(params.id, sending, pupils))
   }
 

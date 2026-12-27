@@ -184,7 +184,7 @@ test.group('Roll calls', (group) => {
     at('08:00', TUESDAY)
     await renewSession(client, day.teacher, day.martin.id)
     const again = [entry(day.lea.id, 'present', { seen: 2 })]
-    assert.equal(await refusalOf(day.teacher, day.maths.id, sending(again)), 'E_LESSON_NOT_FOUND')
+    assert.equal(await refusalOf(day.teacher, day.maths.id, sending(again)), 'E_ROLL_CALL_FINISHED')
     await renewSession(client, day.school.browser, day.school.person.id)
     await finish(day.school.browser, day.maths.id, sending(again))
     assert.deepEqual(await day.statesOf(day.school.browser), { Léa: 'present', Nina: 'present' })
