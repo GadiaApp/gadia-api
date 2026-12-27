@@ -55,6 +55,8 @@ const WITHOUT_PROOF = [
   'POST /api/alert-models',
   'PUT /api/alert-models/:id',
   'DELETE /api/alert-models/:id',
+  'PUT /api/occurrences/:id/roll-call',
+  'PUT /api/occurrences/:id/roll-call/pupils/:pupilId',
   'PUT /api/occurrences/:id/substitute',
   'PUT /api/occurrences/:id/cancellation',
   'PUT /api/occurrences/:id/place',

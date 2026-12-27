@@ -1,0 +1,171 @@
+import { DateTime } from 'luxon'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import AttendanceChange from '#models/attendance_change'
+import Occurrence from '#models/occurrence'
+import Person from '#models/person'
+import RollCall from '#models/roll_call'
+import SchoolYear from '#models/school_year'
+import { schoolTime } from '#services/calendar'
+import { groupBy } from '#services/group_by'
+import { byName, describeName } from '#services/names'
+import { hasBegun } from '#services/occurrences/plan'
+import type { Rights } from '#services/rights_service'
+import { reachOf } from '#services/roll_calls/reach'
+import { describeNoted } from '#services/roll_calls/roll_call_writer'
+import { describeLesson, withDetails } from '#services/schedules'
+
+const NEW_FOR_DAYS = 7
+
+/**
+ * What the last lesson called before this one, on the same day, says of each pupil
+ */
+const JUST_BEFORE = `
+  select distinct on (a.pupil_id) a.pupil_id as "pupilId", a.state, o.start_minute as "startMinute"
+  from attendances a
+    join roll_calls r on r.id = a.roll_call_id
+    join occurrences o on o.id = r.occurrence_id
+  where a.pupil_id = any(:pupils) and o.held_on = :day and o.end_minute <= :minute
+  order by a.pupil_id, o.start_minute desc`
+
+const describeCall = ({ finishedAt, finisher, updatedAt }: RollCall) => ({
+  isFinished: finishedAt !== null,
+  finishedAt: finishedAt?.toUTC().toISO() ?? null,
+  finishedBy: finishedAt ? describeName(finisher) : null,
+  updatedAt: updatedAt.toUTC().toISO()!,
+})
+
+/**
+ * Finds a lesson with the pupils that the person can call there, or null.
+ */
+async function openLesson(id: string, rights: Rights, client: QueryClientContract) {
+  const lesson = await withDetails(Occurrence.query({ client }).where('id', id)).first()
+  const reach = lesson && (await reachOf(lesson, rights, client))
+  return lesson && reach ? { lesson, reach } : null
+}
+
+/**
+ * Reads the list to call, by name. "attendance" is null for a pupil whom nobody has noted: once
+ * the roll call is finished, this one has to be checked. "joinedOn" is only given to somebody
+ * new, and "absentSince" to who missed the lesson just before.
+ */
+export async function readRollCall(id: string, rights: Rights, client: QueryClientContract) {
+  const found = await openLesson(id, rights, client)
+  if (!found) return null
+  const { lesson, reach } = found
+  const ids = [...reach.pupils.keys()]
+  const people = await Person.query({ client }).whereIn('id', ids)
+  const call = await RollCall.query({ client })
+    .where('occurrenceId', id)
+    .preload('finisher')
+    .preload('attendances', (one) => one.whereIn('pupilId', ids))
+    .first()
+  const noted = new Map(call?.attendances.map((row) => [row.pupilId, row]))
+  const { rows } = await client.rawQuery(JUST_BEFORE, {
+    pupils: ids as any,
+    day: lesson.heldOn,
+    minute: lesson.startMinute,
+  })
+  const absences = new Map<string, number>(
+    rows
+      .filter(({ state }: { state: string }) => state === 'absent')
+      .map((row: { pupilId: string; startMinute: number }) => [row.pupilId, row.startMinute])
+  )
+  const year = await SchoolYear.findOrFail(lesson.schoolYearId, { client })
+  const since = DateTime.fromISO(lesson.heldOn).minus({ days: NEW_FOR_DAYS }).toISODate()!
+  const isNew = (joinedOn: string) => joinedOn > since && joinedOn > year.startsOn
+  return {
+    grants: reach.grants,
+    content: {
+      lesson: describeLesson(lesson),
+      rollCall: call && describeCall(call),
+      canWrite: !lesson.isCancelled && hasBegun(lesson, schoolTime()),
+      isWhole: reach.isWhole,
+      pupils: people
+        .map((person) => {
+          const row = noted.get(person.id)
+          const { joinedOn } = reach.pupils.get(person.id)!
+          return {
+            ...describeName(person),
+            joinedOn: isNew(joinedOn) ? joinedOn : null,
+            absentSince: absences.get(person.id) ?? null,
+            isRelative: reach.relatives.has(person.id),
+            attendance: row
+              ? { ...describeNoted(row), version: row.version, isFromSchool: row.isFromSchool }
+              : null,
+          }
+        })
+        .sort(byName),
+    },
+  }
+}
+
+/**
+ * Lists the lessons that the person gives today, and what is already known of each. It names
+ * nobody.
+ */
+export async function listLessonsToCall(rights: Rights, client: QueryClientContract) {
+  const { day } = schoolTime()
+  const teachers = rights
+    .of('attendance.call')
+    .filter(({ scope }) => scope.kind === 'taught')
+    .map(({ personId }) => personId)
+  const lessons = await withDetails(
+    Occurrence.query({ client })
+      .where('heldOn', day)
+      .whereHas('teachers', (teacher) => teacher.whereIn('people.id', teachers))
+  )
+  const calls = await RollCall.query({ client })
+    .whereIn(
+      'occurrenceId',
+      lessons.map(({ id }) => id)
+    )
+    .preload('finisher')
+    .preload('attendances')
+  const callsOf = groupBy(calls, ({ occurrenceId }) => occurrenceId)
+  return {
+    day,
+    lessons: lessons.map((lesson) => {
+      const [call] = callsOf(lesson.id)
+      const count = (state: string) => call.attendances.filter((one) => one.state === state).length
+      return {
+        ...describeLesson(lesson),
+        rollCall: call
+          ? { ...describeCall(call), absent: count('absent'), late: count('late') }
+          : null,
+      }
+    }),
+  }
+}
+
+/**
+ * Lists what was corrected in a lesson, the oldest first, for the pupils that the person can
+ * reach. "isApplied" is false for a note that came too late, and was not kept.
+ */
+export async function listCorrections(id: string, rights: Rights, client: QueryClientContract) {
+  const found = await openLesson(id, rights, client)
+  if (!found) return null
+  const changes = await AttendanceChange.query({ client })
+    .whereHas('attendance', (attendance) =>
+      attendance
+        .whereIn('pupilId', [...found.reach.pupils.keys()])
+        .whereRaw('roll_call_id in (select id from roll_calls where occurrence_id = ?)', [id])
+    )
+    .preload('attendance')
+    .preload('author')
+    .orderBy('createdAt')
+    .orderBy('id')
+  return {
+    grants: found.reach.grants,
+    content: {
+      changes: changes.map((one) => ({
+        id: one.id,
+        pupilId: one.attendance.pupilId,
+        before: one.before,
+        after: one.after,
+        isApplied: one.isApplied,
+        author: describeName(one.author),
+        at: one.createdAt.toUTC().toISO()!,
+      })),
+    },
+  }
+}

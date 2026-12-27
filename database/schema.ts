@@ -100,6 +100,58 @@ export class AlertSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class AttendanceChangeSchema extends UuidModel {
+  static $columns = ['after', 'attendanceId', 'authorId', 'before', 'createdAt', 'id', 'isApplied', 'updatedAt'] as const
+  $columns = AttendanceChangeSchema.$columns
+  @column()
+  declare after: any
+  @column()
+  declare attendanceId: string
+  @column()
+  declare authorId: string
+  @column()
+  declare before: any | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isApplied: boolean
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class AttendanceSchema extends UuidModel {
+  static $columns = ['createdAt', 'exitMinute', 'exitTo', 'id', 'isFromSchool', 'lateMinutes', 'notedBy', 'pupilId', 'returnMinute', 'rollCallId', 'state', 'updatedAt', 'version'] as const
+  $columns = AttendanceSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare exitMinute: number | null
+  @column()
+  declare exitTo: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isFromSchool: boolean
+  @column()
+  declare lateMinutes: number | null
+  @column()
+  declare notedBy: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare returnMinute: number | null
+  @column()
+  declare rollCallId: string
+  @column()
+  declare state: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
 export class CalculationSchema extends UuidModel {
   static $columns = ['authorId', 'bests', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
   $columns = CalculationSchema.$columns
@@ -969,6 +1021,42 @@ export class PersonSchema extends UuidModel {
   declare updatedAt: DateTime
   @column()
   declare usageName: string | null
+}
+
+export class RollCallSubmissionSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'deviceTime', 'id', 'outcome', 'rollCallId', 'updatedAt'] as const
+  $columns = RollCallSubmissionSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deviceTime: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare outcome: any
+  @column()
+  declare rollCallId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class RollCallSchema extends UuidModel {
+  static $columns = ['createdAt', 'finishedAt', 'finishedBy', 'id', 'occurrenceId', 'updatedAt'] as const
+  $columns = RollCallSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare finishedAt: DateTime | null
+  @column()
+  declare finishedBy: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare occurrenceId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class RoomTypeSchema extends UuidModel {

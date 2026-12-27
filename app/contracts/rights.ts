@@ -16,6 +16,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - pupil.timetable: published timetable of a pupil
  * - timetable.change: absences of teachers, outings, and lessons changed on a day
  * - absence.reason: why a teacher is away
+ * - attendance.call: call the pupils of a lesson, and correct it on the same day
+ * - attendance.correct: correct the past days, and read who changed what
  * - display.manage: link the information displays, and choose what they show
  * - display.write: messages of the displays, urgent ones too
  * - alert.start: show a security alert or a drill
@@ -42,6 +44,8 @@ export const ACTIONS = [
   'pupil.timetable',
   'timetable.change',
   'absence.reason',
+  'attendance.call',
+  'attendance.correct',
   'display.manage',
   'display.write',
   'alert.start',
@@ -93,7 +97,13 @@ export const isAdjustable = (key: string): key is RightSetting =>
 const RIGHTS: Record<Role, readonly Action[]> = {
   pupil: ['pupil.identity', 'pupil.record', 'pupil.timetable'],
   guardian: ['pupil.identity', 'pupil.record', 'pupil.timetable'],
-  teacher: ['pupil.identity', 'structure.view', 'timetable.view', 'pupil.timetable'],
+  teacher: [
+    'pupil.identity',
+    'structure.view',
+    'timetable.view',
+    'pupil.timetable',
+    'attendance.call',
+  ],
   supervisor: [
     'pupil.identity',
     'pupil.guardians',
@@ -112,6 +122,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.view',
     'pupil.timetable',
     'timetable.change',
+    'attendance.call',
+    'attendance.correct',
     'display.write',
     'alert.start',
   ],
@@ -133,6 +145,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'pupil.timetable',
     'timetable.change',
     'absence.reason',
+    'attendance.call',
+    'attendance.correct',
     'display.manage',
     'display.write',
     'alert.start',

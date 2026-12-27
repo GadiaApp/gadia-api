@@ -42,6 +42,7 @@ const TermPlansController = () => import('#controllers/term_plans_controller')
 const ClosuresController = () => import('#controllers/closures_controller')
 const PublicationsController = () => import('#controllers/publications_controller')
 const AbsencesController = () => import('#controllers/absences_controller')
+const RollCallsController = () => import('#controllers/roll_calls_controller')
 const DayChangesController = () => import('#controllers/day_changes_controller')
 const DaysController = () => import('#controllers/days_controller')
 const SchedulesController = () => import('#controllers/schedules_controller')
@@ -310,6 +311,19 @@ router
     router.post('/api/group-absences/:id/remove', [AbsencesController, 'removeGroup'])
   })
   .use(middleware.access('timetable.change'))
+
+router
+  .group(() => {
+    router.get('/api/roll-calls/today', [RollCallsController, 'today'])
+    router.get('/api/occurrences/:id/roll-call', [RollCallsController, 'show'])
+    router.put('/api/occurrences/:id/roll-call', [RollCallsController, 'finish'])
+    router.put('/api/occurrences/:id/roll-call/pupils/:pupilId', [RollCallsController, 'note'])
+  })
+  .use(middleware.access('attendance.call'))
+
+router
+  .get('/api/occurrences/:id/roll-call/changes', [RollCallsController, 'changes'])
+  .use(middleware.access('attendance.correct'))
 
 router
   .get('/api/teacher-absences/:id/reason', [AbsencesController, 'reason'])
