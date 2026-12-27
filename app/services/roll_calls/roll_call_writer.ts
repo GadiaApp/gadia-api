@@ -124,7 +124,8 @@ export default class RollCallWriter {
 
     const isMine = ({ pupilId }: PupilEntry) =>
       reach.pupils.has(pupilId) && !reach.relatives.has(pupilId)
-    const kept = await this.merge(call, entries.filter(isMine), reach, isFirst)
+    const list = { reach, isFirst, isLate }
+    const kept = await this.merge(call, entries.filter(isMine), list)
     const ignored = entries.filter((entry) => !isMine(entry)).map(({ pupilId }) => pupilId)
     return this.remember({ ...sending, digest }, call, { kept, ignored })
   }
@@ -143,7 +144,7 @@ export default class RollCallWriter {
     this.checkOpen(lesson)
     check(entry, lesson)
     const call = await this.findCall(lessonId)
-    const kept = await this.merge(call, [entry], reach, false)
+    const kept = await this.merge(call, [entry], { reach, isFirst: false, isLate: false })
     return this.remember({ ...sending, digest }, call, { kept, ignored: [] })
   }
 
@@ -208,9 +209,14 @@ export default class RollCallWriter {
 
   /**
    * Returns the pupils whose former note stays. The first list of a roll call is not a change,
-   * but what comes before or after it is.
+   * but what comes before or after it is. A late list never replaces a note, whatever version
+   * it claims to have seen.
    */
-  private async merge(call: RollCall, entries: PupilEntry[], reach: Reach, isFirst: boolean) {
+  private async merge(
+    call: RollCall,
+    entries: PupilEntry[],
+    { reach, isFirst, isLate }: { reach: Reach; isFirst: boolean; isLate: boolean }
+  ) {
     const options = { client: this.trx }
     const rows = await Attendance.query(options)
       .where('rollCallId', call.id)
@@ -246,7 +252,7 @@ export default class RollCallWriter {
       const { pupilId: _pupil, seen, ...after } = entry
       const before = describeNoted(row)
       if (isSame(before, after)) continue
-      const isApplied = seen === row.version
+      const isApplied = !isLate && seen === row.version
       changes.push({ attendanceId: row.id, authorId, before, after, isApplied })
       if (!isApplied) {
         kept.push(entry.pupilId)

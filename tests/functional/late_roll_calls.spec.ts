@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import testUtils from '@adonisjs/core/services/test_utils'
+import Delegation from '#models/delegation'
 import Enrolment from '#models/enrolment'
 import RollCall from '#models/roll_call'
 import { signInStaff } from '#tests/helpers/family'
@@ -148,5 +149,31 @@ test.group('Roll calls | received another day', (group) => {
     await finish(day.teacher, day.maths.id, again)
     const states = await day.statesOf(day.school.browser)
     assert.equal(states['Nina'], 'absent')
+  })
+
+  test('never replace a note, even with the right version', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const { pupils: _pupils, ...rest } = sending([])
+    const { pupilId, ...late } = entry(day.lea.id, 'late')
+    const noted = `${url(day)}/pupils/${pupilId}`
+    assert.isNull(await codeOf(day.school.browser, 'PUT', noted, { ...rest, ...late }))
+    await waitUntil(client, day, TUESDAY)
+    const list = [entry(day.lea.id, 'present', { seen: 1 }), entry(day.pupilOfMartin.id)]
+    const { kept } = await finish(day.teacher, day.maths.id, sending(list))
+    assert.deepEqual(kept, [day.lea.id])
+    const states = await day.statesOf(day.school.browser)
+    assert.deepEqual(states, { Léa: 'late', Nina: 'present' })
+  })
+
+  test('only come through a loan that covered the day', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const loan = await lendRights(day.martin.id, day.zoe.id, 'attendance.call')
+    await waitUntil(client, day, TUESDAY)
+    const zoe = await signInAs(client, day.zoe.id)
+    const body = sending(listOf(day))
+    await Delegation.query().where('id', loan.id).update({ startsOn: TUESDAY })
+    assert.equal(await refusalOf(zoe, day.maths.id, body), 'E_LESSON_NOT_FOUND')
+    await Delegation.query().where('id', loan.id).update({ startsOn: '2026-10-05' })
+    await finish(zoe, day.maths.id, body)
   })
 })

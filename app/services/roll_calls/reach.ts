@@ -5,7 +5,7 @@ import type Occurrence from '#models/occurrence'
 import { schoolTime } from '#services/calendar'
 import FamilyService from '#services/family_service'
 import { isLent } from '#services/lasting_gain'
-import type { Rights } from '#services/rights_service'
+import RightsService, { type Rights } from '#services/rights_service'
 
 /**
  * How long a list that stayed on a device without a network can still come
@@ -78,6 +78,12 @@ const isGivenOn =
     !(isCancelled && hasOwnTeachers) &&
     teachers.some(({ id }) => id === personId)
 
+/** The same right, of the same person, lent by the same one or by nobody */
+const isLike = (one: Grant) => (other: Grant) =>
+  one.personId === other.personId &&
+  one.lentBy === other.lentBy &&
+  one.scope.kind === other.scope.kind
+
 export const isOwnLesson = (grant: Grant) => grant.scope.kind === 'taught' && !isLent(grant)
 
 /**
@@ -108,7 +114,8 @@ export async function reachOf(
 
 /**
  * What the teacher of a past lesson can still send: the list that they made on the day, on a
- * device without a network. It opens nothing to read.
+ * device without a network. It opens nothing to read. The right must have been theirs on the day
+ * of the lesson, and still be: a loan that begins later opens nothing of the past.
  */
 export async function lateReachOf(
   lesson: Occurrence,
@@ -118,7 +125,11 @@ export async function lateReachOf(
   const { day } = schoolTime()
   const last = DateTime.fromISO(lesson.heldOn).plus({ days: LATE_FOR_DAYS }).toISODate()!
   if (day <= lesson.heldOn || day > last) return null
-  const covering = rights.of('attendance.call').filter(isGivenOn(lesson, lesson.heldOn))
+  const former = await new RightsService().load(rights.personId, lesson.heldOn, client)
+  const isGiven = isGivenOn(lesson, lesson.heldOn)
+  const covering = rights
+    .of('attendance.call')
+    .filter((grant) => isGiven(grant) && former.of('attendance.call').some(isLike(grant)))
   return reachWith(covering, lesson, rights, client)
 }
 
