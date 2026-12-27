@@ -64,6 +64,15 @@ test.group('Roll calls | rights', (group) => {
     assert.deepInclude(refused[0], { personId: day.zoe.id, targetId: day.maths.id })
   })
 
+  test('do not open the lessons of another day to their teacher', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const next = await day.lessonOf(day.courses.maths.id, '2026-10-12')
+    assert.equal(await codeOf(day.teacher, 'GET', urlOf(next)), NOTHING)
+    const body = sending([entry(day.lea.id)])
+    assert.equal(await refusalOf(day.teacher, next.id, body), NOTHING)
+    assert.equal(await refusalOf(day.browser, next.id, body), 'E_LESSON_NOT_BEGUN')
+  })
+
   test('keep the history for the school life and the management', async ({ client, assert }) => {
     const day = await openRollCall(client)
     const changes = `${urlOf(day.maths)}/changes`
