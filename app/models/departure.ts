@@ -1,7 +1,6 @@
 import { column } from '@adonisjs/lucid/orm'
-import { dayColumn } from '#models/day_column'
+import { DepartureSchema } from '#database/schema'
 import type { GroupKind } from '#models/group'
-import UuidModel from '#models/uuid_model'
 
 /**
  * An enrolment as it was before the departure. Without a last day, it went on
@@ -19,13 +18,7 @@ export interface FormerLink {
  * A pupil who leaves the school, or has left it. It disappears when they come
  * back, or when it was a mistake.
  */
-export default class Departure extends UuidModel {
-  @column()
-  declare pupilId: string
-
-  @dayColumn()
-  declare lastDay: string
-
+export default class Departure extends DepartureSchema {
   /**
    * Only those that the departure ended earlier or deleted
    */

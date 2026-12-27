@@ -6,5 +6,5 @@
   "quoteProps": "consistent",
   "trailingComma": "es5",
   "sortPackageJson": false,
-  "ignorePatterns": ["*.md", "bun.lock"]
+  "ignorePatterns": ["*.md", "bun.lock", "database/schema.ts"]
 }

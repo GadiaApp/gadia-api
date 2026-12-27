@@ -1,24 +1,17 @@
-import { belongsTo, column } from '@adonisjs/lucid/orm'
+import { belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { SchoolSettingSchema } from '#database/schema'
 import StoredFile from '#models/stored_file'
-import UuidModel from '#models/uuid_model'
 
 /**
  * What everybody sees of the school, before the sign-in too
  */
-export default class SchoolSettings extends UuidModel {
+export default class SchoolSettings extends SchoolSettingSchema {
   static table = 'school_settings'
-
-  @column()
-  declare name: string | null
-
-  @column()
-  declare logoId: string | null
 
   /**
    * Given by the ministry, once an import was confirmed
    */
-  @column()
   declare officialCode: string | null
 
   @belongsTo(() => StoredFile, { foreignKey: 'logoId' })

@@ -1,29 +1,19 @@
-import { belongsTo, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import { belongsTo, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
+import { GroupSchema } from '#database/schema'
 import Course from '#models/course'
 import Enrolment from '#models/enrolment'
 import HeadTeacher from '#models/head_teacher'
 import Level from '#models/level'
 import SchoolYear from '#models/school_year'
-import UuidModel from '#models/uuid_model'
 
 export type GroupKind = 'class' | 'group'
 
 /**
  * A class, or a group that can mix pupils of several classes.
  */
-export default class Group extends UuidModel {
-  @column()
-  declare schoolYearId: string
-
-  @column()
+export default class Group extends GroupSchema {
   declare kind: GroupKind
-
-  @column()
-  declare name: string
-
-  @column()
-  declare levelId: string | null
 
   @belongsTo(() => SchoolYear)
   declare schoolYear: BelongsTo<typeof SchoolYear>

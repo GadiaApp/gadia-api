@@ -1,9 +1,9 @@
 import type { DateTime } from 'luxon'
 import { belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
+import { ImportSchema } from '#database/schema'
 import ImportFile from '#models/import_file'
 import Person from '#models/person'
-import UuidModel from '#models/uuid_model'
 import type { ItemAction, ItemSubject } from '#services/import/plan_types'
 
 /**
@@ -58,45 +58,30 @@ export interface ItemCount {
 /**
  * Files that a school brings to create or change its people and classes.
  */
-export default class Import extends UuidModel {
-  @column()
-  declare schoolYearId: string
-
-  @column()
-  declare authorId: string
-
-  @column()
+export default class Import extends ImportSchema {
   declare source: ImportSource
 
-  @column()
   declare state: ImportState
 
   /**
    * Who asked for the preview: it depends on their family and their loans
    */
-  @column()
   declare checkerId: string | null
 
   /**
    * Why the last job stopped
    */
-  @column()
   declare failure: ImportFailure | null
 
   /**
    * Tells this preview from any other
    */
-  @column()
   declare fingerprint: string | null
 
   /**
    * How many people somebody still has to recognize
    */
-  @column()
   declare openDoubts: number
-
-  @column.dateTime()
-  declare appliedAt: DateTime | null
 
   @column({ prepare: (value: unknown) => value && JSON.stringify(value) })
   declare counts: ItemCount[] | null
@@ -104,7 +89,6 @@ export default class Import extends UuidModel {
   /**
    * When its files are erased, if nobody has finished it
    */
-  @column.dateTime()
   declare expiresAt: DateTime
 
   @belongsTo(() => Person, { foreignKey: 'authorId' })
