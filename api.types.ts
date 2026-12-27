@@ -4484,6 +4484,14 @@ export interface Api {
     query: {}
     body: {}
     response: {
+      teachers: Array<{
+        subjects: Array<string>
+        hasCourse: boolean
+        id: string
+        firstName: string
+        lastName: string
+      }>
+      groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
       version: number
       unavailabilities: Array<{
         teacherId: string | null

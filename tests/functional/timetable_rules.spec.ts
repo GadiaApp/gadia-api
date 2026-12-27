@@ -41,7 +41,7 @@ test.group('Timetable rules', (group) => {
     assert.lengthOf(unavailabilities, 3)
     assert.equal(version, 3)
 
-    const pupil = { kind: 'teacher', targetIds: [martin.id, lea.id], hours: [] }
+    const pupil = { kind: 'teacher', targetIds: [martin.id, lea.id], hours: [HOURS] }
     assert.equal(await send('hours', pupil), 'E_TEACHER_REFUSED')
     const backwards = { kind: 'teacher', targetIds, hours: [{ ...HOURS, endMinute: 480 }] }
     assert.equal(await send('hours', backwards), 'E_INVALID_RULE')
@@ -201,5 +201,30 @@ test.group('Timetable rules', (group) => {
       const refusal = await codeOf(draft.browser, 'POST', url, { version: 1, fromId })
       assert.equal(refusal, 'E_REFERENCE_NOT_FOUND')
     }
+  })
+  test('come with the names of the year', async ({ client, assert }) => {
+    const draft = await createDraft(client)
+    const { read, send } = await openRules(draft)
+    const { martin, substitute, classB } = draft
+    const { teachers, groups } = await read()
+    const names = teachers.map(({ id, subjects, hasCourse }: any) => [id, subjects, hasCourse])
+    assert.deepInclude(names, [martin.id, ['Mathématiques'], true])
+    assert.deepInclude(groups, { id: classB.id, kind: 'class', name: classB.name })
+
+    const targetIds = [substitute.id]
+    await send('hours', { kind: 'teacher', targetIds, hours: [HOURS] })
+    await Teaching.query().where('teacherId', substitute.id).delete()
+    const after = await read()
+    const gone = after.teachers.find(({ id }: any) => id === substitute.id)
+    assert.containsSubset(gone, { lastName: substitute.lastName, subjects: [], hasCourse: false })
+    const again = { kind: 'teacher', targetIds, hours: [HOURS] }
+    assert.equal(await send('hours', again), 'E_TEACHER_REFUSED')
+    assert.isNull(await send('hours', { ...again, hours: [] }))
+    assert.isNull(await send('limits', { audience: 'teacher', targetIds, limits: [] }))
+    const cleared = await read()
+    assert.notInclude(
+      cleared.teachers.map(({ id }: any) => id),
+      substitute.id
+    )
   })
 })

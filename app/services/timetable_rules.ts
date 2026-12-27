@@ -161,7 +161,7 @@ export default class TimetableRules {
   async replaceHours(kind: TargetKind, targetIds: string[], hours: HoursInput[]) {
     if (hours.some(({ startMinute, endMinute }) => endMinute <= startMinute))
       throw new InvalidRule()
-    if (kind === 'teacher') await this.checkTeachers(targetIds)
+    if (kind === 'teacher' && hours.length > 0) await this.checkTeachers(targetIds)
     const column = COLUMNS[kind]
     const { client, schoolYearId } = this.scope()
     await Unavailability.query({ client })
@@ -180,8 +180,8 @@ export default class TimetableRules {
   async replaceLimits(audience: Audience, targetIds: string[], limits: LimitInput[]) {
     const isSchool = targetIds.length === 0
     if (isSchool && limits.some(({ value }) => value === null)) throw new InvalidRule()
-    if (audience === 'teacher') await this.checkTeachers(targetIds)
-    else await this.checkClasses(targetIds)
+    if (audience === 'class') await this.checkClasses(targetIds)
+    else if (limits.length > 0) await this.checkTeachers(targetIds)
 
     const column = audience === 'teacher' ? 'teacherId' : 'groupId'
     const { client, schoolYearId } = this.scope()
@@ -259,7 +259,7 @@ export default class TimetableRules {
 
   /**
    * Only somebody who has a course this year has hours to respect. Nothing else
-   * is said about anybody.
+   * is said about anybody. Removing constraints is always possible.
    */
   private async checkTeachers(ids: string[]) {
     const { client, schoolYearId } = this.scope()
