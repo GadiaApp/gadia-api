@@ -46,16 +46,35 @@ test.group('Rights | table', (group) => {
 
   const ALL = ['Léa', 'Nina', 'Oscar', 'Paul']
   const TABLE: Record<string, Partial<Record<Action, string[] | true>>> = {
-    'pupil': { 'pupil.identity': ['Oscar'], 'pupil.record': ['Oscar'] },
-    'guardian (full)': { 'pupil.identity': ['Oscar'], 'pupil.record': ['Oscar'] },
-    'guardian (follow)': { 'pupil.identity': ['Oscar'], 'pupil.record': ['Oscar'] },
+    'pupil': {
+      'pupil.identity': ['Oscar'],
+      'pupil.record': ['Oscar'],
+      'pupil.timetable': ['Oscar'],
+    },
+    'guardian (full)': {
+      'pupil.identity': ['Oscar'],
+      'pupil.record': ['Oscar'],
+      'pupil.timetable': ['Oscar'],
+    },
+    'guardian (follow)': {
+      'pupil.identity': ['Oscar'],
+      'pupil.record': ['Oscar'],
+      'pupil.timetable': ['Oscar'],
+    },
     'guardian (none)': {},
-    'teacher': { 'pupil.identity': ['Léa', 'Nina'], 'structure.view': true },
+    'teacher': {
+      'pupil.identity': ['Léa', 'Nina'],
+      'pupil.timetable': ['Léa', 'Nina'],
+      'structure.view': true,
+      'timetable.view': true,
+    },
     'nobody': {},
     'supervisor': {
       'pupil.identity': ALL,
       'pupil.guardians': ALL,
       'structure.view': true,
+      'timetable.view': true,
+      'pupil.timetable': ALL,
     },
     'school_life': {
       'pupil.identity': ALL,
@@ -65,6 +84,8 @@ test.group('Rights | table', (group) => {
       'family_account.manage': ALL,
       'pupil.enrol': ALL,
       'structure.view': true,
+      'timetable.view': true,
+      'pupil.timetable': ALL,
     },
     'management': {
       'pupil.identity': ALL,
@@ -80,6 +101,8 @@ test.group('Rights | table', (group) => {
       'timetable.build': true,
       'structure.manage': true,
       'import.run': true,
+      'timetable.view': true,
+      'pupil.timetable': ALL,
     },
     'admin': {
       'pupil.identity': ALL,
@@ -90,6 +113,7 @@ test.group('Rights | table', (group) => {
       'rights.adjust': true,
       'structure.view': true,
       'structure.manage': true,
+      'timetable.view': true,
     },
   }
 

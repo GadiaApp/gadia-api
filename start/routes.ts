@@ -38,6 +38,8 @@ const SchoolYearsController = () => import('#controllers/school_years_controller
 const TimetablesController = () => import('#controllers/timetables_controller')
 const TermPlansController = () => import('#controllers/term_plans_controller')
 const ClosuresController = () => import('#controllers/closures_controller')
+const PublicationsController = () => import('#controllers/publications_controller')
+const SchedulesController = () => import('#controllers/schedules_controller')
 const LessonPlacesController = () => import('#controllers/lesson_places_controller')
 const TimetableRulesController = () => import('#controllers/timetable_rules_controller')
 const LessonsController = () => import('#controllers/lessons_controller')
@@ -99,6 +101,7 @@ router
     router.post('/api/delegations', [DelegationsController, 'lend'])
     router.delete('/api/delegations/:id', [DelegationsController, 'revoke'])
     router.get('/api/import-templates/:kind', [ImportFilesController, 'showTemplate'])
+    router.get('/api/schedules/mine', [SchedulesController, 'mine'])
   })
   .use(middleware.access('signed_in'))
 
@@ -232,6 +235,10 @@ router
     router.post('/api/timetables/:id/moves', [LessonPlacesController, 'move'])
     router.post('/api/timetables/:id/links', [LessonPlacesController, 'link'])
     router.delete('/api/lesson-links/:id', [LessonPlacesController, 'unlink'])
+    router.get('/api/timetables/:id/publication', [PublicationsController, 'check'])
+    router.post('/api/timetables/:id/publication', [PublicationsController, 'publish'])
+    router.post('/api/timetables/:id/agreements', [PublicationsController, 'accept'])
+    router.delete('/api/conflict-agreements/:id', [PublicationsController, 'withdraw'])
     router.get('/api/years/:id/rules', [TimetableRulesController, 'show'])
     router.put('/api/years/:id/rules/hours', [TimetableRulesController, 'updateHours'])
     router.put('/api/years/:id/rules/limits', [TimetableRulesController, 'updateLimits'])
@@ -239,6 +246,20 @@ router
     router.put('/api/years/:id/rules/places', [TimetableRulesController, 'updatePlaces'])
   })
   .use(middleware.access('timetable.build'))
+
+router
+  .group(() => {
+    router.get('/api/schedules', [SchedulesController, 'school'])
+    router.get('/api/schedules/choices', [SchedulesController, 'choices'])
+    router.get('/api/groups/:id/schedule', [SchedulesController, 'group'])
+    router.get('/api/teachers/:id/schedule', [SchedulesController, 'teacher'])
+    router.get('/api/rooms/:id/schedule', [SchedulesController, 'room'])
+  })
+  .use(middleware.access('timetable.view'))
+
+router
+  .get('/api/pupils/:id/schedule', [SchedulesController, 'pupil'])
+  .use(middleware.access('pupil.timetable'))
 
 router
   .group(() => {

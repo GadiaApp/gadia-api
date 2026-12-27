@@ -16,6 +16,14 @@ export function today(zone = env.get('TZ'), now: DateTime = DateTime.now()): str
 }
 
 /**
+ * Returns the day and the minute of the school.
+ */
+export function schoolTime(zone = env.get('TZ'), now: DateTime = DateTime.now()) {
+  const local = now.setZone(zone)
+  return { day: local.toISODate()!, minute: local.hour * 60 + local.minute }
+}
+
+/**
  * What was allowed in the past stays as it was.
  */
 export function refusePast(day: string, current: string) {

@@ -1,3 +1,4 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { HttpContext } from '@adonisjs/core/http'
 import { ReferenceNotFound } from '#exceptions/structure_exceptions'
 import { changeStructure } from '#services/structure_change'
@@ -43,18 +44,26 @@ export default class TimetableRulesController {
 
   async updatePlaces(ctx: HttpContext) {
     const { params, version, lunch, travels } = await ctx.request.validateUsing(placeRulesValidator)
-    return this.change(ctx, params.id, version, (rules) => rules.replacePlaces(lunch, travels))
+    return this.change(
+      ctx,
+      params.id,
+      version,
+      (rules) => rules.replacePlaces(lunch, travels),
+      TimetableRules.lockEveryYear
+    )
   }
 
   private async change(
     ctx: HttpContext,
     id: string,
     version: number,
-    write: (rules: TimetableRules) => Promise<void>
+    write: (rules: TimetableRules) => Promise<void>,
+    prepare?: (trx: TransactionClientContract) => Promise<void>
   ) {
     await changeStructure(
       ctx,
       async (trx) => {
+        await prepare?.(trx)
         await write(await TimetableRules.open(id, version, trx))
         return { id }
       },

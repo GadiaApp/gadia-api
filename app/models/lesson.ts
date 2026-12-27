@@ -1,4 +1,5 @@
-import { belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
+import { randomUUID } from 'node:crypto'
+import { beforeCreate, belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Course from '#models/course'
 import Group from '#models/group'
@@ -76,6 +77,18 @@ export default class Lesson extends UuidModel {
 
   @column()
   declare version: number
+
+  /**
+   * First lesson that this one was copied from, or itself
+   */
+  @column()
+  declare originId: string
+
+  @beforeCreate()
+  static assignOrigin(lesson: Lesson) {
+    lesson.id ??= randomUUID()
+    lesson.originId ??= lesson.id
+  }
 
   @belongsTo(() => Timetable)
   declare timetable: BelongsTo<typeof Timetable>

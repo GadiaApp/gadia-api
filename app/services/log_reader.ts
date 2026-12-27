@@ -7,6 +7,7 @@ import Course from '#models/course'
 import Group from '#models/group'
 import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
+import Timetable from '#models/timetable'
 import { describeName } from '#services/names'
 import env from '#start/env'
 
@@ -15,7 +16,7 @@ const PER_PAGE = 50
 /**
  * Targets that are not people
  */
-const THINGS = ['group', 'course', 'structure', 'import']
+const THINGS = ['group', 'course', 'structure', 'import', 'timetable']
 
 interface Filters {
   personId?: string
@@ -145,6 +146,12 @@ export default class LogReader {
       .preload('subject')
     const courseNames = new Map(courses.map(({ id, subject }) => [id, subject.name]))
     const groupNames = new Map(groups.map(({ id, name }) => [id, name]))
+    const timetables = await Timetable.findMany(
+      rows
+        .filter(({ targetKind }) => targetKind === 'timetable')
+        .flatMap((row) => row.targetId ?? [])
+    )
+    const timetableNames = new Map(timetables.map(({ id, name }) => [id, name]))
     const accesses = rows.map((row) => {
       const isGroup = row.targetKind === 'group'
       return {
@@ -156,6 +163,7 @@ export default class LogReader {
         targetPerson: THINGS.includes(row.targetKind ?? '') ? null : nameOf(row.targetId),
         targetGroup: isGroup ? (groupNames.get(row.targetId!) ?? null) : null,
         targetCourse: courseNames.get(row.targetId ?? '') ?? null,
+        targetTimetable: timetableNames.get(row.targetId ?? '') ?? null,
         isRefused: row.isRefused,
         isChange: row.isChange,
         exportedRows: row.exportedRows,

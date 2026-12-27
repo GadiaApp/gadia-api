@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { CONFLICT_CODES } from '#models/conflict_agreement'
 import { LESSON_WEEKS } from '#models/lesson'
 import { LINK_KINDS } from '#models/lesson_link'
 import { WEEK_LETTERS } from '#models/week_kind'
@@ -135,4 +136,26 @@ export const linkValidator = vine.create({
   kind: vine.enum(LINK_KINDS),
   isRequired: flag(),
   lessonIds: vine.array(id()).distinct().minLength(2).maxLength(20),
+})
+
+/**
+ * "digest" comes from the check that the person has just read.
+ */
+export const publicationValidator = vine.create({
+  params: params(),
+  digest: vine.string().fixedLength(64),
+})
+
+export const agreementsValidator = vine.create({
+  params: params(),
+  conflicts: vine
+    .array(
+      vine.object({
+        code: vine.enum(CONFLICT_CODES),
+        targetId: id().nullable(),
+        lessonIds: vine.array(id()).distinct().fixedLength(2),
+      })
+    )
+    .minLength(1)
+    .maxLength(500),
 })
