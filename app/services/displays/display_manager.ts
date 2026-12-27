@@ -18,9 +18,11 @@ import Display from '#models/display'
 import DisplayImage from '#models/display_image'
 import DisplayPage from '#models/display_page'
 import DisplayPanel from '#models/display_panel'
-import type { DraftPage } from '#services/displays/display_content'
+import { schoolTime } from '#services/calendar'
+import { isOff, type DraftPage } from '#services/displays/display_content'
 import { checkSettings, type PanelKindName } from '#services/displays/panel_kinds'
 import { byLabel } from '#services/names'
+import { leaveAlerts } from '#services/alerts/alert_displays'
 import type { Rights } from '#services/rights_service'
 
 type GivenPage = Omit<DraftPage, 'id' | 'panels'> & {
@@ -40,8 +42,16 @@ export interface DisplayValues {
   pages: GivenPage[]
 }
 
-const showsAbsences = (pages: { panels: { kind: string }[] }[]) =>
-  pages.some(({ panels }) => panels.some(({ kind }) => kind === 'absent_teachers'))
+/**
+ * Days of absences that the pages show: none, today, or the whole week
+ */
+function absenceDays(pages: { panels: { kind: string; settings: PanelSettings }[] }[]) {
+  const spans = pages
+    .flatMap(({ panels }) => panels)
+    .filter(({ kind }) => kind === 'absent_teachers')
+    .map(({ settings }) => (settings.span === 'week' ? 7 : 1))
+  return Math.max(0, ...spans)
+}
 
 export const isOnline = ({ lastSeenAt }: Pick<Display, 'lastSeenAt'>) =>
   lastSeenAt !== null && lastSeenAt > DateTime.now().minus(OFFLINE_AFTER)
@@ -70,6 +80,7 @@ export async function loadPages(displayId: string, client?: QueryClientContract)
  */
 export async function listTargets(client?: QueryClientContract) {
   const displays = await Display.query({ client }).whereNull('removedAt')
+  const { minute } = schoolTime()
   return displays
     .map((one) => ({
       id: one.id,
@@ -78,6 +89,7 @@ export async function listTargets(client?: QueryClientContract) {
       kind: one.kind,
       orientation: one.orientation,
       isOnline: isOnline(one),
+      isOff: isOff(one, minute),
       lastSeenAt: one.lastSeenAt?.toUTC().toISO() ?? null,
     }))
     .sort(byLabel)
@@ -94,10 +106,13 @@ export default class DisplayManager {
 
   /**
    * Every visitor reads the names of the absent teachers: only the management
-   * turns them on. Somebody else can still change the rest of the display.
+   * itself turns them on, never a lent right. Somebody else can still change the
+   * rest of the display.
    */
   get decidesAbsences() {
-    return this.rights.of('display.manage').some(({ role }) => role === 'management')
+    return this.rights
+      .of('display.manage')
+      .some(({ role, lentBy }) => role === 'management' && lentBy === null)
   }
 
   async open(id: string) {
@@ -108,6 +123,17 @@ export default class DisplayManager {
       .first()
     if (!display) throw new DisplayNotFound()
     return display
+  }
+
+  /**
+   * The row stays for the logs and the messages. Its token stops working at once,
+   * and a door lets its room go. A display never leaves during its own alert.
+   */
+  async remove(id: string) {
+    const display = await this.open(id)
+    const { emptyAlerts } = await leaveAlerts(id, this.trx)
+    await display.merge({ removedAt: DateTime.now(), roomId: null }).save()
+    return { display, emptyAlerts }
   }
 
   /**
@@ -158,7 +184,7 @@ export default class DisplayManager {
    */
   private async check(displayId: string | null, pages: GivenPage[]): Promise<DraftPage[]> {
     const former = displayId ? await loadPages(displayId, this.trx) : []
-    if (showsAbsences(pages) && !showsAbsences(former) && !this.decidesAbsences)
+    if (absenceDays(pages) > absenceDays(former) && !this.decidesAbsences)
       throw new AbsencesRefused()
     const known = new Set(former.map(({ id }) => id))
     const checked: DraftPage[] = []

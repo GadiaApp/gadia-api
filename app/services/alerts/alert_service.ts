@@ -64,7 +64,8 @@ export async function endAlert(id: string, personId: string, trx: TransactionCli
 /**
  * Finds what a display shows of the alerts, or null: an alert that is not for this
  * display changes nothing of its answer. Its end shows for a few minutes, except
- * after an intrusion.
+ * after an intrusion, or while another alert runs elsewhere. An intrusion is not
+ * such an alert: what changes on a public display would tell of it.
  */
 export async function readDisplayAlert(displayId: string, now = DateTime.now()) {
   const alert = await Alert.query()
@@ -81,6 +82,8 @@ export async function readDisplayAlert(displayId: string, now = DateTime.now()) 
     return { id, state: 'running' as const, heading, text, icon, color, isDrill: kind === 'drill' }
   }
   if (kind === 'intrusion' || endedAt.plus({ minutes: alert.overMinutes }) <= now) return null
+  const other = await Alert.query().whereNull('endedAt').whereNot('kind', 'intrusion').first()
+  if (other) return null
   return {
     id,
     state: 'over' as const,

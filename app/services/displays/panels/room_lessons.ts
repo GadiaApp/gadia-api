@@ -34,4 +34,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ hours, rooms }) => hours.length === 0 || rooms.length === 0,
+  empty: { kind: 'room_lessons' as const, hours: [], rooms: [], lessons: [] },
 })

@@ -45,4 +45,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ rooms }) => rooms.length === 0,
+  empty: { kind: 'free_rooms' as const, sites: [], rooms: [] },
 })

@@ -41,4 +41,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ changes }) => changes.length === 0,
+  empty: { kind: 'day_changes' as const, changes: [] },
 })

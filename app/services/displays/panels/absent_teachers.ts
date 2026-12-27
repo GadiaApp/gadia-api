@@ -32,4 +32,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ absences }) => absences.length === 0,
+  empty: { kind: 'absent_teachers' as const, span: 'today' as const, absences: [] },
 })

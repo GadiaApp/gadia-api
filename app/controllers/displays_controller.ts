@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
-import { DateTime } from 'luxon'
 import { DisplayImageTooLarge } from '#exceptions/display_exceptions'
 import Display from '#models/display'
 import { readContent } from '#services/displays/display_content'
@@ -65,15 +64,13 @@ export default class DisplaysController {
     })
   }
 
-  /**
-   * The row stays for the logs and the messages. Its token stops working at once.
-   */
   async remove(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(idValidator)
     return changeDisplays(ctx, MANAGED, async (trx) => {
-      const display = await new DisplayManager(ctx.signedIn.rights, trx).open(params.id)
-      await display.merge({ removedAt: DateTime.now() }).save()
-      return { id: display.id, event: 'display_removed', detail: display.name, result: null }
+      const manager = new DisplayManager(ctx.signedIn.rights, trx)
+      const { display, emptyAlerts } = await manager.remove(params.id)
+      const { id, name } = display
+      return { id, event: 'display_removed', detail: name, result: { emptyAlerts } }
     })
   }
 

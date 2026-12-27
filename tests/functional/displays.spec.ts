@@ -79,7 +79,7 @@ test.group('Displays | link', (group) => {
     assert,
   }) => {
     const { manager, screen, url } = await createDisplay(client)
-    assert.isNull(await codeOf(manager.browser, 'DELETE', url))
+    assert.deepEqual(await dataOf(manager.browser, 'DELETE', url), { emptyAlerts: [] })
     assert.equal(await codeOf(screen, 'GET', '/api/display'), 'E_DISPLAY_UNLINKED')
     assert.isEmpty(await dataOf(manager.browser, 'GET', '/api/displays'))
     assert.isNull(await codeOf(screen, 'POST', '/api/display/code'))

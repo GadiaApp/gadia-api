@@ -13,14 +13,15 @@ export interface ShownMessage {
 }
 
 /**
- * An urgent message ends by itself with the day of the display: the first time
- * that it goes off after the message, or at 20:00 when it is always on.
+ * An urgent message ends by itself in the evening: when the display goes off, or at
+ * 20:00 when it is always on. After that, it ends with the day: it would otherwise
+ * fill the displays of the next one.
  */
 export function urgentEnd(startsAt: DateTime, onUntilMinute: number | null) {
   const start = startsAt.setZone(env.get('TZ'))
   const closing = onUntilMinute ?? USUAL_CLOSING
   const end = start.startOf('day').set({ hour: Math.floor(closing / 60), minute: closing % 60 })
-  return end > start ? end : end.plus({ days: 1 })
+  return end > start ? end : start.startOf('day').plus({ days: 1 })
 }
 
 /**

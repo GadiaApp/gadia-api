@@ -19,6 +19,11 @@ export interface PanelKind<Settings, Content> {
   check: (settings: unknown) => Promise<Settings>
   read: (settings: Settings, context: PanelContext) => Promise<Content>
   isEmpty: (content: Content) => boolean
+
+  /**
+   * What it shows out of the hours of its page
+   */
+  empty: Content
 }
 
 export const definePanel = <Settings, Content>(panel: PanelKind<Settings, Content>) => panel

@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import type { Layout, PageMoment, PanelSettings } from '#contracts/displays'
 import type Display from '#models/display'
 import { readDoor } from '#services/displays/door'
-import { fillPanel, type PanelContent } from '#services/displays/panel_kinds'
+import { emptyPanel, fillPanel, type PanelContent } from '#services/displays/panel_kinds'
 import SchoolDay from '#services/displays/school_day'
 import { listShownMessages } from '#services/displays/shown_messages'
 import SchoolIdentity from '#services/school_identity'
@@ -53,10 +53,20 @@ function isInMoment({ moment, fromMinute, untilMinute }: DraftPage, minute: numb
   return true
 }
 
-const isOff = ({ onFromMinute, onUntilMinute }: Drawn, minute: number) =>
+export const isOff = (
+  { onFromMinute, onUntilMinute }: Pick<Drawn, 'onFromMinute' | 'onUntilMinute'>,
+  minute: number
+) =>
   onFromMinute !== null &&
   onUntilMinute !== null &&
   (minute < onFromMinute || minute >= onUntilMinute)
+
+const emptyPage = ({ id, layout, seconds, panels }: DraftPage): FilledPage => ({
+  id,
+  layout,
+  seconds,
+  panels: panels.map((panel) => ({ id: panel.id, ...emptyPanel(panel) })),
+})
 
 async function readSchool() {
   const { name, logoId } = await new SchoolIdentity().read()
@@ -112,7 +122,8 @@ export async function readContent(
     isOff: isDark,
     weekKind: school.weekKind,
     moment: school.moment,
-    pages: (shown.length > 0 ? shown : filled.slice(0, 1)).map(({ page }) => page),
+    pages:
+      shown.length > 0 || isDark ? shown.map(({ page }) => page) : pages.slice(0, 1).map(emptyPage),
     door: isDoor && !isDark ? await readDoor(display.roomId!, display.showsTeachers, school) : null,
     messages: {
       header: isDark || isDoor ? [] : inPlace('header'),

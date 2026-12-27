@@ -23,4 +23,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ image }) => image === null,
+  empty: { kind: 'image' as const, image: null },
 })

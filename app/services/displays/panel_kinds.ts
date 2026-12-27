@@ -40,6 +40,12 @@ export async function checkSettings(kind: PanelKindName, values: unknown): Promi
 }
 
 /**
+ * The content of a panel that has nothing to show
+ */
+export const emptyPanel = ({ kind }: { kind: string }): PanelContent =>
+  kindOf(kind)?.empty ?? { kind: 'broken' }
+
+/**
  * Fills a panel. One that cannot be read is empty: the others still show.
  */
 export async function fillPanel(

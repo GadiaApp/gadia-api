@@ -299,6 +299,7 @@ export interface Api {
         kind: 'door' | 'hall'
         orientation: 'landscape' | 'portrait'
         isOnline: boolean
+        isOff: boolean
         lastSeenAt: string | null
       }>
       models: Array<{
@@ -373,6 +374,7 @@ export interface Api {
         kind: 'door' | 'hall'
         orientation: 'landscape' | 'portrait'
         isOnline: boolean
+        isOff: boolean
         lastSeenAt: string | null
       }>
       models: Array<{
@@ -1249,6 +1251,7 @@ export interface Api {
         kind: 'door' | 'hall'
         orientation: 'landscape' | 'portrait'
         isOnline: boolean
+        isOff: boolean
         lastSeenAt: string | null
       }>
       messages: Array<{
@@ -1579,7 +1582,7 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {}
-    response: null
+    response: { emptyAlerts: Array<string> }
   }
   'displays.update': {
     method: 'PUT'

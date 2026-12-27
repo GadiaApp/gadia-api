@@ -1494,6 +1494,9 @@
                               "isOnline": {
                                 "type": "boolean"
                               },
+                              "isOff": {
+                                "type": "boolean"
+                              },
                               "lastSeenAt": {
                                 "type": "string",
                                 "nullable": true
@@ -1506,6 +1509,7 @@
                               "kind",
                               "orientation",
                               "isOnline",
+                              "isOff",
                               "lastSeenAt"
                             ]
                           }
@@ -1818,6 +1822,9 @@
                               "isOnline": {
                                 "type": "boolean"
                               },
+                              "isOff": {
+                                "type": "boolean"
+                              },
                               "lastSeenAt": {
                                 "type": "string",
                                 "nullable": true
@@ -1830,6 +1837,7 @@
                               "kind",
                               "orientation",
                               "isOnline",
+                              "isOff",
                               "lastSeenAt"
                             ]
                           }
@@ -6533,6 +6541,9 @@
                               "isOnline": {
                                 "type": "boolean"
                               },
+                              "isOff": {
+                                "type": "boolean"
+                              },
                               "lastSeenAt": {
                                 "type": "string",
                                 "nullable": true
@@ -6545,6 +6556,7 @@
                               "kind",
                               "orientation",
                               "isOnline",
+                              "isOff",
                               "lastSeenAt"
                             ]
                           }
@@ -8169,8 +8181,15 @@
                     },
                     "data": {
                       "type": "object",
-                      "nullable": true,
-                      "enum": [null]
+                      "properties": {
+                        "emptyAlerts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["emptyAlerts"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

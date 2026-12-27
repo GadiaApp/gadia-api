@@ -17,4 +17,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ messages }) => messages.length === 0,
+  empty: { kind: 'messages' as const, messages: [] },
 })

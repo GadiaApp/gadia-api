@@ -51,4 +51,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ dates }) => dates.length === 0,
+  empty: { kind: 'next_dates' as const, dates: [] },
 })
