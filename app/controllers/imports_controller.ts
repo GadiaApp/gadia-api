@@ -35,6 +35,7 @@ const describe = (row: Import) => ({
   createdAt: row.createdAt.toUTC().toISO()!,
   expiresAt: row.expiresAt.toUTC().toISO()!,
   appliedAt: row.appliedAt?.toUTC().toISO() ?? null,
+  timetableId: row.timetableId,
 })
 
 export default class ImportsController {

@@ -11454,6 +11454,10 @@
                         "appliedAt": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "timetableId": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -11474,7 +11478,8 @@
                         "author",
                         "createdAt",
                         "expiresAt",
-                        "appliedAt"
+                        "appliedAt",
+                        "timetableId"
                       ]
                     }
                   },
@@ -11745,6 +11750,10 @@
                           "appliedAt": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "timetableId": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -11759,7 +11768,8 @@
                           "author",
                           "createdAt",
                           "expiresAt",
-                          "appliedAt"
+                          "appliedAt",
+                          "timetableId"
                         ]
                       }
                     }

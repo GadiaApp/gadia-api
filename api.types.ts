@@ -2098,6 +2098,7 @@ export interface Api {
       createdAt: string
       expiresAt: string
       appliedAt: string | null
+      timetableId: string | null
     }>
   }
   'imports.items': {
@@ -2295,6 +2296,7 @@ export interface Api {
       createdAt: string
       expiresAt: string
       appliedAt: string | null
+      timetableId: string | null
     }
   }
   'imports.state': {

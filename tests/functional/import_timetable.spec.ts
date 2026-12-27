@@ -36,7 +36,8 @@ async function sendTimetable(client: ApiClient, lines: string) {
     const errors = await runJobs()
     return code ?? errors[0]?.message ?? null
   }
-  return { ...school, site, items, decide, apply }
+  const read = () => dataOf(browser, 'GET', url)
+  return { ...school, site, items, decide, apply, importOf: read }
 }
 
 const importedOf = (yearId: string) =>
@@ -49,10 +50,8 @@ test.group('Import | timetable', (group) => {
   test('writes a new draft, and touches no other', async ({ client, assert }) => {
     const lines =
       'Mathématiques;2de B;;Lundi;8h;2h;;C12\n' + 'Mathématiques;2de B;;Mardi;9h;;;C12\n'
-    const { yearId, course, site, id, items, decide, apply, list } = await sendTimetable(
-      client,
-      lines
-    )
+    const school = await sendTimetable(client, lines)
+    const { yearId, course, site, id, items, decide, apply, list, importOf, browser } = school
     const [doubt] = await items('?action=doubt')
     assert.equal(await apply(), 'E_DOUBTS_LEFT')
     assert.equal(await decide(doubt.key, site.id), 'E_DECISION_UNKNOWN')
@@ -84,6 +83,11 @@ test.group('Import | timetable', (group) => {
       ]
     )
     assert.isTrue(lessons.every(({ rooms }) => rooms[0].id === room.id))
+    const applied = await importOf()
+    assert.equal(applied.timetableId, draft.id)
+    assert.isNull(await codeOf(browser, 'DELETE', `/api/timetables/${draft.id}`))
+    const kept = await importOf()
+    assert.isNull(kept.timetableId)
   })
 
   test('creates the course that was missing', async ({ client, assert }) => {

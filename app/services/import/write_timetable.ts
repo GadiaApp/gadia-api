@@ -12,12 +12,12 @@ const ROWS_PER_QUERY = 500
 
 /**
  * The lessons of the files, in a draft of their own: the published timetable
- * stays as it is.
+ * stays as it is. Returns this draft, or null when the files have no lesson.
  */
-export async function writeTimetable(context: WriteContext) {
+export async function writeTimetable(context: WriteContext): Promise<string | null> {
   const { trx, year, rights } = context
   const [timetable] = context.pick('timetable', 'add')
-  if (!timetable) return
+  if (!timetable) return null
   const name = await findFreeName(year.id, rights.day, trx)
   const { id: timetableId } = await new TimetableManager(trx).create(year.id, { name })
 
@@ -44,6 +44,7 @@ export async function writeTimetable(context: WriteContext) {
   )
   await insertRows('lesson_teachers', teachers, trx)
   await insertRows('lesson_rooms', rooms, trx)
+  return timetableId
 }
 
 const hoursOf = (values: ItemValues) => ({

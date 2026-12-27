@@ -76,11 +76,11 @@ export default class ImportApplication {
     await writeCourses(context)
     await writeHeadTeachers(context)
     await writeRooms(context)
-    await writeTimetable(context)
+    const timetableId = await writeTimetable(context)
     await writeMemory(context, found.source)
     if (found.source === 'official') await rememberSchool(id, client)
     await eraseContent([id], client)
-    await found.merge({ state: 'applied', appliedAt: DateTime.now() }).save()
+    await found.merge({ state: 'applied', appliedAt: DateTime.now(), timetableId }).save()
   }
 
   /**
