@@ -111,6 +111,7 @@ const WITHOUT_PROOF = [
   'DELETE /api/conflict-agreements/:id',
   'POST /api/timetables/:id/links',
   'DELETE /api/lesson-links/:id',
+  'POST /api/years/:id/rules/copy',
   'PUT /api/years/:id/rules/hours',
   'PUT /api/years/:id/rules/limits',
   'PUT /api/years/:id/rules/subjects',
