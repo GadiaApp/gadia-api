@@ -252,6 +252,7 @@ router
     router.post('/api/timetables/:id/agreements', [PublicationsController, 'accept'])
     router.delete('/api/conflict-agreements/:id', [PublicationsController, 'withdraw'])
     router.get('/api/years/:id/rules', [TimetableRulesController, 'show'])
+    router.post('/api/years/:id/rules/copy', [TimetableRulesController, 'copy'])
     router.put('/api/years/:id/rules/hours', [TimetableRulesController, 'updateHours'])
     router.put('/api/years/:id/rules/limits', [TimetableRulesController, 'updateLimits'])
     router.put('/api/years/:id/rules/subjects', [TimetableRulesController, 'updateSubjects'])

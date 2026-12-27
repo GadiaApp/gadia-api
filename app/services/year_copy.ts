@@ -7,7 +7,11 @@ import SchoolYear from '#models/school_year'
 import { bulkInsert } from '#services/bulk_insert'
 import { lockOpenYear } from '#services/school_calendar'
 
-const nameKey = ({ kind, name }: Pick<Group, 'kind' | 'name'>) => `${kind} ${name.toLowerCase()}`
+/**
+ * A class or a group keeps its name from year to year, not its identifier.
+ */
+export const nameKey = ({ kind, name }: Pick<Group, 'kind' | 'name'>) =>
+  `${kind} ${name.toLowerCase()}`
 
 const courseKey = (subjectId: string, groupIds: string[]) =>
   [subjectId, ...groupIds.toSorted()].join(' ')

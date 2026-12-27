@@ -4469,6 +4469,14 @@ export interface Api {
     }
     response: null
   }
+  'timetable_rules.copy': {
+    method: 'POST'
+    url: '/api/years/:id/rules/copy'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string; fromId: string }
+    response: { copied: number; teachersLeft: number; version: number }
+  }
   'timetable_rules.show': {
     method: 'GET'
     url: '/api/years/:id/rules'

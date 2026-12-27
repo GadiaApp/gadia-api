@@ -18,6 +18,7 @@ import Teaching from '#models/teaching'
 import Unavailability from '#models/unavailability'
 import type { WeekLetter } from '#models/week_kind'
 import { bulkInsert } from '#services/bulk_insert'
+import RulesCopy from '#services/rules_copy'
 import { lockOpenYear } from '#services/school_calendar'
 
 export type TargetKind = 'teacher' | 'group' | 'room'
@@ -242,6 +243,14 @@ export default class TimetableRules {
     await SiteTravel.query({ client }).delete()
     await bulkInsert(SiteTravel, rows, this.trx)
     await SchoolYear.query({ client }).whereNot('id', schoolYearId).increment('rules_version', 1)
+  }
+
+  /**
+   * The travels are those of every year: they are already there.
+   */
+  async copyFrom(fromId: string) {
+    const copy = await RulesCopy.open(this.year.id, fromId, this.trx)
+    return copy.run()
   }
 
   private scope() {

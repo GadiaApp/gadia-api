@@ -24483,6 +24483,97 @@
         }
       }
     },
+    "/api/years/{id}/rules/copy": {
+      "post": {
+        "operationId": "timetable_rules.copy",
+        "summary": "timetable_rules.copy",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "fromId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["version", "fromId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "copied": {
+                          "type": "number"
+                        },
+                        "teachersLeft": {
+                          "type": "number"
+                        },
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["copied", "teachersLeft", "version"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/years/{id}/rules": {
       "get": {
         "operationId": "timetable_rules.show",
