@@ -1,5 +1,7 @@
 import { DateTime } from 'luxon'
-import { column } from '@adonisjs/lucid/orm'
+import { belongsTo, column } from '@adonisjs/lucid/orm'
+import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import Person from '#models/person'
 import UuidModel from '#models/uuid_model'
 
 export const CONFLICT_CODES = ['teacher_busy', 'pupils_busy', 'room_busy'] as const
@@ -34,6 +36,9 @@ export default class ConflictAgreement extends UuidModel {
 
   @column()
   declare acceptedBy: string
+
+  @belongsTo(() => Person, { foreignKey: 'acceptedBy' })
+  declare author: BelongsTo<typeof Person>
 
   @column.dateTime()
   declare acceptedAt: DateTime

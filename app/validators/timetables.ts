@@ -62,7 +62,7 @@ export const timetableChangeValidator = vine.create({
 })
 
 /**
- * The same lessons for each of the courses
+ * The same lessons for each of the courses, added to theirs or instead of them
  */
 export const newLessonsValidator = vine.create({
   params: params(),
@@ -79,6 +79,7 @@ export const newLessonsValidator = vine.create({
     )
     .minLength(1)
     .maxLength(10),
+  isReplacing: flag().optional(),
 })
 
 export const lessonChangeValidator = vine.create({

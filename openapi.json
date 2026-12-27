@@ -7068,6 +7068,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "isReplacing": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "lessons": {
                     "type": "array",
                     "items": {
@@ -10527,6 +10531,107 @@
                         "endsOn": {
                           "type": "string"
                         },
+                        "differences": {
+                          "type": "object",
+                          "properties": {
+                            "lessons": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["added", "changed", "moved", "removed"]
+                                  },
+                                  "courseId": {
+                                    "type": "string"
+                                  },
+                                  "groupIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "before": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekday": {
+                                        "type": "number"
+                                      },
+                                      "startMinute": {
+                                        "type": "number"
+                                      },
+                                      "endMinute": {
+                                        "type": "number"
+                                      },
+                                      "week": {
+                                        "type": "string",
+                                        "enum": ["a", "b", null],
+                                        "nullable": true
+                                      },
+                                      "roomIds": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "weekday",
+                                      "startMinute",
+                                      "endMinute",
+                                      "week",
+                                      "roomIds"
+                                    ],
+                                    "nullable": true
+                                  },
+                                  "after": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekday": {
+                                        "type": "number"
+                                      },
+                                      "startMinute": {
+                                        "type": "number"
+                                      },
+                                      "endMinute": {
+                                        "type": "number"
+                                      },
+                                      "week": {
+                                        "type": "string",
+                                        "enum": ["a", "b", null],
+                                        "nullable": true
+                                      },
+                                      "roomIds": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "weekday",
+                                      "startMinute",
+                                      "endMinute",
+                                      "week",
+                                      "roomIds"
+                                    ],
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["kind", "courseId", "groupIds", "before", "after"]
+                              }
+                            },
+                            "pupilCount": {
+                              "type": "number"
+                            },
+                            "teacherCount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["lessons", "pupilCount", "teacherCount"],
+                          "nullable": true
+                        },
                         "replaced": {
                           "type": "array",
                           "items": {
@@ -10564,7 +10669,19 @@
                                     "type": "string"
                                   },
                                   "acceptedBy": {
-                                    "type": "string"
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
                                   },
                                   "acceptedAt": {
                                     "type": "string"
@@ -10621,6 +10738,44 @@
                               }
                             },
                             "required": ["agreement", "code", "level", "targetId", "lessonIds"]
+                          }
+                        },
+                        "keptChanges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "occurrenceId": {
+                                "type": "string"
+                              },
+                              "courseId": {
+                                "type": "string"
+                              },
+                              "heldOn": {
+                                "type": "string"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "isCancelled": {
+                                "type": "boolean"
+                              },
+                              "isMoved": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "occurrenceId",
+                              "courseId",
+                              "heldOn",
+                              "startMinute",
+                              "endMinute",
+                              "isCancelled",
+                              "isMoved"
+                            ]
                           }
                         },
                         "lostChanges": {
@@ -10712,9 +10867,11 @@
                         "digest",
                         "startsOn",
                         "endsOn",
+                        "differences",
                         "replaced",
                         "unplacedIds",
                         "issues",
+                        "keptChanges",
                         "lostChanges",
                         "troubledChanges"
                       ]

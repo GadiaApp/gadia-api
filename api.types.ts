@@ -1328,6 +1328,7 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      isReplacing?: boolean | number | string | null
       lessons: Array<{
         roomTypeId?: string | null
         count: number | string
@@ -1995,10 +1996,37 @@ export interface Api {
       digest: string
       startsOn: string
       endsOn: string
+      differences: {
+        lessons: Array<{
+          kind: 'added' | 'changed' | 'moved' | 'removed'
+          courseId: string
+          groupIds: Array<string>
+          before: {
+            weekday: number
+            startMinute: number
+            endMinute: number
+            week: 'a' | 'b' | null
+            roomIds: Array<string>
+          } | null
+          after: {
+            weekday: number
+            startMinute: number
+            endMinute: number
+            week: 'a' | 'b' | null
+            roomIds: Array<string>
+          } | null
+        }>
+        pupilCount: number
+        teacherCount: number
+      } | null
       replaced: Array<{ id: string; name: string; endsOn: string | null }>
       unplacedIds: Array<string>
       issues: Array<{
-        agreement: { id: string; acceptedBy: string; acceptedAt: string } | null
+        agreement: {
+          id: string
+          acceptedBy: { id: string; firstName: string; lastName: string }
+          acceptedAt: string
+        } | null
         code:
           | 'day_minutes'
           | 'day_span'
@@ -2030,6 +2058,15 @@ export interface Api {
         level: 'conflict' | 'required' | 'wished'
         targetId: string | null
         lessonIds: Array<string>
+      }>
+      keptChanges: Array<{
+        occurrenceId: string
+        courseId: string
+        heldOn: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        isMoved: boolean
       }>
       lostChanges: Array<{
         occurrenceId: string
