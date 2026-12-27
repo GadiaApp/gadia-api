@@ -9081,10 +9081,6 @@
                           "type": "string",
                           "enum": ["one", "three", "two"]
                         },
-                        "moment": {
-                          "type": "string",
-                          "enum": ["afternoon", "always", "morning", "range"]
-                        },
                         "panels": {
                           "type": "array",
                           "items": {
@@ -9162,6 +9158,10 @@
                             "required": ["kind", "settings"]
                           }
                         },
+                        "moment": {
+                          "type": "string",
+                          "enum": ["afternoon", "always", "morning", "range"]
+                        },
                         "fromMinute": {
                           "anyOf": [
                             {
@@ -9188,8 +9188,8 @@
                       "required": [
                         "seconds",
                         "layout",
-                        "moment",
                         "panels",
+                        "moment",
                         "fromMinute",
                         "untilMinute"
                       ]
@@ -10329,10 +10329,6 @@
                           "type": "string",
                           "enum": ["one", "three", "two"]
                         },
-                        "moment": {
-                          "type": "string",
-                          "enum": ["afternoon", "always", "morning", "range"]
-                        },
                         "panels": {
                           "type": "array",
                           "items": {
@@ -10410,6 +10406,10 @@
                             "required": ["kind", "settings"]
                           }
                         },
+                        "moment": {
+                          "type": "string",
+                          "enum": ["afternoon", "always", "morning", "range"]
+                        },
                         "fromMinute": {
                           "anyOf": [
                             {
@@ -10436,8 +10436,8 @@
                       "required": [
                         "seconds",
                         "layout",
-                        "moment",
                         "panels",
+                        "moment",
                         "fromMinute",
                         "untilMinute"
                       ]
