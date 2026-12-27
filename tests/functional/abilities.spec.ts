@@ -34,6 +34,8 @@ const OPENED = {
   'structure.manage': ['POST', '/api/levels'],
   'import.run': ['GET', '/api/imports'],
   'timetable.build': ['GET', `/api/timetables/${randomUUID()}/lessons`],
+  'timetable.view': ['GET', '/api/schedules/choices'],
+  'pupil.timetable': ['GET', `/api/pupils/${randomUUID()}/schedule`],
 } as const
 
 async function codeOf(answer: ReturnType<TestBrowser['send']>): Promise<string | null> {

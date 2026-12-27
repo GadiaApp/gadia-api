@@ -27,6 +27,7 @@ import AccountService from '#services/account_service'
 import { bulkInsert } from '#services/bulk_insert'
 import { buildDemoSchool } from '#services/demo_school/build'
 import type { DemoStructure } from '#services/demo_school/structure'
+import { publishDemoTimetable } from '#services/demo_school/publish'
 import type { DemoTimetable } from '#services/demo_school/timetable'
 
 async function saveStructure(structure: DemoStructure, trx: TransactionClientContract) {
@@ -102,6 +103,9 @@ export async function saveDemoSchool(day: string) {
         level_id: levelId,
       }))
     )
+
+    const manager = school.staffRoles.find(({ role }) => role === 'management')!
+    await publishDemoTimetable(school.timetable.timetables[0].id, manager.personId, trx)
 
     const ids = school.people.map(({ id }) => id)
     const accounts = await new AccountService().create(ids, trx)

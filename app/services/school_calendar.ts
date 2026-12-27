@@ -17,6 +17,7 @@ import Term from '#models/term'
 import TermPlan from '#models/term_plan'
 import WeekKind from '#models/week_kind'
 import { today } from '#services/calendar'
+import { syncOccurrences } from '#services/occurrences/sync'
 import { lockRow } from '#services/structure_change'
 import { listWeeks } from '#services/year_weeks'
 
@@ -148,6 +149,7 @@ export default class SchoolCalendar {
     if (!isMoved) return
     await moveLinks(year, former, this.client)
     await this.dropWeeksOutside(year)
+    await this.sync(year)
   }
 
   /**
@@ -184,7 +186,10 @@ export default class SchoolCalendar {
   async createClosure(yearId: string, values: Closure) {
     const year = await this.openYear(yearId)
     checkInside(values, year)
-    return ClosedPeriod.create({ ...values, schoolYearId: year.id }, { client: this.client })
+    const closure = { ...values, schoolYearId: year.id }
+    const created = await ClosedPeriod.create(closure, { client: this.client })
+    await this.sync(year)
+    return created
   }
 
   /**
@@ -204,6 +209,7 @@ export default class SchoolCalendar {
       missing.map((closure) => ({ ...closure, schoolYearId: year.id })),
       { client: this.client }
     )
+    await this.sync(year)
     return missing.length
   }
 
@@ -212,11 +218,20 @@ export default class SchoolCalendar {
     closure.merge(values)
     checkInside(closure, year)
     await closure.save()
+    await this.sync(year)
   }
 
   async removePart(model: typeof TermPlan | typeof ClosedPeriod, id: string) {
-    const { row } = await this.openPart(model, id)
+    const { row, year } = await this.openPart(model, id)
     await row.delete()
+    if (row instanceof ClosedPeriod) await this.sync(year)
+  }
+
+  /**
+   * The real lessons to come follow the calendar.
+   */
+  private sync(year: SchoolYear) {
+    return syncOccurrences(year.id, this.client)
   }
 
   private async dropWeeksOutside(year: SchoolYear) {

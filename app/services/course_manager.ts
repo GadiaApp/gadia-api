@@ -14,6 +14,7 @@ import type SchoolYear from '#models/school_year'
 import Teaching from '#models/teaching'
 import { dayBefore } from '#services/calendar'
 import { isOnlyLent } from '#services/lasting_gain'
+import { syncOccurrences } from '#services/occurrences/sync'
 import PersonScope from '#services/person_scope'
 import type { Rights } from '#services/rights_service'
 import { workersAmong } from '#services/role_service'
@@ -91,6 +92,7 @@ export default class CourseManager {
     const { subjectId, weeklyMinutes } = input
     await course.merge({ subjectId, weeklyMinutes, version: version + 1 }).save()
     await this.fill(course, year, input)
+    await syncOccurrences(year.id, this.trx, [course.id])
   }
 
   /**

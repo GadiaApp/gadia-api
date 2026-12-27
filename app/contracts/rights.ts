@@ -12,6 +12,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - structure.manage: change them
  * - import.run: create or change people and classes from files
  * - timetable.build: read and change the drafts of the timetable. It opens no pupil.
+ * - timetable.view: published timetable of a class, a teacher or a room. It opens no pupil.
+ * - pupil.timetable: published timetable of a pupil
  */
 export const ACTIONS = [
   'pupil.identity',
@@ -29,6 +31,8 @@ export const ACTIONS = [
   'structure.manage',
   'import.run',
   'timetable.build',
+  'timetable.view',
+  'pupil.timetable',
 ] as const
 
 export type Action = (typeof ACTIONS)[number]
@@ -73,10 +77,16 @@ export const isAdjustable = (key: string): key is RightSetting =>
   (ADJUSTABLE as readonly string[]).includes(key)
 
 const RIGHTS: Record<Role, readonly Action[]> = {
-  pupil: ['pupil.identity', 'pupil.record'],
-  guardian: ['pupil.identity', 'pupil.record'],
-  teacher: ['pupil.identity', 'structure.view'],
-  supervisor: ['pupil.identity', 'pupil.guardians', 'structure.view'],
+  pupil: ['pupil.identity', 'pupil.record', 'pupil.timetable'],
+  guardian: ['pupil.identity', 'pupil.record', 'pupil.timetable'],
+  teacher: ['pupil.identity', 'structure.view', 'timetable.view', 'pupil.timetable'],
+  supervisor: [
+    'pupil.identity',
+    'pupil.guardians',
+    'structure.view',
+    'timetable.view',
+    'pupil.timetable',
+  ],
   school_life: [
     'pupil.identity',
     'pupil.record',
@@ -85,6 +95,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'family_account.manage',
     'pupil.enrol',
     'structure.view',
+    'timetable.view',
+    'pupil.timetable',
   ],
   management: [
     'pupil.identity',
@@ -100,6 +112,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'structure.manage',
     'import.run',
     'timetable.build',
+    'timetable.view',
+    'pupil.timetable',
   ],
   admin: [
     'pupil.identity',
@@ -110,6 +124,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'rights.adjust',
     'structure.view',
     'structure.manage',
+    'timetable.view',
   ],
 }
 
@@ -127,16 +142,18 @@ export const seesProtected = ({ role }: Grant) => role === 'school_life' || role
 
 /**
  * Rights that decide on those of other people stay with their holder. All the
- * staff already has the last one.
+ * staff already has the last two.
  */
-const NEVER_LENT: Action[] = ['staff.manage', 'rights.adjust', 'structure.view']
+const NEVER_LENT: Action[] = ['staff.manage', 'rights.adjust', 'structure.view', 'timetable.view']
 
 export const isLendable = (action: Action) => !NEVER_LENT.includes(action)
 
 /**
- * Reading a list of rooms tells nothing about anybody: the log would only grow.
+ * Reading a list of rooms tells nothing about anybody, and everybody at work
+ * looks at the timetables several times a day: the log would only grow.
  */
-export const isReadingLogged = (action: Action) => action !== 'structure.view'
+export const isReadingLogged = (action: Action) =>
+  action !== 'structure.view' && action !== 'timetable.view'
 
 function scopeOf({ role, levelIds }: HeldRole): Scope {
   if (role === 'pupil') return { kind: 'self' }

@@ -9,6 +9,7 @@ import WeekKind, { type WeekLetter } from '#models/week_kind'
 import { bulkInsert } from '#services/bulk_insert'
 import DayGrid, { type Slot } from '#services/day_grid'
 import { unplace } from '#services/lesson_place'
+import { syncOccurrences } from '#services/occurrences/sync'
 import { lockOpenYear } from '#services/school_calendar'
 import { listWeeks } from '#services/year_weeks'
 
@@ -101,4 +102,5 @@ export async function saveWeeks(
   const rows = weeks.map((week) => ({ id: randomUUID(), schoolYearId: yearId, ...week }))
   await bulkInsert(WeekKind, rows, trx)
   await year.merge({ weeksVersion: version + 1 }).save()
+  await syncOccurrences(yearId, trx)
 }

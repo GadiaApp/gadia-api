@@ -3,6 +3,7 @@ import { ChangedMeanwhile, ReferenceNotFound } from '#exceptions/structure_excep
 import { InvalidPlace, LessonLocked } from '#exceptions/timetable_exceptions'
 import Lesson from '#models/lesson'
 import type { WeekLetter } from '#models/week_kind'
+import { dropAgreements } from '#services/conflict_agreements'
 import { NO_PLACE } from '#services/lesson_place'
 import { lockDraft } from '#services/timetable_manager'
 import { type Moves } from '#services/week_board/board'
@@ -66,6 +67,7 @@ export async function moveLessons(
   if (places.keys().some((id) => board.blockOf(id).some((member) => !places.has(member))))
     throw new InvalidPlace()
 
+  await dropAgreements([...places.keys()], trx)
   for (const { id, version, place, roomIds } of moves) {
     const lesson = rows.get(id)!
     const placed = places.get(id)

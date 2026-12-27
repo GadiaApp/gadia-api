@@ -65,7 +65,7 @@ function listSlots(): Slot[] {
 
 /**
  * Describes the hours of the fictional school, its weeks A and B, and a draft
- * whose lessons are not placed yet.
+ * whose lessons are placed when it is saved.
  */
 export function buildDemoTimetable(
   year: Period & { id: string },
@@ -87,7 +87,7 @@ export function buildDemoTimetable(
     weekKinds: weeks.flatMap(({ monday, kind }) =>
       kind ? [{ id: idOf('week', monday), schoolYearId, monday, kind }] : []
     ),
-    timetables: [{ id: timetableId, schoolYearId, name: 'Brouillon de rentrée', startsOn, endsOn }],
+    timetables: [{ id: timetableId, schoolYearId, name: 'Rentrée', startsOn, endsOn }],
     loadLimits: LIMITS.map(({ audience, kind, value, isRequired }) => ({
       id: idOf('limit', `${startsOn}:${audience}:${kind}`),
       schoolYearId,
@@ -98,15 +98,19 @@ export function buildDemoTimetable(
     })),
     lunchRules: [{ id: idOf('lunch', startsOn), schoolYearId, ...LUNCH }],
     lessons: courses.flatMap(({ id: courseId, isShared }) =>
-      PATTERNS[isShared ? 'shared' : 'alone'].map(({ slotCount, weeks: lessonWeeks }, index) => ({
-        id: idOf('lesson', `${courseId}:${index}`),
-        timetableId,
-        schoolYearId,
-        courseId,
-        slotCount,
-        countedMinutes: slotCount * COUNTED_MINUTES,
-        weeks: lessonWeeks,
-      }))
+      PATTERNS[isShared ? 'shared' : 'alone'].map(({ slotCount, weeks: lessonWeeks }, index) => {
+        const id = idOf('lesson', `${courseId}:${index}`)
+        return {
+          id,
+          originId: id,
+          timetableId,
+          schoolYearId,
+          courseId,
+          slotCount,
+          countedMinutes: slotCount * COUNTED_MINUTES,
+          weeks: lessonWeeks,
+        }
+      })
     ),
   }
 }

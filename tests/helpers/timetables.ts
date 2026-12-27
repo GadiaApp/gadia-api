@@ -4,6 +4,7 @@ import Lesson from '#models/lesson'
 import SchoolYear from '#models/school_year'
 import { findCourse } from '#tests/helpers/courses'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
+import type { TestBrowser } from '#tests/helpers/browser'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 
 const MORNING = [480, 540, 610, 670]
@@ -62,3 +63,23 @@ export async function placeLesson(id: string, startMinute: number, endMinute: nu
 
 export const createNextYear = () =>
   SchoolYear.create({ name: '2027-2028', startsOn: '2027-09-01', endsOn: '2028-08-31' })
+
+/**
+ * Places lessons of a draft, then publishes it after the check that a person
+ * would read. Returns the refusal, or null.
+ */
+export async function publishDraft(
+  browser: TestBrowser,
+  timetableId: string,
+  places: { id: string; weekday: number; startMinute: number; week?: string }[] = []
+) {
+  const url = `/api/timetables/${timetableId}`
+  if (places.length > 0) {
+    const { lessons } = await dataOf(browser, 'GET', `${url}/lessons`)
+    const versions = new Map(lessons.map(({ id, version }: any) => [id, version]))
+    const moves = places.map(({ id, ...place }) => ({ id, version: versions.get(id), place }))
+    await dataOf(browser, 'POST', `${url}/moves`, { moves })
+  }
+  const { digest } = await dataOf(browser, 'GET', `${url}/publication`)
+  return codeOf(browser, 'POST', `${url}/publication`, { digest })
+}

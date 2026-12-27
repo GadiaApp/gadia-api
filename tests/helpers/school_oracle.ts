@@ -160,7 +160,7 @@ export async function saveSchool(school: DrawnSchool, trx: TransactionClientCont
 }
 
 const STAFF_ACTIONS: Record<StaffRoleName, Action[]> = {
-  supervisor: ['pupil.identity', 'pupil.guardians'],
+  supervisor: ['pupil.identity', 'pupil.guardians', 'pupil.timetable'],
   school_life: [
     'pupil.identity',
     'pupil.record',
@@ -168,6 +168,7 @@ const STAFF_ACTIONS: Record<StaffRoleName, Action[]> = {
     'person.update',
     'family_account.manage',
     'pupil.enrol',
+    'pupil.timetable',
   ],
   management: [
     'pupil.identity',
@@ -176,6 +177,7 @@ const STAFF_ACTIONS: Record<StaffRoleName, Action[]> = {
     'person.update',
     'family_account.manage',
     'pupil.enrol',
+    'pupil.timetable',
     'log.read',
   ],
   admin: ['pupil.identity', 'family_account.manage', 'staff.manage', 'log.read', 'rights.adjust'],
@@ -191,7 +193,7 @@ export function expectedPupils(school: DrawnSchool, personId: string, action: Ac
   const groupOf = (id: string) => school.groups.find((group) => group.id === id)!
   const isCurrent = (groupId: string) => groupOf(groupId).schoolYearId === school.years[1].id
   const found = new Set<string>()
-  const isForFamilies = action === 'pupil.identity' || action === 'pupil.record'
+  const isForFamilies = ['pupil.identity', 'pupil.record', 'pupil.timetable'].includes(action)
 
   const isOfThisYear = (pupil: string) =>
     school.enrolments.some(({ pupilId, groupId }) => pupilId === pupil && isCurrent(groupId))
@@ -207,7 +209,8 @@ export function expectedPupils(school: DrawnSchool, personId: string, action: Ac
     const counts = teaching.teacherId === personId && isActive(teaching)
     const { groupIds, schoolYearId } = school.courses.find(({ id }) => id === teaching.courseId)!
     const isThisYear = schoolYearId === school.years[1].id
-    if (action !== 'pupil.identity' || !counts || !isThisYear) continue
+    const isForTeachers = action === 'pupil.identity' || action === 'pupil.timetable'
+    if (!isForTeachers || !counts || !isThisYear) continue
     for (const enrolment of school.enrolments) {
       if (groupIds.includes(enrolment.groupId) && isActive(enrolment)) {
         found.add(enrolment.pupilId)

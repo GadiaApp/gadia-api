@@ -6,11 +6,16 @@ import {
   StructureNotFound,
 } from '#exceptions/structure_exceptions'
 import { NotDraft } from '#exceptions/timetable_exceptions'
+import ConflictAgreement from '#models/conflict_agreement'
+import DaySlot from '#models/day_slot'
 import Lesson from '#models/lesson'
 import LessonLink from '#models/lesson_link'
 import Timetable from '#models/timetable'
 import { bulkInsert } from '#services/bulk_insert'
+import { today } from '#services/calendar'
+import DayGrid from '#services/day_grid'
 import { insertLink } from '#services/lesson_link_writer'
+import { unplace } from '#services/lesson_place'
 import { checkInside, lockOpenYear } from '#services/school_calendar'
 import { lockRow } from '#services/structure_change'
 
@@ -49,6 +54,9 @@ export async function lockDraft(id: string, trx: TransactionClientContract) {
 export default class TimetableManager {
   constructor(private trx: TransactionClientContract) {}
 
+  /**
+   * The copy of a timetable that is over goes on until the end of the year.
+   */
   async create(yearId: string, { name, startsOn, endsOn, fromId }: TimetableInput) {
     const { trx: client } = this
     const year = await lockOpenYear(yearId, client)
@@ -58,7 +66,8 @@ export default class TimetableManager {
     if (fromId && !from) throw new ReferenceNotFound()
 
     const model = from ?? year
-    const dates = { startsOn: startsOn ?? model.startsOn, endsOn: endsOn ?? model.endsOn }
+    const lastDay = model.endsOn < today() ? year.endsOn : model.endsOn
+    const dates = { startsOn: startsOn ?? model.startsOn, endsOn: endsOn ?? lastDay }
     checkInside(dates, year)
     const values = { schoolYearId: yearId, name, state: 'draft' as const, ...dates }
     const timetable = await Timetable.create(values, { client })
@@ -106,6 +115,8 @@ export default class TimetableManager {
       )
     }
     await this.copyLessonLinks(fromId, timetableId, copies)
+    await this.copyAgreements(fromId, timetableId, copies)
+    await this.unplaceOffGrid(lessons, copies)
   }
 
   private async copyLessonLinks(fromId: string, timetableId: string, copies: Map<string, string>) {
@@ -117,5 +128,39 @@ export default class TimetableManager {
       const lessonIds = lessons.map(({ id }) => copies.get(id)!)
       await insertLink(timetableId, { kind, isRequired, lessonIds }, client)
     }
+  }
+
+  private async copyAgreements(fromId: string, timetableId: string, copies: Map<string, string>) {
+    const { trx: client } = this
+    const agreements = await ConflictAgreement.query({ client }).where('timetableId', fromId)
+    const rows = agreements.map((one) => {
+      const pair = [copies.get(one.lessonId)!, copies.get(one.otherLessonId)!]
+      const [lessonId, otherLessonId] = pair.toSorted()
+      const { code, targetId, acceptedBy, acceptedAt } = one
+      return { timetableId, code, targetId, lessonId, otherLessonId, acceptedBy, acceptedAt }
+    })
+    await ConflictAgreement.createMany(rows, { client })
+  }
+
+  /**
+   * The hours of the days may have changed since the timetable was published.
+   */
+  private async unplaceOffGrid(lessons: Lesson[], copies: Map<string, string>) {
+    const [first] = lessons
+    if (!first) return
+    const slots = await DaySlot.query({ client: this.trx }).where(
+      'schoolYearId',
+      first.schoolYearId
+    )
+    const grid = new DayGrid(slots)
+    const lost = lessons.filter(({ weekday, startMinute, endMinute, slotCount }) => {
+      if (weekday === null) return false
+      const place = { weekday, startMinute: startMinute!, endMinute: endMinute! }
+      return !grid.holds(place, slotCount)
+    })
+    await unplace(
+      lost.map(({ id }) => copies.get(id)!),
+      this.trx
+    )
   }
 }

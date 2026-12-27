@@ -2,6 +2,8 @@ import { test } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { readSchedule } from '#services/schedules'
+import { onSchoolDay } from '#tests/helpers/school_day'
 import { readRules } from '#services/timetable_rules'
 import Account from '#models/account'
 import Course from '#models/course'
@@ -100,6 +102,7 @@ test.group('Fictional school | content', () => {
 
 test.group('Fictional school | database', (group) => {
   group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group, DAY)
 
   test('has a calendar, subjects and rooms', async ({ assert }) => {
     await saveDemoSchool(DAY)
@@ -146,10 +149,18 @@ test.group('Fictional school | database', (group) => {
     assert.equal(lunch?.freeMinutes, 45)
     const { weeks } = await readWeeks(id)
     assert.isTrue(weeks.every(({ kind, isOpen }) => isOpen === (kind !== null)))
-    const [draft] = await listTimetables(id)
-    assert.equal(draft.state, 'draft')
+    const timetables = await listTimetables(id)
+    assert.sameMembers(
+      timetables.map(({ state }) => state),
+      ['published', 'draft']
+    )
+    const draft = timetables.find(({ state }) => state === 'draft')!
+    assert.isBelow(draft.unplacedCount, draft.lessonCount / 10)
     const { lessons, courses } = await readLessons(draft.id)
-    assert.equal(draft.unplacedCount, lessons.length)
+    const days = { from: '2027-01-11', to: '2027-01-15' }
+    const { lessons: week } = await readSchedule({ kind: 'school' }, days)
+    assert.isAbove(week.length, 300)
+    assert.isTrue(week.every(({ teachers }) => teachers.length > 0))
     assert.isTrue(courses.every(({ remainingMinutes }) => remainingMinutes === 0))
     assert.sameMembers([...new Set(lessons.map(({ weeks: kind }) => kind))], ['all', 'a', 'b'])
   })

@@ -55,3 +55,31 @@ export class InvalidRule extends Exception {
   static code = 'E_INVALID_RULE'
   static message = 'This constraint contradicts itself'
 }
+
+export class TimetableOver extends Exception {
+  static status = 409
+  static code = 'E_TIMETABLE_OVER'
+  static message = 'The last day of this timetable is in the past'
+}
+
+/**
+ * The published timetable goes on after the new one: its last weeks would have
+ * no lessons any more
+ */
+export class LessonsAfterwards extends Exception {
+  static status = 409
+  static code = 'E_LESSONS_AFTERWARDS'
+  static message = 'The published timetable ends after this one'
+}
+
+export class WeeksMissing extends Exception {
+  static status = 409
+  static code = 'E_WEEKS_MISSING'
+  static message = 'Some lessons need the weeks A and B, which are not all chosen'
+}
+
+export class ConflictsLeft extends Exception {
+  static status = 409
+  static code = 'E_CONFLICTS_LEFT'
+  static message = 'Some conflicts are neither solved nor accepted'
+}

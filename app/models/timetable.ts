@@ -1,3 +1,4 @@
+import type { DateTime } from 'luxon'
 import { column, hasMany } from '@adonisjs/lucid/orm'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import { dayColumn } from '#models/day_column'
@@ -27,6 +28,12 @@ export default class Timetable extends UuidModel {
 
   @column()
   declare version: number
+
+  @column()
+  declare publishedBy: string | null
+
+  @column.dateTime()
+  declare publishedAt: DateTime | null
 
   @hasMany(() => Lesson)
   declare lessons: HasMany<typeof Lesson>
