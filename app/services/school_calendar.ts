@@ -17,6 +17,7 @@ import Term from '#models/term'
 import TermPlan from '#models/term_plan'
 import WeekKind from '#models/week_kind'
 import { today } from '#services/calendar'
+import { nextMorning } from '#services/disconnection'
 import { syncOccurrences } from '#services/occurrences/sync'
 import { lockRow } from '#services/structure_change'
 import { listWeeks } from '#services/year_weeks'
@@ -186,7 +187,7 @@ export default class SchoolCalendar {
   async createClosure(yearId: string, values: Closure) {
     const year = await this.openYear(yearId)
     checkInside(values, year)
-    const closure = { ...values, schoolYearId: year.id }
+    const closure = { ...values, schoolYearId: year.id, shownAt: nextMorning() }
     const created = await ClosedPeriod.create(closure, { client: this.client })
     await this.sync(year)
     return created
@@ -205,8 +206,9 @@ export default class SchoolCalendar {
       const days = daysOf(closure)
       return !known.has(days) && known.add(days)
     })
+    const shownAt = nextMorning()
     await ClosedPeriod.createMany(
-      missing.map((closure) => ({ ...closure, schoolYearId: year.id })),
+      missing.map((closure) => ({ ...closure, schoolYearId: year.id, shownAt })),
       { client: this.client }
     )
     await this.sync(year)
@@ -217,6 +219,7 @@ export default class SchoolCalendar {
     const { row: closure, year } = await this.openPart(ClosedPeriod, id)
     closure.merge(values)
     checkInside(closure, year)
+    if (closure.$dirty.startsOn || closure.$dirty.endsOn) closure.shownAt = nextMorning()
     await closure.save()
     await this.sync(year)
   }

@@ -1,9 +1,11 @@
+import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { Grant } from '#contracts/rights'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import { InvalidPeriod } from '#exceptions/structure_exceptions'
 import { today } from '#services/calendar'
 import {
+  listChanges,
   listOwnSchedules,
   listScheduleOwners,
   readSchedule,
@@ -16,6 +18,10 @@ function read(owner: ScheduleOwner, days: Days) {
   if (days.to < days.from) throw new InvalidPeriod()
   return readSchedule(owner, days)
 }
+
+const isOfFamily = ({ scope }: Grant) => scope.kind === 'self' || scope.kind === 'children'
+
+const DAYS_OF_CHANGES = 7
 
 /**
  * Published timetables, as they really take place
@@ -31,6 +37,25 @@ export default class SchedulesController {
    */
   async mine({ signedIn }: HttpContext) {
     return { schedules: await listOwnSchedules(signedIn.rights) }
+  }
+
+  /**
+   * What changes in the next days, for the person and for each of their children
+   */
+  async changes({ signedIn }: HttpContext) {
+    const { rights } = signedIn
+    const from = rights.day
+    const days = { from, to: DateTime.fromISO(from).plus({ days: DAYS_OF_CHANGES }).toISODate()! }
+    const schedules = await listOwnSchedules(rights)
+    const found = []
+    for (const { kind, ...person } of schedules) {
+      const owner: ScheduleOwner =
+        kind === 'pupil'
+          ? { kind, id: person.id, groupsOn: null, isFamily: true }
+          : { kind, id: person.id }
+      found.push({ kind, ...person, lessons: await listChanges(owner, days) })
+    }
+    return { ...days, schedules: found }
   }
 
   /**
@@ -62,15 +87,16 @@ export default class SchedulesController {
     ctx.accessed({ kind: 'pupil', id: params.id }, grant ? [grant] : [])
     if (!grant) throw new PupilNotFound()
     const groupsOn = (await this.seesEveryClass(ctx, grant)) ? null : ctx.signedIn.rights.day
-    return read({ kind: 'pupil', id: params.id, groupsOn }, days)
+    const isFamily = isOfFamily(grant)
+    return read({ kind: 'pupil', id: params.id, groupsOn, isFamily }, days)
   }
 
   /**
    * The family, and those who follow the whole school. The others only know the
    * classes of today, as on the page of the pupil.
    */
-  private async seesEveryClass({ signedIn, params }: HttpContext, { scope }: Grant) {
-    if (scope.kind === 'self' || scope.kind === 'children') return true
+  private async seesEveryClass({ signedIn, params }: HttpContext, grant: Grant) {
+    if (isOfFamily(grant)) return true
     const record = await signedIn.rights.explain('pupil.record', params.id)
     return record?.scope.kind === 'school'
   }

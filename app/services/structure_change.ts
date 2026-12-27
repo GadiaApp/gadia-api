@@ -3,7 +3,8 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
 import type { Target } from '#contracts/logs'
-import type { Action } from '#contracts/rights'
+import type { Action, Grant } from '#contracts/rights'
+import { AbsenceNotFound, LessonNotFound } from '#exceptions/day_exceptions'
 import { ImportOpen } from '#exceptions/import_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
 import {
@@ -47,15 +48,23 @@ interface Logged {
    * Missing for a creation
    */
   id?: string
+
+  /**
+   * The rights that were really used. Missing for all those of the action.
+   */
+  grants?: () => Iterable<Grant>
 }
 
 /**
  * Leaves a line when somebody tries to give pupils to someone who cannot have
- * them.
+ * them, or to change a lesson that is not theirs to change.
  */
 function logRefusal(ctx: HttpContext, target: Target, error: unknown) {
   if (error instanceof PersonRefused) ctx.accessed({ kind: 'person', id: error.personId }, [])
-  if (error instanceof LastingGain || error instanceof TeacherRefused) ctx.accessed(target, [])
+  const isRefused = [LastingGain, TeacherRefused, LessonNotFound, AbsenceNotFound].some(
+    (Refusal) => error instanceof Refusal
+  )
+  if (isRefused) ctx.accessed(target, [])
 }
 
 /**
@@ -66,12 +75,12 @@ export async function changeStructure<Result extends { id: string | null }>(
   ctx: HttpContext,
   write: (trx: TransactionClientContract) => Promise<Result>,
   MissingLink: new () => Error = ReferenceNotFound,
-  { action, kind, id }: Logged = { action: 'structure.manage', kind: 'structure' }
+  { action, kind, id, grants: listUsed }: Logged = { action: 'structure.manage', kind: 'structure' }
 ): Promise<Result> {
   try {
     return await db.transaction(async (trx) => {
       const result = await write(trx)
-      const grants = ctx.signedIn.rights.of(action)
+      const grants = listUsed ? [...listUsed()] : ctx.signedIn.rights.of(action)
       await ctx.changed(trx, { kind, id: result.id }, grants)
       return result
     })

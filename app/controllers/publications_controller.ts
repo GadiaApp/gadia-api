@@ -17,12 +17,16 @@ export default class PublicationsController {
   }
 
   async publish(ctx: HttpContext) {
-    const { params, digest } = await ctx.request.validateUsing(publicationValidator)
+    const {
+      params,
+      digest,
+      isUrgent = false,
+    } = await ctx.request.validateUsing(publicationValidator)
     const { id } = params
     await changeTimetable(
       ctx,
       async (trx) => {
-        await publish(id, { digest, authorId: ctx.signedIn.account.personId }, trx)
+        await publish(id, { digest, isUrgent, authorId: ctx.signedIn.account.personId }, trx)
         return { id }
       },
       id

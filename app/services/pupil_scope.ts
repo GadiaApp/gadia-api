@@ -29,11 +29,39 @@ export const hasArrived = (pupil: string, day: string) =>
 const YEAR_OF_GROUP = 'join school_years y on y.id = g.school_year_id'
 
 /**
+ * The pupils of a course on a day. A lesson can have groups of its own, chosen by
+ * whoever builds the timetable: they never add pupils.
+ */
+const IN_COURSE = (pupil: string) => `exists (
+  select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
+  where cg.course_id = o.course_id and ce.pupil_id = ${pupil} and ${ACTIVE('ce')})`
+
+/**
+ * Lessons that a person gives on this very day in place of somebody else
+ */
+const SUBSTITUTE = `occurrences o
+  join occurrence_teachers ot on ot.occurrence_id = o.id and ot.teacher_id = ?
+    and o.held_on = ? and o.has_own_teachers and not o.is_cancelled
+  join occurrence_groups og on og.occurrence_id = o.id`
+
+const SUBSTITUTED = `select e.pupil_id from ${SUBSTITUTE}
+  join enrolments e on e.group_id = og.group_id and ${ACTIVE('e')}
+  where ${IN_COURSE('e.pupil_id')}`
+
+const SUBSTITUTED_GROUPS = `select og.group_id from ${SUBSTITUTE}
+  where exists (select from course_groups cg
+      where cg.course_id = o.course_id and cg.group_id = og.group_id)
+    or (exists (select from enrolments e where e.group_id = og.group_id and ${ACTIVE('e')})
+      and not exists (select from enrolments e where e.group_id = og.group_id and ${ACTIVE('e')}
+        and not ${IN_COURSE('e.pupil_id')}))`
+
+/**
  * Lists the pupils that a right applies to. This is the only definition of the
  * scopes: it filters the lists, and decides on each pupil. A family only reads:
- * after a departure, no right to write may use its scopes.
+ * after a departure, no right to write may use its scopes. Somebody who gives one
+ * lesson has no use for the addresses of the guardians.
  */
-export function pupilsOf({ scope, personId }: Grant, day: string): Fragment {
+export function pupilsOf({ action, scope, personId }: Grant, day: string): Fragment {
   switch (scope.kind) {
     case 'self':
       return {
@@ -48,16 +76,22 @@ export function pupilsOf({ scope, personId }: Grant, day: string): Fragment {
             and ${isFollowed('l.pupil_id', '?')}`,
         bindings: [personId, scope.access, day, day, day],
       }
-    case 'taught':
+    case 'taught': {
+      const isWithSubstitutes = action !== 'pupil.guardians'
       return {
         sql: `select e.pupil_id from enrolments e
           join course_groups c on c.group_id = e.group_id
           join teachings t on t.course_id = c.course_id
           join groups g on g.id = e.group_id ${YEAR_OF_GROUP}
           where t.teacher_id = ? and ? between y.starts_on and y.ends_on
-            and ${ACTIVE('t')} and ${ACTIVE('e')}`,
-        bindings: [personId, day, day, day, day, day],
+            and ${ACTIVE('t')} and ${ACTIVE('e')}
+          ${isWithSubstitutes ? `union all ${SUBSTITUTED}` : ''}`,
+        bindings: [
+          ...[personId, day, day, day, day, day],
+          ...(isWithSubstitutes ? [personId, day, day, day, day, day] : []),
+        ],
       }
+    }
     case 'school':
       if (scope.levelIds === null) {
         return { sql: 'select e.pupil_id from enrolments e', bindings: [] }
@@ -97,8 +131,9 @@ export function groupsOf(
       return {
         sql: `${current} join course_groups c on c.group_id = g.id
           join teachings t on t.course_id = c.course_id
-          where t.teacher_id = ? and ${inYear} and ${ACTIVE('t')}`,
-        bindings: [personId, day, day, day],
+          where t.teacher_id = ? and ${inYear} and ${ACTIVE('t')}
+          union all ${SUBSTITUTED_GROUPS}`,
+        bindings: [personId, day, day, day, personId, day, ...Array<string>(6).fill(day)],
       }
     case 'school':
       if (everyYear) return groupsOfEveryYear(current, scope.levelIds, day)

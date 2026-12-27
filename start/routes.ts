@@ -39,6 +39,9 @@ const TimetablesController = () => import('#controllers/timetables_controller')
 const TermPlansController = () => import('#controllers/term_plans_controller')
 const ClosuresController = () => import('#controllers/closures_controller')
 const PublicationsController = () => import('#controllers/publications_controller')
+const AbsencesController = () => import('#controllers/absences_controller')
+const DayChangesController = () => import('#controllers/day_changes_controller')
+const DaysController = () => import('#controllers/days_controller')
 const SchedulesController = () => import('#controllers/schedules_controller')
 const LessonPlacesController = () => import('#controllers/lesson_places_controller')
 const TimetableRulesController = () => import('#controllers/timetable_rules_controller')
@@ -102,6 +105,7 @@ router
     router.delete('/api/delegations/:id', [DelegationsController, 'revoke'])
     router.get('/api/import-templates/:kind', [ImportFilesController, 'showTemplate'])
     router.get('/api/schedules/mine', [SchedulesController, 'mine'])
+    router.get('/api/schedules/changes', [SchedulesController, 'changes'])
   })
   .use(middleware.access('signed_in'))
 
@@ -256,6 +260,31 @@ router
     router.get('/api/rooms/:id/schedule', [SchedulesController, 'room'])
   })
   .use(middleware.access('timetable.view'))
+
+router
+  .group(() => {
+    router.get('/api/days/:day', [DaysController, 'show'])
+    router.get('/api/occurrences/:id/substitutes', [DaysController, 'substitutes'])
+    router.get('/api/occurrences/:id/places', [DaysController, 'places'])
+    router.get('/api/occurrences/:id/rooms', [DaysController, 'rooms'])
+    router.put('/api/occurrences/:id/substitute', [DayChangesController, 'substitute'])
+    router.put('/api/occurrences/:id/cancellation', [DayChangesController, 'cancel'])
+    router.put('/api/occurrences/:id/place', [DayChangesController, 'move'])
+    router.put('/api/occurrences/:id/rooms', [DayChangesController, 'changeRooms'])
+    router.post('/api/occurrences/:id/exchange', [DayChangesController, 'exchange'])
+    router.post('/api/occurrences/:id/restore', [DayChangesController, 'restore'])
+    router.post('/api/teacher-absences', [AbsencesController, 'declareTeacher'])
+    router.patch('/api/teacher-absences/:id', [AbsencesController, 'changeTeacher'])
+    router.delete('/api/teacher-absences/:id', [AbsencesController, 'removeTeacher'])
+    router.post('/api/group-absences', [AbsencesController, 'declareGroup'])
+    router.post('/api/group-absences/preview', [AbsencesController, 'previewGroup'])
+    router.post('/api/group-absences/:id/remove', [AbsencesController, 'removeGroup'])
+  })
+  .use(middleware.access('timetable.change'))
+
+router
+  .get('/api/teacher-absences/:id/reason', [AbsencesController, 'reason'])
+  .use(middleware.access('absence.reason'))
 
 router
   .get('/api/pupils/:id/schedule', [SchedulesController, 'pupil'])

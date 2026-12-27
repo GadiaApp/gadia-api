@@ -83,8 +83,8 @@ function describe(lesson: Lesson): TypicalLesson {
   }
 }
 
-const STORED = `
-  select o.id, o.timetable_id as "timetableId", o.lesson_id as "lessonId",
+const COLUMNS = `
+  select o.id, o.version, o.timetable_id as "timetableId", o.lesson_id as "lessonId",
     o.origin_id as "originId", o.course_id as "courseId", o.subject_id as "subjectId",
     o.counted_minutes as "countedMinutes",
     o.planned_on::text as "plannedOn", o.planned_start_minute as "plannedStartMinute",
@@ -94,9 +94,13 @@ const STORED = `
     o.has_own_teachers as "hasOwnTeachers", o.has_own_groups as "hasOwnGroups",
     o.has_own_rooms as "hasOwnRooms",
     array(select teacher_id::text from occurrence_teachers t where t.occurrence_id = o.id) as "teacherIds",
+    array(select teacher_id::text from occurrence_replaced_teachers t
+      where t.occurrence_id = o.id) as "replacedTeacherIds",
     array(select group_id::text from occurrence_groups g where g.occurrence_id = o.id) as "groupIds",
     array(select room_id::text from occurrence_rooms r where r.occurrence_id = o.id) as "roomIds"
-  from occurrences o
+  from occurrences o`
+
+const STORED = `${COLUMNS}
   where o.school_year_id = :year and (o.held_on >= :day or o.planned_on >= :day)
     and (:every or o.course_id = any(:courses))
   order by o.id`
@@ -118,5 +122,21 @@ export async function loadStored(
     every: courseIds === undefined,
     courses,
   })
+  return rows
+}
+
+const HELD = `${COLUMNS}
+  where o.school_year_id = :year and o.held_on between :from and :to and not o.is_cancelled
+  order by o.held_on, o.start_minute, o.id`
+
+/**
+ * Reads the lessons that take place between two days, both included.
+ */
+export async function loadHeld(
+  schoolYearId: string,
+  { from, to }: { from: string; to: string },
+  client: QueryClientContract
+): Promise<StoredOccurrence[]> {
+  const { rows } = await client.rawQuery(HELD, { year: schoolYearId, from, to })
   return rows
 }

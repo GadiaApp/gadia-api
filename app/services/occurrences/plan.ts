@@ -55,12 +55,26 @@ export interface PlannedOccurrence {
   hasOwnGroups: boolean
   hasOwnRooms: boolean
   teacherIds: string[]
+
+  /**
+   * Those that somebody else takes the place of
+   */
+  replacedTeacherIds: string[]
   groupIds: string[]
   roomIds: string[]
 }
 
+/**
+ * What the timetable expects. Its teachers depend on the day, which a change can
+ * move.
+ */
+export interface ExpectedOccurrence extends PlannedOccurrence {
+  teachersOn: (day: string) => string[]
+}
+
 export interface StoredOccurrence extends PlannedOccurrence {
   id: string
+  version: number
 }
 
 export interface OccurrencePlan {
@@ -102,10 +116,10 @@ export function listPlanned(
   versions: Version[],
   { closures, letters }: Calendar,
   from: string
-): PlannedOccurrence[] {
+): ExpectedOccurrence[] {
   return versions.flatMap((version) => {
     const first = version.startsOn > from ? version.startsOn : from
-    const found: PlannedOccurrence[] = []
+    const found: ExpectedOccurrence[] = []
     const last = readDay(version.endsOn)
     for (let date = readDay(first); date <= last; date = date.plus({ days: 1 })) {
       const day = date.toISODate()!
@@ -130,6 +144,8 @@ export function listPlanned(
           hasOwnGroups: false,
           hasOwnRooms: false,
           teacherIds: teachersOn(day),
+          replacedTeacherIds: [],
+          teachersOn,
         })
       }
     }
@@ -141,12 +157,16 @@ export function listPlanned(
  * Keeps the parts that somebody has changed, and takes the others from the
  * timetable.
  */
-function mergeChanges(planned: PlannedOccurrence, stored: StoredOccurrence): StoredOccurrence {
-  const { id, isCancelled, isMoved, hasOwnTeachers, hasOwnGroups, hasOwnRooms } = stored
+function mergeChanges(
+  { teachersOn, ...planned }: ExpectedOccurrence,
+  stored: StoredOccurrence
+): StoredOccurrence {
+  const { id, version, isCancelled, isMoved, hasOwnTeachers, hasOwnGroups, hasOwnRooms } = stored
   const { heldOn, startMinute, endMinute } = isMoved ? stored : planned
   return {
     ...planned,
     id,
+    version,
     isCancelled,
     isMoved,
     heldOn,
@@ -155,7 +175,8 @@ function mergeChanges(planned: PlannedOccurrence, stored: StoredOccurrence): Sto
     hasOwnTeachers,
     hasOwnGroups,
     hasOwnRooms,
-    teacherIds: hasOwnTeachers ? stored.teacherIds : planned.teacherIds,
+    teacherIds: hasOwnTeachers ? stored.teacherIds : teachersOn(heldOn),
+    replacedTeacherIds: stored.replacedTeacherIds,
     groupIds: hasOwnGroups ? stored.groupIds : planned.groupIds,
     roomIds: hasOwnRooms ? stored.roomIds : planned.roomIds,
   }
@@ -194,7 +215,7 @@ const isSame = (one: PlannedOccurrence, other: PlannedOccurrence) =>
  * same day.
  */
 export function planOccurrences(
-  planned: PlannedOccurrence[],
+  planned: ExpectedOccurrence[],
   stored: StoredOccurrence[],
   now: SchoolTime
 ): OccurrencePlan {
@@ -217,7 +238,9 @@ export function planOccurrences(
       continue
     }
     left.delete(key)
-    const merged = isKept ? mergeChanges(next, former) : { ...next, id: former.id }
+    const merged = isKept
+      ? mergeChanges(next, former)
+      : { ...next, id: former.id, version: former.version }
     plan.upcoming.push(merged)
     if (!isSame(merged, former)) plan.updated.push(merged)
   }

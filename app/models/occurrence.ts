@@ -1,3 +1,4 @@
+import type { DateTime } from 'luxon'
 import { belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Course from '#models/course'
@@ -76,6 +77,27 @@ export default class Occurrence extends UuidModel {
   @column()
   declare changedBy: string | null
 
+  @column.dateTime()
+  declare changedAt: DateTime | null
+
+  @column()
+  declare version: number
+
+  /**
+   * When the families see the last change. Null for at once.
+   */
+  @column.dateTime()
+  declare shownAt: DateTime | null
+
+  /**
+   * The outing that cancelled the lesson
+   */
+  @column()
+  declare groupAbsenceId: string | null
+
+  @belongsTo(() => Person, { foreignKey: 'changedBy' })
+  declare author: BelongsTo<typeof Person>
+
   @belongsTo(() => Course)
   declare course: BelongsTo<typeof Course>
 
@@ -87,6 +109,15 @@ export default class Occurrence extends UuidModel {
     pivotRelatedForeignKey: 'teacher_id',
   })
   declare teachers: ManyToMany<typeof Person>
+
+  /**
+   * Those who should have given the lesson
+   */
+  @manyToMany(() => Person, {
+    pivotTable: 'occurrence_replaced_teachers',
+    pivotRelatedForeignKey: 'teacher_id',
+  })
+  declare replacedTeachers: ManyToMany<typeof Person>
 
   @manyToMany(() => Group, { pivotTable: 'occurrence_groups' })
   declare groups: ManyToMany<typeof Group>

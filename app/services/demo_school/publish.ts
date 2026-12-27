@@ -43,7 +43,7 @@ export async function publishDemoTimetable(
     await lesson.related('rooms').attach(roomIds, trx)
   }
   const { digest } = await checkPublication(timetableId, trx)
-  await publish(timetableId, { digest, authorId }, trx)
+  await publish(timetableId, { digest, authorId, isUrgent: true }, trx)
   const copy = { name: 'Brouillon de janvier', fromId: timetableId }
   await new TimetableManager(trx).create(timetable.schoolYearId, copy)
 }

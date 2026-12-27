@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import ClosedPeriod from '#models/closed_period'
 import Enrolment from '#models/enrolment'
+import FormerOccurrence from '#models/former_occurrence'
 import Group from '#models/group'
 import Occurrence from '#models/occurrence'
 import Person from '#models/person'
@@ -11,6 +12,8 @@ import Timetable from '#models/timetable'
 import WeekKind from '#models/week_kind'
 import { activeOn, dayWithin } from '#services/calendar'
 import { byLabel, byName, describeName } from '#services/names'
+import { isShown, readFormer } from '#services/former_lessons'
+import { markAway } from '#services/outing_marks'
 import { pupilsOf } from '#services/pupil_scope'
 import { readSlots } from '#services/school_hours'
 import type { Rights } from '#services/rights_service'
@@ -33,6 +36,12 @@ export type ScheduleOwner =
        * nothing tells of a former or a planned one. Null shows those of each day.
        */
       groupsOn: string | null
+
+      /**
+       * The pupil and their family: what was changed in the evening waits for
+       * the next morning
+       */
+      isFamily: boolean
     }
   | { kind: 'group' | 'teacher' | 'room'; id: string }
   | { kind: 'school' }
@@ -103,7 +112,7 @@ function keepOwn(query: OccurrenceQuery, owner: ScheduleOwner) {
 /**
  * "planned" gives the first place of a lesson that was moved.
  */
-function describe(one: Occurrence) {
+export function describeLesson(one: Occurrence) {
   const { id, name, shortName, colour } = one.subject
   return {
     id: one.id,
@@ -125,22 +134,53 @@ function describe(one: Occurrence) {
       .map((group) => ({ id: group.id, kind: group.kind, name: group.name }))
       .sort(byLabel),
     teachers: one.teachers.map(describeName).sort(byName),
+    replacedTeachers: one.replacedTeachers.map(describeName).sort(byName),
     rooms: one.rooms.map((room) => ({ id: room.id, name: room.name })).sort(byLabel),
+
+    /**
+     * The lesson goes on for others while this class is out
+     */
+    isAway: false,
   }
 }
 
 /**
  * Everything that a lesson shows
  */
-const withDetails = (query: OccurrenceQuery) =>
+export const withDetails = (query: OccurrenceQuery) =>
   query
     .preload('subject')
     .preload('groups')
     .preload('teachers')
+    .preload('replacedTeachers')
     .preload('rooms')
     .orderBy('heldOn')
     .orderBy('startMinute')
     .orderBy('id')
+
+type ShownLesson = ReturnType<typeof describeLesson>
+
+const byTime = (one: ShownLesson, other: ShownLesson) =>
+  one.date.localeCompare(other.date) || one.startMinute - other.startMinute
+
+type Family = Extract<ScheduleOwner, { kind: 'pupil' }>
+
+const isForFamily = (owner: ScheduleOwner): owner is Family =>
+  owner.kind === 'pupil' && owner.isFamily
+
+/**
+ * Reads the lessons of a period as this owner sees them now.
+ */
+async function readLessons(owner: ScheduleOwner, { from, to }: Days): Promise<ShownLesson[]> {
+  const query = keepOwn(Occurrence.query().whereBetween('heldOn', [from, to]), owner)
+  if (!isForFamily(owner)) {
+    const lessons = await withDetails(query)
+    return lessons.map(describeLesson)
+  }
+  const current = await withDetails(query.where(isShown))
+  const former = await readFormer(owner, (waiting) => waiting.whereBetween('heldOn', [from, to]))
+  return [...current.map(describeLesson), ...former].sort(byTime)
+}
 
 /**
  * The first lesson after a day: it tells when the lessons start again after the
@@ -148,14 +188,44 @@ const withDetails = (query: OccurrenceQuery) =>
  */
 async function findNext(owner: ScheduleOwner, day: string) {
   const query = keepOwn(Occurrence.query().where('heldOn', '>', day), owner)
+  const isFamily = isForFamily(owner)
+  if (isFamily) query.where(isShown)
   const next = await withDetails(query.where('isCancelled', false)).first()
-  return next && describe(next)
+  const former = isFamily
+    ? await readFormer(owner, (waiting) =>
+        waiting
+          .where('heldOn', '>', day)
+          .where('isCancelled', false)
+          .orderBy('heldOn')
+          .orderBy('startMinute')
+          .limit(1)
+      )
+    : []
+  const found = [...(next ? [describeLesson(next)] : []), ...former].sort(byTime)
+  const [first = null] = await markAway(owner, found.slice(0, 1))
+  return first
+}
+
+/**
+ * Tells that a timetable is published. A family only knows it with its first
+ * lessons, when it was published in the evening.
+ */
+async function isTimetablePublished(schoolYearId: string, isFamily: boolean) {
+  const published = await Timetable.query().where({ schoolYearId, state: 'published' }).first()
+  if (!published || !isFamily) return published !== null
+  const waiting = await Occurrence.query()
+    .where({ schoolYearId })
+    .where('shownAt', '>', DateTime.now().toJSDate())
+    .first()
+  if (!waiting) return true
+  const shown = await Occurrence.query().where({ schoolYearId }).where(isShown).first()
+  return shown !== null || (await FormerOccurrence.query().where({ schoolYearId }).first()) !== null
 }
 
 /**
  * The hours, the letters of the weeks, and whether a timetable is published.
  */
-async function readFrame({ from, to }: Days) {
+async function readFrame(owner: ScheduleOwner, { from, to }: Days) {
   const year = await findYear(from)
   if (!year) return { isPublished: false, weeks: [], slots: [] }
   const monday = DateTime.fromISO(from).startOf('week').toISODate()!
@@ -163,12 +233,10 @@ async function readFrame({ from, to }: Days) {
     .where('schoolYearId', year.id)
     .whereBetween('monday', [monday, to])
     .orderBy('monday')
-  const published = await Timetable.query()
-    .where({ schoolYearId: year.id, state: 'published' })
-    .first()
+  const isPublished = await isTimetablePublished(year.id, isForFamily(owner))
   const { slots } = await readSlots(year.id)
   return {
-    isPublished: published !== null,
+    isPublished,
     weeks: weeks.map(({ monday: first, kind }) => ({ monday: first, kind })),
     slots: slots.map(({ weekday, startMinute, endMinute, hasBreakAfter }) => ({
       weekday,
@@ -184,25 +252,71 @@ async function readFrame({ from, to }: Days) {
  * shows here: it has no real lesson.
  */
 export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
-  const lessons = await withDetails(
-    keepOwn(Occurrence.query().whereBetween('heldOn', [from, to]), owner)
-  )
-  const closures = await ClosedPeriod.query()
+  const lessons = await markAway(owner, await readLessons(owner, { from, to }))
+  const closed = ClosedPeriod.query()
     .where('startsOn', '<=', to)
     .where('endsOn', '>=', from)
     .orderBy('startsOn')
     .orderBy('name')
+  if (isForFamily(owner)) {
+    const now = DateTime.now().toJSDate()
+    closed.where((shown) => shown.whereNull('shownAt').orWhere('shownAt', '<=', now))
+  }
+  const closures = await closed
   return {
-    ...(await readFrame({ from, to })),
+    ...(await readFrame(owner, { from, to })),
     closures: closures.map(({ name, kind, startsOn, endsOn }) => ({
       name,
       kind,
       startsOn,
       endsOn,
     })),
-    lessons: lessons.map(describe),
+    lessons,
     next: await findNext(owner, to),
   }
+}
+
+const isChanged = (one: ShownLesson) =>
+  one.isCancelled ||
+  one.isAway ||
+  one.planned !== null ||
+  one.hasOtherRooms ||
+  one.replacedTeachers.length > 0
+
+/**
+ * Lists the lessons of the next days that differ from the usual ones. A teacher
+ * also reads those that somebody else gives instead.
+ */
+export async function listChanges(owner: ScheduleOwner, { from, to }: Days) {
+  const left = keepOwn(
+    Occurrence.query()
+      .where({ isMoved: true })
+      .whereBetween('plannedOn', [from, to])
+      .whereNotBetween('heldOn', [from, to]),
+    owner
+  )
+  if (isForFamily(owner)) left.where(isShown)
+  const gone = await withDetails(left)
+  const former = isForFamily(owner)
+    ? await readFormer(owner, (waiting) =>
+        waiting
+          .where('isMoved', true)
+          .whereBetween('plannedOn', [from, to])
+          .whereNotBetween('heldOn', [from, to])
+      )
+    : []
+  const movedAway = [...gone.map(describeLesson), ...former]
+  const inside = await readLessons(owner, { from, to })
+  const own = await markAway(owner, [...inside, ...movedAway].sort(byTime))
+  if (owner.kind !== 'teacher') return own.filter(isChanged)
+  const given = await withDetails(
+    Occurrence.query()
+      .whereBetween('heldOn', [from, to])
+      .whereHas('replacedTeachers', (teacher) => teacher.where('people.id', owner.id))
+  )
+  const known = new Set(own.map(({ id }) => id))
+  const others = given.map(describeLesson).filter(({ id }) => !known.has(id))
+  return [...own.filter(isChanged), ...others].sort(byTime)
 }
 
 /**

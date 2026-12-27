@@ -1,0 +1,175 @@
+import { DateTime } from 'luxon'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import DaySlot from '#models/day_slot'
+import GroupAbsence from '#models/group_absence'
+import SchoolYear from '#models/school_year'
+import TeacherAbsence from '#models/teacher_absence'
+import Unavailability from '#models/unavailability'
+import DayGrid from '#services/day_grid'
+import { covers, type Moment } from '#services/day_changes/period'
+import { groupBy } from '#services/group_by'
+import { findClashes, type SharesPupils } from '#services/occurrences/clashes'
+import { loadCalendar, loadHeld } from '#services/occurrences/load'
+import type { Calendar, StoredOccurrence } from '#services/occurrences/plan'
+import { loadSharing } from '#services/occurrences/sharing'
+
+export const DAY_CLASHES = [
+  'teacher_busy',
+  'teacher_away',
+  'pupils_busy',
+  'pupils_away',
+  'room_busy',
+] as const
+
+export type DayClash = (typeof DAY_CLASHES)[number]
+
+/**
+ * A lesson that could take place, with the people and the rooms to check
+ */
+export interface Candidate extends Moment {
+  teacherIds: string[]
+  groupIds: string[]
+  roomIds: string[]
+}
+
+export interface Days {
+  from: string
+  to: string
+}
+
+interface Source {
+  lessons: StoredOccurrence[]
+  teacherAbsences: TeacherAbsence[]
+  groupAbsences: GroupAbsence[]
+  unavailabilities: Unavailability[]
+  calendar: Calendar
+  year: SchoolYear
+  grid: DayGrid
+  sharesPupils: SharesPupils
+}
+
+const readDay = (day: string) => DateTime.fromISO(day, { zone: 'utc' })
+
+/**
+ * The real lessons of a few days, with everything that can stop another one. The
+ * same check fills the lists of a screen and accepts a change, so that a screen
+ * never offers what is then refused. It says what is free, and chooses nothing.
+ */
+export default class DaySnapshot {
+  private byDay: (day: string) => StoredOccurrence[]
+
+  constructor(private source: Source) {
+    this.byDay = groupBy(source.lessons, ({ heldOn }) => heldOn)
+  }
+
+  static async load(
+    schoolYearId: string,
+    days: Days,
+    client: QueryClientContract,
+    groupIds: string[] = []
+  ) {
+    const { from, to } = days
+    const lessons = await loadHeld(schoolYearId, days, client)
+    const groupAbsences = await GroupAbsence.query({ client })
+      .where({ schoolYearId })
+      .whereNull('seenUntil')
+      .where('startsOn', '<=', to)
+      .where('endsOn', '>=', from)
+    const known = [...lessons.flatMap((one) => one.groupIds), ...groupIds]
+    return new DaySnapshot({
+      lessons,
+      groupAbsences,
+      teacherAbsences: await TeacherAbsence.query({ client })
+        .where('startsOn', '<=', to)
+        .where('endsOn', '>=', from),
+      unavailabilities: await Unavailability.query({ client }).where({
+        schoolYearId,
+        isRequired: true,
+      }),
+      calendar: await loadCalendar(schoolYearId, client),
+      year: await SchoolYear.query({ client }).where('id', schoolYearId).firstOrFail(),
+      grid: new DayGrid(await DaySlot.query({ client }).where({ schoolYearId })),
+      sharesPupils: await loadSharing(
+        [...known, ...groupAbsences.map(({ groupId }) => groupId)],
+        client
+      ),
+    })
+  }
+
+  get grid() {
+    return this.source.grid
+  }
+
+  get sharesPupils() {
+    return this.source.sharesPupils
+  }
+
+  lessonsOn(day: string) {
+    return this.byDay(day)
+  }
+
+  isOpen(day: string) {
+    const { year, calendar } = this.source
+    const isClosed = calendar.closures.some(
+      ({ startsOn, endsOn }) => startsOn <= day && day <= endsOn
+    )
+    return year.startsOn <= day && day <= year.endsOn && !isClosed
+  }
+
+  isAway(teacherId: string, moment: Moment) {
+    const { teacherAbsences } = this.source
+    return teacherAbsences.some((one) => one.teacherId === teacherId && covers(one, moment))
+  }
+
+  /**
+   * Tells who or what is taken when a lesson comes back. Two lessons that nobody
+   * has touched were published together: their conflict, if any, was accepted then.
+   */
+  checkReturn(candidate: Candidate, id: string, isUsual = true): DayClash[] {
+    const untouched = this.lessonsOn(candidate.heldOn).filter(
+      (one) => !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
+    )
+    const ignored = isUsual ? untouched.map((one) => one.id) : []
+    return this.check(candidate, [id, ...ignored]).filter((code) => code.endsWith('_busy'))
+  }
+
+  /**
+   * Tells what stops a lesson. "ignored" are lessons that leave their place at
+   * the same time.
+   */
+  check(candidate: Candidate, ignored: string[]): DayClash[] {
+    const { teacherIds, groupIds, roomIds, heldOn } = candidate
+    const { groupAbsences, sharesPupils } = this.source
+    const held = { ...candidate, isCancelled: false }
+    const found = new Set<DayClash>(
+      this.lessonsOn(heldOn)
+        .filter(({ id }) => !ignored.includes(id))
+        .flatMap((other) => findClashes(held, other, sharesPupils))
+    )
+    if (teacherIds.some((id) => this.isAway(id, candidate) || this.isUnavailable(id, candidate)))
+      found.add('teacher_away')
+    if (roomIds.some((id) => this.isUnavailable(id, candidate))) found.add('room_busy')
+    const isOut = groupAbsences.some(
+      (one) => covers(one, candidate) && sharesPupils([one.groupId], groupIds, heldOn)
+    )
+    if (isOut || groupIds.some((id) => this.isUnavailable(id, candidate))) found.add('pupils_away')
+    return DAY_CLASHES.filter((code) => found.has(code))
+  }
+
+  /**
+   * Hours when somebody never works, or when a room is never free
+   */
+  private isUnavailable(targetId: string, { heldOn, startMinute, endMinute }: Moment) {
+    const { unavailabilities, calendar } = this.source
+    const date = readDay(heldOn)
+    const letter = calendar.letters.get(date.startOf('week').toISODate()!)
+    return unavailabilities.some(
+      (one) =>
+        [one.teacherId, one.groupId, one.roomId].includes(targetId) &&
+        one.weekday === date.weekday &&
+        (one.weeks === 'all' || one.weeks === letter) &&
+        one.startMinute < endMinute &&
+        startMinute < one.endMinute
+    )
+  }
+}

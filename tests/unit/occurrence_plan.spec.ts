@@ -42,7 +42,7 @@ const list = (versions: Version[], calendar = OPEN) => listPlanned(versions, cal
 const daysOf = (rows: PlannedOccurrence[]) => rows.map(({ plannedOn }) => plannedOn)
 
 const store = (rows: PlannedOccurrence[]): StoredOccurrence[] =>
-  rows.map((row) => ({ ...row, id: `stored ${row.originId} ${row.plannedOn}` }))
+  rows.map((row) => ({ ...row, version: 1, id: `stored ${row.originId} ${row.plannedOn}` }))
 
 test.group('Occurrences | days', () => {
   test('follow the weekday, the closed days and the weeks', ({ assert }) => {
