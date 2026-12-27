@@ -24608,6 +24608,52 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "teachers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjects": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "hasCourse": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["subjects", "hasCourse", "id", "firstName", "lastName"]
+                          }
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["class", "group"]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "kind", "name"]
+                          }
+                        },
                         "version": {
                           "type": "number"
                         },
@@ -24798,6 +24844,8 @@
                         }
                       },
                       "required": [
+                        "teachers",
+                        "groups",
                         "version",
                         "unavailabilities",
                         "limits",
