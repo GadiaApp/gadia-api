@@ -113,6 +113,14 @@ export default class SchoolDay {
   }
 
   /**
+   * The week has no hours for today, or it is a holiday. The lessons do not count: the school
+   * is open on a day when none is placed, or when all of them are cancelled.
+   */
+  get isClosed() {
+    return this.week.length > 0 && this.hours.length === 0
+  }
+
+  /**
    * Null during the lessons, and before the first one.
    */
   get moment(): Moment | null {

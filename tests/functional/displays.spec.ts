@@ -547,7 +547,7 @@ test.group('Displays | lessons', (group) => {
     assert.deepEqual(await next(), ['holidays', '2026-10-19'])
   })
 
-  test('stay off during the holidays, unless somebody turns them on for the day', async ({
+  test('stay off when the school is closed, unless somebody turns them on for the day', async ({
     client,
     assert,
   }) => {
@@ -558,6 +558,8 @@ test.group('Displays | lessons', (group) => {
     })
     const isOff = async () => await pick(floor.read(), (got) => got.isOff)
     assert.isFalse(await isOff())
+    goTo('2026-10-06T08:00:00Z')
+    assert.isFalse(await isOff(), 'an open day without any lesson')
     goTo('2026-10-08T08:00:00Z')
     assert.isTrue(await isOff())
     await renewSession(client, day.browser, day.manager.id)
@@ -572,7 +574,11 @@ test.group('Displays | lessons', (group) => {
     await renewSession(client, day.browser, day.manager.id)
     assert.deepEqual(await pick(floor.describe(), (got) => got.power), {
       isOff: true,
-      reason: 'holidays',
+      reason: 'closed',
     })
+    goTo('2026-10-10T08:00:00Z')
+    assert.isTrue(await isOff())
+    goTo('2026-10-12T08:00:00Z')
+    assert.isFalse(await isOff())
   })
 })

@@ -1373,7 +1373,7 @@ export interface Api {
       onUntilMinute: number | null
       version: number
       isOnline: boolean
-      power: { isOff: boolean; reason: 'holidays' | 'hours' | 'manual' | null }
+      power: { isOff: boolean; reason: 'closed' | 'hours' | 'manual' | null }
       lastSeenAt: string | null
       pages: Array<{
         id: string

@@ -7088,7 +7088,7 @@
                               },
                               "reason": {
                                 "type": "string",
-                                "enum": ["holidays", "hours", "manual", null],
+                                "enum": ["closed", "hours", "manual", null],
                                 "nullable": true
                               }
                             },

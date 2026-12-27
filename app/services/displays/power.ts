@@ -7,10 +7,10 @@ export interface PowerState {
   isOff: boolean
 
   /**
-   * What decides of it: somebody for today, the holidays, or the hours of the display. Null
+   * What decides of it: somebody for today, a day when the school is closed, or the hours of the display. Null
    * when nothing keeps it from being on.
    */
-  reason: 'manual' | 'holidays' | 'hours' | null
+  reason: 'manual' | 'closed' | 'hours' | null
 }
 
 /**
@@ -19,10 +19,10 @@ export interface PowerState {
  */
 export function readPower(
   { onFromMinute, onUntilMinute, forcedPower, forcedDay }: Powered,
-  { day, minute, isHoliday }: Pick<SchoolDay, 'day' | 'minute' | 'isHoliday'>
+  { day, minute, isClosed }: Pick<SchoolDay, 'day' | 'minute' | 'isClosed'>
 ): PowerState {
   if (forcedDay === day) return { isOff: forcedPower === 'off', reason: 'manual' }
-  if (isHoliday) return { isOff: true, reason: 'holidays' }
+  if (isClosed) return { isOff: true, reason: 'closed' }
   const isOutside =
     onFromMinute !== null &&
     onUntilMinute !== null &&
