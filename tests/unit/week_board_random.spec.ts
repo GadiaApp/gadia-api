@@ -3,29 +3,13 @@ import { GAP_KINDS } from '#models/subject_gap'
 import WeekBoard, { type Moves } from '#services/week_board/board'
 import type { Actor, BoardData, Limit, WeekBits } from '#services/week_board/types'
 import { BOARD_SLOTS, boardData, boardLesson, placeAt } from '#tests/helpers/boards'
+import { createDraws } from '#tests/helpers/draws'
 import { checkSimply } from '#tests/helpers/simple_check'
 
 const ROUNDS = 150
 const LESSONS = Array.from({ length: 14 }, (_, index) => `l${index}`)
 const SUBJECTS = ['maths', 'sport', 'music']
 const ROOMS = ['north', 'south']
-
-/**
- * The same seed always gives the same draws: a failure can be run again.
- */
-function createDraws(seed: number) {
-  let state = seed * 2654435761
-  const next = () => {
-    state = (state + 0x6d2b79f5) | 0
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
-  }
-  const below = (count: number) => Math.floor(next() * count)
-  const pick = <Item>(items: readonly Item[]) => items[below(items.length)]
-  const some = <Item>(items: readonly Item[], chance: number) => items.filter(() => next() < chance)
-  return { below, pick, some, chance: (part: number) => next() < part }
-}
 
 function drawBoard(seed: number): BoardData {
   const { below, pick, some, chance } = createDraws(seed)

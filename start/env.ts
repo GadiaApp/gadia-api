@@ -53,5 +53,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   SMTP_PASSWORD: Env.schema.string.optional(),
   MAIL_FROM: Env.schema.string.optional(),
 
+  SOLVER_URL: Env.schema.string.optional(),
+  SOLVER_KEY: Env.schema.string.optional(),
+
   LOG_RETENTION_DAYS: logRetention,
 })

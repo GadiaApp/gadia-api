@@ -1,0 +1,126 @@
+/**
+ * Messages exchanged with the solver, the separate service that calculates
+ * timetables. An identifier means nothing outside of the request that has it.
+ */
+
+/**
+ * Versions of the exchange that Gadia speaks
+ */
+export const SOLVER_PROTOCOL = '1.0'
+
+/**
+ * Slots of a day, by their rank from 0, in every week
+ */
+export interface SolverDaySlots {
+  dayId: string
+  slots: number[]
+}
+
+export type SolverFrequency = { kind: 'everyWeek' } | { kind: 'oneWeek'; weekIds: string[] }
+
+export interface SolverPlacement {
+  sessionId: string
+  dayId: string
+  firstSlot: number
+  weekIds: string[]
+  roomId?: string | null
+}
+
+export interface SolverSession {
+  id: string
+  courseId: string
+  teacherIds: string[]
+  groupIds: string[]
+  slotCount: number
+  frequency: SolverFrequency
+  equipment: { equipmentId: string; quantity: number }[]
+  roomTypeId?: string | null
+}
+
+export interface SolverSessionSet {
+  id: string
+  sessionIds: string[]
+}
+
+/**
+ * Limits of the whole school. A missing one is not enforced.
+ */
+export interface SolverLimits {
+  teacherSlotsPerDay?: number
+  teacherSpanMinutes?: number
+  profileSlotsPerDay?: number
+  profileSpanMinutes?: number
+  courseSessionsPerDay?: number
+  lunch?: { fromMinute: number; toMinute: number; freeMinutes: number }
+}
+
+export interface SolverProblem {
+  cycle: { id: string }[]
+  days: {
+    id: string
+    slots: { startMinute: number; endMinute: number; breakAfter?: boolean }[]
+  }[]
+  sites: { id: string }[]
+  travelTimes: { siteIds: [string, string]; minutes: number }[]
+  roomTypes: { id: string }[]
+  rooms: {
+    id: string
+    siteId: string
+    capacity: number
+    typeIds: string[]
+    unavailable: SolverDaySlots[]
+  }[]
+  equipment: { id: string; quantity: number }[]
+  teachers: { id: string; unavailable: SolverDaySlots[]; avoid: SolverDaySlots[] }[]
+  groups: { id: string; unavailable: SolverDaySlots[] }[]
+  profiles: { id: string; size: number; groupIds: string[] }[]
+  courses: { id: string; subjectId: string }[]
+  sessions: SolverSession[]
+  alignments: SolverSessionSet[]
+  sequences: SolverSessionSet[]
+  locks: SolverPlacement[]
+  limits: SolverLimits
+}
+
+export interface SolverCheckRequest {
+  protocolVersion: string
+  problem: SolverProblem
+}
+
+/**
+ * Why no complete timetable exists. A code that Gadia does not know stays
+ * readable: it is said with a general sentence.
+ */
+export interface SolverExplanation {
+  code: string
+  proven: boolean
+  sessionIds: string[]
+  resourceIds: string[]
+  rules: string[]
+  values?: { required: number; available: number } | null
+}
+
+export interface SolverCheckResult {
+  explanations: SolverExplanation[]
+}
+
+/**
+ * The largest values that the solver accepts
+ */
+export interface SolverServiceLimits {
+  calculationSeconds: number
+  repairMilliseconds: number
+  requestBytes: number
+  decompressedBytes: number
+  sessions: number
+  teachers: number
+  groups: number
+  profiles: number
+  rooms: number
+}
+
+export interface SolverCapabilities {
+  engineVersion: string
+  protocolVersions: string[]
+  limits: SolverServiceLimits
+}

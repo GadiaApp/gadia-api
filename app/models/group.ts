@@ -15,6 +15,12 @@ export type GroupKind = 'class' | 'group'
 export default class Group extends GroupSchema {
   declare kind: GroupKind
 
+  /**
+   * How many pupils are expected, for a timetable calculated before they are
+   * enrolled. It is not used once the group has pupils.
+   */
+  declare plannedSize: number | null
+
   @belongsTo(() => SchoolYear)
   declare schoolYear: BelongsTo<typeof SchoolYear>
 

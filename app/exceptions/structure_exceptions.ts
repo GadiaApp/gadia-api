@@ -1,4 +1,5 @@
 import { Exception } from '@adonisjs/core/exceptions'
+import { OutsideFailure } from '#exceptions/outside_failure'
 
 export class StructureNotFound extends Exception {
   static status = 404
@@ -51,8 +52,7 @@ export class YearsOverlap extends Exception {
 /**
  * The official calendars did not answer, or no longer have the same form
  */
-export class OfficialCalendarUnreachable extends Exception {
-  static status = 503
+export class OfficialCalendarUnreachable extends OutsideFailure {
   static code = 'E_OFFICIAL_CALENDAR_UNREACHABLE'
   static message = 'The official calendar cannot be read for the moment'
 

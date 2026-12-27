@@ -3,6 +3,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import app from '@adonisjs/core/services/app'
 import { Exception } from '@adonisjs/core/exceptions'
 import { ExceptionHandler, type HttpContext } from '@adonisjs/core/http'
+import { OutsideFailure } from '#exceptions/outside_failure'
 import type { DayClash } from '#services/day_changes/snapshot'
 import type { Proof } from '#contracts/mfa'
 import type { BasicResponse } from '#middleware/response_formatter_middleware'
@@ -60,7 +61,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
 
   /**
    * Describes the error to the client. Only the errors of the application and
-   * of AdonisJS choose their message. The others can contain SQL or file
+   * of AdonisJS choose their message, and above 500 only those that name another
+   * service. The others can contain SQL or file
    * paths: they are only shown in debug mode.
    */
   private describe(error: any, status: number, debug: boolean): ErrorResponse['error'] {
@@ -77,7 +79,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       }
     }
 
-    if (status >= 500) {
+    if (status >= 500 && !(error instanceof OutsideFailure)) {
       return {
         status,
         code: (debug && error?.code) || 'INTERNAL_SERVER_ERROR',

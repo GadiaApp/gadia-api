@@ -12,9 +12,9 @@ import SubjectGap from '#models/subject_gap'
 import SubjectLimit from '#models/subject_limit'
 import Timetable from '#models/timetable'
 import Unavailability from '#models/unavailability'
-import { type DatedLink, listActors } from '#services/week_board/actors'
+import { type DatedLink, type LessonPeople, listActors } from '#services/week_board/actors'
 import WeekBoard from '#services/week_board/board'
-import type { BoardLesson, Link, Rules, WeekBits } from '#services/week_board/types'
+import type { BoardData, BoardLesson, Link, Rules, WeekBits } from '#services/week_board/types'
 
 const BITS: Record<LessonWeeks, WeekBits> = { all: 3, a: 1, b: 2, either: 3 }
 
@@ -96,13 +96,28 @@ const TEACHINGS = `
     and t.starts_on <= ? and (t.ends_on is null or t.ends_on >= ?)`
 
 /**
+ * A timetable as it is read, before anybody looks for what is wrong in it
+ */
+export interface Draft {
+  timetable: Timetable
+  data: BoardData
+
+  /**
+   * One for each lesson of the board, in the same order
+   */
+  people: LessonPeople[]
+  enrolments: DatedLink[]
+  teachings: DatedLink[]
+}
+
+/**
  * Reads a timetable with everything that decides where its lessons can go. The
  * rooms that are out of use are left out, unless a lesson still has one.
  */
-export async function loadBoard(
+export async function loadDraft(
   timetableId: string,
   client: QueryClientContract = db.connection()
-) {
+): Promise<Draft> {
   const timetable = await Timetable.find(timetableId, { client })
   if (!timetable) throw new StructureNotFound()
   const { schoolYearId } = timetable
@@ -140,7 +155,7 @@ export async function loadBoard(
   }))
   const used = new Set(lessons.flatMap(({ roomIds }) => roomIds))
   const rooms = await Room.query({ client }).preload('types').orderBy('name')
-  const board = new WeekBoard({
+  const data: BoardData = {
     slots: await DaySlot.query({ client }).where({ schoolYearId }),
     lessons,
     actors: listActors(timetable, people, { enrolments, teachings }),
@@ -149,6 +164,11 @@ export async function loadBoard(
       .map(({ id, siteId, types }) => ({ id, siteId, typeIds: types.map((type) => type.id) })),
     rules: await loadRules(schoolYearId, client),
     links: await loadLinks(timetableId, client),
-  })
-  return { board, timetable }
+  }
+  return { timetable, data, people, enrolments, teachings }
+}
+
+export async function loadBoard(timetableId: string, client?: QueryClientContract) {
+  const { timetable, data } = await loadDraft(timetableId, client)
+  return { board: new WeekBoard(data), timetable }
 }

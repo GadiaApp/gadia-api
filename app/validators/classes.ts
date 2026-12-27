@@ -18,6 +18,12 @@ export const groupChangeValidator = vine.create({
   name: line(50).optional(),
   levelId: id().nullable().optional(),
   isHiddenOnDisplays: vine.boolean({ strict: true }).optional(),
+  plannedSize: vine
+    .number({ strict: true })
+    .withoutDecimals()
+    .range([1, 1000])
+    .nullable()
+    .optional(),
 })
 
 export const headTeachersValidator = vine.create({
