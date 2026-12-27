@@ -2,9 +2,10 @@ import vine, { SimpleErrorReporter } from '@vinejs/vine'
 
 /**
  * The most names or causes in a list. A longer one is refused without being read.
+ * The solver gives up to a hundred causes of each kind.
  */
 const MOST_NAMES = 10_000
-const MOST_CAUSES = 200
+const MOST_CAUSES = 3000
 
 /**
  * Stops at the first mistake. Listing millions of them would take all the memory

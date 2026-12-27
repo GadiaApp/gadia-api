@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { inspect } from 'node:util'
 import { gzipSync } from 'node:zlib'
 import { test } from '@japa/runner'
@@ -108,6 +109,15 @@ test.group('Solver client', () => {
       assert.notInclude(said, FAKE_SOLVER_KEY)
       assert.notInclude(said, solver.settings.url)
     })
+
+  test('reads a hundred causes of each kind, with their lessons', async ({ assert, cleanup }) => {
+    const sessionIds = Array.from({ length: 60 }, () => randomUUID())
+    const cause = { code: 'x', proven: true, sessionIds, resourceIds: [], rules: [] }
+    const solver = await startFakeSolver(answerJson({ explanations: Array(1800).fill(cause) }))
+    cleanup(solver.stop)
+    const { explanations } = await new SolverClient(solver.settings).check(PROBLEM)
+    assert.lengthOf(explanations, 1800)
+  })
 
   test('refuses at once a short answer that hides {$self}')
     .with(['a million wrong names', 'thousands of wrong causes'])

@@ -28,7 +28,7 @@ interface Call {
 }
 
 const compress = promisify(gzip)
-const MOST_BYTES = 2 * 1024 * 1024
+const MOST_BYTES = 8 * 1024 * 1024
 const TIMEOUTS = { quickMs: 5000, checkMs: 20_000 }
 const BUSY = new Set(['too_many_requests', 'too_many_calculations', 'unavailable'])
 
