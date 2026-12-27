@@ -6,6 +6,7 @@ import {
   StructureNotFound,
   TeacherRefused,
 } from '#exceptions/structure_exceptions'
+import { LessonLocked, NotPlaced } from '#exceptions/timetable_exceptions'
 import Lesson, { type LessonWeeks } from '#models/lesson'
 import Teaching from '#models/teaching'
 import { bulkInsert } from '#services/bulk_insert'
@@ -29,6 +30,7 @@ interface LessonChange {
   slotCount?: number
   countedMinutes?: number
   weeks?: LessonWeeks
+  isLocked?: boolean
   roomTypeId?: string | null
 
   /**
@@ -37,6 +39,14 @@ interface LessonChange {
   teacherIds?: string[] | null
   groupIds?: string[] | null
   roomIds?: string[]
+}
+
+/**
+ * Keeps the week of a placed lesson that becomes one every other week.
+ */
+function chooseWeek({ weeks, placedWeek }: Lesson, next = weeks) {
+  if (next !== 'either') return null
+  return weeks === 'a' || weeks === 'b' ? weeks : placedWeek
 }
 
 /**
@@ -68,15 +78,20 @@ export default class LessonManager {
   }
 
   /**
-   * A placed lesson whose length changes has to be placed again. Tells whether
-   * this happened.
+   * A placed lesson whose length changes has to be placed again, and so has one
+   * that leaves "every week" without a week chosen. Tells whether this happened.
    */
   async change(id: string, input: LessonChange) {
     const { version, teacherIds, groupIds, roomIds, ...values } = input
     const lesson = await this.open(id)
     if (lesson.version !== version) throw new ChangedMeanwhile()
+    const isPlaced = lesson.weekday !== null
     const isLonger = values.slotCount !== undefined && values.slotCount !== lesson.slotCount
-    const isUnplaced = isLonger && lesson.weekday !== null
+    const isLost = values.weeks === 'either' && lesson.weeks === 'all'
+    const isUnplaced = isPlaced && (isLonger || isLost)
+    if (values.isLocked && (!isPlaced || isUnplaced)) throw new NotPlaced()
+    if (isUnplaced && lesson.isLocked && values.isLocked !== false) throw new LessonLocked()
+    if (isPlaced) lesson.placedWeek = chooseWeek(lesson, values.weeks)
     lesson.merge({ ...values, ...(isUnplaced ? NO_PLACE : {}), version: version + 1 })
 
     if (teacherIds !== undefined) {

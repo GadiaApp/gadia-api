@@ -7,8 +7,10 @@ import {
 } from '#exceptions/structure_exceptions'
 import { NotDraft } from '#exceptions/timetable_exceptions'
 import Lesson from '#models/lesson'
+import LessonLink from '#models/lesson_link'
 import Timetable from '#models/timetable'
 import { bulkInsert } from '#services/bulk_insert'
+import { insertLink } from '#services/lesson_link_writer'
 import { checkInside, lockOpenYear } from '#services/school_calendar'
 import { lockRow } from '#services/structure_change'
 
@@ -102,6 +104,18 @@ export default class TimetableManager {
            on pairs.former = ${table}.lesson_id`,
         [JSON.stringify(pairs)]
       )
+    }
+    await this.copyLessonLinks(fromId, timetableId, copies)
+  }
+
+  private async copyLessonLinks(fromId: string, timetableId: string, copies: Map<string, string>) {
+    const { trx: client } = this
+    const links = await LessonLink.query({ client })
+      .where('timetableId', fromId)
+      .preload('lessons', (lessons) => lessons.orderBy('pivot_rank'))
+    for (const { kind, isRequired, lessons } of links) {
+      const lessonIds = lessons.map(({ id }) => copies.get(id)!)
+      await insertLink(timetableId, { kind, isRequired, lessonIds }, client)
     }
   }
 }

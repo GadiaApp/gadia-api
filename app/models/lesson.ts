@@ -1,10 +1,12 @@
 import { belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
+import Course from '#models/course'
 import Group from '#models/group'
 import Person from '#models/person'
 import Room from '#models/room'
 import Timetable from '#models/timetable'
 import UuidModel from '#models/uuid_model'
+import type { WeekLetter } from '#models/week_kind'
 
 /**
  * "either" is every other week, whichever suits best
@@ -52,7 +54,13 @@ export default class Lesson extends UuidModel {
   declare endMinute: number | null
 
   /**
-   * A calculation leaves it where it is
+   * Week chosen for a lesson every other week, once it is placed
+   */
+  @column()
+  declare placedWeek: WeekLetter | null
+
+  /**
+   * It never moves, by hand or by a calculation, until it is unlocked
    */
   @column()
   declare isLocked: boolean
@@ -71,6 +79,9 @@ export default class Lesson extends UuidModel {
 
   @belongsTo(() => Timetable)
   declare timetable: BelongsTo<typeof Timetable>
+
+  @belongsTo(() => Course)
+  declare course: BelongsTo<typeof Course>
 
   @manyToMany(() => Person, {
     pivotTable: 'lesson_teachers',

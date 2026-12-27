@@ -53,7 +53,7 @@ export async function createDraft(client: ApiClient) {
 export const HOUR = { count: 1, slotCount: 1, countedMinutes: 60, weeks: 'all' }
 
 /**
- * Places a lesson without the routes, which do not do it yet
+ * Places a lesson on Monday and locks it, without the routes
  */
 export async function placeLesson(id: string, startMinute: number, endMinute: number) {
   const lesson = await Lesson.findOrFail(id)

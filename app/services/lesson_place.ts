@@ -4,7 +4,13 @@ import Lesson from '#models/lesson'
 /**
  * A lesson without a place, to place again
  */
-export const NO_PLACE = { weekday: null, startMinute: null, endMinute: null, isLocked: false }
+export const NO_PLACE = {
+  weekday: null,
+  startMinute: null,
+  endMinute: null,
+  placedWeek: null,
+  isLocked: false,
+}
 
 /**
  * Takes lessons off the grid. Their version goes up: a change prepared from

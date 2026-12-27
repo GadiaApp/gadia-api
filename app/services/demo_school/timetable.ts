@@ -37,6 +37,20 @@ const PATTERNS = {
   shared: [once(1), once(1), once(1, 'a'), once(1, 'b')],
 }
 
+/**
+ * Six hours a day for a teacher, seven for a class
+ */
+const LIMITS = [
+  { audience: 'teacher', kind: 'day_minutes', value: 360, isRequired: true },
+  { audience: 'teacher', kind: 'free_half_days', value: 1, isRequired: false },
+  { audience: 'class', kind: 'day_minutes', value: 420, isRequired: true },
+] as const
+
+/**
+ * Three quarters of an hour to eat, between half past eleven and two o'clock
+ */
+const LUNCH = { startMinute: 690, endMinute: 840, freeMinutes: 45, isRequired: true }
+
 function listSlots(): Slot[] {
   return [1, 2, 3, 4, 5].flatMap((weekday) =>
     [...MORNING, ...(weekday === WEDNESDAY ? [] : AFTERNOON)].map((startMinute) => ({
@@ -74,6 +88,15 @@ export function buildDemoTimetable(
       kind ? [{ id: idOf('week', monday), schoolYearId, monday, kind }] : []
     ),
     timetables: [{ id: timetableId, schoolYearId, name: 'Brouillon de rentrée', startsOn, endsOn }],
+    loadLimits: LIMITS.map(({ audience, kind, value, isRequired }) => ({
+      id: idOf('limit', `${startsOn}:${audience}:${kind}`),
+      schoolYearId,
+      audience,
+      kind,
+      value,
+      isRequired,
+    })),
+    lunchRules: [{ id: idOf('lunch', startsOn), schoolYearId, ...LUNCH }],
     lessons: courses.flatMap(({ id: courseId, isShared }) =>
       PATTERNS[isShared ? 'shared' : 'alone'].map(({ slotCount, weeks: lessonWeeks }, index) => ({
         id: idOf('lesson', `${courseId}:${index}`),
