@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Author } from '#contracts/logs'
 import type { Grant } from '#contracts/rights'
+import { LessonCalled } from '#exceptions/attendance_exceptions'
 import {
   LessonBegun,
   LessonCancelled,
@@ -17,6 +18,7 @@ import {
 } from '#exceptions/structure_exceptions'
 import { InvalidPlace } from '#exceptions/timetable_exceptions'
 import Lesson from '#models/lesson'
+import RollCall from '#models/roll_call'
 import Occurrence from '#models/occurrence'
 import Room from '#models/room'
 import { schoolTime } from '#services/calendar'
@@ -123,6 +125,7 @@ export default class LessonChanges {
 
   async cancel(choice: Choice) {
     const { lesson } = await this.open(choice)
+    await this.refuseCalled(lesson)
     this.refuseCancelled(lesson)
     await this.hold(choice)
     lesson.isCancelled = true
@@ -142,6 +145,7 @@ export default class LessonChanges {
 
   async move(choice: Choice, place: NewPlace) {
     const { lesson, grants } = await this.open(choice)
+    await this.refuseCalled(lesson)
     this.refuseCancelled(lesson)
     if (place.roomIds) await this.checkRooms(place.roomIds)
     await this.hold(choice)
@@ -159,6 +163,7 @@ export default class LessonChanges {
     const opened = []
     for (const { choice, place } of moves) {
       const { lesson, grants } = await this.open(choice)
+      await this.refuseCalled(lesson)
       this.refuseCancelled(lesson)
       if (lesson.schoolYearId !== opened[0]?.lesson.schoolYearId && opened.length > 0)
         throw new InvalidPlace()
@@ -199,6 +204,8 @@ export default class LessonChanges {
     const { lesson: one, grants } = await this.open(first)
     const { lesson: other, grants: otherGrants } = await this.open(second)
     if (one.schoolYearId !== other.schoolYearId) throw new InvalidPlace()
+    await this.refuseCalled(one)
+    await this.refuseCalled(other)
     this.refuseCancelled(one)
     this.refuseCancelled(other)
     const ids = [one.id, other.id]
@@ -222,6 +229,7 @@ export default class LessonChanges {
    */
   async restore(choice: Choice) {
     const { lesson, snapshot, grants } = await this.open(choice)
+    await this.refuseCalled(lesson)
     const typical = await findTypical(lesson, this.trx)
     const { plannedOn, plannedStartMinute, plannedEndMinute } = lesson
     const isThere =
@@ -288,6 +296,14 @@ export default class LessonChanges {
   private refuseBegun(moment: { heldOn: string; startMinute: number }, grants: Grant[]) {
     const isManager = grants.some((grant) => grant.role === 'management' && !isLent(grant))
     if (hasBegun(moment, schoolTime()) && !isManager) throw new LessonBegun()
+  }
+
+  /**
+   * Who was there is only true for the hour and the pupils of the roll call.
+   */
+  private async refuseCalled({ id }: Occurrence) {
+    const called = await RollCall.query({ client: this.trx }).where('occurrenceId', id).first()
+    if (called) throw new LessonCalled()
   }
 
   private refuseCancelled({ isCancelled }: Occurrence) {

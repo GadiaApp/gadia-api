@@ -1093,6 +1093,8 @@
                                   "alert.end",
                                   "alert.manage",
                                   "alert.start",
+                                  "attendance.call",
+                                  "attendance.correct",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -6809,6 +6811,8 @@
                               "alert.end",
                               "alert.manage",
                               "alert.start",
+                              "attendance.call",
+                              "attendance.correct",
                               "class.manage",
                               "display.manage",
                               "display.write",
@@ -6864,6 +6868,8 @@
                                     "alert.end",
                                     "alert.manage",
                                     "alert.start",
+                                    "attendance.call",
+                                    "attendance.correct",
                                     "class.manage",
                                     "display.manage",
                                     "display.write",
@@ -6929,6 +6935,8 @@
                                     "alert.end",
                                     "alert.manage",
                                     "alert.start",
+                                    "attendance.call",
+                                    "attendance.correct",
                                     "class.manage",
                                     "display.manage",
                                     "display.write",
@@ -7013,6 +7021,8 @@
                         "alert.end",
                         "alert.manage",
                         "alert.start",
+                        "attendance.call",
+                        "attendance.correct",
                         "class.manage",
                         "display.manage",
                         "display.write",
@@ -16703,6 +16713,8 @@
                 "alert.end",
                 "alert.manage",
                 "alert.start",
+                "attendance.call",
+                "attendance.correct",
                 "class.manage",
                 "display.manage",
                 "display.write",
@@ -16762,6 +16774,8 @@
                                   "alert.end",
                                   "alert.manage",
                                   "alert.start",
+                                  "attendance.call",
+                                  "attendance.correct",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -18424,6 +18438,8 @@
                                   "alert.end",
                                   "alert.manage",
                                   "alert.start",
+                                  "attendance.call",
+                                  "attendance.correct",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -20747,6 +20763,1051 @@
                       "type": "object",
                       "nullable": true,
                       "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/occurrences/{id}/roll-call/changes": {
+      "get": {
+        "operationId": "roll_calls.changes",
+        "summary": "roll_calls.changes",
+        "description": "Needs the right \"attendance.correct\".",
+        "tags": ["roll_calls"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "pupilId": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["absent", "exempted", "late", "present"]
+                                  },
+                                  "lateMinutes": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "exit": {
+                                    "type": "object",
+                                    "properties": {
+                                      "to": {
+                                        "type": "string",
+                                        "enum": ["excluded", "infirmary", "school_life"]
+                                      },
+                                      "minute": {
+                                        "type": "number"
+                                      },
+                                      "returnMinute": {
+                                        "type": "number",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": ["to", "minute", "returnMinute"],
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["state", "lateMinutes", "exit"],
+                                "nullable": true
+                              },
+                              "after": {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["absent", "exempted", "late", "present"]
+                                  },
+                                  "lateMinutes": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "exit": {
+                                    "type": "object",
+                                    "properties": {
+                                      "to": {
+                                        "type": "string",
+                                        "enum": ["excluded", "infirmary", "school_life"]
+                                      },
+                                      "minute": {
+                                        "type": "number"
+                                      },
+                                      "returnMinute": {
+                                        "type": "number",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": ["to", "minute", "returnMinute"],
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["state", "lateMinutes", "exit"]
+                              },
+                              "isApplied": {
+                                "type": "boolean"
+                              },
+                              "author": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "at": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "pupilId",
+                              "before",
+                              "after",
+                              "isApplied",
+                              "author",
+                              "at"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["changes"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/occurrences/{id}/roll-call": {
+      "put": {
+        "operationId": "roll_calls.finish",
+        "summary": "roll_calls.finish",
+        "description": "Needs the right \"attendance.call\".",
+        "tags": ["roll_calls"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "pupils": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "pupilId": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["absent", "exempted", "late", "present"]
+                        },
+                        "lateMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        },
+                        "exit": {
+                          "type": "object",
+                          "properties": {
+                            "minute": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "to": {
+                              "type": "string",
+                              "enum": ["excluded", "infirmary", "school_life"]
+                            },
+                            "returnMinute": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ],
+                              "nullable": true
+                            }
+                          },
+                          "required": ["minute", "to", "returnMinute"],
+                          "nullable": true
+                        },
+                        "seen": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["pupilId", "state", "lateMinutes", "exit", "seen"]
+                    }
+                  },
+                  "deviceTime": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "pupils", "deviceTime"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "kept": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "ignored": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["kept", "ignored"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "roll_calls.show",
+        "summary": "roll_calls.show",
+        "description": "Needs the right \"attendance.call\".",
+        "tags": ["roll_calls"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lesson": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "date": {
+                              "type": "string"
+                            },
+                            "startMinute": {
+                              "type": "number"
+                            },
+                            "endMinute": {
+                              "type": "number"
+                            },
+                            "isCancelled": {
+                              "type": "boolean"
+                            },
+                            "hasOtherTeachers": {
+                              "type": "boolean"
+                            },
+                            "hasOtherRooms": {
+                              "type": "boolean"
+                            },
+                            "planned": {
+                              "type": "object",
+                              "properties": {
+                                "date": {
+                                  "type": "string"
+                                },
+                                "startMinute": {
+                                  "type": "number"
+                                },
+                                "endMinute": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["date", "startMinute", "endMinute"],
+                              "nullable": true
+                            },
+                            "subject": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "shortName": {
+                                  "type": "string"
+                                },
+                                "colour": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["id", "name", "shortName", "colour"]
+                            },
+                            "groups": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["class", "group"]
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "kind", "name"]
+                              }
+                            },
+                            "teachers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              }
+                            },
+                            "replacedTeachers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              }
+                            },
+                            "rooms": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "name"]
+                              }
+                            },
+                            "isAway": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "date",
+                            "startMinute",
+                            "endMinute",
+                            "isCancelled",
+                            "hasOtherTeachers",
+                            "hasOtherRooms",
+                            "planned",
+                            "subject",
+                            "groups",
+                            "teachers",
+                            "replacedTeachers",
+                            "rooms",
+                            "isAway"
+                          ]
+                        },
+                        "rollCall": {
+                          "type": "object",
+                          "properties": {
+                            "isFinished": {
+                              "type": "boolean"
+                            },
+                            "finishedAt": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "finishedBy": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "firstName", "lastName"],
+                              "nullable": true
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["isFinished", "finishedAt", "finishedBy", "updatedAt"],
+                          "nullable": true
+                        },
+                        "canWrite": {
+                          "type": "boolean"
+                        },
+                        "isWhole": {
+                          "type": "boolean"
+                        },
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "joinedOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "absentSince": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "isRelative": {
+                                "type": "boolean"
+                              },
+                              "attendance": {
+                                "type": "object",
+                                "properties": {
+                                  "version": {
+                                    "type": "number"
+                                  },
+                                  "isFromSchool": {
+                                    "type": "boolean"
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["absent", "exempted", "late", "present"]
+                                  },
+                                  "lateMinutes": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "exit": {
+                                    "type": "object",
+                                    "properties": {
+                                      "to": {
+                                        "type": "string",
+                                        "enum": ["excluded", "infirmary", "school_life"]
+                                      },
+                                      "minute": {
+                                        "type": "number"
+                                      },
+                                      "returnMinute": {
+                                        "type": "number",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": ["to", "minute", "returnMinute"],
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "isFromSchool",
+                                  "state",
+                                  "lateMinutes",
+                                  "exit"
+                                ],
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "joinedOn",
+                              "absentSince",
+                              "isRelative",
+                              "attendance",
+                              "id",
+                              "firstName",
+                              "lastName"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["lesson", "rollCall", "canWrite", "isWhole", "pupils"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/occurrences/{id}/roll-call/pupils/{pupilId}": {
+      "put": {
+        "operationId": "roll_calls.note",
+        "summary": "roll_calls.note",
+        "description": "Needs the right \"attendance.call\".",
+        "tags": ["roll_calls"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pupilId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": ["absent", "exempted", "late", "present"]
+                  },
+                  "lateMinutes": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "exit": {
+                    "type": "object",
+                    "properties": {
+                      "minute": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "to": {
+                        "type": "string",
+                        "enum": ["excluded", "infirmary", "school_life"]
+                      },
+                      "returnMinute": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "required": ["minute", "to", "returnMinute"],
+                    "nullable": true
+                  },
+                  "seen": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "deviceTime": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "state", "lateMinutes", "exit", "seen", "deviceTime"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "kept": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "ignored": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["kept", "ignored"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/roll-calls/today": {
+      "get": {
+        "operationId": "roll_calls.today",
+        "summary": "roll_calls.today",
+        "description": "Needs the right \"attendance.call\".",
+        "tags": ["roll_calls"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "day": {
+                          "type": "string"
+                        },
+                        "lessons": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rollCall": {
+                                "type": "object",
+                                "properties": {
+                                  "absent": {
+                                    "type": "number"
+                                  },
+                                  "late": {
+                                    "type": "number"
+                                  },
+                                  "isFinished": {
+                                    "type": "boolean"
+                                  },
+                                  "finishedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "finishedBy": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"],
+                                    "nullable": true
+                                  },
+                                  "updatedAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "absent",
+                                  "late",
+                                  "isFinished",
+                                  "finishedAt",
+                                  "finishedBy",
+                                  "updatedAt"
+                                ],
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "isCancelled": {
+                                "type": "boolean"
+                              },
+                              "hasOtherTeachers": {
+                                "type": "boolean"
+                              },
+                              "hasOtherRooms": {
+                                "type": "boolean"
+                              },
+                              "planned": {
+                                "type": "object",
+                                "properties": {
+                                  "date": {
+                                    "type": "string"
+                                  },
+                                  "startMinute": {
+                                    "type": "number"
+                                  },
+                                  "endMinute": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["date", "startMinute", "endMinute"],
+                                "nullable": true
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "shortName": {
+                                    "type": "string"
+                                  },
+                                  "colour": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["id", "name", "shortName", "colour"]
+                              },
+                              "groups": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["class", "group"]
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "kind", "name"]
+                                }
+                              },
+                              "teachers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                }
+                              },
+                              "replacedTeachers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                }
+                              },
+                              "rooms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "name"]
+                                }
+                              },
+                              "isAway": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "rollCall",
+                              "id",
+                              "date",
+                              "startMinute",
+                              "endMinute",
+                              "isCancelled",
+                              "hasOtherTeachers",
+                              "hasOtherRooms",
+                              "planned",
+                              "subject",
+                              "groups",
+                              "teachers",
+                              "replacedTeachers",
+                              "rooms",
+                              "isAway"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["day", "lessons"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -25115,6 +26176,8 @@
                                   "alert.end",
                                   "alert.manage",
                                   "alert.start",
+                                  "attendance.call",
+                                  "attendance.correct",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -25259,6 +26322,8 @@
                                   "alert.end",
                                   "alert.manage",
                                   "alert.start",
+                                  "attendance.call",
+                                  "attendance.correct",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -25427,6 +26492,8 @@
                                   "alert.end",
                                   "alert.manage",
                                   "alert.start",
+                                  "attendance.call",
+                                  "attendance.correct",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",

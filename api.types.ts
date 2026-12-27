@@ -192,6 +192,8 @@ export interface Api {
             | 'alert.end'
             | 'alert.manage'
             | 'alert.start'
+            | 'attendance.call'
+            | 'attendance.correct'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -1244,6 +1246,8 @@ export interface Api {
         | 'alert.end'
         | 'alert.manage'
         | 'alert.start'
+        | 'attendance.call'
+        | 'attendance.correct'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -1273,6 +1277,8 @@ export interface Api {
           | 'alert.end'
           | 'alert.manage'
           | 'alert.start'
+          | 'attendance.call'
+          | 'attendance.correct'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -1305,6 +1311,8 @@ export interface Api {
           | 'alert.end'
           | 'alert.manage'
           | 'alert.start'
+          | 'attendance.call'
+          | 'attendance.correct'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -1345,6 +1353,8 @@ export interface Api {
         | 'alert.end'
         | 'alert.manage'
         | 'alert.start'
+        | 'attendance.call'
+        | 'attendance.correct'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -3251,6 +3261,8 @@ export interface Api {
         | 'alert.end'
         | 'alert.manage'
         | 'alert.start'
+        | 'attendance.call'
+        | 'attendance.correct'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -3282,6 +3294,8 @@ export interface Api {
           | 'alert.end'
           | 'alert.manage'
           | 'alert.start'
+          | 'attendance.call'
+          | 'attendance.correct'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -3678,6 +3692,8 @@ export interface Api {
             | 'alert.end'
             | 'alert.manage'
             | 'alert.start'
+            | 'attendance.call'
+            | 'attendance.correct'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -4105,6 +4121,167 @@ export interface Api {
     query: {}
     body: { isEnabled: boolean | number | string }
     response: null
+  }
+  'roll_calls.changes': {
+    method: 'GET'
+    url: '/api/occurrences/:id/roll-call/changes'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      changes: Array<{
+        id: string
+        pupilId: string
+        before: {
+          state: 'absent' | 'exempted' | 'late' | 'present'
+          lateMinutes: number | null
+          exit: {
+            to: 'excluded' | 'infirmary' | 'school_life'
+            minute: number
+            returnMinute: number | null
+          } | null
+        } | null
+        after: {
+          state: 'absent' | 'exempted' | 'late' | 'present'
+          lateMinutes: number | null
+          exit: {
+            to: 'excluded' | 'infirmary' | 'school_life'
+            minute: number
+            returnMinute: number | null
+          } | null
+        }
+        isApplied: boolean
+        author: { id: string; firstName: string; lastName: string }
+        at: string
+      }>
+    }
+  }
+  'roll_calls.finish': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/roll-call'
+    params: { id: string | number }
+    query: {}
+    body: {
+      id: string
+      pupils: Array<{
+        pupilId: string
+        state: 'absent' | 'exempted' | 'late' | 'present'
+        lateMinutes: number | string | null
+        exit: {
+          minute: number | string
+          to: 'excluded' | 'infirmary' | 'school_life'
+          returnMinute: number | string | null
+        } | null
+        seen: number | string
+      }>
+      deviceTime: string
+    }
+    response: { kept: Array<string>; ignored: Array<string> }
+  }
+  'roll_calls.note': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/roll-call/pupils/:pupilId'
+    params: { id: string | number; pupilId: string | number }
+    query: {}
+    body: {
+      id: string
+      state: 'absent' | 'exempted' | 'late' | 'present'
+      lateMinutes: number | string | null
+      exit: {
+        minute: number | string
+        to: 'excluded' | 'infirmary' | 'school_life'
+        returnMinute: number | string | null
+      } | null
+      seen: number | string
+      deviceTime: string
+    }
+    response: { kept: Array<string>; ignored: Array<string> }
+  }
+  'roll_calls.show': {
+    method: 'GET'
+    url: '/api/occurrences/:id/roll-call'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      lesson: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isAway: boolean
+      }
+      rollCall: {
+        isFinished: boolean
+        finishedAt: string | null
+        finishedBy: { id: string; firstName: string; lastName: string } | null
+        updatedAt: string
+      } | null
+      canWrite: boolean
+      isWhole: boolean
+      pupils: Array<{
+        joinedOn: string | null
+        absentSince: number | null
+        isRelative: boolean
+        attendance: {
+          version: number
+          isFromSchool: boolean
+          state: 'absent' | 'exempted' | 'late' | 'present'
+          lateMinutes: number | null
+          exit: {
+            to: 'excluded' | 'infirmary' | 'school_life'
+            minute: number
+            returnMinute: number | null
+          } | null
+        } | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+    }
+  }
+  'roll_calls.today': {
+    method: 'GET'
+    url: '/api/roll-calls/today'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      day: string
+      lessons: Array<{
+        rollCall: {
+          absent: number
+          late: number
+          isFinished: boolean
+          finishedAt: string | null
+          finishedBy: { id: string; firstName: string; lastName: string } | null
+          updatedAt: string
+        } | null
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isAway: boolean
+      }>
+    }
   }
   'room_types.create': {
     method: 'POST'
@@ -4708,6 +4885,8 @@ export interface Api {
             | 'alert.end'
             | 'alert.manage'
             | 'alert.start'
+            | 'attendance.call'
+            | 'attendance.correct'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -4754,6 +4933,8 @@ export interface Api {
             | 'alert.end'
             | 'alert.manage'
             | 'alert.start'
+            | 'attendance.call'
+            | 'attendance.correct'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -4800,6 +4981,8 @@ export interface Api {
             | 'alert.end'
             | 'alert.manage'
             | 'alert.start'
+            | 'attendance.call'
+            | 'attendance.correct'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'

@@ -1,4 +1,4 @@
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import Guardianship from '#models/guardianship'
 
 /**
@@ -7,7 +7,7 @@ import Guardianship from '#models/guardianship'
  * is the first one to keep away.
  */
 export default class FamilyService {
-  constructor(private trx?: TransactionClientContract) {}
+  constructor(private client?: QueryClientContract) {}
 
   /**
    * Lists the children of the person, their own guardians, the brothers and
@@ -35,6 +35,6 @@ export default class FamilyService {
   }
 
   private links() {
-    return Guardianship.query({ client: this.trx })
+    return Guardianship.query({ client: this.client })
   }
 }

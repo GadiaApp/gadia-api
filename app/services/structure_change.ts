@@ -5,9 +5,11 @@ import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
 import type { Target } from '#contracts/logs'
 import type { Action, Grant } from '#contracts/rights'
 import { AbsenceNotFound, LessonNotFound } from '#exceptions/day_exceptions'
+import { RollCallPartial, SendingKnown } from '#exceptions/attendance_exceptions'
 import { ImportOpen } from '#exceptions/import_exceptions'
 import { CalculationOpen } from '#exceptions/solver_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
+import { PupilNotFound } from '#exceptions/rights_exceptions'
 import {
   CodeTaken,
   InUse,
@@ -26,6 +28,7 @@ const FOREIGN_KEY = '23503'
 const REFUSALS: Record<string, new () => Error> = {
   imports_one_open: ImportOpen,
   calculations_one_open: CalculationOpen,
+  roll_call_submissions_pkey: SendingKnown,
   subjects_code_unique: CodeTaken,
   school_years_overlap: YearsOverlap,
   terms_overlap: TermsOverlap,
@@ -63,9 +66,15 @@ interface Logged {
  */
 function logRefusal(ctx: HttpContext, target: Target, error: unknown) {
   if (error instanceof PersonRefused) ctx.accessed({ kind: 'person', id: error.personId }, [])
-  const isRefused = [LastingGain, TeacherRefused, LessonNotFound, AbsenceNotFound].some(
-    (Refusal) => error instanceof Refusal
-  )
+  const isRefused = [
+    LastingGain,
+    TeacherRefused,
+    LessonNotFound,
+    AbsenceNotFound,
+    PupilNotFound,
+    RollCallPartial,
+    SendingKnown,
+  ].some((Refusal) => error instanceof Refusal)
   if (isRefused) ctx.accessed(target, [])
 }
 
