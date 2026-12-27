@@ -1,6 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
 import SecurityEvent from '#models/security_event'
 import { goTo } from '#tests/helpers/days'
 import { createDisplay, linkDisplay } from '#tests/helpers/displays'
@@ -70,6 +71,25 @@ test.group('Alerts', (group) => {
     assert.deepEqual(await shown(), [])
     await hall.read(`?alert=${alert.id}`)
     assert.deepEqual(await shown(), [hall.id])
+  })
+
+  test('show even when nothing else can be read', async ({ client, assert, cleanup }) => {
+    const { hall, staff, start, change } = await openSchool(client)
+    await change('evacuate', { displayIds: [hall.id] })
+    await start('evacuate')
+    await db.rawQuery('alter table display_messages rename to broken_messages')
+    cleanup(async () => {
+      await db.rawQuery('alter table broken_messages rename to display_messages')
+    })
+    const response = await hall.screen.send('GET', '/api/display')
+    const { alert, pages, digest } = response.body().data
+    assert.equal(alert.state, 'running')
+    assert.deepEqual(pages, [])
+    assert.equal(response.header('x-next-in'), '5')
+    const same = await hall.screen.send('GET', `/api/display?known=${digest}`)
+    assert.equal(same.status(), 204)
+    const other = await staff.screen.send('GET', '/api/display')
+    assert.equal(other.status(), 500)
   })
 
   test('change nothing on the other displays during an intrusion', async ({ client, assert }) => {

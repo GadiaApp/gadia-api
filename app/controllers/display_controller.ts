@@ -1,14 +1,34 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import { ALERT_WAIT, USUAL_WAIT } from '#contracts/displays'
 import Display from '#models/display'
 import { confirmShown, readDisplayAlert } from '#services/alerts/alert_service'
 import { readDisplayToken, writeDisplayToken } from '#services/browser_cookies'
-import { digestOf, readContent } from '#services/displays/display_content'
+import {
+  bareContent,
+  digestOf,
+  readContent,
+  type DisplayContent,
+} from '#services/displays/display_content'
 import DisplayImages from '#services/displays/display_images'
 import { loadPages } from '#services/displays/display_manager'
 import { askCode } from '#services/displays/linking'
 import { displayReadValidator } from '#validators/displays'
+
+/**
+ * An alert never waits for the rest: when the content cannot be read, it shows alone.
+ * Without an alert, the error tells the display to keep what it has.
+ */
+async function readBeside(alert: object | null, display: Display): Promise<DisplayContent> {
+  try {
+    return await readContent(display, await loadPages(display.id))
+  } catch (error) {
+    if (!alert) throw error
+    logger.error({ err: error }, 'An alert shows without the content of its display')
+    return bareContent(display)
+  }
+}
 
 /**
  * What the displays themselves use: a code, their content, and the pictures.
@@ -32,7 +52,7 @@ export default class DisplayController {
     await Display.query().where('id', display.id).update({ lastSeenAt: DateTime.now().toJSDate() })
 
     const alert = await readDisplayAlert(display.id)
-    const content = { ...(await readContent(display, await loadPages(display.id))), alert }
+    const content = { ...(await readBeside(alert, display)), alert }
     const digest = digestOf(content)
     response.header('X-Server-Time', DateTime.now().toUTC().toISO()!)
     response.header('X-Next-In', String(alert?.state === 'running' ? ALERT_WAIT : USUAL_WAIT))

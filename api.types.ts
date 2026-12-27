@@ -1845,7 +1845,6 @@ export interface Api {
         id?: string | null
         seconds: 10 | 15 | 20 | 30 | 60
         layout: 'one' | 'three' | 'two'
-        moment: 'afternoon' | 'always' | 'morning' | 'range'
         panels: Array<{
           kind:
             | 'absent_teachers'
@@ -1868,6 +1867,7 @@ export interface Api {
             alt?: string | null
           }
         }>
+        moment: 'afternoon' | 'always' | 'morning' | 'range'
         fromMinute: number | string | null
         untilMinute: number | string | null
       }>
@@ -2133,7 +2133,6 @@ export interface Api {
         id?: string | null
         seconds: 10 | 15 | 20 | 30 | 60
         layout: 'one' | 'three' | 'two'
-        moment: 'afternoon' | 'always' | 'morning' | 'range'
         panels: Array<{
           kind:
             | 'absent_teachers'
@@ -2156,6 +2155,7 @@ export interface Api {
             alt?: string | null
           }
         }>
+        moment: 'afternoon' | 'always' | 'morning' | 'range'
         fromMinute: number | string | null
         untilMinute: number | string | null
       }>

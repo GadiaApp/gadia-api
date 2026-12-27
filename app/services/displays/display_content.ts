@@ -132,6 +132,28 @@ export async function readContent(
   }
 }
 
+export type DisplayContent = Awaited<ReturnType<typeof readContent>>
+
+/**
+ * What a display gets with an alert when the rest cannot be read: nothing but itself. It
+ * only uses what is already known of the display, so that it cannot fail in its turn.
+ */
+export function bareContent(display: Drawn): DisplayContent {
+  const { name, place, kind, orientation, isStill } = display
+  return {
+    zone: env.get('TZ'),
+    release: env.get('APP_VERSION', 'dev'),
+    school: { name: null, logo: null },
+    display: { name, place, kind, orientation, theme: 'dark', isStill },
+    isOff: false,
+    weekKind: null,
+    moment: null,
+    pages: [],
+    door: null,
+    messages: { header: [], page: [], urgent: null },
+  }
+}
+
 /**
  * Tells one content from another, so that nothing is sent twice
  */
