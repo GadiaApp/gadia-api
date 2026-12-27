@@ -1090,7 +1090,12 @@
                                 "type": "string",
                                 "enum": [
                                   "absence.reason",
+                                  "alert.end",
+                                  "alert.manage",
+                                  "alert.start",
                                   "class.manage",
+                                  "display.manage",
+                                  "display.write",
                                   "family_account.manage",
                                   "import.run",
                                   "log.read",
@@ -1208,6 +1213,964 @@
                         }
                       },
                       "required": ["firstName"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alert-models": {
+      "post": {
+        "operationId": "alerts.create_model",
+        "summary": "alerts.create_model",
+        "description": "Needs the right \"alert.manage\".",
+        "tags": ["alerts"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "minutes": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "heading": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "icon": {
+                    "type": "string",
+                    "enum": [
+                      "check-circle",
+                      "cloud-warning",
+                      "door-open",
+                      "fire",
+                      "hand-palm",
+                      "house",
+                      "lock",
+                      "megaphone",
+                      "person-simple-run",
+                      "shield-check",
+                      "warning"
+                    ]
+                  },
+                  "color": {
+                    "type": "string",
+                    "enum": ["black", "blue", "green", "purple", "red"]
+                  },
+                  "displayIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["name", "minutes", "heading", "text", "icon", "color", "displayIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "alerts.settings",
+        "summary": "alerts.settings",
+        "description": "Needs the right \"alert.manage\".",
+        "tags": ["alerts"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "running": {
+                          "type": "object",
+                          "properties": {
+                            "startedBy": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "firstName", "lastName"]
+                            },
+                            "startedAt": {
+                              "type": "string"
+                            },
+                            "deliveries": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "displayId": {
+                                    "type": "string"
+                                  },
+                                  "shownAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["displayId", "shownAt"]
+                              }
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "custom",
+                                "drill",
+                                "evacuate",
+                                "intrusion",
+                                "over",
+                                "shelter"
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "heading": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "check-circle",
+                                "cloud-warning",
+                                "door-open",
+                                "fire",
+                                "hand-palm",
+                                "house",
+                                "lock",
+                                "megaphone",
+                                "person-simple-run",
+                                "shield-check",
+                                "warning"
+                              ]
+                            },
+                            "color": {
+                              "type": "string",
+                              "enum": ["black", "blue", "green", "purple", "red"]
+                            },
+                            "overHeading": {
+                              "type": "string"
+                            },
+                            "overMinutes": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "startedBy",
+                            "startedAt",
+                            "deliveries",
+                            "id",
+                            "kind",
+                            "name",
+                            "heading",
+                            "text",
+                            "icon",
+                            "color",
+                            "overHeading",
+                            "overMinutes"
+                          ],
+                          "nullable": true
+                        },
+                        "displays": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "place": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["door", "hall"]
+                              },
+                              "orientation": {
+                                "type": "string",
+                                "enum": ["landscape", "portrait"]
+                              },
+                              "isOnline": {
+                                "type": "boolean"
+                              },
+                              "isOff": {
+                                "type": "boolean"
+                              },
+                              "lastSeenAt": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "place",
+                              "kind",
+                              "orientation",
+                              "isOnline",
+                              "isOff",
+                              "lastSeenAt"
+                            ]
+                          }
+                        },
+                        "models": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "custom",
+                                  "drill",
+                                  "evacuate",
+                                  "intrusion",
+                                  "over",
+                                  "shelter"
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "heading": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "icon": {
+                                "type": "string",
+                                "enum": [
+                                  "check-circle",
+                                  "cloud-warning",
+                                  "door-open",
+                                  "fire",
+                                  "hand-palm",
+                                  "house",
+                                  "lock",
+                                  "megaphone",
+                                  "person-simple-run",
+                                  "shield-check",
+                                  "warning"
+                                ]
+                              },
+                              "color": {
+                                "type": "string",
+                                "enum": ["black", "blue", "green", "purple", "red"]
+                              },
+                              "minutes": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "version": {
+                                "type": "number"
+                              },
+                              "displayIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name",
+                              "heading",
+                              "text",
+                              "icon",
+                              "color",
+                              "minutes",
+                              "version",
+                              "displayIds"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["running", "displays", "models"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts/{id}/end": {
+      "post": {
+        "operationId": "alerts.end",
+        "summary": "alerts.end",
+        "description": "Needs the right \"alert.end\".",
+        "tags": ["alerts"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "operationId": "alerts.index",
+        "summary": "alerts.index",
+        "description": "Needs the right \"alert.start\".",
+        "tags": ["alerts"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "running": {
+                          "type": "object",
+                          "properties": {
+                            "startedBy": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "firstName", "lastName"]
+                            },
+                            "startedAt": {
+                              "type": "string"
+                            },
+                            "deliveries": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "displayId": {
+                                    "type": "string"
+                                  },
+                                  "shownAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["displayId", "shownAt"]
+                              }
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "custom",
+                                "drill",
+                                "evacuate",
+                                "intrusion",
+                                "over",
+                                "shelter"
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "heading": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "check-circle",
+                                "cloud-warning",
+                                "door-open",
+                                "fire",
+                                "hand-palm",
+                                "house",
+                                "lock",
+                                "megaphone",
+                                "person-simple-run",
+                                "shield-check",
+                                "warning"
+                              ]
+                            },
+                            "color": {
+                              "type": "string",
+                              "enum": ["black", "blue", "green", "purple", "red"]
+                            },
+                            "overHeading": {
+                              "type": "string"
+                            },
+                            "overMinutes": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "startedBy",
+                            "startedAt",
+                            "deliveries",
+                            "id",
+                            "kind",
+                            "name",
+                            "heading",
+                            "text",
+                            "icon",
+                            "color",
+                            "overHeading",
+                            "overMinutes"
+                          ],
+                          "nullable": true
+                        },
+                        "displays": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "place": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["door", "hall"]
+                              },
+                              "orientation": {
+                                "type": "string",
+                                "enum": ["landscape", "portrait"]
+                              },
+                              "isOnline": {
+                                "type": "boolean"
+                              },
+                              "isOff": {
+                                "type": "boolean"
+                              },
+                              "lastSeenAt": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "place",
+                              "kind",
+                              "orientation",
+                              "isOnline",
+                              "isOff",
+                              "lastSeenAt"
+                            ]
+                          }
+                        },
+                        "models": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "custom",
+                                  "drill",
+                                  "evacuate",
+                                  "intrusion",
+                                  "over",
+                                  "shelter"
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "heading": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "icon": {
+                                "type": "string",
+                                "enum": [
+                                  "check-circle",
+                                  "cloud-warning",
+                                  "door-open",
+                                  "fire",
+                                  "hand-palm",
+                                  "house",
+                                  "lock",
+                                  "megaphone",
+                                  "person-simple-run",
+                                  "shield-check",
+                                  "warning"
+                                ]
+                              },
+                              "color": {
+                                "type": "string",
+                                "enum": ["black", "blue", "green", "purple", "red"]
+                              },
+                              "minutes": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "version": {
+                                "type": "number"
+                              },
+                              "displayIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "name",
+                              "heading",
+                              "text",
+                              "icon",
+                              "color",
+                              "minutes",
+                              "version",
+                              "displayIds"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["running", "displays", "models"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "alerts.start",
+        "summary": "alerts.start",
+        "description": "Needs the right \"alert.start\".",
+        "tags": ["alerts"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "modelId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["modelId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alert-models/{id}": {
+      "delete": {
+        "operationId": "alerts.remove_model",
+        "summary": "alerts.remove_model",
+        "description": "Needs the right \"alert.manage\".",
+        "tags": ["alerts"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "alerts.update_model",
+        "summary": "alerts.update_model",
+        "description": "Needs the right \"alert.manage\".",
+        "tags": ["alerts"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "minutes": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "heading": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "icon": {
+                    "type": "string",
+                    "enum": [
+                      "check-circle",
+                      "cloud-warning",
+                      "door-open",
+                      "fire",
+                      "hand-palm",
+                      "house",
+                      "lock",
+                      "megaphone",
+                      "person-simple-run",
+                      "shield-check",
+                      "warning"
+                    ]
+                  },
+                  "color": {
+                    "type": "string",
+                    "enum": ["black", "blue", "green", "purple", "red"]
+                  },
+                  "displayIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "minutes",
+                  "version",
+                  "heading",
+                  "text",
+                  "icon",
+                  "color",
+                  "displayIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -3991,7 +4954,12 @@
                             "type": "string",
                             "enum": [
                               "absence.reason",
+                              "alert.end",
+                              "alert.manage",
+                              "alert.start",
                               "class.manage",
+                              "display.manage",
+                              "display.write",
                               "family_account.manage",
                               "import.run",
                               "log.read",
@@ -4041,7 +5009,12 @@
                                   "type": "string",
                                   "enum": [
                                     "absence.reason",
+                                    "alert.end",
+                                    "alert.manage",
+                                    "alert.start",
                                     "class.manage",
+                                    "display.manage",
+                                    "display.write",
                                     "family_account.manage",
                                     "import.run",
                                     "log.read",
@@ -4101,7 +5074,12 @@
                                   "type": "string",
                                   "enum": [
                                     "absence.reason",
+                                    "alert.end",
+                                    "alert.manage",
+                                    "alert.start",
                                     "class.manage",
+                                    "display.manage",
+                                    "display.write",
                                     "family_account.manage",
                                     "import.run",
                                     "log.read",
@@ -4180,7 +5158,12 @@
                       "type": "string",
                       "enum": [
                         "absence.reason",
+                        "alert.end",
+                        "alert.manage",
+                        "alert.start",
                         "class.manage",
+                        "display.manage",
+                        "display.write",
                         "family_account.manage",
                         "import.run",
                         "log.read",
@@ -4266,6 +5249,3194 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/display/code": {
+      "post": {
+        "operationId": "display.ask_code",
+        "summary": "display.ask_code",
+        "description": "Open to everybody.",
+        "tags": ["display"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        },
+                        "now": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "expiresAt", "now"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/display": {
+      "get": {
+        "operationId": "display.show",
+        "summary": "display.show",
+        "description": "Needs the right \"display\".",
+        "tags": ["display"],
+        "parameters": [
+          {
+            "name": "alert",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "known",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "alert": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": ["over"]
+                                },
+                                "heading": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "icon": {
+                                  "type": "string",
+                                  "enum": [
+                                    "check-circle",
+                                    "cloud-warning",
+                                    "door-open",
+                                    "fire",
+                                    "hand-palm",
+                                    "house",
+                                    "lock",
+                                    "megaphone",
+                                    "person-simple-run",
+                                    "shield-check",
+                                    "warning"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "enum": ["green"]
+                                },
+                                "isDrill": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "state",
+                                "heading",
+                                "text",
+                                "icon",
+                                "color",
+                                "isDrill"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": ["running"]
+                                },
+                                "heading": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "icon": {
+                                  "type": "string",
+                                  "enum": [
+                                    "check-circle",
+                                    "cloud-warning",
+                                    "door-open",
+                                    "fire",
+                                    "hand-palm",
+                                    "house",
+                                    "lock",
+                                    "megaphone",
+                                    "person-simple-run",
+                                    "shield-check",
+                                    "warning"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "enum": ["black", "blue", "green", "purple", "red"]
+                                },
+                                "isDrill": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "state",
+                                "heading",
+                                "text",
+                                "icon",
+                                "color",
+                                "isDrill"
+                              ]
+                            }
+                          ],
+                          "nullable": true
+                        },
+                        "zone": {
+                          "type": "string"
+                        },
+                        "release": {
+                          "type": "string"
+                        },
+                        "school": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "logo": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": ["name", "logo"]
+                        },
+                        "display": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "place": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["door", "hall"]
+                            },
+                            "orientation": {
+                              "type": "string",
+                              "enum": ["landscape", "portrait"]
+                            },
+                            "theme": {
+                              "type": "string",
+                              "enum": ["dark", "light"]
+                            },
+                            "isStill": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["name", "place", "kind", "orientation", "theme", "isStill"]
+                        },
+                        "isOff": {
+                          "type": "boolean"
+                        },
+                        "weekKind": {
+                          "type": "string",
+                          "enum": ["a", "b", null],
+                          "nullable": true
+                        },
+                        "moment": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["break", "holidays", "meal", "over"]
+                            },
+                            "name": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "next": {
+                              "type": "object",
+                              "properties": {
+                                "day": {
+                                  "type": "string"
+                                },
+                                "minute": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["day", "minute"],
+                              "nullable": true
+                            }
+                          },
+                          "required": ["kind", "name", "next"],
+                          "nullable": true
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "layout": {
+                                "type": "string",
+                                "enum": ["one", "three", "two"]
+                              },
+                              "seconds": {
+                                "type": "number"
+                              },
+                              "panels": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["absent_teachers"]
+                                        },
+                                        "span": {
+                                          "type": "string",
+                                          "enum": ["today", "week"]
+                                        },
+                                        "absences": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "firstName": {
+                                                "type": "string"
+                                              },
+                                              "lastName": {
+                                                "type": "string"
+                                              },
+                                              "startsOn": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endsOn": {
+                                                "type": "string"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "firstName",
+                                              "lastName",
+                                              "startsOn",
+                                              "startMinute",
+                                              "endsOn",
+                                              "endMinute"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "span", "absences"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["broken"]
+                                        }
+                                      },
+                                      "required": ["id", "kind"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["day_changes"]
+                                        },
+                                        "changes": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "change": {
+                                                "type": "string",
+                                                "enum": ["cancelled", "moved", "room", "substitute"]
+                                              },
+                                              "rooms": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "movedOn": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "usualStartMinute": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "subjectCode": {
+                                                "type": "string"
+                                              },
+                                              "colour": {
+                                                "type": "number"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "isCancelled": {
+                                                "type": "boolean"
+                                              },
+                                              "teachers": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "isSubstituted": {
+                                                "type": "boolean"
+                                              },
+                                              "changedAt": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "change",
+                                              "rooms",
+                                              "movedOn",
+                                              "usualStartMinute",
+                                              "id",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "subjectCode",
+                                              "colour",
+                                              "groups",
+                                              "isCancelled",
+                                              "teachers",
+                                              "isSubstituted",
+                                              "changedAt"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "changes"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["free_rooms"]
+                                        },
+                                        "sites": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "name"]
+                                          }
+                                        },
+                                        "rooms": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "siteId": {
+                                                "type": "string"
+                                              },
+                                              "untilMinute": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": ["id", "name", "siteId", "untilMinute"]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "sites", "rooms"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["image"]
+                                        },
+                                        "image": {
+                                          "type": "object",
+                                          "properties": {
+                                            "url": {
+                                              "type": "string"
+                                            },
+                                            "alt": {
+                                              "type": "string"
+                                            },
+                                            "heading": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "text": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "until": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": ["url", "alt", "heading", "text", "until"],
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": ["id", "kind", "image"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["messages"]
+                                        },
+                                        "messages": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "endsAt": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "title", "text", "endsAt"]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "messages"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["next_dates"]
+                                        },
+                                        "dates": {
+                                          "type": "array",
+                                          "items": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "string"
+                                                  },
+                                                  "name": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": ["closure"]
+                                                  },
+                                                  "day": {
+                                                    "type": "string"
+                                                  },
+                                                  "resumesOn": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                  },
+                                                  "days": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "id",
+                                                  "name",
+                                                  "type",
+                                                  "day",
+                                                  "resumesOn",
+                                                  "days"
+                                                ]
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "string"
+                                                  },
+                                                  "name": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": ["term_end"]
+                                                  },
+                                                  "day": {
+                                                    "type": "string"
+                                                  },
+                                                  "resumesOn": {
+                                                    "type": "object",
+                                                    "nullable": true,
+                                                    "enum": [null]
+                                                  },
+                                                  "days": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "id",
+                                                  "name",
+                                                  "type",
+                                                  "day",
+                                                  "resumesOn",
+                                                  "days"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "dates"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["room_lessons"]
+                                        },
+                                        "hours": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": ["startMinute", "endMinute"]
+                                          }
+                                        },
+                                        "rooms": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "name"]
+                                          }
+                                        },
+                                        "lessons": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "subjectCode": {
+                                                "type": "string"
+                                              },
+                                              "colour": {
+                                                "type": "number"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "isCancelled": {
+                                                "type": "boolean"
+                                              },
+                                              "teachers": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "isSubstituted": {
+                                                "type": "boolean"
+                                              },
+                                              "changedAt": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "roomId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "subjectCode",
+                                              "colour",
+                                              "groups",
+                                              "isCancelled",
+                                              "teachers",
+                                              "isSubstituted",
+                                              "changedAt",
+                                              "roomId"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "hours", "rooms", "lessons"]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": ["id", "layout", "seconds", "panels"]
+                          }
+                        },
+                        "door": {
+                          "type": "object",
+                          "properties": {
+                            "room": {
+                              "type": "string"
+                            },
+                            "lessons": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "left": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "startMinute": {
+                                        "type": "number"
+                                      },
+                                      "endMinute": {
+                                        "type": "number"
+                                      },
+                                      "subject": {
+                                        "type": "string"
+                                      },
+                                      "subjectCode": {
+                                        "type": "string"
+                                      },
+                                      "colour": {
+                                        "type": "number"
+                                      },
+                                      "groups": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "isCancelled": {
+                                        "type": "boolean"
+                                      },
+                                      "teachers": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "isSubstituted": {
+                                        "type": "boolean"
+                                      },
+                                      "changedAt": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "left",
+                                      "id",
+                                      "startMinute",
+                                      "endMinute",
+                                      "subject",
+                                      "subjectCode",
+                                      "colour",
+                                      "groups",
+                                      "isCancelled",
+                                      "teachers",
+                                      "isSubstituted",
+                                      "changedAt"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "startMinute": {
+                                        "type": "number"
+                                      },
+                                      "endMinute": {
+                                        "type": "number"
+                                      },
+                                      "left": {
+                                        "type": "object",
+                                        "properties": {
+                                          "rooms": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "movedOn": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "startMinute": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": ["rooms", "movedOn", "startMinute"]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "subject": {
+                                        "type": "string"
+                                      },
+                                      "subjectCode": {
+                                        "type": "string"
+                                      },
+                                      "colour": {
+                                        "type": "number"
+                                      },
+                                      "groups": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "isCancelled": {
+                                        "type": "boolean"
+                                      },
+                                      "teachers": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "isSubstituted": {
+                                        "type": "boolean"
+                                      },
+                                      "changedAt": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "startMinute",
+                                      "endMinute",
+                                      "left",
+                                      "id",
+                                      "subject",
+                                      "subjectCode",
+                                      "colour",
+                                      "groups",
+                                      "isCancelled",
+                                      "teachers",
+                                      "isSubstituted",
+                                      "changedAt"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": ["room", "lessons"],
+                          "nullable": true
+                        },
+                        "messages": {
+                          "type": "object",
+                          "properties": {
+                            "header": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "place": {
+                                    "type": "string",
+                                    "enum": ["header", "page", "urgent"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string"
+                                  },
+                                  "endsAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "title", "text", "place", "startsAt", "endsAt"]
+                              }
+                            },
+                            "page": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "place": {
+                                    "type": "string",
+                                    "enum": ["header", "page", "urgent"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string"
+                                  },
+                                  "endsAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "title", "text", "place", "startsAt", "endsAt"]
+                              }
+                            },
+                            "urgent": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "place": {
+                                  "type": "string",
+                                  "enum": ["header", "page", "urgent"]
+                                },
+                                "startsAt": {
+                                  "type": "string"
+                                },
+                                "endsAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "title", "text", "place", "startsAt", "endsAt"],
+                              "nullable": true
+                            }
+                          },
+                          "required": ["header", "page", "urgent"]
+                        },
+                        "digest": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "alert",
+                        "zone",
+                        "release",
+                        "school",
+                        "display",
+                        "isOff",
+                        "weekKind",
+                        "moment",
+                        "pages",
+                        "door",
+                        "messages",
+                        "digest"
+                      ],
+                      "nullable": true
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/display-messages": {
+      "post": {
+        "operationId": "display_messages.create",
+        "summary": "display_messages.create",
+        "description": "Needs the right \"display.write\".",
+        "tags": ["display_messages"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsOn": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "startMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "endsOn": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "displayIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "place": {
+                    "type": "string",
+                    "enum": ["header", "page", "urgent"]
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "startsOn",
+                  "startMinute",
+                  "endsOn",
+                  "endMinute",
+                  "text",
+                  "displayIds",
+                  "place",
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "display_messages.index",
+        "summary": "display_messages.index",
+        "description": "Needs the right \"display.write\".",
+        "tags": ["display_messages"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "displays": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "place": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["door", "hall"]
+                              },
+                              "orientation": {
+                                "type": "string",
+                                "enum": ["landscape", "portrait"]
+                              },
+                              "isOnline": {
+                                "type": "boolean"
+                              },
+                              "isOff": {
+                                "type": "boolean"
+                              },
+                              "lastSeenAt": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "place",
+                              "kind",
+                              "orientation",
+                              "isOnline",
+                              "isOff",
+                              "lastSeenAt"
+                            ]
+                          }
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "place": {
+                                "type": "string",
+                                "enum": ["header", "page", "urgent"]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["current", "over", "upcoming"]
+                              },
+                              "startsAt": {
+                                "type": "string"
+                              },
+                              "endsAt": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "writtenBy": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "displayIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "text",
+                              "place",
+                              "state",
+                              "startsAt",
+                              "endsAt",
+                              "writtenBy",
+                              "displayIds"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["displays", "messages"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/display-messages/{id}/stop": {
+      "post": {
+        "operationId": "display_messages.stop",
+        "summary": "display_messages.stop",
+        "description": "Needs the right \"display.write\".",
+        "tags": ["display_messages"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/display-images": {
+      "post": {
+        "operationId": "displays.add_image",
+        "summary": "displays.add_image",
+        "description": "Needs the right \"display.manage\".",
+        "tags": ["displays"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/displays": {
+      "get": {
+        "operationId": "displays.index",
+        "summary": "displays.index",
+        "description": "Needs the right \"display.manage\".",
+        "tags": ["displays"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "place": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["door", "hall"]
+                          },
+                          "roomId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "orientation": {
+                            "type": "string",
+                            "enum": ["landscape", "portrait"]
+                          },
+                          "theme": {
+                            "type": "string",
+                            "enum": ["dark", "light"]
+                          },
+                          "isStill": {
+                            "type": "boolean"
+                          },
+                          "showsTeachers": {
+                            "type": "boolean"
+                          },
+                          "onFromMinute": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "onUntilMinute": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "version": {
+                            "type": "number"
+                          },
+                          "isOnline": {
+                            "type": "boolean"
+                          },
+                          "lastSeenAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "pages": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "layout": {
+                                  "type": "string",
+                                  "enum": ["one", "three", "two"]
+                                },
+                                "seconds": {
+                                  "type": "number"
+                                },
+                                "moment": {
+                                  "type": "string",
+                                  "enum": ["afternoon", "always", "morning", "range"]
+                                },
+                                "fromMinute": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "untilMinute": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "panels": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "type": "string"
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "roomIds": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "hours": {
+                                            "type": "number"
+                                          },
+                                          "showsTeachers": {
+                                            "type": "boolean"
+                                          },
+                                          "siteId": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "span": {
+                                            "type": "string",
+                                            "enum": ["today", "week"]
+                                          },
+                                          "imageId": {
+                                            "type": "string"
+                                          },
+                                          "alt": {
+                                            "type": "string"
+                                          },
+                                          "heading": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "text": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "required": ["id", "kind", "settings"]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "layout",
+                                "seconds",
+                                "moment",
+                                "fromMinute",
+                                "untilMinute",
+                                "panels"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "place",
+                          "kind",
+                          "roomId",
+                          "orientation",
+                          "theme",
+                          "isStill",
+                          "showsTeachers",
+                          "onFromMinute",
+                          "onUntilMinute",
+                          "version",
+                          "isOnline",
+                          "lastSeenAt",
+                          "pages"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "displays.link",
+        "summary": "displays.link",
+        "description": "Needs the right \"display.manage\".",
+        "tags": ["displays"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["door", "hall"]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "roomId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "place": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": ["code", "kind", "name", "roomId", "place"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/displays/{id}/preview": {
+      "post": {
+        "operationId": "displays.preview",
+        "summary": "displays.preview",
+        "description": "Needs the right \"display.manage\".",
+        "tags": ["displays"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "roomId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "orientation": {
+                    "type": "string",
+                    "enum": ["landscape", "portrait"]
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": ["dark", "light"]
+                  },
+                  "isStill": {
+                    "type": "boolean"
+                  },
+                  "showsTeachers": {
+                    "type": "boolean"
+                  },
+                  "onFromMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "pages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "enum": [10, 15, 20, 30, 60]
+                        },
+                        "layout": {
+                          "type": "string",
+                          "enum": ["one", "three", "two"]
+                        },
+                        "moment": {
+                          "type": "string",
+                          "enum": ["afternoon", "always", "morning", "range"]
+                        },
+                        "panels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "absent_teachers",
+                                  "day_changes",
+                                  "free_rooms",
+                                  "image",
+                                  "messages",
+                                  "next_dates",
+                                  "room_lessons"
+                                ]
+                              },
+                              "settings": {
+                                "type": "object",
+                                "properties": {
+                                  "until": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "hours": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ],
+                                    "nullable": true
+                                  },
+                                  "siteId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "heading": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "showsTeachers": {
+                                    "type": "boolean",
+                                    "nullable": true
+                                  },
+                                  "roomIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "nullable": true
+                                  },
+                                  "span": {
+                                    "type": "string",
+                                    "enum": ["today", "week", null],
+                                    "nullable": true
+                                  },
+                                  "imageId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            },
+                            "required": ["kind", "settings"]
+                          }
+                        },
+                        "fromMinute": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        },
+                        "untilMinute": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "seconds",
+                        "layout",
+                        "moment",
+                        "panels",
+                        "fromMinute",
+                        "untilMinute"
+                      ]
+                    }
+                  },
+                  "onUntilMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "place": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "roomId",
+                  "orientation",
+                  "theme",
+                  "isStill",
+                  "showsTeachers",
+                  "onFromMinute",
+                  "pages",
+                  "onUntilMinute",
+                  "place"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "zone": {
+                          "type": "string"
+                        },
+                        "release": {
+                          "type": "string"
+                        },
+                        "school": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "logo": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": ["name", "logo"]
+                        },
+                        "display": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "place": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["door", "hall"]
+                            },
+                            "orientation": {
+                              "type": "string",
+                              "enum": ["landscape", "portrait"]
+                            },
+                            "theme": {
+                              "type": "string",
+                              "enum": ["dark", "light"]
+                            },
+                            "isStill": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["name", "place", "kind", "orientation", "theme", "isStill"]
+                        },
+                        "isOff": {
+                          "type": "boolean"
+                        },
+                        "weekKind": {
+                          "type": "string",
+                          "enum": ["a", "b", null],
+                          "nullable": true
+                        },
+                        "moment": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["break", "holidays", "meal", "over"]
+                            },
+                            "name": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "next": {
+                              "type": "object",
+                              "properties": {
+                                "day": {
+                                  "type": "string"
+                                },
+                                "minute": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["day", "minute"],
+                              "nullable": true
+                            }
+                          },
+                          "required": ["kind", "name", "next"],
+                          "nullable": true
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "layout": {
+                                "type": "string",
+                                "enum": ["one", "three", "two"]
+                              },
+                              "seconds": {
+                                "type": "number"
+                              },
+                              "panels": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["absent_teachers"]
+                                        },
+                                        "span": {
+                                          "type": "string",
+                                          "enum": ["today", "week"]
+                                        },
+                                        "absences": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "firstName": {
+                                                "type": "string"
+                                              },
+                                              "lastName": {
+                                                "type": "string"
+                                              },
+                                              "startsOn": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endsOn": {
+                                                "type": "string"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "firstName",
+                                              "lastName",
+                                              "startsOn",
+                                              "startMinute",
+                                              "endsOn",
+                                              "endMinute"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "span", "absences"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["broken"]
+                                        }
+                                      },
+                                      "required": ["id", "kind"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["day_changes"]
+                                        },
+                                        "changes": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "change": {
+                                                "type": "string",
+                                                "enum": ["cancelled", "moved", "room", "substitute"]
+                                              },
+                                              "rooms": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "movedOn": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "usualStartMinute": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "subjectCode": {
+                                                "type": "string"
+                                              },
+                                              "colour": {
+                                                "type": "number"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "isCancelled": {
+                                                "type": "boolean"
+                                              },
+                                              "teachers": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "isSubstituted": {
+                                                "type": "boolean"
+                                              },
+                                              "changedAt": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "change",
+                                              "rooms",
+                                              "movedOn",
+                                              "usualStartMinute",
+                                              "id",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "subjectCode",
+                                              "colour",
+                                              "groups",
+                                              "isCancelled",
+                                              "teachers",
+                                              "isSubstituted",
+                                              "changedAt"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "changes"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["free_rooms"]
+                                        },
+                                        "sites": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "name"]
+                                          }
+                                        },
+                                        "rooms": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "siteId": {
+                                                "type": "string"
+                                              },
+                                              "untilMinute": {
+                                                "type": "number",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": ["id", "name", "siteId", "untilMinute"]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "sites", "rooms"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["image"]
+                                        },
+                                        "image": {
+                                          "type": "object",
+                                          "properties": {
+                                            "url": {
+                                              "type": "string"
+                                            },
+                                            "alt": {
+                                              "type": "string"
+                                            },
+                                            "heading": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "text": {
+                                              "type": "string",
+                                              "nullable": true
+                                            },
+                                            "until": {
+                                              "type": "string",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": ["url", "alt", "heading", "text", "until"],
+                                          "nullable": true
+                                        }
+                                      },
+                                      "required": ["id", "kind", "image"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["messages"]
+                                        },
+                                        "messages": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "endsAt": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "title", "text", "endsAt"]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "messages"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["next_dates"]
+                                        },
+                                        "dates": {
+                                          "type": "array",
+                                          "items": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "string"
+                                                  },
+                                                  "name": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": ["closure"]
+                                                  },
+                                                  "day": {
+                                                    "type": "string"
+                                                  },
+                                                  "resumesOn": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                  },
+                                                  "days": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "id",
+                                                  "name",
+                                                  "type",
+                                                  "day",
+                                                  "resumesOn",
+                                                  "days"
+                                                ]
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "string"
+                                                  },
+                                                  "name": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": ["term_end"]
+                                                  },
+                                                  "day": {
+                                                    "type": "string"
+                                                  },
+                                                  "resumesOn": {
+                                                    "type": "object",
+                                                    "nullable": true,
+                                                    "enum": [null]
+                                                  },
+                                                  "days": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "id",
+                                                  "name",
+                                                  "type",
+                                                  "day",
+                                                  "resumesOn",
+                                                  "days"
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "dates"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["room_lessons"]
+                                        },
+                                        "hours": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": ["startMinute", "endMinute"]
+                                          }
+                                        },
+                                        "rooms": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "name"]
+                                          }
+                                        },
+                                        "lessons": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "subjectCode": {
+                                                "type": "string"
+                                              },
+                                              "colour": {
+                                                "type": "number"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "isCancelled": {
+                                                "type": "boolean"
+                                              },
+                                              "teachers": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "isSubstituted": {
+                                                "type": "boolean"
+                                              },
+                                              "changedAt": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "roomId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "subjectCode",
+                                              "colour",
+                                              "groups",
+                                              "isCancelled",
+                                              "teachers",
+                                              "isSubstituted",
+                                              "changedAt",
+                                              "roomId"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "hours", "rooms", "lessons"]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": ["id", "layout", "seconds", "panels"]
+                          }
+                        },
+                        "door": {
+                          "type": "object",
+                          "properties": {
+                            "room": {
+                              "type": "string"
+                            },
+                            "lessons": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "left": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "enum": [null]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "startMinute": {
+                                        "type": "number"
+                                      },
+                                      "endMinute": {
+                                        "type": "number"
+                                      },
+                                      "subject": {
+                                        "type": "string"
+                                      },
+                                      "subjectCode": {
+                                        "type": "string"
+                                      },
+                                      "colour": {
+                                        "type": "number"
+                                      },
+                                      "groups": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "isCancelled": {
+                                        "type": "boolean"
+                                      },
+                                      "teachers": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "isSubstituted": {
+                                        "type": "boolean"
+                                      },
+                                      "changedAt": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "left",
+                                      "id",
+                                      "startMinute",
+                                      "endMinute",
+                                      "subject",
+                                      "subjectCode",
+                                      "colour",
+                                      "groups",
+                                      "isCancelled",
+                                      "teachers",
+                                      "isSubstituted",
+                                      "changedAt"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "startMinute": {
+                                        "type": "number"
+                                      },
+                                      "endMinute": {
+                                        "type": "number"
+                                      },
+                                      "left": {
+                                        "type": "object",
+                                        "properties": {
+                                          "rooms": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "movedOn": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "startMinute": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": ["rooms", "movedOn", "startMinute"]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "subject": {
+                                        "type": "string"
+                                      },
+                                      "subjectCode": {
+                                        "type": "string"
+                                      },
+                                      "colour": {
+                                        "type": "number"
+                                      },
+                                      "groups": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "nullable": true
+                                        }
+                                      },
+                                      "isCancelled": {
+                                        "type": "boolean"
+                                      },
+                                      "teachers": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "isSubstituted": {
+                                        "type": "boolean"
+                                      },
+                                      "changedAt": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": [
+                                      "startMinute",
+                                      "endMinute",
+                                      "left",
+                                      "id",
+                                      "subject",
+                                      "subjectCode",
+                                      "colour",
+                                      "groups",
+                                      "isCancelled",
+                                      "teachers",
+                                      "isSubstituted",
+                                      "changedAt"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": ["room", "lessons"],
+                          "nullable": true
+                        },
+                        "messages": {
+                          "type": "object",
+                          "properties": {
+                            "header": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "place": {
+                                    "type": "string",
+                                    "enum": ["header", "page", "urgent"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string"
+                                  },
+                                  "endsAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "title", "text", "place", "startsAt", "endsAt"]
+                              }
+                            },
+                            "page": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "place": {
+                                    "type": "string",
+                                    "enum": ["header", "page", "urgent"]
+                                  },
+                                  "startsAt": {
+                                    "type": "string"
+                                  },
+                                  "endsAt": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "title", "text", "place", "startsAt", "endsAt"]
+                              }
+                            },
+                            "urgent": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "place": {
+                                  "type": "string",
+                                  "enum": ["header", "page", "urgent"]
+                                },
+                                "startsAt": {
+                                  "type": "string"
+                                },
+                                "endsAt": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "title", "text", "place", "startsAt", "endsAt"],
+                              "nullable": true
+                            }
+                          },
+                          "required": ["header", "page", "urgent"]
+                        }
+                      },
+                      "required": [
+                        "zone",
+                        "release",
+                        "school",
+                        "display",
+                        "isOff",
+                        "weekKind",
+                        "moment",
+                        "pages",
+                        "door",
+                        "messages"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/displays/{id}": {
+      "delete": {
+        "operationId": "displays.remove",
+        "summary": "displays.remove",
+        "description": "Needs the right \"display.manage\".",
+        "tags": ["displays"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "emptyAlerts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["emptyAlerts"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "displays.update",
+        "summary": "displays.update",
+        "description": "Needs the right \"display.manage\".",
+        "tags": ["displays"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "roomId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "orientation": {
+                    "type": "string",
+                    "enum": ["landscape", "portrait"]
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": ["dark", "light"]
+                  },
+                  "isStill": {
+                    "type": "boolean"
+                  },
+                  "showsTeachers": {
+                    "type": "boolean"
+                  },
+                  "onFromMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "pages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "seconds": {
+                          "type": "number",
+                          "enum": [10, 15, 20, 30, 60]
+                        },
+                        "layout": {
+                          "type": "string",
+                          "enum": ["one", "three", "two"]
+                        },
+                        "moment": {
+                          "type": "string",
+                          "enum": ["afternoon", "always", "morning", "range"]
+                        },
+                        "panels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "absent_teachers",
+                                  "day_changes",
+                                  "free_rooms",
+                                  "image",
+                                  "messages",
+                                  "next_dates",
+                                  "room_lessons"
+                                ]
+                              },
+                              "settings": {
+                                "type": "object",
+                                "properties": {
+                                  "until": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "hours": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ],
+                                    "nullable": true
+                                  },
+                                  "siteId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "heading": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "showsTeachers": {
+                                    "type": "boolean",
+                                    "nullable": true
+                                  },
+                                  "roomIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "nullable": true
+                                  },
+                                  "span": {
+                                    "type": "string",
+                                    "enum": ["today", "week", null],
+                                    "nullable": true
+                                  },
+                                  "imageId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            },
+                            "required": ["kind", "settings"]
+                          }
+                        },
+                        "fromMinute": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        },
+                        "untilMinute": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "seconds",
+                        "layout",
+                        "moment",
+                        "panels",
+                        "fromMinute",
+                        "untilMinute"
+                      ]
+                    }
+                  },
+                  "onUntilMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "place": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "name",
+                  "version",
+                  "roomId",
+                  "orientation",
+                  "theme",
+                  "isStill",
+                  "showsTeachers",
+                  "onFromMinute",
+                  "pages",
+                  "onUntilMinute",
+                  "place"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Answer",
@@ -5791,6 +9962,9 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "isHiddenOnDisplays": {
+                          "type": "boolean"
+                        },
                         "level": {
                           "type": "object",
                           "properties": {
@@ -5998,6 +10172,7 @@
                         }
                       },
                       "required": [
+                        "isHiddenOnDisplays",
                         "level",
                         "year",
                         "headTeachers",
@@ -6048,6 +10223,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "isHiddenOnDisplays": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "levelId": {
                     "type": "string",
                     "nullable": true
@@ -10303,7 +14482,12 @@
               "type": "string",
               "enum": [
                 "absence.reason",
+                "alert.end",
+                "alert.manage",
+                "alert.start",
                 "class.manage",
+                "display.manage",
+                "display.write",
                 "family_account.manage",
                 "import.run",
                 "log.read",
@@ -10357,7 +14541,12 @@
                                 "type": "string",
                                 "enum": [
                                   "absence.reason",
+                                  "alert.end",
+                                  "alert.manage",
+                                  "alert.start",
                                   "class.manage",
+                                  "display.manage",
+                                  "display.write",
                                   "family_account.manage",
                                   "import.run",
                                   "log.read",
@@ -10459,8 +14648,11 @@
                                 "type": "string",
                                 "enum": [
                                   "absence",
+                                  "alert",
                                   "alerts",
                                   "course",
+                                  "display",
+                                  "display_message",
                                   "group",
                                   "import",
                                   "lesson",
@@ -10600,11 +14792,19 @@
                 "account_disabled",
                 "account_enabled",
                 "activated",
+                "alert_ended",
+                "alert_model_changed",
+                "alert_started",
                 "backup_code_used",
                 "backup_codes_renewed",
                 "code_issued",
                 "code_refused",
                 "confidentiality_changed",
+                "display_changed",
+                "display_linked",
+                "display_message_stopped",
+                "display_message_written",
+                "display_removed",
                 "guardian_access_changed",
                 "mfa_added",
                 "mfa_refused",
@@ -10704,11 +14904,19 @@
                                   "account_disabled",
                                   "account_enabled",
                                   "activated",
+                                  "alert_ended",
+                                  "alert_model_changed",
+                                  "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",
+                                  "display_changed",
+                                  "display_linked",
+                                  "display_message_stopped",
+                                  "display_message_written",
+                                  "display_removed",
                                   "guardian_access_changed",
                                   "mfa_added",
                                   "mfa_refused",
@@ -11490,11 +15698,19 @@
                                   "account_disabled",
                                   "account_enabled",
                                   "activated",
+                                  "alert_ended",
+                                  "alert_model_changed",
+                                  "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",
+                                  "display_changed",
+                                  "display_linked",
+                                  "display_message_stopped",
+                                  "display_message_written",
+                                  "display_removed",
                                   "guardian_access_changed",
                                   "mfa_added",
                                   "mfa_refused",
@@ -11975,7 +16191,12 @@
                                 "type": "string",
                                 "enum": [
                                   "absence.reason",
+                                  "alert.end",
+                                  "alert.manage",
+                                  "alert.start",
                                   "class.manage",
+                                  "display.manage",
+                                  "display.write",
                                   "family_account.manage",
                                   "import.run",
                                   "log.read",
@@ -12090,15 +16311,6 @@
             }
           },
           {
-            "name": "toActivateFor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "nullable": true
-            }
-          },
-          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -12111,6 +16323,15 @@
                   "type": "string"
                 }
               ],
+              "nullable": true
+            }
+          },
+          {
+            "name": "toActivateFor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
               "nullable": true
             }
           }
@@ -14260,6 +18481,9 @@
                           "isActive": {
                             "type": "boolean"
                           },
+                          "isOpenToPupils": {
+                            "type": "boolean"
+                          },
                           "typeIds": {
                             "type": "array",
                             "items": {
@@ -14267,7 +18491,15 @@
                             }
                           }
                         },
-                        "required": ["id", "siteId", "name", "capacity", "isActive", "typeIds"]
+                        "required": [
+                          "id",
+                          "siteId",
+                          "name",
+                          "capacity",
+                          "isActive",
+                          "isOpenToPupils",
+                          "typeIds"
+                        ]
                       }
                     }
                   },
@@ -14382,6 +18614,10 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "isOpenToPupils": {
+                    "type": "boolean",
                     "nullable": true
                   },
                   "siteId": {
@@ -18212,7 +22448,12 @@
                                 "type": "string",
                                 "enum": [
                                   "absence.reason",
+                                  "alert.end",
+                                  "alert.manage",
+                                  "alert.start",
                                   "class.manage",
+                                  "display.manage",
+                                  "display.write",
                                   "family_account.manage",
                                   "import.run",
                                   "log.read",
@@ -18351,7 +22592,12 @@
                                 "type": "string",
                                 "enum": [
                                   "absence.reason",
+                                  "alert.end",
+                                  "alert.manage",
+                                  "alert.start",
                                   "class.manage",
+                                  "display.manage",
+                                  "display.write",
                                   "family_account.manage",
                                   "import.run",
                                   "log.read",
@@ -18514,7 +22760,12 @@
                                 "type": "string",
                                 "enum": [
                                   "absence.reason",
+                                  "alert.end",
+                                  "alert.manage",
+                                  "alert.start",
                                   "class.manage",
+                                  "display.manage",
+                                  "display.write",
                                   "family_account.manage",
                                   "import.run",
                                   "log.read",

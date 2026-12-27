@@ -87,6 +87,8 @@ test.group('Rights | table', (group) => {
       'timetable.view': true,
       'pupil.timetable': ALL,
       'timetable.change': true,
+      'display.write': true,
+      'alert.start': true,
     },
     'management': {
       'pupil.identity': ALL,
@@ -106,6 +108,11 @@ test.group('Rights | table', (group) => {
       'pupil.timetable': ALL,
       'timetable.change': true,
       'absence.reason': true,
+      'display.manage': true,
+      'display.write': true,
+      'alert.start': true,
+      'alert.end': true,
+      'alert.manage': true,
     },
     'admin': {
       'pupil.identity': ALL,
@@ -117,6 +124,8 @@ test.group('Rights | table', (group) => {
       'structure.view': true,
       'structure.manage': true,
       'timetable.view': true,
+      'display.manage': true,
+      'alert.manage': true,
     },
   }
 

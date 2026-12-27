@@ -32,6 +32,72 @@ export class AccountSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class AlertModelSchema extends UuidModel {
+  static $columns = ['color', 'createdAt', 'heading', 'icon', 'id', 'kind', 'minutes', 'name', 'text', 'updatedAt', 'version'] as const
+  $columns = AlertModelSchema.$columns
+  @column()
+  declare color: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare heading: string
+  @column()
+  declare icon: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare minutes: number | null
+  @column()
+  declare name: string
+  @column()
+  declare text: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
+export class AlertSchema extends UuidModel {
+  static $columns = ['color', 'createdAt', 'endedAt', 'endedBy', 'heading', 'icon', 'id', 'kind', 'name', 'overHeading', 'overIcon', 'overMinutes', 'overText', 'startedAt', 'startedBy', 'text', 'updatedAt'] as const
+  $columns = AlertSchema.$columns
+  @column()
+  declare color: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare endedAt: DateTime | null
+  @column()
+  declare endedBy: string | null
+  @column()
+  declare heading: string
+  @column()
+  declare icon: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare name: string
+  @column()
+  declare overHeading: string
+  @column()
+  declare overIcon: string
+  @column()
+  declare overMinutes: number
+  @column()
+  declare overText: string | null
+  @column.dateTime()
+  declare startedAt: DateTime
+  @column()
+  declare startedBy: string
+  @column()
+  declare text: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ClosedPeriodSchema extends UuidModel {
   static $columns = ['createdAt', 'endsOn', 'id', 'kind', 'name', 'schoolYearId', 'shownAt', 'startsOn', 'updatedAt'] as const
   $columns = ClosedPeriodSchema.$columns
@@ -196,6 +262,148 @@ export class DepartureSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class DisplayImageSchema extends UuidModel {
+  static $columns = ['addedBy', 'createdAt', 'fileId', 'id', 'updatedAt'] as const
+  $columns = DisplayImageSchema.$columns
+  @column()
+  declare addedBy: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fileId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class DisplayMessageSchema extends UuidModel {
+  static $columns = ['createdAt', 'endsAt', 'id', 'place', 'startsAt', 'stoppedAt', 'stoppedBy', 'text', 'title', 'updatedAt', 'writtenBy'] as const
+  $columns = DisplayMessageSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare endsAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare place: string
+  @column.dateTime()
+  declare startsAt: DateTime
+  @column.dateTime()
+  declare stoppedAt: DateTime | null
+  @column()
+  declare stoppedBy: string | null
+  @column()
+  declare text: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare writtenBy: string
+}
+
+export class DisplayPageSchema extends UuidModel {
+  static $columns = ['createdAt', 'displayId', 'fromMinute', 'id', 'layout', 'moment', 'position', 'seconds', 'untilMinute', 'updatedAt'] as const
+  $columns = DisplayPageSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare displayId: string
+  @column()
+  declare fromMinute: number | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare layout: string
+  @column()
+  declare moment: string
+  @column()
+  declare position: number
+  @column()
+  declare seconds: number
+  @column()
+  declare untilMinute: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class DisplayPanelSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'kind', 'pageId', 'position', 'settings', 'updatedAt'] as const
+  $columns = DisplayPanelSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare pageId: string
+  @column()
+  declare position: number
+  @column()
+  declare settings: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class DisplayRequestSchema extends UuidModel {
+  static $columns = ['codeHash', 'createdAt', 'expiresAt', 'id', 'tokenHash', 'updatedAt'] as const
+  $columns = DisplayRequestSchema.$columns
+  @column()
+  declare codeHash: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare tokenHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class DisplaySchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'isStill', 'kind', 'lastSeenAt', 'name', 'onFromMinute', 'onUntilMinute', 'orientation', 'place', 'removedAt', 'roomId', 'showsTeachers', 'theme', 'tokenHash', 'updatedAt', 'version'] as const
+  $columns = DisplaySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isStill: boolean
+  @column()
+  declare kind: string
+  @column.dateTime()
+  declare lastSeenAt: DateTime | null
+  @column()
+  declare name: string
+  @column()
+  declare onFromMinute: number | null
+  @column()
+  declare onUntilMinute: number | null
+  @column()
+  declare orientation: string
+  @column()
+  declare place: string | null
+  @column.dateTime()
+  declare removedAt: DateTime | null
+  @column()
+  declare roomId: string | null
+  @column()
+  declare showsTeachers: boolean
+  @column()
+  declare theme: string
+  @column()
+  declare tokenHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
 export class EnrolmentSchema extends UuidModel {
   static $columns = ['createdAt', 'endsOn', 'groupId', 'id', 'kind', 'pupilId', 'startsOn', 'updatedAt'] as const
   $columns = EnrolmentSchema.$columns
@@ -288,12 +496,14 @@ export class GroupAbsenceSchema extends UuidModel {
 }
 
 export class GroupSchema extends UuidModel {
-  static $columns = ['createdAt', 'id', 'kind', 'levelId', 'name', 'schoolYearId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'isHiddenOnDisplays', 'kind', 'levelId', 'name', 'schoolYearId', 'updatedAt'] as const
   $columns = GroupSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare isHiddenOnDisplays: boolean
   @column()
   declare kind: string
   @column()
@@ -691,7 +901,7 @@ export class RoomTypeSchema extends UuidModel {
 }
 
 export class RoomSchema extends UuidModel {
-  static $columns = ['capacity', 'createdAt', 'id', 'isActive', 'name', 'siteId', 'updatedAt'] as const
+  static $columns = ['capacity', 'createdAt', 'id', 'isActive', 'isOpenToPupils', 'name', 'siteId', 'updatedAt'] as const
   $columns = RoomSchema.$columns
   @column()
   declare capacity: number | null
@@ -701,6 +911,8 @@ export class RoomSchema extends UuidModel {
   declare id: string
   @column()
   declare isActive: boolean
+  @column()
+  declare isOpenToPupils: boolean
   @column()
   declare name: string
   @column()

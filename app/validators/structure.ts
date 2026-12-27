@@ -60,6 +60,7 @@ export const roomChangeValidator = vine.create({
   capacity: capacity().optional(),
   typeIds: typeIds().optional(),
   isActive: flag().optional(),
+  isOpenToPupils: flag().optional(),
 })
 
 export const newYearValidator = vine.create({ name: line(50), startsOn: day(), endsOn: day() })

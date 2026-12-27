@@ -11,6 +11,8 @@ import { onSchoolDay } from '#tests/helpers/school_day'
 
 const PUBLIC = [
   'GET /api',
+  'GET /api/display-images/:id',
+  'POST /api/display/code',
   'GET /api/health/live',
   'GET /api/health/ready',
   'GET /api/school',
@@ -29,6 +31,18 @@ const PUBLIC = [
  * grave ones.
  */
 const WITHOUT_PROOF = [
+  'POST /api/displays',
+  'PUT /api/displays/:id',
+  'DELETE /api/displays/:id',
+  'POST /api/displays/:id/preview',
+  'POST /api/display-images',
+  'POST /api/display-messages',
+  'POST /api/display-messages/:id/stop',
+  'POST /api/alerts',
+  'POST /api/alerts/:id/end',
+  'POST /api/alert-models',
+  'PUT /api/alert-models/:id',
+  'DELETE /api/alert-models/:id',
   'PUT /api/occurrences/:id/substitute',
   'PUT /api/occurrences/:id/cancellation',
   'PUT /api/occurrences/:id/place',
@@ -169,6 +183,8 @@ test.group('Rules of the routes', (group) => {
       const url = pattern.replace(':id', randomUUID())
       const response = await new TestBrowser(client).send(method, url)
       if (response.status() !== 401) open.push(`${method} ${pattern}`)
+      else if (pattern === '/api/display')
+        assert.equal(response.body().error.code, 'E_DISPLAY_UNLINKED')
       else if (response.body().error.code !== 'E_SIGNED_OUT') open.push(`${method} ${pattern}`)
     }
     assert.sameMembers(open, PUBLIC)

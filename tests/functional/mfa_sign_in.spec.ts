@@ -30,6 +30,11 @@ const LOGIN = { login: 'paul.martin', password: PASSWORD }
  * What a person can still do before the second step
  */
 const OPEN = ['GET /api/auth/session', 'POST /api/auth/mfa/code']
+
+/**
+ * An information display is not a person: a second step means nothing there
+ */
+const OF_DISPLAYS = ['/api/display', '/api/display/code']
 const PUBLIC = [
   '/api',
   '/api/health/',
@@ -46,9 +51,10 @@ function listClosedRoutes() {
   return Object.values(router.toJSON())
     .flat()
     .filter(({ pattern }) => pattern.startsWith('/api') && !pattern.startsWith('/api/test/'))
-    .filter(({ pattern }) => !isPublic(pattern))
+    .filter(({ pattern }) => !isPublic(pattern) && !OF_DISPLAYS.includes(pattern))
     .map(({ methods, pattern }) => ({ method: methods[0] as 'GET', pattern }))
     .filter(({ method, pattern }) => !(method === 'GET' && pattern.startsWith('/api/school')))
+    .filter(({ method, pattern }) => !(method === 'GET' && pattern === '/api/display-images/:id'))
 }
 
 const PAST = { startsOn: '2020-01-01' }

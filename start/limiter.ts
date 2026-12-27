@@ -12,3 +12,10 @@ export const throttle = limiter.define('global', ({ request }) => {
     .every(env.get('RATE_GLOBAL_DURATION', 60))
     .usingKey(`ip_${rateLimitKey(request.ip())}`)
 })
+
+/**
+ * Counted apart from the address: a single device of the school must never keep the
+ * displays from an alert, nor somebody from starting one.
+ */
+export const throttleOwn = (key: string) =>
+  limiter.define('own', () => limiter.allowRequests(120).every(60).usingKey(key))

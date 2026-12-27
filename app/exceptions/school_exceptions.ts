@@ -3,7 +3,7 @@ import { Exception } from '@adonisjs/core/exceptions'
 export class ImageKindRefused extends Exception {
   static status = 422
   static code = 'E_IMAGE_KIND'
-  static message = 'The logo must be a PNG, JPEG or WebP image'
+  static message = 'The image must be a PNG, JPEG or WebP one'
 }
 
 export class ImageTooLarge extends Exception {

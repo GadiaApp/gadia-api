@@ -16,6 +16,11 @@ import type { GuardianAccess } from '#models/guardianship'
  * - pupil.timetable: published timetable of a pupil
  * - timetable.change: absences of teachers, outings, and lessons changed on a day
  * - absence.reason: why a teacher is away
+ * - display.manage: link the information displays, and choose what they show
+ * - display.write: messages of the displays, urgent ones too
+ * - alert.start: show a security alert or a drill
+ * - alert.end: end it
+ * - alert.manage: texts and displays of the alerts
  */
 export const ACTIONS = [
   'pupil.identity',
@@ -37,6 +42,11 @@ export const ACTIONS = [
   'pupil.timetable',
   'timetable.change',
   'absence.reason',
+  'display.manage',
+  'display.write',
+  'alert.start',
+  'alert.end',
+  'alert.manage',
 ] as const
 
 export type Action = (typeof ACTIONS)[number]
@@ -102,6 +112,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.view',
     'pupil.timetable',
     'timetable.change',
+    'display.write',
+    'alert.start',
   ],
   management: [
     'pupil.identity',
@@ -121,6 +133,11 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'pupil.timetable',
     'timetable.change',
     'absence.reason',
+    'display.manage',
+    'display.write',
+    'alert.start',
+    'alert.end',
+    'alert.manage',
   ],
   admin: [
     'pupil.identity',
@@ -132,6 +149,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'structure.view',
     'structure.manage',
     'timetable.view',
+    'display.manage',
+    'alert.manage',
   ],
 }
 
@@ -149,13 +168,16 @@ export const seesProtected = ({ role }: Grant) => role === 'school_life' || role
 
 /**
  * Rights that decide on those of other people stay with their holder, and so
- * does what can tell about somebody's health. All the staff already has the last
- * two.
+ * does what can tell about somebody's health, and what concerns the safety of
+ * everybody. All the staff already has the last two.
  */
 const NEVER_LENT: Action[] = [
   'staff.manage',
   'rights.adjust',
   'absence.reason',
+  'alert.start',
+  'alert.end',
+  'alert.manage',
   'structure.view',
   'timetable.view',
 ]

@@ -18,3 +18,10 @@ export async function dataOf(browser: TestBrowser, ...request: Request) {
   response.assertStatus(200)
   return response.body().data
 }
+
+/**
+ * Reads a part of an answer
+ */
+export async function pick<Part>(answer: Promise<any>, read: (got: any) => Part): Promise<Part> {
+  return read(await answer)
+}
