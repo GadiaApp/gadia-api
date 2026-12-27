@@ -126,6 +126,10 @@ function isChoice({ subject, action, values }: ImportItem, choice: string, yearE
   if (action === 'conflict') return choice === 'file' || choice === 'school'
   if (action === 'absent') return choice === 'keep' || isLastDay(choice, values.since!, yearEndsOn)
   if (action === 'add') return subject === 'link' && (ACCESSES as string[]).includes(choice)
+  if (subject === 'lesson') {
+    const isListed = (values.choices ?? []).some(({ ref }) => ref === choice)
+    return isListed || choice === 'skip' || (choice === 'new' && values.canCreate === true)
+  }
   const isCandidate = (values.candidates ?? []).some(({ ref }) => ref === choice)
   return isCandidate || choice === 'new' || choice === 'skip'
 }

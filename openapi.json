@@ -10633,6 +10633,7 @@
                             "courses",
                             "groups",
                             "guardians",
+                            "lessons",
                             "memberships",
                             "pupils",
                             "rooms",
@@ -10830,6 +10831,7 @@
                       "courses",
                       "groups",
                       "guardians",
+                      "lessons",
                       "memberships",
                       "pupils",
                       "rooms",
@@ -10879,6 +10881,7 @@
                             "courses",
                             "groups",
                             "guardians",
+                            "lessons",
                             "memberships",
                             "pupils",
                             "rooms",
@@ -11206,6 +11209,7 @@
                                   "courses",
                                   "groups",
                                   "guardians",
+                                  "lessons",
                                   "memberships",
                                   "pupils",
                                   "rooms",
@@ -11389,12 +11393,14 @@
                                   "group",
                                   "guardian",
                                   "head_teacher",
+                                  "lesson",
                                   "link",
                                   "membership",
                                   "pupil",
                                   "room",
                                   "subject",
-                                  "teacher"
+                                  "teacher",
+                                  "timetable"
                                 ]
                               },
                               "action": {
@@ -11678,12 +11684,14 @@
                                     "group",
                                     "guardian",
                                     "head_teacher",
+                                    "lesson",
                                     "link",
                                     "membership",
                                     "pupil",
                                     "room",
                                     "subject",
-                                    "teacher"
+                                    "teacher",
+                                    "timetable"
                                   ]
                                 },
                                 "action": {
@@ -11889,12 +11897,14 @@
                 "group",
                 "guardian",
                 "head_teacher",
+                "lesson",
                 "link",
                 "membership",
                 "pupil",
                 "room",
                 "subject",
                 "teacher",
+                "timetable",
                 null
               ],
               "nullable": true
@@ -11976,12 +11986,14 @@
                                   "group",
                                   "guardian",
                                   "head_teacher",
+                                  "lesson",
                                   "link",
                                   "membership",
                                   "pupil",
                                   "room",
                                   "subject",
-                                  "teacher"
+                                  "teacher",
+                                  "timetable"
                                 ]
                               },
                               "action": {
@@ -12347,6 +12359,64 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "choices": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
+                                  "canCreate": {
+                                    "type": "boolean"
+                                  },
+                                  "courseRef": {
+                                    "type": "string"
+                                  },
+                                  "rooms": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
+                                  "weekday": {
+                                    "type": "number"
+                                  },
+                                  "startMinute": {
+                                    "type": "number"
+                                  },
+                                  "endMinute": {
+                                    "type": "number"
+                                  },
+                                  "slotCount": {
+                                    "type": "number"
+                                  },
+                                  "countedMinutes": {
+                                    "type": "number"
+                                  },
+                                  "weeks": {
+                                    "type": "string",
+                                    "enum": ["a", "all", "b", "either"]
+                                  },
+                                  "hasOwnTeachers": {
+                                    "type": "boolean"
                                   }
                                 }
                               }
@@ -14047,14 +14117,6 @@
                     },
                     "nullable": true
                   },
-                  "isLocked": {
-                    "type": "boolean",
-                    "nullable": true
-                  },
-                  "roomTypeId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "slotCount": {
                     "anyOf": [
                       {
@@ -14064,6 +14126,14 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "isLocked": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "roomTypeId": {
+                    "type": "string",
                     "nullable": true
                   },
                   "version": {

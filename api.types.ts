@@ -1939,7 +1939,15 @@ export interface Api {
     response: {
       id: string
       name: string
-      kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+      kind:
+        | 'courses'
+        | 'groups'
+        | 'guardians'
+        | 'lessons'
+        | 'memberships'
+        | 'pupils'
+        | 'rooms'
+        | 'teachers'
       rowCount: number
       columns: Array<{ header: string; examples: Array<string>; field: string | null }>
       fields: Array<{ field: string; isRequired: boolean }>
@@ -1972,13 +1980,29 @@ export interface Api {
     params: { id: string | number; fileId: string | number }
     query: {}
     body: {
-      kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+      kind:
+        | 'courses'
+        | 'groups'
+        | 'guardians'
+        | 'lessons'
+        | 'memberships'
+        | 'pupils'
+        | 'rooms'
+        | 'teachers'
       columns: Array<string | null>
     }
     response: {
       id: string
       name: string
-      kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+      kind:
+        | 'courses'
+        | 'groups'
+        | 'guardians'
+        | 'lessons'
+        | 'memberships'
+        | 'pupils'
+        | 'rooms'
+        | 'teachers'
       rowCount: number
       columns: Array<{ header: string; examples: Array<string>; field: string | null }>
       fields: Array<{ field: string; isRequired: boolean }>
@@ -2057,12 +2081,14 @@ export interface Api {
           | 'group'
           | 'guardian'
           | 'head_teacher'
+          | 'lesson'
           | 'link'
           | 'membership'
           | 'pupil'
           | 'room'
           | 'subject'
           | 'teacher'
+          | 'timetable'
         action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
         count: number
       }>
@@ -2084,12 +2110,14 @@ export interface Api {
         | 'group'
         | 'guardian'
         | 'head_teacher'
+        | 'lesson'
         | 'link'
         | 'membership'
         | 'pupil'
         | 'room'
         | 'subject'
         | 'teacher'
+        | 'timetable'
         | null
       action?: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note' | null
       page?: number | string | null
@@ -2105,12 +2133,14 @@ export interface Api {
           | 'group'
           | 'guardian'
           | 'head_teacher'
+          | 'lesson'
           | 'link'
           | 'membership'
           | 'pupil'
           | 'room'
           | 'subject'
           | 'teacher'
+          | 'timetable'
         action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
         reason: string | null
         fileId: string | null
@@ -2178,6 +2208,17 @@ export interface Api {
           capacity?: number | null
           typeIds?: Array<string>
           typeNames?: Array<string>
+          choices?: Array<{ ref: string; name: string }>
+          canCreate?: boolean
+          courseRef?: string
+          rooms?: Array<{ ref: string; name: string }>
+          weekday?: number
+          startMinute?: number
+          endMinute?: number
+          slotCount?: number
+          countedMinutes?: number
+          weeks?: 'a' | 'all' | 'b' | 'either'
+          hasOwnTeachers?: boolean
         }
       }>
     }
@@ -2192,7 +2233,15 @@ export interface Api {
       files: Array<{
         id: string
         name: string
-        kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+        kind:
+          | 'courses'
+          | 'groups'
+          | 'guardians'
+          | 'lessons'
+          | 'memberships'
+          | 'pupils'
+          | 'rooms'
+          | 'teachers'
         rowCount: number
         columns: Array<{ header: string; examples: Array<string>; field: string | null }>
         fields: Array<{ field: string; isRequired: boolean }>
@@ -2229,12 +2278,14 @@ export interface Api {
           | 'group'
           | 'guardian'
           | 'head_teacher'
+          | 'lesson'
           | 'link'
           | 'membership'
           | 'pupil'
           | 'room'
           | 'subject'
           | 'teacher'
+          | 'timetable'
         action: 'absent' | 'add' | 'change' | 'conflict' | 'doubt' | 'error' | 'held' | 'note'
         count: number
       }>
@@ -2612,9 +2663,9 @@ export interface Api {
       groupIds?: Array<string> | null
       roomIds?: Array<string> | null
       teacherIds?: Array<string> | null
+      slotCount?: number | string | null
       isLocked?: boolean | number | string | null
       roomTypeId?: string | null
-      slotCount?: number | string | null
       version: number | string
     }
     response: { isUnplaced: boolean }

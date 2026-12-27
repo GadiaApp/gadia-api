@@ -119,3 +119,49 @@ export const hasStaffNumber = (text: string) =>
  */
 export const hideStaffNumber = (text: string) =>
   `••••••••••${readStaffNumber(text) ? text.trim().slice(-3) : ''}`
+
+const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+
+/**
+ * Reads "Lundi" or "lun." as 1, and "Dimanche" as 7.
+ */
+export function readWeekday(text: string): number | null {
+  const typed = plain(text)
+  const found = WEEKDAYS.findIndex((day) => day === typed || day.slice(0, 3) === typed)
+  return found < 0 ? null : found + 1
+}
+
+/**
+ * Reads "8h", "8h05" or "08:05:00" as minutes since midnight.
+ */
+export function readClock(text: string): number | null {
+  const typed = text.toLowerCase().replaceAll(/\s+/g, '')
+  const parts = /^(\d{1,2})[h:]([0-5]\d)?(?::[0-5]\d)?$/.exec(typed)
+  if (!parts || Number(parts[1]) > 23) return null
+  return Number(parts[1]) * 60 + Number(parts[2] ?? 0)
+}
+
+const WEEKS = new Map<string, 'all' | 'a' | 'b'>([
+  ['', 'all'],
+  ['toutes', 'all'],
+  ['toutes les', 'all'],
+  ['hebdomadaire', 'all'],
+  ['a et b', 'all'],
+  ['a b', 'all'],
+  ['ab', 'all'],
+  ['a', 'a'],
+  ['q1', 'a'],
+  ['b', 'b'],
+  ['q2', 'b'],
+])
+
+/**
+ * Reads the weeks of a lesson, such as "Toutes", "A" or "Semaine B". Nothing
+ * means every week.
+ */
+export const readWeeks = (text: string) =>
+  WEEKS.get(
+    plain(text)
+      .replaceAll(/\bsemaines?\b/g, '')
+      .trim()
+  ) ?? null

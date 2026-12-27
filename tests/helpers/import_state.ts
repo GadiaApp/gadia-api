@@ -73,9 +73,24 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
     subjectTeachers: new Set(),
     headTeachers: new Set(),
     imported: new Map(),
+    slots: SLOTS,
+    usesWeeks: true,
+    canBuild: true,
     ...more,
   }
 }
+
+/**
+ * Monday: three slots of 55 minutes which count for an hour, the last one after
+ * a break that stops lessons
+ */
+const SLOTS = [480, 540, 610].map((startMinute) => ({
+  weekday: 1,
+  startMinute,
+  endMinute: startMinute + 55,
+  countedMinutes: 60,
+  hasBreakAfter: startMinute === 540,
+}))
 
 const toRows = (rows: Record<string, string>[]): ImportRow[] =>
   rows.map((values, index) => ({ fileId: 'file', line: index + 2, values }))
