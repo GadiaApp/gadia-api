@@ -6,6 +6,7 @@ import type { Grant } from '#contracts/rights'
 import {
   AttendanceInvalid,
   LessonNotBegun,
+  RollCallFinished,
   RollCallPartial,
   SendingKnown,
 } from '#exceptions/attendance_exceptions'
@@ -20,11 +21,16 @@ import RollCallSubmission from '#models/roll_call_submission'
 import { schoolTime } from '#services/calendar'
 import { hasBegun } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
-import { reachOf, type Reach } from '#services/roll_calls/reach'
+import { lateReachOf, reachOf, type Reach } from '#services/roll_calls/reach'
 
 interface Opened {
   lesson: Occurrence
   reach: Reach
+
+  /**
+   * The list was made on the day of the lesson, and comes after it
+   */
+  isLate: boolean
 }
 
 export function describeNoted(row: Attendance): Noted {
@@ -101,7 +107,7 @@ export default class RollCallWriter {
    * they came after the list was read, stays without a line: nobody is present by mistake.
    */
   async finish(lessonId: string, sending: Sending, sent: PupilEntry[]): Promise<SendingOutcome> {
-    const { lesson, reach } = await this.open(lessonId)
+    const { lesson, reach, isLate } = await this.open(lessonId, lateReachOf)
     const entries = inOrder(sent)
     const digest = digestOf('list', entries)
     const known = await this.findSending(sending.id, lessonId, digest)
@@ -111,6 +117,7 @@ export default class RollCallWriter {
 
     const call = await this.findCall(lessonId)
     const isFirst = call.finishedAt === null
+    if (isLate && !isFirst) throw new RollCallFinished()
     if (isFirst && !reach.isWhole) throw new RollCallPartial()
     const { personId } = this.rights
     if (isFirst) await call.merge({ finishedAt: DateTime.now(), finishedBy: personId }).save()
@@ -144,8 +151,11 @@ export default class RollCallWriter {
    * Two people who call the same lesson wait for each other. Those who call other lessons do
    * not, but all wait for the end of a change of the timetable, which locks the year: it
    * would not know that the pupils have just been called.
+   *
+   * With "openLate", the teacher of a past lesson is let in to send the first list, when no
+   * other right gives them the whole lesson.
    */
-  private async open(lessonId: string): Promise<Opened> {
+  private async open(lessonId: string, openLate?: typeof lateReachOf): Promise<Opened> {
     await this.trx.rawQuery(
       `select from school_years
        where id = (select school_year_id from occurrences where id = ?) for key share`,
@@ -157,10 +167,18 @@ export default class RollCallWriter {
       .first()
     if (!lesson) throw new LessonNotFound()
     await lesson.load('teachers')
-    const reach = await reachOf(lesson, this.rights, this.trx)
+    const usual = await reachOf(lesson, this.rights, this.trx)
+    const isEnough = usual && (usual.isWhole || (await this.isFinished(lessonId)))
+    const late = isEnough ? null : await openLate?.(lesson, this.rights, this.trx)
+    const reach = late ?? usual
     if (!reach) throw new LessonNotFound()
     this.grants = reach.grants
-    return { lesson, reach }
+    return { lesson, reach, isLate: !!late }
+  }
+
+  private async isFinished(occurrenceId: string) {
+    const call = await RollCall.findBy({ occurrenceId }, { client: this.trx })
+    return !!call?.finishedAt
   }
 
   private checkOpen(lesson: Occurrence) {

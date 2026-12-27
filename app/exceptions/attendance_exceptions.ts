@@ -13,6 +13,15 @@ export class LessonCalled extends Exception {
 }
 
 /**
+ * After the day of the lesson, its teacher can still send the first list, but not change it
+ */
+export class RollCallFinished extends Exception {
+  static status = 409
+  static code = 'E_ROLL_CALL_FINISHED'
+  static message = 'The roll call of this past lesson is already finished'
+}
+
+/**
  * Only somebody who follows every pupil of a lesson says that all were called
  */
 export class RollCallPartial extends Exception {

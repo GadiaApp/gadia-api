@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { Action, Grant } from '#contracts/rights'
 import type Occurrence from '#models/occurrence'
@@ -5,6 +6,11 @@ import { schoolTime } from '#services/calendar'
 import FamilyService from '#services/family_service'
 import { isLent } from '#services/lasting_gain'
 import type { Rights } from '#services/rights_service'
+
+/**
+ * How long a list that stayed on a device without a network can still come
+ */
+const LATE_FOR_DAYS = 7
 
 const ACTIVE = (table: string) =>
   `${table}.starts_on <= :day and (${table}.ends_on is null or ${table}.ends_on >= :day)`
@@ -60,11 +66,11 @@ export interface Reach {
 }
 
 /**
- * Tells who gives this lesson with this right, today: their own lesson, one that they give
+ * Tells who gives this lesson with this right, on this day: their own lesson, one that they give
  * instead of somebody else, or the one of who lent them the right. A substitute has nothing
  * to see in a cancelled lesson.
  */
-const isGivenToday =
+const isGivenOn =
   ({ teachers, heldOn, isCancelled, hasOwnTeachers }: Occurrence, day: string) =>
   ({ scope, personId }: Grant) =>
     scope.kind === 'taught' &&
@@ -93,14 +99,40 @@ export async function reachOf(
   client: QueryClientContract,
   action = callingRight(lesson)
 ): Promise<Reach | null> {
-  const { day } = schoolTime()
-  const bindings = { lesson: lesson.id, course: lesson.courseId, day: lesson.heldOn }
-  const { rows }: { rows: Called[] } = await client.rawQuery(CALLED, bindings)
-  const isGiven = isGivenToday(lesson, day)
+  const isGiven = isGivenOn(lesson, schoolTime().day)
   const covering = rights
     .of(action)
     .filter((grant) => grant.scope.kind === 'school' || isGiven(grant))
-    .sort((one, other) => Number(isOwnLesson(other)) - Number(isOwnLesson(one)))
+  return reachWith(covering, lesson, rights, client)
+}
+
+/**
+ * What the teacher of a past lesson can still send: the list that they made on the day, on a
+ * device without a network. It opens nothing to read.
+ */
+export async function lateReachOf(
+  lesson: Occurrence,
+  rights: Rights,
+  client: QueryClientContract
+): Promise<Reach | null> {
+  const { day } = schoolTime()
+  const last = DateTime.fromISO(lesson.heldOn).plus({ days: LATE_FOR_DAYS }).toISODate()!
+  if (day <= lesson.heldOn || day > last) return null
+  const covering = rights.of('attendance.call').filter(isGivenOn(lesson, lesson.heldOn))
+  return reachWith(covering, lesson, rights, client)
+}
+
+async function reachWith(
+  grants: Grant[],
+  lesson: Occurrence,
+  rights: Rights,
+  client: QueryClientContract
+): Promise<Reach | null> {
+  const bindings = { lesson: lesson.id, course: lesson.courseId, day: lesson.heldOn }
+  const { rows }: { rows: Called[] } = await client.rawQuery(CALLED, bindings)
+  const covering = grants.toSorted(
+    (one, other) => Number(isOwnLesson(other)) - Number(isOwnLesson(one))
+  )
 
   const pupils: Reach['pupils'] = new Map()
   for (const grant of covering) {
