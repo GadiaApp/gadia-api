@@ -92,6 +92,7 @@ test.group('Displays | safety', (group) => {
     assert.isNull(await save([pageOf(TODAY)], { theme: 'dark' }, admin))
     const draft = {
       ...{ place: null, roomId: null, orientation: 'landscape', theme: 'light', isStill: false },
+      ...{ darkFromMinute: null, darkUntilMinute: null, academy: null },
       ...{ showsTeachers: false, onFromMinute: null, onUntilMinute: null, pages: [pageOf(TODAY)] },
     }
     const seen = async (browser: TestBrowser) => {

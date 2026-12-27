@@ -1,6 +1,11 @@
 export const DISPLAY_KINDS = ['hall', 'door'] as const
 export const ORIENTATIONS = ['landscape', 'portrait'] as const
-export const THEMES = ['light', 'dark'] as const
+
+/**
+ * Always light or dark, dark between two hours, or while the sun is down
+ */
+export const THEMES = ['light', 'dark', 'hours', 'sun'] as const
+
 export const LAYOUTS = ['one', 'two', 'three'] as const
 export const PAGE_SECONDS = [10, 15, 20, 30, 60] as const
 export const PAGE_MOMENTS = ['always', 'morning', 'afternoon', 'range'] as const
@@ -9,6 +14,7 @@ export const MESSAGE_PLACES = ['header', 'page', 'urgent'] as const
 export type DisplayKind = (typeof DISPLAY_KINDS)[number]
 export type Orientation = (typeof ORIENTATIONS)[number]
 export type Theme = (typeof THEMES)[number]
+export type ShownTheme = 'light' | 'dark'
 export type Layout = (typeof LAYOUTS)[number]
 export type PageMoment = (typeof PAGE_MOMENTS)[number]
 export type MessagePlace = (typeof MESSAGE_PLACES)[number]

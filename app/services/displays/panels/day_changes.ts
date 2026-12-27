@@ -18,7 +18,8 @@ function changeOf(one: RealLesson) {
 
 /**
  * Lessons of today that are not as usual, from now. It never says why, and only
- * shows what somebody has decided.
+ * shows what somebody has decided. Without any change, it still says so while there
+ * are lessons left: it is good to know.
  */
 export default definePanel({
   check: (values) => settings.validate(values),
@@ -37,9 +38,10 @@ export default definePanel({
     const timeOf = (line: (typeof lines)[number]) => line.usualStartMinute ?? line.startMinute
     return {
       kind: 'day_changes' as const,
+      hasLessonsLeft: school.hoursFromNow(1).length > 0,
       changes: lines.filter(isAhead).sort((one, other) => timeOf(one) - timeOf(other)),
     }
   },
-  isEmpty: ({ changes }) => changes.length === 0,
-  empty: { kind: 'day_changes' as const, changes: [] },
+  isEmpty: ({ changes, hasLessonsLeft }) => changes.length === 0 && !hasLessonsLeft,
+  empty: { kind: 'day_changes' as const, hasLessonsLeft: false, changes: [] },
 })

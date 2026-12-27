@@ -1,6 +1,7 @@
 import type { DateTime } from 'luxon'
 import { belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
+import type { Academy } from '#contracts/academies'
 import type { DisplayKind, Orientation, Theme } from '#contracts/displays'
 import { DisplaySchema } from '#database/schema'
 import DisplayPage from '#models/display_page'
@@ -13,6 +14,11 @@ export default class Display extends DisplaySchema {
   declare kind: DisplayKind
   declare orientation: Orientation
   declare theme: Theme
+
+  /**
+   * Tells when the sun is down, for a display that follows it
+   */
+  declare academy: Academy | null
 
   /**
    * Nothing moves, for a device that is too slow

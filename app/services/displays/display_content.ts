@@ -6,6 +6,7 @@ import { readDoor } from '#services/displays/door'
 import { emptyPanel, fillPanel, type PanelContent } from '#services/displays/panel_kinds'
 import SchoolDay from '#services/displays/school_day'
 import { listShownMessages } from '#services/displays/shown_messages'
+import { themeNow } from '#services/displays/theme'
 import SchoolIdentity from '#services/school_identity'
 import env from '#start/env'
 
@@ -33,6 +34,9 @@ type Drawn = Pick<
   | 'roomId'
   | 'orientation'
   | 'theme'
+  | 'darkFromMinute'
+  | 'darkUntilMinute'
+  | 'academy'
   | 'isStill'
   | 'showsTeachers'
   | 'onFromMinute'
@@ -116,7 +120,7 @@ export async function readContent(
       place: display.place,
       kind: display.kind,
       orientation: display.orientation,
-      theme: display.theme,
+      theme: themeNow(display, now, school.minute),
       isStill: display.isStill,
     },
     isOff: isDark,
