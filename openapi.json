@@ -2175,16 +2175,6 @@
                   "subjectId": {
                     "type": "string"
                   },
-                  "version": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  },
                   "teachers": {
                     "type": "array",
                     "items": {
@@ -2209,6 +2199,16 @@
                       "required": ["teacherId"]
                     }
                   },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
                   "groupIds": {
                     "type": "array",
                     "items": {
@@ -2216,7 +2216,7 @@
                     }
                   }
                 },
-                "required": ["subjectId", "version", "teachers", "groupIds"]
+                "required": ["subjectId", "teachers", "version", "groupIds"]
               }
             }
           }
@@ -4480,10 +4480,6 @@
                   "person": {
                     "type": "object",
                     "properties": {
-                      "usageName": {
-                        "type": "string",
-                        "nullable": true
-                      },
                       "nationalNumber": {
                         "type": "string",
                         "nullable": true
@@ -4496,6 +4492,10 @@
                         "type": "string",
                         "nullable": true
                       },
+                      "isContactConfidential": {
+                        "type": "boolean",
+                        "nullable": true
+                      },
                       "phone": {
                         "type": "string",
                         "nullable": true
@@ -4504,21 +4504,21 @@
                         "type": "string",
                         "nullable": true
                       },
-                      "isContactConfidential": {
-                        "type": "boolean",
+                      "usageName": {
+                        "type": "string",
                         "nullable": true
                       },
-                      "lastName": {
+                      "birthDate": {
                         "type": "string"
                       },
                       "firstName": {
                         "type": "string"
                       },
-                      "birthDate": {
+                      "lastName": {
                         "type": "string"
                       }
                     },
-                    "required": ["lastName", "firstName", "birthDate"]
+                    "required": ["birthDate", "firstName", "lastName"]
                   }
                 },
                 "required": ["person"]
@@ -5461,15 +5461,15 @@
                     "type": "string",
                     "enum": ["class", "group"]
                   },
-                  "name": {
-                    "type": "string"
-                  },
                   "levelId": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "name": {
+                    "type": "string"
                   }
                 },
-                "required": ["kind", "name", "levelId"]
+                "required": ["kind", "levelId", "name"]
               }
             }
           }
@@ -6048,11 +6048,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "name": {
+                  "levelId": {
                     "type": "string",
                     "nullable": true
                   },
-                  "levelId": {
+                  "name": {
                     "type": "string",
                     "nullable": true
                   }
@@ -6126,12 +6126,12 @@
                   "person": {
                     "type": "object",
                     "properties": {
-                      "usageName": {
+                      "contactEmail": {
                         "type": "string",
                         "nullable": true
                       },
-                      "contactEmail": {
-                        "type": "string",
+                      "isContactConfidential": {
+                        "type": "boolean",
                         "nullable": true
                       },
                       "phone": {
@@ -6142,18 +6142,18 @@
                         "type": "string",
                         "nullable": true
                       },
-                      "isContactConfidential": {
-                        "type": "boolean",
+                      "usageName": {
+                        "type": "string",
                         "nullable": true
-                      },
-                      "lastName": {
-                        "type": "string"
                       },
                       "firstName": {
                         "type": "string"
+                      },
+                      "lastName": {
+                        "type": "string"
                       }
                     },
-                    "required": ["lastName", "firstName"],
+                    "required": ["firstName", "lastName"],
                     "nullable": true
                   },
                   "personId": {
@@ -9868,6 +9868,14 @@
                     },
                     "nullable": true
                   },
+                  "isLocked": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "roomTypeId": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "slotCount": {
                     "anyOf": [
                       {
@@ -9877,14 +9885,6 @@
                         "type": "string"
                       }
                     ],
-                    "nullable": true
-                  },
-                  "roomTypeId": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "isLocked": {
-                    "type": "boolean",
                     "nullable": true
                   },
                   "version": {
@@ -12488,18 +12488,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "lastName": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "firstName": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "usageName": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "birthDate": {
                     "type": "string",
                     "nullable": true
@@ -12516,6 +12504,18 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "firstName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "isContactConfidential": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "lastName": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "phone": {
                     "type": "string",
                     "nullable": true
@@ -12524,8 +12524,8 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "isContactConfidential": {
-                    "type": "boolean",
+                  "usageName": {
+                    "type": "string",
                     "nullable": true
                   }
                 }
@@ -12595,7 +12595,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "lastName": {
+                  "staffNumber": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "contactEmail": {
                     "type": "string",
                     "nullable": true
                   },
@@ -12603,15 +12607,11 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "usageName": {
-                    "type": "string",
+                  "isContactConfidential": {
+                    "type": "boolean",
                     "nullable": true
                   },
-                  "staffNumber": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "contactEmail": {
+                  "lastName": {
                     "type": "string",
                     "nullable": true
                   },
@@ -12623,8 +12623,8 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "isContactConfidential": {
-                    "type": "boolean",
+                  "usageName": {
+                    "type": "string",
                     "nullable": true
                   }
                 }
@@ -14137,10 +14137,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "siteId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "capacity": {
                     "anyOf": [
                       {
@@ -14150,6 +14146,10 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "siteId": {
+                    "type": "string",
                     "nullable": true
                   },
                   "typeIds": {
@@ -14373,10 +14373,6 @@
                     "type": "boolean",
                     "nullable": true
                   },
-                  "siteId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "capacity": {
                     "anyOf": [
                       {
@@ -14386,6 +14382,10 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "siteId": {
+                    "type": "string",
                     "nullable": true
                   },
                   "typeIds": {
@@ -19064,12 +19064,12 @@
                   "person": {
                     "type": "object",
                     "properties": {
-                      "usageName": {
+                      "contactEmail": {
                         "type": "string",
                         "nullable": true
                       },
-                      "contactEmail": {
-                        "type": "string",
+                      "isContactConfidential": {
+                        "type": "boolean",
                         "nullable": true
                       },
                       "phone": {
@@ -19080,18 +19080,18 @@
                         "type": "string",
                         "nullable": true
                       },
-                      "isContactConfidential": {
-                        "type": "boolean",
+                      "usageName": {
+                        "type": "string",
                         "nullable": true
-                      },
-                      "lastName": {
-                        "type": "string"
                       },
                       "firstName": {
                         "type": "string"
+                      },
+                      "lastName": {
+                        "type": "string"
                       }
                     },
-                    "required": ["lastName", "firstName"],
+                    "required": ["firstName", "lastName"],
                     "nullable": true
                   },
                   "until": {
@@ -19520,10 +19520,6 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "shortName": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "colour": {
                     "anyOf": [
                       {
@@ -19537,6 +19533,10 @@
                   },
                   "isActive": {
                     "type": "boolean",
+                    "nullable": true
+                  },
+                  "shortName": {
+                    "type": "string",
                     "nullable": true
                   },
                   "name": {
@@ -19741,10 +19741,6 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "shortName": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "colour": {
                     "anyOf": [
                       {
@@ -19758,6 +19754,10 @@
                   },
                   "isActive": {
                     "type": "boolean",
+                    "nullable": true
+                  },
+                  "shortName": {
+                    "type": "string",
                     "nullable": true
                   }
                 }

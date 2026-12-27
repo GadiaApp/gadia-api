@@ -22,3 +22,5 @@ export default class UuidModel extends BaseModel {
     row.id ??= randomUUID()
   }
 }
+
+export { UuidModel }

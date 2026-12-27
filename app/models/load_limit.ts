@@ -1,5 +1,4 @@
-import { column } from '@adonisjs/lucid/orm'
-import UuidModel from '#models/uuid_model'
+import { LoadLimitSchema } from '#database/schema'
 
 export const AUDIENCES = ['teacher', 'class'] as const
 
@@ -28,25 +27,8 @@ export type LimitKind = (typeof LIMIT_KINDS)[number]
  * A value of the school, or the exception of one teacher or of one class. An
  * exception without a value lifts the one of the school.
  */
-export default class LoadLimit extends UuidModel {
-  @column()
-  declare schoolYearId: string
-
-  @column()
+export default class LoadLimit extends LoadLimitSchema {
   declare audience: Audience
 
-  @column()
-  declare teacherId: string | null
-
-  @column()
-  declare groupId: string | null
-
-  @column()
   declare kind: LimitKind
-
-  @column()
-  declare value: number | null
-
-  @column()
-  declare isRequired: boolean
 }

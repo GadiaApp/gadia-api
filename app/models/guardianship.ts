@@ -1,8 +1,7 @@
-import { belongsTo, column } from '@adonisjs/lucid/orm'
+import { belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
-import { dayColumn } from '#models/day_column'
+import { GuardianshipSchema } from '#database/schema'
 import Person from '#models/person'
-import UuidModel from '#models/uuid_model'
 
 /**
  * - full: reads and acts
@@ -11,21 +10,8 @@ import UuidModel from '#models/uuid_model'
  */
 export type GuardianAccess = 'full' | 'follow' | 'none'
 
-export default class Guardianship extends UuidModel {
-  @column()
-  declare pupilId: string
-
-  @column()
-  declare guardianId: string
-
-  @column()
+export default class Guardianship extends GuardianshipSchema {
   declare access: GuardianAccess
-
-  @dayColumn()
-  declare startsOn: string
-
-  @dayColumn()
-  declare endsOn: string | null
 
   @belongsTo(() => Person, { foreignKey: 'pupilId' })
   declare pupil: BelongsTo<typeof Person>

@@ -1,7 +1,7 @@
-import { column, manyToMany } from '@adonisjs/lucid/orm'
+import { manyToMany } from '@adonisjs/lucid/orm'
 import type { ManyToMany } from '@adonisjs/lucid/types/relations'
+import { LessonLinkSchema } from '#database/schema'
 import Lesson from '#models/lesson'
-import UuidModel from '#models/uuid_model'
 
 /**
  * - together: at the same time, and moved together when it is required
@@ -22,15 +22,8 @@ export type LinkKind = (typeof LINK_KINDS)[number]
 /**
  * What lessons of the same timetable have to respect between them.
  */
-export default class LessonLink extends UuidModel {
-  @column()
-  declare timetableId: string
-
-  @column()
+export default class LessonLink extends LessonLinkSchema {
   declare kind: LinkKind
-
-  @column()
-  declare isRequired: boolean
 
   @manyToMany(() => Lesson, {
     pivotTable: 'lesson_link_members',
