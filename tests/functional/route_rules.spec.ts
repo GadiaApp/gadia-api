@@ -32,6 +32,7 @@ const PUBLIC = [
  * grave ones.
  */
 const WITHOUT_PROOF = [
+  'POST /api/timetables/:id/solver-check',
   'POST /api/account/calendars',
   'DELETE /api/account/calendars/:id',
   'POST /api/displays',

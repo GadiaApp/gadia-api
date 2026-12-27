@@ -13,6 +13,7 @@ interface GroupValues {
   name: string
   levelId: string | null
   isHiddenOnDisplays?: boolean
+  plannedSize?: number | null
 }
 
 /**

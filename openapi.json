@@ -10340,6 +10340,10 @@
                         "isHiddenOnDisplays": {
                           "type": "boolean"
                         },
+                        "plannedSize": {
+                          "type": "number",
+                          "nullable": true
+                        },
                         "level": {
                           "type": "object",
                           "properties": {
@@ -10548,6 +10552,7 @@
                       },
                       "required": [
                         "isHiddenOnDisplays",
+                        "plannedSize",
                         "level",
                         "year",
                         "headTeachers",
@@ -10598,6 +10603,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "plannedSize": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
                   "isHiddenOnDisplays": {
                     "type": "boolean",
                     "nullable": true
@@ -14513,12 +14529,12 @@
                     ],
                     "nullable": true
                   },
-                  "isLocked": {
-                    "type": "boolean",
-                    "nullable": true
-                  },
                   "roomTypeId": {
                     "type": "string",
+                    "nullable": true
+                  },
+                  "isLocked": {
+                    "type": "boolean",
                     "nullable": true
                   },
                   "version": {
@@ -23575,6 +23591,199 @@
                       "type": "object",
                       "nullable": true,
                       "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timetables/{id}/solver-check": {
+      "post": {
+        "operationId": "solver.check",
+        "summary": "solver.check",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["solver"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "group_size",
+                                  "locks_clash",
+                                  "no_lessons",
+                                  "no_slots",
+                                  "room_capacity",
+                                  "teacher_gone"
+                                ]
+                              },
+                              "ids": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["code", "ids"]
+                          }
+                        },
+                        "leftOut": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "day_minutes",
+                                  "half_days",
+                                  "link",
+                                  "long_travel",
+                                  "no_room",
+                                  "off_grid",
+                                  "own_limit",
+                                  "several_rooms",
+                                  "subject_day",
+                                  "subject_gap",
+                                  "weekly_hours",
+                                  "wished_hours",
+                                  "wished_limit",
+                                  "wished_lunch"
+                                ]
+                              },
+                              "count": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["code", "count"]
+                          }
+                        },
+                        "tooMany": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["groups", "profiles", "rooms", "sessions", "teachers"]
+                          }
+                        },
+                        "findings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "cause": {
+                                "type": "string",
+                                "enum": [
+                                  "aligned_sessions_share_students",
+                                  "aligned_sessions_share_teacher",
+                                  "bound_sessions_have_no_common_place",
+                                  "conflicting_locks",
+                                  "contradictory_bindings",
+                                  "course_needs_more_days",
+                                  "equipment_missing",
+                                  "equipment_overloaded",
+                                  "lock_on_forbidden_place",
+                                  "no_room_of_type",
+                                  "not_found_in_time",
+                                  "other",
+                                  "rooms_overloaded",
+                                  "rooms_too_small",
+                                  "rules_contradict",
+                                  "session_has_no_place",
+                                  "session_too_long",
+                                  "students_overloaded",
+                                  "teacher_overloaded"
+                                ]
+                              },
+                              "isProven": {
+                                "type": "boolean"
+                              },
+                              "lessonIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "resources": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["group", "room", "roomType", "teacher"]
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["kind", "id"]
+                                }
+                              },
+                              "required": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "available": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "cause",
+                              "isProven",
+                              "lessonIds",
+                              "resources",
+                              "required",
+                              "available"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["missing", "leftOut", "tooMany", "findings"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

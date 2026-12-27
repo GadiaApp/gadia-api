@@ -17,7 +17,7 @@ export interface DatedLink {
   endsOn: string | null
 }
 
-interface LessonPeople {
+export interface LessonPeople {
   id: string
   courseId: string
   groupIds: string[]

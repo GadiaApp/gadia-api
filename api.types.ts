@@ -1983,6 +1983,7 @@ export interface Api {
     body: {}
     response: {
       isHiddenOnDisplays: boolean
+      plannedSize: number | null
       level: { id: string; name: string }
       year: { id: string; name: string; state: 'current' | 'over' | 'upcoming' }
       headTeachers: Array<{ id: string; firstName: string; lastName: string }>
@@ -2018,6 +2019,7 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      plannedSize?: number | string | null
       isHiddenOnDisplays?: boolean | number | string | null
       levelId?: string | null
       name?: string | null
@@ -2809,8 +2811,8 @@ export interface Api {
       roomIds?: Array<string> | null
       teacherIds?: Array<string> | null
       slotCount?: number | string | null
-      isLocked?: boolean | number | string | null
       roomTypeId?: string | null
+      isLocked?: boolean | number | string | null
       version: number | string
     }
     response: { isUnplaced: boolean }
@@ -4413,6 +4415,71 @@ export interface Api {
     query: {}
     body: { name?: string | null; address?: string | null }
     response: null
+  }
+  'solver.check': {
+    method: 'POST'
+    url: '/api/timetables/:id/solver-check'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      missing: Array<{
+        code:
+          | 'group_size'
+          | 'locks_clash'
+          | 'no_lessons'
+          | 'no_slots'
+          | 'room_capacity'
+          | 'teacher_gone'
+        ids: Array<string>
+      }>
+      leftOut: Array<{
+        code:
+          | 'day_minutes'
+          | 'half_days'
+          | 'link'
+          | 'long_travel'
+          | 'no_room'
+          | 'off_grid'
+          | 'own_limit'
+          | 'several_rooms'
+          | 'subject_day'
+          | 'subject_gap'
+          | 'weekly_hours'
+          | 'wished_hours'
+          | 'wished_limit'
+          | 'wished_lunch'
+        count: number
+      }>
+      tooMany: Array<'groups' | 'profiles' | 'rooms' | 'sessions' | 'teachers'>
+      findings: Array<{
+        cause:
+          | 'aligned_sessions_share_students'
+          | 'aligned_sessions_share_teacher'
+          | 'bound_sessions_have_no_common_place'
+          | 'conflicting_locks'
+          | 'contradictory_bindings'
+          | 'course_needs_more_days'
+          | 'equipment_missing'
+          | 'equipment_overloaded'
+          | 'lock_on_forbidden_place'
+          | 'no_room_of_type'
+          | 'not_found_in_time'
+          | 'other'
+          | 'rooms_overloaded'
+          | 'rooms_too_small'
+          | 'rules_contradict'
+          | 'session_has_no_place'
+          | 'session_too_long'
+          | 'students_overloaded'
+          | 'teacher_overloaded'
+        isProven: boolean
+        lessonIds: Array<string>
+        resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
+        required: number | null
+        available: number | null
+      }>
+    }
   }
   'staff.alerts': {
     method: 'GET'

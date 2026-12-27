@@ -99,6 +99,7 @@ export default class GroupDirectory {
     return {
       ...describeGroup(group),
       isHiddenOnDisplays: group.isHiddenOnDisplays,
+      plannedSize: group.plannedSize,
       level: describeLevel(group),
       year: { id: year.id, name: year.name, state: stateOf(year) },
       headTeachers: describeHeads(group),
