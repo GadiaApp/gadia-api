@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { ACADEMIES, type Academy } from '#contracts/academies'
 import {
   DISPLAY_KINDS,
   LAYOUTS,
@@ -17,6 +18,7 @@ const id = () => vine.string().uuid().toLowerCase()
 const params = () => vine.object({ id: id() })
 const flag = () => vine.boolean({ strict: true })
 const minute = () => vine.number().withoutDecimals().range([0, 1440])
+const dayMinute = () => vine.number().withoutDecimals().range([0, 1439])
 
 export const displayReadValidator = vine.create({
   known: vine.string().maxLength(64).optional(),
@@ -72,6 +74,9 @@ const content = () => ({
   roomId: id().nullable(),
   orientation: vine.enum(ORIENTATIONS),
   theme: vine.enum(THEMES),
+  darkFromMinute: dayMinute().nullable(),
+  darkUntilMinute: dayMinute().nullable(),
+  academy: vine.enum(Object.keys(ACADEMIES) as Academy[]).nullable(),
   isStill: flag(),
   showsTeachers: flag(),
   onFromMinute: minute().nullable(),

@@ -1326,7 +1326,44 @@ export interface Api {
       kind: 'door' | 'hall'
       roomId: string | null
       orientation: 'landscape' | 'portrait'
-      theme: 'dark' | 'light'
+      theme: 'dark' | 'hours' | 'light' | 'sun'
+      darkFromMinute: number | null
+      darkUntilMinute: number | null
+      academy:
+        | 'aix-marseille'
+        | 'amiens'
+        | 'besancon'
+        | 'bordeaux'
+        | 'clermont-ferrand'
+        | 'corse'
+        | 'creteil'
+        | 'dijon'
+        | 'grenoble'
+        | 'guadeloupe'
+        | 'guyane'
+        | 'lille'
+        | 'limoges'
+        | 'lyon'
+        | 'martinique'
+        | 'mayotte'
+        | 'montpellier'
+        | 'nancy-metz'
+        | 'nancy-metz-moselle'
+        | 'nantes'
+        | 'nice'
+        | 'normandie'
+        | 'orleans-tours'
+        | 'paris'
+        | 'poitiers'
+        | 'polynesie'
+        | 'reims'
+        | 'rennes'
+        | 'reunion'
+        | 'saint-pierre-et-miquelon'
+        | 'strasbourg'
+        | 'toulouse'
+        | 'versailles'
+        | null
       isStill: boolean
       showsTeachers: boolean
       onFromMinute: number | null
@@ -1382,7 +1419,42 @@ export interface Api {
     body: {
       roomId: string | null
       orientation: 'landscape' | 'portrait'
-      theme: 'dark' | 'light'
+      theme: 'dark' | 'hours' | 'light' | 'sun'
+      academy:
+        | 'aix-marseille'
+        | 'amiens'
+        | 'besancon'
+        | 'bordeaux'
+        | 'clermont-ferrand'
+        | 'corse'
+        | 'creteil'
+        | 'dijon'
+        | 'grenoble'
+        | 'guadeloupe'
+        | 'guyane'
+        | 'lille'
+        | 'limoges'
+        | 'lyon'
+        | 'martinique'
+        | 'mayotte'
+        | 'montpellier'
+        | 'nancy-metz'
+        | 'nancy-metz-moselle'
+        | 'nantes'
+        | 'nice'
+        | 'normandie'
+        | 'orleans-tours'
+        | 'paris'
+        | 'poitiers'
+        | 'polynesie'
+        | 'reims'
+        | 'rennes'
+        | 'reunion'
+        | 'saint-pierre-et-miquelon'
+        | 'strasbourg'
+        | 'toulouse'
+        | 'versailles'
+        | null
       isStill: boolean | number | string
       showsTeachers: boolean | number | string
       onFromMinute: number | string | null
@@ -1416,6 +1488,8 @@ export interface Api {
         fromMinute: number | string | null
         untilMinute: number | string | null
       }>
+      darkFromMinute: number | string | null
+      darkUntilMinute: number | string | null
       onUntilMinute: number | string | null
       place: string | null
     }
@@ -1624,7 +1698,42 @@ export interface Api {
       version: number | string
       roomId: string | null
       orientation: 'landscape' | 'portrait'
-      theme: 'dark' | 'light'
+      theme: 'dark' | 'hours' | 'light' | 'sun'
+      academy:
+        | 'aix-marseille'
+        | 'amiens'
+        | 'besancon'
+        | 'bordeaux'
+        | 'clermont-ferrand'
+        | 'corse'
+        | 'creteil'
+        | 'dijon'
+        | 'grenoble'
+        | 'guadeloupe'
+        | 'guyane'
+        | 'lille'
+        | 'limoges'
+        | 'lyon'
+        | 'martinique'
+        | 'mayotte'
+        | 'montpellier'
+        | 'nancy-metz'
+        | 'nancy-metz-moselle'
+        | 'nantes'
+        | 'nice'
+        | 'normandie'
+        | 'orleans-tours'
+        | 'paris'
+        | 'poitiers'
+        | 'polynesie'
+        | 'reims'
+        | 'rennes'
+        | 'reunion'
+        | 'saint-pierre-et-miquelon'
+        | 'strasbourg'
+        | 'toulouse'
+        | 'versailles'
+        | null
       isStill: boolean | number | string
       showsTeachers: boolean | number | string
       onFromMinute: number | string | null
@@ -1658,6 +1767,8 @@ export interface Api {
         fromMinute: number | string | null
         untilMinute: number | string | null
       }>
+      darkFromMinute: number | string | null
+      darkUntilMinute: number | string | null
       onUntilMinute: number | string | null
       place: string | null
     }

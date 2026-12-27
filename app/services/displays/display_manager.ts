@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
+import type { Academy } from '#contracts/academies'
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   OFFLINE_AFTER,
@@ -21,6 +22,7 @@ import DisplayPanel from '#models/display_panel'
 import { schoolTime } from '#services/calendar'
 import { isOff, type DraftPage } from '#services/displays/display_content'
 import { checkSettings, type PanelKindName } from '#services/displays/panel_kinds'
+import { isThemeComplete } from '#services/displays/theme'
 import { byLabel } from '#services/names'
 import { leaveAlerts } from '#services/alerts/alert_displays'
 import type { Rights } from '#services/rights_service'
@@ -35,6 +37,9 @@ export interface DisplayValues {
   roomId: string | null
   orientation: Orientation
   theme: Theme
+  darkFromMinute: number | null
+  darkUntilMinute: number | null
+  academy: Academy | null
   isStill: boolean
   showsTeachers: boolean
   onFromMinute: number | null
@@ -173,7 +178,8 @@ export default class DisplayManager {
     const isRight =
       isDoor === (values.roomId !== null) &&
       isDoor === (values.pages.length === 0) &&
-      isRange(values.onFromMinute, values.onUntilMinute)
+      isRange(values.onFromMinute, values.onUntilMinute) &&
+      isThemeComplete(values)
     if (!isRight) throw new DisplayContentRefused()
     return this.check(display.id, values.pages)
   }

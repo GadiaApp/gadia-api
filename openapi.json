@@ -6989,7 +6989,55 @@
                           },
                           "theme": {
                             "type": "string",
-                            "enum": ["dark", "light"]
+                            "enum": ["dark", "hours", "light", "sun"]
+                          },
+                          "darkFromMinute": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "darkUntilMinute": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "academy": {
+                            "type": "string",
+                            "enum": [
+                              "aix-marseille",
+                              "amiens",
+                              "besancon",
+                              "bordeaux",
+                              "clermont-ferrand",
+                              "corse",
+                              "creteil",
+                              "dijon",
+                              "grenoble",
+                              "guadeloupe",
+                              "guyane",
+                              "lille",
+                              "limoges",
+                              "lyon",
+                              "martinique",
+                              "mayotte",
+                              "montpellier",
+                              "nancy-metz",
+                              "nancy-metz-moselle",
+                              "nantes",
+                              "nice",
+                              "normandie",
+                              "orleans-tours",
+                              "paris",
+                              "poitiers",
+                              "polynesie",
+                              "reims",
+                              "rennes",
+                              "reunion",
+                              "saint-pierre-et-miquelon",
+                              "strasbourg",
+                              "toulouse",
+                              "versailles",
+                              null
+                            ],
+                            "nullable": true
                           },
                           "isStill": {
                             "type": "boolean"
@@ -7121,6 +7169,9 @@
                           "roomId",
                           "orientation",
                           "theme",
+                          "darkFromMinute",
+                          "darkUntilMinute",
+                          "academy",
                           "isStill",
                           "showsTeachers",
                           "onFromMinute",
@@ -7262,7 +7313,47 @@
                   },
                   "theme": {
                     "type": "string",
-                    "enum": ["dark", "light"]
+                    "enum": ["dark", "hours", "light", "sun"]
+                  },
+                  "academy": {
+                    "type": "string",
+                    "enum": [
+                      "aix-marseille",
+                      "amiens",
+                      "besancon",
+                      "bordeaux",
+                      "clermont-ferrand",
+                      "corse",
+                      "creteil",
+                      "dijon",
+                      "grenoble",
+                      "guadeloupe",
+                      "guyane",
+                      "lille",
+                      "limoges",
+                      "lyon",
+                      "martinique",
+                      "mayotte",
+                      "montpellier",
+                      "nancy-metz",
+                      "nancy-metz-moselle",
+                      "nantes",
+                      "nice",
+                      "normandie",
+                      "orleans-tours",
+                      "paris",
+                      "poitiers",
+                      "polynesie",
+                      "reims",
+                      "rennes",
+                      "reunion",
+                      "saint-pierre-et-miquelon",
+                      "strasbourg",
+                      "toulouse",
+                      "versailles",
+                      null
+                    ],
+                    "nullable": true
                   },
                   "isStill": {
                     "type": "boolean"
@@ -7412,6 +7503,28 @@
                       ]
                     }
                   },
+                  "darkFromMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "darkUntilMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
                   "onUntilMinute": {
                     "anyOf": [
                       {
@@ -7432,10 +7545,13 @@
                   "roomId",
                   "orientation",
                   "theme",
+                  "academy",
                   "isStill",
                   "showsTeachers",
                   "onFromMinute",
                   "pages",
+                  "darkFromMinute",
+                  "darkUntilMinute",
                   "onUntilMinute",
                   "place"
                 ]
@@ -8442,7 +8558,47 @@
                   },
                   "theme": {
                     "type": "string",
-                    "enum": ["dark", "light"]
+                    "enum": ["dark", "hours", "light", "sun"]
+                  },
+                  "academy": {
+                    "type": "string",
+                    "enum": [
+                      "aix-marseille",
+                      "amiens",
+                      "besancon",
+                      "bordeaux",
+                      "clermont-ferrand",
+                      "corse",
+                      "creteil",
+                      "dijon",
+                      "grenoble",
+                      "guadeloupe",
+                      "guyane",
+                      "lille",
+                      "limoges",
+                      "lyon",
+                      "martinique",
+                      "mayotte",
+                      "montpellier",
+                      "nancy-metz",
+                      "nancy-metz-moselle",
+                      "nantes",
+                      "nice",
+                      "normandie",
+                      "orleans-tours",
+                      "paris",
+                      "poitiers",
+                      "polynesie",
+                      "reims",
+                      "rennes",
+                      "reunion",
+                      "saint-pierre-et-miquelon",
+                      "strasbourg",
+                      "toulouse",
+                      "versailles",
+                      null
+                    ],
+                    "nullable": true
                   },
                   "isStill": {
                     "type": "boolean"
@@ -8592,6 +8748,28 @@
                       ]
                     }
                   },
+                  "darkFromMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "darkUntilMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
                   "onUntilMinute": {
                     "anyOf": [
                       {
@@ -8614,10 +8792,13 @@
                   "roomId",
                   "orientation",
                   "theme",
+                  "academy",
                   "isStill",
                   "showsTeachers",
                   "onFromMinute",
                   "pages",
+                  "darkFromMinute",
+                  "darkUntilMinute",
                   "onUntilMinute",
                   "place"
                 ]

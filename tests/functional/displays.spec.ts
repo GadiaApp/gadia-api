@@ -201,6 +201,36 @@ test.group('Displays | pages', (group) => {
     assert.isFalse(await pick(read(), (got) => got.isOff))
   })
 
+  test('become dark between two hours, even past midnight', async ({ client, assert }) => {
+    const { save, read } = await createDisplay(client)
+    const hours = { theme: 'hours', darkFromMinute: 1080, darkUntilMinute: 480 }
+    assert.isNull(await save([pageOf(MESSAGES)], hours))
+    const shown: string[] = []
+    for (const time of ['01T17:59', '01T18:00', '02T03:00', '02T07:59', '02T08:00']) {
+      goTo(`2026-10-${time}:00Z`)
+      shown.push(await pick(read(), (got) => got.display.theme))
+    }
+    assert.deepEqual(shown, ['light', 'dark', 'dark', 'dark', 'light'])
+  })
+
+  test('refuse a way to become dark without its own settings', async ({ client, assert }) => {
+    const { save } = await createDisplay(client)
+    const wrong = [
+      { theme: 'hours' },
+      { theme: 'hours', darkFromMinute: 480, darkUntilMinute: 480 },
+      { theme: 'sun' },
+      { theme: 'sun', academy: 'lyon', darkFromMinute: 0, darkUntilMinute: 60 },
+      { theme: 'light', academy: 'lyon' },
+    ]
+    for (const values of wrong)
+      assert.equal(
+        await save([pageOf(MESSAGES)], values),
+        'E_DISPLAY_CONTENT',
+        JSON.stringify(values)
+      )
+    assert.isNull(await save([pageOf(MESSAGES)], { theme: 'sun', academy: 'lyon' }))
+  })
+
   test('show a picture until its last day, then forget its file', async ({ client, assert }) => {
     const { manager, save, read, screen } = await createDisplay(client)
     const send = (content: Buffer) =>

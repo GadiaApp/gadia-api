@@ -387,10 +387,16 @@ export class DisplayRequestSchema extends UuidModel {
 }
 
 export class DisplaySchema extends UuidModel {
-  static $columns = ['createdAt', 'id', 'isStill', 'kind', 'lastSeenAt', 'name', 'onFromMinute', 'onUntilMinute', 'orientation', 'place', 'removedAt', 'roomId', 'showsTeachers', 'theme', 'tokenHash', 'updatedAt', 'version'] as const
+  static $columns = ['academy', 'createdAt', 'darkFromMinute', 'darkUntilMinute', 'id', 'isStill', 'kind', 'lastSeenAt', 'name', 'onFromMinute', 'onUntilMinute', 'orientation', 'place', 'removedAt', 'roomId', 'showsTeachers', 'theme', 'tokenHash', 'updatedAt', 'version'] as const
   $columns = DisplaySchema.$columns
+  @column()
+  declare academy: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare darkFromMinute: number | null
+  @column()
+  declare darkUntilMinute: number | null
   @column({ isPrimary: true })
   declare id: string
   @column()
