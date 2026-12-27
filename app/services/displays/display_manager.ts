@@ -20,8 +20,10 @@ import DisplayImage from '#models/display_image'
 import DisplayPage from '#models/display_page'
 import DisplayPanel from '#models/display_panel'
 import { schoolTime } from '#services/calendar'
-import { isOff, type DraftPage } from '#services/displays/display_content'
+import type { DraftPage } from '#services/displays/display_content'
 import { checkSettings, type PanelKindName } from '#services/displays/panel_kinds'
+import { readPower } from '#services/displays/power'
+import SchoolDay from '#services/displays/school_day'
 import { isThemeComplete } from '#services/displays/theme'
 import { byLabel } from '#services/names'
 import { leaveAlerts } from '#services/alerts/alert_displays'
@@ -85,7 +87,7 @@ export async function loadPages(displayId: string, client?: QueryClientContract)
  */
 export async function listTargets(client?: QueryClientContract) {
   const displays = await Display.query({ client }).whereNull('removedAt')
-  const { minute } = schoolTime()
+  const school = await SchoolDay.read()
   return displays
     .map((one) => ({
       id: one.id,
@@ -94,7 +96,7 @@ export async function listTargets(client?: QueryClientContract) {
       kind: one.kind,
       orientation: one.orientation,
       isOnline: isOnline(one),
-      isOff: isOff(one, minute),
+      isOff: readPower(one, school).isOff,
       lastSeenAt: one.lastSeenAt?.toUTC().toISO() ?? null,
     }))
     .sort(byLabel)
@@ -139,6 +141,23 @@ export default class DisplayManager {
     const { emptyAlerts } = await leaveAlerts(id, this.trx)
     await display.merge({ removedAt: DateTime.now(), roomId: null }).save()
     return { display, emptyAlerts }
+  }
+
+  /**
+   * Turns displays on or off until midnight, or gives them back to their hours.
+   */
+  async switch(ids: string[], power: 'on' | 'off' | 'auto') {
+    const isAuto = power === 'auto'
+    const displays = []
+    for (const id of ids.toSorted()) {
+      const display = await this.open(id)
+      display.merge({
+        forcedPower: isAuto ? null : power,
+        forcedDay: isAuto ? null : schoolTime().day,
+      })
+      displays.push(await display.save())
+    }
+    return displays.sort(byLabel)
   }
 
   /**

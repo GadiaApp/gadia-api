@@ -389,7 +389,7 @@ export class DisplayRequestSchema extends UuidModel {
 }
 
 export class DisplaySchema extends UuidModel {
-  static $columns = ['academy', 'createdAt', 'darkFromMinute', 'darkUntilMinute', 'id', 'isStill', 'kind', 'lastSeenAt', 'name', 'onFromMinute', 'onUntilMinute', 'orientation', 'place', 'removedAt', 'roomId', 'showsTeachers', 'theme', 'tokenHash', 'updatedAt', 'version'] as const
+  static $columns = ['academy', 'createdAt', 'darkFromMinute', 'darkUntilMinute', 'forcedDay', 'forcedPower', 'id', 'isStill', 'kind', 'lastSeenAt', 'name', 'onFromMinute', 'onUntilMinute', 'orientation', 'place', 'removedAt', 'roomId', 'showsTeachers', 'theme', 'tokenHash', 'updatedAt', 'version'] as const
   $columns = DisplaySchema.$columns
   @column()
   declare academy: string | null
@@ -399,6 +399,10 @@ export class DisplaySchema extends UuidModel {
   declare darkFromMinute: number | null
   @column()
   declare darkUntilMinute: number | null
+  @dayColumn()
+  declare forcedDay: string | null
+  @column()
+  declare forcedPower: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()

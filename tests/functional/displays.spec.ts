@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import ClosedPeriod from '#models/closed_period'
@@ -199,6 +200,23 @@ test.group('Displays | pages', (group) => {
     assert.deepEqual([night.isOff, night.pages], [true, []])
     goTo('2026-10-01T11:00:00Z')
     assert.isFalse(await pick(read(), (got) => got.isOff))
+  })
+
+  test('turn off by hand, then go back to their hours', async ({ client, assert }) => {
+    const { id, manager, save, read } = await createDisplay(client)
+    await save([pageOf(MESSAGES)])
+    const turn = (power: string) =>
+      codeOf(manager.browser, 'POST', '/api/displays/power', { displayIds: [id], power })
+    const isOff = async () => await pick(read(), (got) => got.isOff)
+    await turn('off')
+    assert.isTrue(await isOff())
+    await turn('auto')
+    assert.isFalse(await isOff())
+    const { detail } = await SecurityEvent.query()
+      .where({ kind: 'display_switched' })
+      .orderBy('createdAt')
+      .firstOrFail()
+    assert.equal(detail, 'off → Hall')
   })
 
   test('become dark between two hours, even past midnight', async ({ client, assert }) => {
@@ -509,5 +527,52 @@ test.group('Displays | lessons', (group) => {
       ...{ name: 'Toussaint', kind: 'holidays', startsOn: '2026-10-17', endsOn: '2026-11-01' },
     })
     assert.deepEqual(await momentAt('2026-10-20T10:00:00Z'), ['holidays', '2026-11-02', 480])
+  })
+
+  test('know of holidays written today once they have begun, not before', async ({
+    client,
+    assert,
+  }) => {
+    const { floor } = await openFloor(client)
+    await ClosedPeriod.create({
+      schoolYearId: await pick(SchoolYear.firstOrFail(), (got) => got.id),
+      ...{ name: 'Toussaint', kind: 'holidays', startsOn: '2026-10-06', endsOn: '2026-10-18' },
+      shownAt: DateTime.fromISO('2026-10-07T05:00:00Z'),
+    })
+    const next = async () =>
+      await pick(floor.read(), (got) => [got.moment.kind, got.moment.next.day])
+    goTo(`${MONDAY}T16:00:00Z`)
+    assert.deepEqual(await next(), ['over', '2026-10-06'])
+    goTo('2026-10-06T16:00:00Z')
+    assert.deepEqual(await next(), ['holidays', '2026-10-19'])
+  })
+
+  test('stay off during the holidays, unless somebody turns them on for the day', async ({
+    client,
+    assert,
+  }) => {
+    const { day, floor } = await openFloor(client)
+    await ClosedPeriod.create({
+      schoolYearId: await pick(SchoolYear.firstOrFail(), (got) => got.id),
+      ...{ name: 'Fériés', kind: 'public_holiday', startsOn: '2026-10-08', endsOn: '2026-10-09' },
+    })
+    const isOff = async () => await pick(floor.read(), (got) => got.isOff)
+    assert.isFalse(await isOff())
+    goTo('2026-10-08T08:00:00Z')
+    assert.isTrue(await isOff())
+    await renewSession(client, day.browser, day.manager.id)
+    const wanted = { displayIds: [floor.id], power: 'on' }
+    assert.isNull(await codeOf(day.browser, 'POST', '/api/displays/power', wanted))
+    assert.isFalse(await isOff())
+    assert.deepEqual(await pick(floor.describe(), (got) => got.power), {
+      isOff: false,
+      reason: 'manual',
+    })
+    goTo('2026-10-09T08:00:00Z')
+    await renewSession(client, day.browser, day.manager.id)
+    assert.deepEqual(await pick(floor.describe(), (got) => got.power), {
+      isOff: true,
+      reason: 'holidays',
+    })
   })
 })

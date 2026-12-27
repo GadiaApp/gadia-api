@@ -44,6 +44,7 @@ export const SECURITY_EVENT_KINDS = [
   'school_changed',
   'display_linked',
   'display_changed',
+  'display_switched',
   'display_removed',
   'display_message_written',
   'display_message_stopped',

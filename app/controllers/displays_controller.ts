@@ -7,10 +7,13 @@ import DisplayImages from '#services/displays/display_images'
 import DisplayManager, { isOnline, loadPages } from '#services/displays/display_manager'
 import { linkDisplay } from '#services/displays/linking'
 import { changeDisplays } from '#services/displays/logged_change'
+import { readPower } from '#services/displays/power'
+import SchoolDay from '#services/displays/school_day'
 import { byLabel } from '#services/names'
 import { readUpload } from '#services/upload'
 import {
   displayChangeValidator,
+  displayPowerValidator,
   displayPreviewValidator,
   newDisplayValidator,
 } from '#validators/displays'
@@ -23,6 +26,7 @@ export default class DisplaysController {
   async index({ showsNobody }: HttpContext) {
     showsNobody()
     const displays = await Display.query().whereNull('removedAt')
+    const school = await SchoolDay.read()
     const described = await Promise.all(
       displays.map(async (one) => ({
         id: one.id,
@@ -41,6 +45,7 @@ export default class DisplaysController {
         onUntilMinute: one.onUntilMinute,
         version: one.version,
         isOnline: isOnline(one),
+        power: readPower(one, school),
         lastSeenAt: one.lastSeenAt?.toUTC().toISO() ?? null,
         pages: await loadPages(one.id),
       }))
@@ -64,6 +69,15 @@ export default class DisplaysController {
       const manager = new DisplayManager(ctx.signedIn.rights, trx)
       const { id, name } = await manager.change(params.id, version, values)
       return { id, event: 'display_changed', detail: name, result: null }
+    })
+  }
+
+  async switch(ctx: HttpContext) {
+    const { displayIds, power } = await ctx.request.validateUsing(displayPowerValidator)
+    return changeDisplays(ctx, MANAGED, async (trx) => {
+      const displays = await new DisplayManager(ctx.signedIn.rights, trx).switch(displayIds, power)
+      const names = displays.map(({ name }) => name).join(', ')
+      return { id: null, event: 'display_switched', detail: `${power} → ${names}`, result: null }
     })
   }
 
@@ -97,7 +111,8 @@ export default class DisplaysController {
         })),
       }
     })
-    const drawn = { ...values, id: display.id, name: display.name, kind: display.kind }
+    const { id, name, kind, forcedPower, forcedDay } = display
+    const drawn = { ...values, id, name, kind, forcedPower, forcedDay }
     return readContent(drawn, pages, { isPreview: true })
   }
 

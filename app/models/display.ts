@@ -35,6 +35,11 @@ export default class Display extends DisplaySchema {
    */
   declare onFromMinute: number | null
 
+  /**
+   * What somebody chose for a day, whatever the hours are
+   */
+  declare forcedPower: 'on' | 'off' | null
+
   declare removedAt: DateTime | null
 
   @hasMany(() => DisplayPage)

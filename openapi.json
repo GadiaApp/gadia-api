@@ -7080,6 +7080,20 @@
                           "isOnline": {
                             "type": "boolean"
                           },
+                          "power": {
+                            "type": "object",
+                            "properties": {
+                              "isOff": {
+                                "type": "boolean"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": ["holidays", "hours", "manual", null],
+                                "nullable": true
+                              }
+                            },
+                            "required": ["isOff", "reason"]
+                          },
                           "lastSeenAt": {
                             "type": "string",
                             "nullable": true
@@ -7199,6 +7213,7 @@
                           "onUntilMinute",
                           "version",
                           "isOnline",
+                          "power",
                           "lastSeenAt",
                           "pages"
                         ]
@@ -8826,6 +8841,74 @@
                   "onUntilMinute",
                   "place"
                 ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/displays/power": {
+      "post": {
+        "operationId": "displays.switch",
+        "summary": "displays.switch",
+        "description": "Needs the right \"display.manage\".",
+        "tags": ["displays"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "power": {
+                    "type": "string",
+                    "enum": ["auto", "off", "on"]
+                  }
+                },
+                "required": ["displayIds", "power"]
               }
             }
           }
@@ -15281,6 +15364,7 @@
                 "display_message_stopped",
                 "display_message_written",
                 "display_removed",
+                "display_switched",
                 "guardian_access_changed",
                 "mfa_added",
                 "mfa_refused",
@@ -15396,6 +15480,7 @@
                                   "display_message_stopped",
                                   "display_message_written",
                                   "display_removed",
+                                  "display_switched",
                                   "guardian_access_changed",
                                   "mfa_added",
                                   "mfa_refused",
@@ -16193,6 +16278,7 @@
                                   "display_message_stopped",
                                   "display_message_written",
                                   "display_removed",
+                                  "display_switched",
                                   "guardian_access_changed",
                                   "mfa_added",
                                   "mfa_refused",

@@ -1373,6 +1373,7 @@ export interface Api {
       onUntilMinute: number | null
       version: number
       isOnline: boolean
+      power: { isOff: boolean; reason: 'holidays' | 'hours' | 'manual' | null }
       lastSeenAt: string | null
       pages: Array<{
         id: string
@@ -1691,6 +1692,14 @@ export interface Api {
     query: {}
     body: {}
     response: { emptyAlerts: Array<string> }
+  }
+  'displays.switch': {
+    method: 'POST'
+    url: '/api/displays/power'
+    params: {}
+    query: {}
+    body: { displayIds: Array<string>; power: 'auto' | 'off' | 'on' }
+    response: null
   }
   'displays.update': {
     method: 'PUT'
@@ -2988,6 +2997,7 @@ export interface Api {
         | 'display_message_stopped'
         | 'display_message_written'
         | 'display_removed'
+        | 'display_switched'
         | 'guardian_access_changed'
         | 'mfa_added'
         | 'mfa_refused'
@@ -3043,6 +3053,7 @@ export interface Api {
           | 'display_message_stopped'
           | 'display_message_written'
           | 'display_removed'
+          | 'display_switched'
           | 'guardian_access_changed'
           | 'mfa_added'
           | 'mfa_refused'
@@ -3185,6 +3196,7 @@ export interface Api {
           | 'display_message_stopped'
           | 'display_message_written'
           | 'display_removed'
+          | 'display_switched'
           | 'guardian_access_changed'
           | 'mfa_added'
           | 'mfa_refused'

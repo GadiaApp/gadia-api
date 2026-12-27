@@ -7,7 +7,10 @@ import SecurityLog from '#services/security_log'
 import { changeStructure } from '#services/structure_change'
 
 interface Change<Result> {
-  id: string
+  /**
+   * Null when the change is about several rows
+   */
+  id: string | null
   event: SecurityEventKind
 
   /**
