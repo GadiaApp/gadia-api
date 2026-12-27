@@ -6,6 +6,7 @@ import { type Role, sessionLimits } from '#contracts/session'
 import type { Source } from '#contracts/logs'
 import { SessionNotFound } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
+import CalendarAddress from '#models/calendar_address'
 import Session from '#models/session'
 import { today } from '#services/calendar'
 import MfaService from '#services/mfa_service'
@@ -133,9 +134,14 @@ export default class SessionService {
     await Session.query().where('tokenHash', hashToken(token)).delete()
   }
 
+  /**
+   * Used when the account may be in other hands: the secret addresses of its
+   * calendars end too, because one of them can come from somebody else.
+   */
   async closeAll(accountId: string, except?: string, trx?: TransactionClientContract) {
     const query = Session.query({ client: trx }).where({ accountId })
     if (except) query.whereNot('id', except)
     await query.delete()
+    await CalendarAddress.query({ client: trx }).where({ accountId }).delete()
   }
 }

@@ -98,6 +98,27 @@ export class AlertSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class CalendarAddressSchema extends UuidModel {
+  static $columns = ['accountId', 'createdAt', 'id', 'kind', 'lastReadAt', 'personId', 'tokenHash', 'updatedAt'] as const
+  $columns = CalendarAddressSchema.$columns
+  @column()
+  declare accountId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column.dateTime()
+  declare lastReadAt: DateTime | null
+  @column()
+  declare personId: string
+  @column()
+  declare tokenHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ClosedPeriodSchema extends UuidModel {
   static $columns = ['createdAt', 'endsOn', 'id', 'kind', 'name', 'schoolYearId', 'shownAt', 'startsOn', 'updatedAt'] as const
   $columns = ClosedPeriodSchema.$columns
