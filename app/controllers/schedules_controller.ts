@@ -7,9 +7,15 @@ import {
   listOwnSchedules,
   listScheduleOwners,
   readSchedule,
+  type Days,
   type ScheduleOwner,
 } from '#services/schedules'
 import { choicesValidator, scheduleValidator, schoolScheduleValidator } from '#validators/schedules'
+
+function read(owner: ScheduleOwner, days: Days) {
+  if (days.to < days.from) throw new InvalidPeriod()
+  return readSchedule(owner, days)
+}
 
 /**
  * Published timetables, as they really take place
@@ -32,29 +38,31 @@ export default class SchedulesController {
    */
   async school({ request }: HttpContext) {
     const { from, to } = await request.validateUsing(schoolScheduleValidator)
-    if (to < from) throw new InvalidPeriod()
-    return readSchedule({ kind: 'school' }, { from, to })
+    return read({ kind: 'school' }, { from, to })
   }
 
-  async group(ctx: HttpContext) {
-    return this.read(ctx, (id) => ({ kind: 'group', id }))
+  async group({ request }: HttpContext) {
+    const { params, ...days } = await request.validateUsing(scheduleValidator)
+    return read({ kind: 'group', id: params.id }, days)
   }
 
-  async teacher(ctx: HttpContext) {
-    return this.read(ctx, (id) => ({ kind: 'teacher', id }))
+  async teacher({ request }: HttpContext) {
+    const { params, ...days } = await request.validateUsing(scheduleValidator)
+    return read({ kind: 'teacher', id: params.id }, days)
   }
 
-  async room(ctx: HttpContext) {
-    return this.read(ctx, (id) => ({ kind: 'room', id }))
+  async room({ request }: HttpContext) {
+    const { params, ...days } = await request.validateUsing(scheduleValidator)
+    return read({ kind: 'room', id: params.id }, days)
   }
 
   async pupil(ctx: HttpContext) {
-    const { params } = await ctx.request.validateUsing(scheduleValidator)
+    const { params, ...days } = await ctx.request.validateUsing(scheduleValidator)
     const grant = await ctx.signedIn.rights.explain('pupil.timetable', params.id)
     ctx.accessed({ kind: 'pupil', id: params.id }, grant ? [grant] : [])
     if (!grant) throw new PupilNotFound()
     const groupsOn = (await this.seesEveryClass(ctx, grant)) ? null : ctx.signedIn.rights.day
-    return this.read(ctx, (id) => ({ kind: 'pupil', id, groupsOn }))
+    return read({ kind: 'pupil', id: params.id, groupsOn }, days)
   }
 
   /**
@@ -65,11 +73,5 @@ export default class SchedulesController {
     if (scope.kind === 'self' || scope.kind === 'children') return true
     const record = await signedIn.rights.explain('pupil.record', params.id)
     return record?.scope.kind === 'school'
-  }
-
-  private async read({ request }: HttpContext, ownerOf: (id: string) => ScheduleOwner) {
-    const { params, from, to } = await request.validateUsing(scheduleValidator)
-    if (to < from) throw new InvalidPeriod()
-    return readSchedule(ownerOf(params.id), { from, to })
   }
 }

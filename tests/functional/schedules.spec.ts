@@ -88,12 +88,15 @@ test.group('Schedules', (group) => {
     const before = await read()
     assert.lengthOf(before.lessons, 1)
     const link = { pupilId: lea.id, groupId: choir.id, kind: 'group' as const }
-    await Enrolment.create({ ...link, startsOn: '2026-09-01' })
+    const enrolment = await Enrolment.create({ ...link, startsOn: '2026-09-01' })
     const after = await read()
     assert.lengthOf(after.lessons, 2)
     const { groups, teachers } = await dataOf(browser, 'GET', '/api/schedules/choices')
     assert.deepEqual(groups.find(({ id }: any) => id === choir.id).classIds, [classB.id])
     assert.notInclude(JSON.stringify([groups, teachers]), lea.id)
+    await enrolment.merge({ endsOn: '2026-09-02' }).save()
+    const left = await read()
+    assert.lengthOf(left.lessons, 1)
   })
 
   test('are open to those who follow the pupil only', async ({ client, assert }) => {

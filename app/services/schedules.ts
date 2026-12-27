@@ -56,15 +56,26 @@ const OF_PUPIL_ON = `exists (
     and e.starts_on <= ? and (e.ends_on is null or e.ends_on >= ?))`
 
 /**
- * A class also has the lessons of the groups where some of its pupils are.
+ * A class also has the lessons of the groups where some of its pupils are, on the
+ * days when they are in both. These days are found once for each group, and not
+ * again for each lesson of the year.
  */
-const OF_GROUP = `exists (
-  select from occurrence_groups l
-  where l.occurrence_id = occurrences.id and (l.group_id = ? or l.group_id in (
-    select other.group_id from enrolments e
+const OF_GROUP = `occurrences.id in (
+  select l.occurrence_id from occurrence_groups l where l.group_id = ?
+  union all
+  select l.occurrence_id from (
+    select distinct other.group_id,
+      greatest(e.starts_on, other.starts_on) as first_day,
+      least(e.ends_on, other.ends_on) as last_day
+    from enrolments e
       join groups g on g.id = e.group_id and g.kind = 'class'
       join enrolments other on other.pupil_id = e.pupil_id
-    where e.group_id = ? and ${ACTIVE('e')} and ${ACTIVE('other')})))`
+    where e.group_id = ?
+  ) shared
+    join occurrence_groups l on l.group_id = shared.group_id
+    join occurrences o on o.id = l.occurrence_id
+  where o.held_on >= shared.first_day
+    and (shared.last_day is null or o.held_on <= shared.last_day))`
 
 const OF_TEACHER = `exists (select from occurrence_teachers l
   where l.occurrence_id = occurrences.id and l.teacher_id = ?)`
