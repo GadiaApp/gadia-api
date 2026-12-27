@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Noted, PupilEntry, Sending, SendingOutcome } from '#contracts/attendance'
@@ -47,6 +48,23 @@ const isSame = (one: Noted, other: Noted) =>
   JSON.stringify(columnsOf(one)) === JSON.stringify(columnsOf(other))
 
 /**
+ * Every change of pupils takes them in this order: two of them wait for each other, and
+ * never block each other.
+ */
+const inOrder = (entries: PupilEntry[]) =>
+  entries.toSorted((one, other) => (one.pupilId < other.pupilId ? -1 : 1))
+
+/**
+ * What a sending says, whatever the order of its pupils
+ */
+function digestOf(kind: 'list' | 'pupil', entries: PupilEntry[]) {
+  const content = entries.map((one) => [one.pupilId, one.seen, columnsOf(one)])
+  return createHash('sha256')
+    .update(JSON.stringify([kind, content]))
+    .digest('hex')
+}
+
+/**
  * A delay lasts at most the whole lesson, and somebody absent does not go out of it.
  */
 function check({ state, lateMinutes, exit }: Noted, { startMinute, endMinute }: Occurrence) {
@@ -82,9 +100,11 @@ export default class RollCallWriter {
    * Finishes the roll call, or corrects one that is finished. A pupil who is not sent, because
    * they came after the list was read, stays without a line: nobody is present by mistake.
    */
-  async finish(lessonId: string, sending: Sending, entries: PupilEntry[]): Promise<SendingOutcome> {
+  async finish(lessonId: string, sending: Sending, sent: PupilEntry[]): Promise<SendingOutcome> {
     const { lesson, reach } = await this.open(lessonId)
-    const known = await this.findSending(sending.id, lessonId)
+    const entries = inOrder(sent)
+    const digest = digestOf('list', entries)
+    const known = await this.findSending(sending.id, lessonId, digest)
     if (known) return known
     this.checkOpen(lesson)
     for (const entry of entries) check(entry, lesson)
@@ -99,7 +119,7 @@ export default class RollCallWriter {
       reach.pupils.has(pupilId) && !reach.relatives.has(pupilId)
     const kept = await this.merge(call, entries.filter(isMine), reach, isFirst)
     const ignored = entries.filter((entry) => !isMine(entry)).map(({ pupilId }) => pupilId)
-    return this.remember(sending, call, { kept, ignored })
+    return this.remember({ ...sending, digest }, call, { kept, ignored })
   }
 
   /**
@@ -110,19 +130,27 @@ export default class RollCallWriter {
     const { lesson, reach } = await this.open(lessonId)
     if (!reach.pupils.has(entry.pupilId)) throw new PupilNotFound()
     if (reach.relatives.has(entry.pupilId)) throw new OwnFamily(entry.pupilId)
-    const known = await this.findSending(sending.id, lessonId)
+    const digest = digestOf('pupil', [entry])
+    const known = await this.findSending(sending.id, lessonId, digest)
     if (known) return known
     this.checkOpen(lesson)
     check(entry, lesson)
     const call = await this.findCall(lessonId)
     const kept = await this.merge(call, [entry], reach, false)
-    return this.remember(sending, call, { kept, ignored: [] })
+    return this.remember({ ...sending, digest }, call, { kept, ignored: [] })
   }
 
   /**
-   * Two people who call the same lesson wait for each other.
+   * Two people who call the same lesson wait for each other. Those who call other lessons do
+   * not, but all wait for the end of a change of the timetable, which locks the year: it
+   * would not know that the pupils have just been called.
    */
   private async open(lessonId: string): Promise<Opened> {
+    await this.trx.rawQuery(
+      `select from school_years
+       where id = (select school_year_id from occurrences where id = ?) for key share`,
+      [lessonId]
+    )
     const lesson = await Occurrence.query({ client: this.trx })
       .where('id', lessonId)
       .forUpdate()
@@ -140,11 +168,14 @@ export default class RollCallWriter {
     if (!hasBegun(lesson, schoolTime())) throw new LessonNotBegun()
   }
 
-  private async findSending(id: string, lessonId: string) {
+  private async findSending(id: string, lessonId: string, digest: string) {
     const sent = await RollCallSubmission.find(id, { client: this.trx })
     if (!sent) return null
     const call = await RollCall.findOrFail(sent.rollCallId, { client: this.trx })
-    const isSameSending = call.occurrenceId === lessonId && sent.authorId === this.rights.personId
+    const isSameSending =
+      call.occurrenceId === lessonId &&
+      sent.authorId === this.rights.personId &&
+      sent.digest === digest
     if (!isSameSending) throw new SendingKnown()
     return sent.outcome
   }
@@ -218,13 +249,18 @@ export default class RollCallWriter {
     }
   }
 
-  private async remember({ id, deviceTime }: Sending, call: RollCall, outcome: SendingOutcome) {
+  private async remember(
+    { id, deviceTime, digest }: Sending & { digest: string },
+    call: RollCall,
+    outcome: SendingOutcome
+  ) {
     await RollCallSubmission.create(
       {
         id,
         rollCallId: call.id,
         authorId: this.rights.personId,
         deviceTime: DateTime.fromISO(deviceTime),
+        digest,
         outcome,
       },
       { client: this.trx }

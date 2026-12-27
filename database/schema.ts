@@ -1024,7 +1024,7 @@ export class PersonSchema extends UuidModel {
 }
 
 export class RollCallSubmissionSchema extends UuidModel {
-  static $columns = ['authorId', 'createdAt', 'deviceTime', 'id', 'outcome', 'rollCallId', 'updatedAt'] as const
+  static $columns = ['authorId', 'createdAt', 'deviceTime', 'digest', 'id', 'outcome', 'rollCallId', 'updatedAt'] as const
   $columns = RollCallSubmissionSchema.$columns
   @column()
   declare authorId: string
@@ -1032,6 +1032,8 @@ export class RollCallSubmissionSchema extends UuidModel {
   declare createdAt: DateTime
   @column.dateTime()
   declare deviceTime: DateTime
+  @column()
+  declare digest: string
   @column({ isPrimary: true })
   declare id: string
   @column()

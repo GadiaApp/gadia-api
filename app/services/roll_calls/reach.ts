@@ -1,5 +1,5 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
-import type { Grant } from '#contracts/rights'
+import type { Action, Grant } from '#contracts/rights'
 import type Occurrence from '#models/occurrence'
 import { schoolTime } from '#services/calendar'
 import FamilyService from '#services/family_service'
@@ -11,23 +11,30 @@ const ACTIVE = (table: string) =>
 
 /**
  * A lesson can have groups of its own, chosen by whoever builds the timetable: they
- * never add pupils to those of the course.
+ * never add pupils to those of the course. A pupil who was noted stays in the lesson,
+ * whatever becomes of their class or of the course.
  */
 const CALLED = `
-  select e.pupil_id as id, min(e.starts_on)::text as "joinedOn"
+  select id, min(joined_on)::text as "joinedOn" from (
+  select e.pupil_id as id, e.starts_on as joined_on
   from occurrence_groups og join enrolments e on e.group_id = og.group_id and ${ACTIVE('e')}
   where og.occurrence_id = :lesson and exists (
     select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
     where cg.course_id = :course and ce.pupil_id = e.pupil_id and ${ACTIVE('ce')})
-  group by e.pupil_id`
+  union all
+  select a.pupil_id, null
+  from attendances a join roll_calls r on r.id = a.roll_call_id
+  where r.occurrence_id = :lesson) called
+  group by id`
 
 export interface Called {
   id: string
 
   /**
-   * First day in the classes or groups of the lesson
+   * First day in the classes or groups of the lesson, or null for a noted pupil who is
+   * not there any more
    */
-  joinedOn: string
+  joinedOn: string | null
 }
 
 export interface Reach {
@@ -54,33 +61,44 @@ export interface Reach {
 
 /**
  * Tells who gives this lesson with this right, today: their own lesson, one that they give
- * instead of somebody else, or the one of who lent them the right.
+ * instead of somebody else, or the one of who lent them the right. A substitute has nothing
+ * to see in a cancelled lesson.
  */
 const isGivenToday =
-  ({ teachers, heldOn }: Occurrence, day: string) =>
+  ({ teachers, heldOn, isCancelled, hasOwnTeachers }: Occurrence, day: string) =>
   ({ scope, personId }: Grant) =>
-    scope.kind === 'taught' && heldOn === day && teachers.some(({ id }) => id === personId)
+    scope.kind === 'taught' &&
+    heldOn === day &&
+    !(isCancelled && hasOwnTeachers) &&
+    teachers.some(({ id }) => id === personId)
 
 export const isOwnLesson = (grant: Grant) => grant.scope.kind === 'taught' && !isLent(grant)
 
 /**
+ * The right that calls the pupils of a lesson: the past asks for another one.
+ */
+export const callingRight = ({ heldOn }: Occurrence): Action =>
+  heldOn < schoolTime().day ? 'attendance.correct' : 'attendance.call'
+
+/**
  * Lists the pupils of a lesson that a person can call, or null when the lesson is out of
  * reach. A teacher has all those of their lessons, on the day itself. The school life and the
- * management have those of their levels, on any day: the past asks for another right.
+ * management have those of their levels, on any day.
  *
  * With a right of the school, or a lent one, nobody notes their own family.
  */
 export async function reachOf(
   lesson: Occurrence,
   rights: Rights,
-  client: QueryClientContract
+  client: QueryClientContract,
+  action = callingRight(lesson)
 ): Promise<Reach | null> {
   const { day } = schoolTime()
   const bindings = { lesson: lesson.id, course: lesson.courseId, day: lesson.heldOn }
   const { rows }: { rows: Called[] } = await client.rawQuery(CALLED, bindings)
   const isGiven = isGivenToday(lesson, day)
   const covering = rights
-    .of(lesson.heldOn < day ? 'attendance.correct' : 'attendance.call')
+    .of(action)
     .filter((grant) => grant.scope.kind === 'school' || isGiven(grant))
     .sort((one, other) => Number(isOwnLesson(other)) - Number(isOwnLesson(one)))
 

@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type { Action } from '#contracts/rights'
 import AttendanceChange from '#models/attendance_change'
 import Occurrence from '#models/occurrence'
 import Person from '#models/person'
@@ -37,9 +38,14 @@ const describeCall = ({ finishedAt, finisher, updatedAt }: RollCall) => ({
 /**
  * Finds a lesson with the pupils that the person can call there, or null.
  */
-async function openLesson(id: string, rights: Rights, client: QueryClientContract) {
+async function openLesson(
+  id: string,
+  rights: Rights,
+  client: QueryClientContract,
+  action?: Action
+) {
   const lesson = await withDetails(Occurrence.query({ client }).where('id', id)).first()
-  const reach = lesson && (await reachOf(lesson, rights, client))
+  const reach = lesson && (await reachOf(lesson, rights, client, action))
   return lesson && reach ? { lesson, reach } : null
 }
 
@@ -86,7 +92,7 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
           const { joinedOn } = reach.pupils.get(person.id)!
           return {
             ...describeName(person),
-            joinedOn: isNew(joinedOn) ? joinedOn : null,
+            joinedOn: joinedOn && isNew(joinedOn) ? joinedOn : null,
             absentSince: absences.get(person.id) ?? null,
             isRelative: reach.relatives.has(person.id),
             attendance: row
@@ -139,10 +145,10 @@ export async function listLessonsToCall(rights: Rights, client: QueryClientContr
 
 /**
  * Lists what was corrected in a lesson, the oldest first, for the pupils that the person can
- * reach. "isApplied" is false for a note that came too late, and was not kept.
+ * correct: calling a lesson is not enough. "isApplied" is false for a note that came too late, and was not kept.
  */
 export async function listCorrections(id: string, rights: Rights, client: QueryClientContract) {
-  const found = await openLesson(id, rights, client)
+  const found = await openLesson(id, rights, client, 'attendance.correct')
   if (!found) return null
   const changes = await AttendanceChange.query({ client })
     .whereHas('attendance', (attendance) =>

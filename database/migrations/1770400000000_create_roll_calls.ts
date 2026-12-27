@@ -33,6 +33,7 @@ export default class extends BaseSchema {
         .index()
       table.uuid('author_id').notNullable().references('id').inTable('people')
       table.timestamp('device_time').notNullable()
+      table.string('digest', 64).notNullable()
       table.jsonb('outcome').notNullable()
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').notNullable()

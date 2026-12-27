@@ -16,7 +16,7 @@ import {
   type RollCallDay,
 } from '#tests/helpers/roll_calls'
 import { onSchoolDay } from '#tests/helpers/school_day'
-import { signInAs } from '#tests/helpers/signed_in'
+import { renewSession, signInAs } from '#tests/helpers/signed_in'
 import type { TestBrowser } from '#tests/helpers/browser'
 
 const urlOf = ({ id }: { id: string }) => `/api/occurrences/${id}/roll-call`
@@ -78,6 +78,46 @@ test.group('Roll calls | rights', (group) => {
     const changes = `${urlOf(day.maths)}/changes`
     assert.equal(await codeOf(day.teacher, 'GET', changes), 'E_RIGHT_MISSING')
     assert.isNull(await codeOf(day.browser, 'GET', changes))
+  })
+
+  test('do not open the history of one’s own lesson with a right lent for other levels', async ({
+    client,
+    assert,
+  }) => {
+    const day = await openRollCall(client)
+    const { first } = await separateLevels(day)
+    const { person } = await signInStaff(client, 'school_life', [first.id])
+    await lendRights(person.id, day.martin.id, 'attendance.correct')
+    await renewSession(client, day.teacher, day.martin.id)
+    const changes = `${urlOf(day.maths)}/changes`
+    assert.equal(await codeOf(day.teacher, 'GET', changes), NOTHING)
+  })
+
+  test('close a cancelled lesson to its substitute', async ({ client, assert }) => {
+    const day = await openRollCall(client, '07:30')
+    const sport = await day.lessonOf(day.courses.sport.id)
+    assert.isNull(await day.act('PUT', sport, 'cancellation'))
+    const choice = { teacherId: day.ali.id, absentId: day.martin.id }
+    assert.isNull(await day.act('PUT', day.maths, 'substitute', choice))
+    const ali = await signInAs(client, day.ali.id)
+    assert.isNull(await codeOf(ali, 'GET', urlOf(day.maths)))
+    assert.isNull(await day.act('PUT', day.maths, 'cancellation'))
+    assert.equal(await codeOf(ali, 'GET', urlOf(day.maths)), NOTHING)
+  })
+
+  test('leave a line when a sending is refused for its reach', async ({ client, assert }) => {
+    const day = await openRollCall(client, '10:15')
+    const { second } = await separateLevels(day)
+    const { browser, person } = await signInStaff(client, 'school_life', [second.id])
+    const spanish = await day.lessonOf(day.courses.spanish.id)
+    const body = sending([entry(day.lea.id)])
+    assert.equal(await refusalOf(browser, spanish.id, body), 'E_ROLL_CALL_PARTIAL')
+    const accesses = await listAccesses()
+    assert.deepInclude(accesses.at(-1), {
+      personId: person.id,
+      targetId: spanish.id,
+      isRefused: true,
+    })
   })
 
   test('go to a substitute for this lesson, on this day only', async ({ client, assert }) => {

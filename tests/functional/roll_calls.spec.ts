@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
 import Attendance from '#models/attendance'
 import AttendanceChange from '#models/attendance_change'
 import Enrolment from '#models/enrolment'
 import RollCall from '#models/roll_call'
-import { MONDAY } from '#tests/helpers/days'
+import { lockOpenYear } from '#services/school_calendar'
+import { addGroup, MONDAY } from '#tests/helpers/days'
 import { createPerson } from '#tests/helpers/people'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import {
@@ -312,5 +315,67 @@ test.group('Roll calls', (group) => {
     const twice = sending([entry(day.lea.id), entry(day.lea.id, 'absent')])
     assert.equal(await refusalOf(day.teacher, day.maths.id, twice), 'VALIDATION_ERROR')
     assert.equal(await refusalOf(day.teacher, randomUUID(), sending([])), 'E_LESSON_NOT_FOUND')
+  })
+
+  test('keep a pupil who has left the class or the course since', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const pupils = [entry(day.lea.id, 'absent'), entry(day.pupilOfMartin.id)]
+    await finish(day.teacher, day.maths.id, sending(pupils))
+    const removal = { pupilIds: [day.lea.id] }
+    const url = `/api/groups/${day.classB.id}/pupils/remove`
+    assert.isNull(await codeOf(day.browser, 'POST', url, removal))
+    assert.deepEqual(await day.statesOf(), { Léa: 'absent', Nina: 'present' })
+
+    const other = await addGroup(day.yearId, 'Autre groupe', [])
+    await day.courses.maths.related('groups').sync({ [other.id]: { school_year_id: day.yearId } })
+    assert.deepEqual(await day.statesOf(), { Léa: 'absent', Nina: 'present' })
+    const { pupils: read } = await day.read()
+    assert.isNull(read[0].joinedOn)
+    const lea = `/api/occurrences/${day.maths.id}/roll-call/pupils/${day.lea.id}`
+    assert.isNull(await codeOf(day.browser, 'PUT', lea, noteOne(day.lea.id, { seen: 1 })))
+    assert.deepEqual(await day.statesOf(), { Léa: 'present', Nina: 'present' })
+  })
+
+  test('wait for the end of a change of the timetable', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const trx = await db.transaction()
+    await lockOpenYear(day.yearId, trx)
+    const sent = finish(day.teacher, day.maths.id, sending(everybody(day)))
+    await setTimeout(400)
+    const before = await RollCall.all()
+    await trx.commit()
+    await sent
+    assert.lengthOf(before, 0)
+    assert.lengthOf(await RollCall.all(), 1)
+  })
+
+  test('write the pupils in the order of the other changes', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const ids = [day.lea.id, day.pupilOfMartin.id].sort()
+    const pupils = ids.toReversed().map((id) => entry(id))
+    await finish(day.teacher, day.maths.id, sending(pupils))
+    const rows = await db.from('attendances').select('pupil_id').orderByRaw('ctid')
+    assert.deepEqual(
+      rows.map((row) => row.pupil_id),
+      ids
+    )
+  })
+
+  test('refuse the identifier of a sending with another content', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const { lea, maths } = day
+    const id = randomUUID()
+    const url = `/api/occurrences/${maths.id}/roll-call/pupils/${lea.id}`
+    const noted = { ...noteOne(lea.id, { state: 'absent' }), id }
+    await dataOf(day.browser, 'PUT', url, noted)
+    await dataOf(day.browser, 'PUT', url, noted)
+    const other = { ...noted, state: 'present' }
+    assert.equal(await codeOf(day.browser, 'PUT', url, other), 'E_SENDING_KNOWN')
+    const list = sending([entry(lea.id, 'absent')], id)
+    assert.equal(await refusalOf(day.browser, maths.id, list), 'E_SENDING_KNOWN')
+
+    const known = sending(everybody(day))
+    await finish(day.teacher, maths.id, known)
+    await finish(day.teacher, maths.id, { ...known, pupils: known.pupils.toReversed() })
   })
 })
