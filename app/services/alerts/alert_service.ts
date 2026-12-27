@@ -1,7 +1,13 @@
+import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { AlertNotFound, AlertRunning, AlertWithoutDisplay } from '#exceptions/alert_exceptions'
+import {
+  AlertNotFound,
+  AlertRunning,
+  AlertWithoutDisplay,
+  DrillDuringAlert,
+} from '#exceptions/alert_exceptions'
 import Alert from '#models/alert'
 import AlertModel from '#models/alert_model'
 import { addFirstModels, lockAlerts } from '#services/alerts/alert_models'
@@ -14,17 +20,36 @@ interface Delivery {
 }
 
 /**
+ * The displays that show something of an alert or of those before it, and are still there
+ */
+async function listReached(firstId: string, trx: TransactionClientContract): Promise<string[]> {
+  const rows = await trx
+    .from('alert_deliveries')
+    .join('alerts', 'alerts.id', 'alert_deliveries.alert_id')
+    .join('displays', 'displays.id', 'alert_deliveries.display_id')
+    .where('alerts.first_id', firstId)
+    .whereNull('displays.removed_at')
+    .distinct('display_id as id')
+  return rows.map(({ id }) => id)
+}
+
+/**
  * Starts an alert on the displays of its model, with its current texts. The
  * database accepts one at a time.
+ *
+ * It can take the place of the running one, without an end in between: every display that
+ * showed something then shows the new alert, or it would keep an order that is no longer
+ * right. Only an intrusion stays on its own displays, and the others keep what they show.
+ * When the alert to replace has just ended, the new one starts all the same.
  */
 export async function startAlert(
-  modelId: string,
+  { modelId, replaces }: { modelId: string; replaces: string | null },
   personId: string,
   trx: TransactionClientContract
 ) {
   await lockAlerts(trx)
-  const running = await Alert.query({ client: trx }).whereNull('endedAt').first()
-  if (running) throw new AlertRunning()
+  const former = await Alert.query({ client: trx }).whereNull('endedAt').first()
+  if (former && former.id !== replaces) throw new AlertRunning()
   await addFirstModels(trx)
   const model = await AlertModel.query({ client: trx })
     .where('id', modelId)
@@ -33,25 +58,33 @@ export async function startAlert(
     .first()
   if (!model) throw new AlertNotFound()
   if (model.displays.length === 0) throw new AlertWithoutDisplay()
+  if (former && former.kind !== 'drill' && model.kind === 'drill') throw new DrillDuringAlert()
 
+  const startedAt = DateTime.now()
+  await former?.merge({ endedAt: startedAt, endedBy: personId }).save()
   const over = await AlertModel.findByOrFail('kind', 'over', { client: trx })
   const { kind, name, heading, text, icon, color } = model
+  const id = randomUUID()
   const alert = await Alert.create(
     {
+      id,
+      firstId: former?.firstId ?? id,
       ...{ kind, name, heading, text, icon, color },
       overHeading: over.heading,
       overText: over.text,
       overIcon: over.icon,
       overMinutes: over.minutes!,
       startedBy: personId,
-      startedAt: DateTime.now(),
+      startedAt,
     },
     { client: trx }
   )
+  const reached = former && kind !== 'intrusion' ? await listReached(former.firstId, trx) : []
+  const displayIds = new Set([...model.displays.map((one) => one.id), ...reached])
   await trx
     .table('alert_deliveries')
-    .multiInsert(model.displays.map(({ id }) => ({ alert_id: alert.id, display_id: id })))
-  return alert
+    .multiInsert([...displayIds].map((displayId) => ({ alert_id: id, display_id: displayId })))
+  return { alert, former }
 }
 
 export async function endAlert(id: string, personId: string, trx: TransactionClientContract) {
@@ -66,6 +99,8 @@ export async function endAlert(id: string, personId: string, trx: TransactionCli
  * display changes nothing of its answer. Its end shows for a few minutes, except
  * after an intrusion, or while another alert runs elsewhere. An intrusion is not
  * such an alert: what changes on a public display would tell of it.
+ *
+ * A display that an intrusion left aside keeps its former alert until the last one ends.
  */
 export async function readDisplayAlert(displayId: string, now = DateTime.now()) {
   const alert = await Alert.query()
@@ -73,10 +108,14 @@ export async function readDisplayAlert(displayId: string, now = DateTime.now()) 
       `exists (select from alert_deliveries d where d.alert_id = alerts.id and d.display_id = ?)`,
       [displayId]
     )
-    .orderByRaw('ended_at desc nulls first')
+    .orderBy('startedAt', 'desc')
     .first()
   if (!alert) return null
-  const { id, kind, endedAt } = alert
+  const { id, kind } = alert
+  const { endedAt } = await Alert.query()
+    .where('firstId', alert.firstId)
+    .orderBy('startedAt', 'desc')
+    .firstOrFail()
   if (!endedAt) {
     const { heading, text, icon, color } = alert
     return { id, state: 'running' as const, heading, text, icon, color, isDrill: kind === 'drill' }
@@ -107,7 +146,8 @@ export async function confirmShown(alertId: string, displayId: string) {
 }
 
 /**
- * The running alert, with the displays that show it and those that do not yet.
+ * The running alert, with the displays that show it and those that do not yet. "keepingIds" are
+ * those that still show the alert before it.
  */
 async function readRunning(trx: TransactionClientContract) {
   const alert = await Alert.query({ client: trx }).whereNull('endedAt').preload('author').first()
@@ -116,11 +156,13 @@ async function readRunning(trx: TransactionClientContract) {
     .from('alert_deliveries')
     .where('alert_id', alert.id)
     .select('display_id as displayId', 'shown_at as shownAt')
+  const reached = await listReached(alert.firstId, trx)
   const { id, kind, name, heading, text, icon, color, overHeading, overMinutes } = alert
   return {
     ...{ id, kind, name, heading, text, icon, color, overHeading, overMinutes },
     startedBy: describeName(alert.author),
     startedAt: alert.startedAt.toUTC().toISO()!,
+    keepingIds: reached.filter((one) => deliveries.every(({ displayId }) => displayId !== one)),
     deliveries: deliveries.map(({ displayId, shownAt }) => ({
       displayId,
       shownAt: shownAt?.toISOString() ?? null,

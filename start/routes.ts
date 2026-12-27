@@ -372,6 +372,7 @@ router
   .group(() => {
     router.get('/api/displays', [DisplaysController, 'index'])
     router.post('/api/displays', [DisplaysController, 'link'])
+    router.post('/api/displays/power', [DisplaysController, 'switch'])
     router.put('/api/displays/:id', [DisplaysController, 'update'])
     router.delete('/api/displays/:id', [DisplaysController, 'remove'])
     router.post('/api/displays/:id/preview', [DisplaysController, 'preview'])

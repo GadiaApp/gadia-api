@@ -270,6 +270,7 @@ export interface Api {
       running: {
         startedBy: { id: string; firstName: string; lastName: string }
         startedAt: string
+        keepingIds: Array<string>
         deliveries: Array<{ displayId: string; shownAt: string | null }>
         id: string
         kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
@@ -345,6 +346,7 @@ export interface Api {
       running: {
         startedBy: { id: string; firstName: string; lastName: string }
         startedAt: string
+        keepingIds: Array<string>
         deliveries: Array<{ displayId: string; shownAt: string | null }>
         id: string
         kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
@@ -407,7 +409,7 @@ export interface Api {
     url: '/api/alerts'
     params: {}
     query: {}
-    body: { modelId: string }
+    body: { replaces?: string | null; modelId: string }
     response: { id: string }
   }
   'alerts.update_model': {
@@ -1690,6 +1692,7 @@ export interface Api {
       onUntilMinute: number | null
       version: number
       isOnline: boolean
+      power: { isOff: boolean; reason: 'closed' | 'hours' | 'manual' | null }
       lastSeenAt: string | null
       pages: Array<{
         id: string
@@ -2008,6 +2011,14 @@ export interface Api {
     query: {}
     body: {}
     response: { emptyAlerts: Array<string> }
+  }
+  'displays.switch': {
+    method: 'POST'
+    url: '/api/displays/power'
+    params: {}
+    query: {}
+    body: { displayIds: Array<string>; power: 'auto' | 'off' | 'on' }
+    response: null
   }
   'displays.update': {
     method: 'PUT'
@@ -3293,6 +3304,7 @@ export interface Api {
         | 'activated'
         | 'alert_ended'
         | 'alert_model_changed'
+        | 'alert_replaced'
         | 'alert_started'
         | 'backup_code_used'
         | 'backup_codes_renewed'
@@ -3306,6 +3318,7 @@ export interface Api {
         | 'display_message_stopped'
         | 'display_message_written'
         | 'display_removed'
+        | 'display_switched'
         | 'guardian_access_changed'
         | 'mfa_added'
         | 'mfa_refused'
@@ -3347,6 +3360,7 @@ export interface Api {
           | 'activated'
           | 'alert_ended'
           | 'alert_model_changed'
+          | 'alert_replaced'
           | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'
@@ -3360,6 +3374,7 @@ export interface Api {
           | 'display_message_stopped'
           | 'display_message_written'
           | 'display_removed'
+          | 'display_switched'
           | 'guardian_access_changed'
           | 'mfa_added'
           | 'mfa_refused'
@@ -3488,6 +3503,7 @@ export interface Api {
           | 'activated'
           | 'alert_ended'
           | 'alert_model_changed'
+          | 'alert_replaced'
           | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'
@@ -3501,6 +3517,7 @@ export interface Api {
           | 'display_message_stopped'
           | 'display_message_written'
           | 'display_removed'
+          | 'display_switched'
           | 'guardian_access_changed'
           | 'mfa_added'
           | 'mfa_refused'

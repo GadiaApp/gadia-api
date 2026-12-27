@@ -94,6 +94,14 @@ export const displayChangeValidator = vine.create({
 export const displayPreviewValidator = vine.create({ params: params(), ...content() })
 
 /**
+ * "auto" gives the displays back to their hours
+ */
+export const displayPowerValidator = vine.create({
+  displayIds: vine.array(id()).distinct().minLength(1).maxLength(200),
+  power: vine.enum(['on', 'off', 'auto'] as const),
+})
+
+/**
  * Days and minutes of the school. An urgent message starts at once, and has none.
  */
 export const newMessageValidator = vine.create({

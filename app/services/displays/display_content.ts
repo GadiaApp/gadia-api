@@ -4,6 +4,7 @@ import type { Layout, PageMoment, PanelSettings } from '#contracts/displays'
 import type Display from '#models/display'
 import { readDoor } from '#services/displays/door'
 import { emptyPanel, fillPanel, type PanelContent } from '#services/displays/panel_kinds'
+import { readPower } from '#services/displays/power'
 import SchoolDay from '#services/displays/school_day'
 import { listShownMessages } from '#services/displays/shown_messages'
 import { themeNow } from '#services/displays/theme'
@@ -41,6 +42,8 @@ type Drawn = Pick<
   | 'showsTeachers'
   | 'onFromMinute'
   | 'onUntilMinute'
+  | 'forcedPower'
+  | 'forcedDay'
 >
 
 interface FilledPage {
@@ -56,14 +59,6 @@ function isInMoment({ moment, fromMinute, untilMinute }: DraftPage, minute: numb
   if (moment === 'range') return fromMinute! <= minute && minute < untilMinute!
   return true
 }
-
-export const isOff = (
-  { onFromMinute, onUntilMinute }: Pick<Drawn, 'onFromMinute' | 'onUntilMinute'>,
-  minute: number
-) =>
-  onFromMinute !== null &&
-  onUntilMinute !== null &&
-  (minute < onFromMinute || minute >= onUntilMinute)
 
 const emptyPage = ({ id, layout, seconds, panels }: DraftPage): FilledPage => ({
   id,
@@ -89,7 +84,7 @@ export async function readContent(
 ) {
   const now = DateTime.now()
   const school = await SchoolDay.read()
-  const isDark = !isPreview && isOff(display, school.minute)
+  const isDark = !isPreview && readPower(display, school).isOff
   const messages = await listShownMessages(display, now)
   const isDoor = display.kind === 'door'
 

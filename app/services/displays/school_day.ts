@@ -54,7 +54,8 @@ export default class SchoolDay {
   ) {}
 
   /**
-   * The closed days that the families do not see yet are left out.
+   * The closed days that the families do not see yet are left out, unless they have begun:
+   * a closed school is not news, and a display must not announce lessons for tomorrow.
    */
   static async read() {
     const { day, minute } = schoolTime()
@@ -70,7 +71,10 @@ export default class SchoolDay {
     const closures = await ClosedPeriod.query()
       .where('endsOn', '>=', day)
       .where((shown) =>
-        shown.whereNull('shownAt').orWhere('shownAt', '<=', DateTime.now().toJSDate())
+        shown
+          .whereNull('shownAt')
+          .orWhere('shownAt', '<=', DateTime.now().toJSDate())
+          .orWhere('startsOn', '<=', day)
       )
       .orderBy('startsOn')
       .orderBy('name')
@@ -100,14 +104,31 @@ export default class SchoolDay {
   }
 
   /**
+   * Holidays, a closed day, or a day out of the school years. A school that has not written
+   * its hours yet is never on holiday.
+   */
+  get isHoliday() {
+    if (this.week.length === 0) return false
+    return this.closureOf(this.day) !== undefined || !this.years.some(covers(this.day))
+  }
+
+  /**
+   * The week has no hours for today, or it is a holiday. The lessons do not count: the school
+   * is open on a day when none is placed, or when all of them are cancelled.
+   */
+  get isClosed() {
+    return this.week.length > 0 && this.hours.length === 0
+  }
+
+  /**
    * Null during the lessons, and before the first one.
    */
   get moment(): Moment | null {
     if (this.week.length === 0) return null
-    const closure = this.closureOf(this.day)
-    const isOutside = !this.years.some(covers(this.day))
-    if (closure || isOutside)
-      return { kind: 'holidays', name: closure?.name ?? null, next: this.nextOpening() }
+    if (this.isHoliday) {
+      const name = this.closureOf(this.day)?.name ?? null
+      return { kind: 'holidays', name, next: this.nextOpening() }
+    }
 
     const last = this.hours.at(-1)
     if (!last || last.endMinute <= this.minute)

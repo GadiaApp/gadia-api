@@ -40,6 +40,7 @@ const WITHOUT_PROOF = [
   'POST /api/account/calendars',
   'DELETE /api/account/calendars/:id',
   'POST /api/displays',
+  'POST /api/displays/power',
   'PUT /api/displays/:id',
   'DELETE /api/displays/:id',
   'POST /api/displays/:id/preview',

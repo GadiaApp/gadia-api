@@ -13,7 +13,7 @@ export async function leaveAlerts(displayId: string, trx: TransactionClientContr
     .from('alert_deliveries')
     .join('alerts', 'alerts.id', 'alert_deliveries.alert_id')
     .where('alert_deliveries.display_id', displayId)
-    .whereNull('alerts.ended_at')
+    .whereRaw('alerts.first_id in (select first_id from alerts where ended_at is null)')
     .first()
   if (running) throw new AlertRunning()
 
