@@ -9,10 +9,14 @@ import { createPerson } from '#tests/helpers/people'
 import { protect } from '#tests/helpers/second_step'
 
 /**
- * Signs a person in, with a second step when their role needs one
+ * Signs a person in, with a second step when their role needs one. It can be done
+ * again, once the time has changed.
  */
 export async function signInAs(client: ApiClient, personId: string) {
-  const [account] = await new AccountService().create([personId])
+  const [created] = (await Account.findBy('personId', personId))
+    ? []
+    : await new AccountService().create([personId])
+  const account = created ?? (await Account.findByOrFail('personId', personId))
   const passwordHash = await new PasswordService().hash(PASSWORD)
   await Account.query().where('id', account.id).update({ status: 'active', passwordHash })
   const browser = new TestBrowser(client)

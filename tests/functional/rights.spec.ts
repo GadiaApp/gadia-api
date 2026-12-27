@@ -86,6 +86,7 @@ test.group('Rights | table', (group) => {
       'structure.view': true,
       'timetable.view': true,
       'pupil.timetable': ALL,
+      'timetable.change': true,
     },
     'management': {
       'pupil.identity': ALL,
@@ -103,6 +104,8 @@ test.group('Rights | table', (group) => {
       'import.run': true,
       'timetable.view': true,
       'pupil.timetable': ALL,
+      'timetable.change': true,
+      'absence.reason': true,
     },
     'admin': {
       'pupil.identity': ALL,

@@ -15,10 +15,10 @@ import {
 } from '#exceptions/timetable_exceptions'
 import ConflictAgreement, { type ConflictCode } from '#models/conflict_agreement'
 import Course from '#models/course'
-import Enrolment from '#models/enrolment'
 import Lesson from '#models/lesson'
 import Timetable from '#models/timetable'
 import { dayBefore, today } from '#services/calendar'
+import { nextMorning } from '#services/disconnection'
 import { findClashes } from '#services/occurrences/clashes'
 import { loadCalendar } from '#services/occurrences/load'
 import {
@@ -27,6 +27,7 @@ import {
   type PlannedOccurrence,
   type StoredOccurrence,
 } from '#services/occurrences/plan'
+import { loadSharing } from '#services/occurrences/sharing'
 import { preparePlan } from '#services/occurrences/sync'
 import { writePlan } from '#services/occurrences/write'
 import { describeName } from '#services/names'
@@ -99,18 +100,10 @@ async function findTroubles(plan: OccurrencePlan, client: QueryClientContract) {
   if (changed.length === 0) return []
   const days = new Set(changed.map(({ heldOn }) => heldOn))
   const others = upcoming.filter(({ heldOn }) => days.has(heldOn))
-  const groupIds = [...new Set(others.flatMap((one) => one.groupIds))]
-  const enrolments = await Enrolment.query({ client }).whereIn('groupId', groupIds)
-  const pupilsOf = (ids: string[], day: string) =>
-    enrolments
-      .filter(({ groupId }) => ids.includes(groupId))
-      .filter(({ startsOn, endsOn }) => startsOn <= day && (endsOn === null || endsOn >= day))
-      .map(({ pupilId }) => pupilId)
-  const sharesPupils = (first: string[], second: string[], day: string) => {
-    if (first.some((id) => second.includes(id))) return true
-    const known = new Set(pupilsOf(first, day))
-    return pupilsOf(second, day).some((id) => known.has(id))
-  }
+  const sharesPupils = await loadSharing(
+    others.flatMap((one) => one.groupIds),
+    client
+  )
   return changed.flatMap((one) => {
     const codes = others.flatMap((other: PlannedOccurrence) =>
       other === one ? [] : findClashes(one, other, sharesPupils)
@@ -209,7 +202,7 @@ export async function checkPublication(id: string, client: QueryClientContract) 
   const timetable = await Timetable.find(id, { client })
   if (!timetable) throw new StructureNotFound()
   const { report } = await prepare(timetable, client)
-  return report
+  return { ...report, shownAt: nextMorning()?.toISO() ?? null }
 }
 
 /**
@@ -218,7 +211,7 @@ export async function checkPublication(id: string, client: QueryClientContract) 
  */
 export async function publish(
   id: string,
-  { digest, authorId }: { digest: string; authorId: string },
+  { digest, authorId, isUrgent }: { digest: string; authorId: string; isUrgent: boolean },
   trx: TransactionClientContract
 ) {
   const { timetable } = await lockDraft(id, trx)
@@ -244,7 +237,8 @@ export async function publish(
     .save()
   const known = new Set(plan.updated.map((one) => one.id))
   const erased = plan.lost.filter((one) => !known.has(one.id))
-  await writePlan({ ...plan, removed: [...plan.removed, ...erased] }, timetable.schoolYearId, trx)
+  const changes = { ...plan, removed: [...plan.removed, ...erased] }
+  await writePlan(changes, timetable.schoolYearId, trx, isUrgent)
 }
 
 /**

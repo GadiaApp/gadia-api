@@ -1,16 +1,31 @@
 import { randomUUID } from 'node:crypto'
+import type { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import type { OccurrencePlan, StoredOccurrence } from '#services/occurrences/plan'
+import { schoolTime } from '#services/calendar'
+import { whenShown } from '#services/disconnection'
+import { holdBack, showWholeYear } from '#services/occurrences/hold_back'
+import { findAllOut } from '#services/occurrences/outings'
+import type {
+  OccurrencePlan,
+  PlannedOccurrence,
+  StoredOccurrence,
+} from '#services/occurrences/plan'
 
 const ROWS_PER_QUERY = 500
 
 const LINKS = [
   { table: 'occurrence_teachers', column: 'teacher_id', name: 'teacherIds' },
+  { table: 'occurrence_replaced_teachers', column: 'teacher_id', name: 'replacedTeacherIds' },
   { table: 'occurrence_groups', column: 'group_id', name: 'groupIds' },
   { table: 'occurrence_rooms', column: 'room_id', name: 'roomIds' },
 ] as const
 
-const describeRow = (one: StoredOccurrence, schoolYearId: string, now: Date) => ({
+type Row = PlannedOccurrence & { id: string; version: number }
+
+const describeRow = (
+  one: Row,
+  { schoolYearId, now, shownAt }: { schoolYearId: string; now: Date; shownAt: DateTime | null }
+) => ({
   id: one.id,
   school_year_id: schoolYearId,
   timetable_id: one.timetableId,
@@ -30,6 +45,8 @@ const describeRow = (one: StoredOccurrence, schoolYearId: string, now: Date) => 
   has_own_teachers: one.hasOwnTeachers,
   has_own_groups: one.hasOwnGroups,
   has_own_rooms: one.hasOwnRooms,
+  version: one.version,
+  shown_at: shownAt?.toJSDate() ?? null,
   created_at: now,
   updated_at: now,
 })
@@ -44,14 +61,19 @@ function* inParts<Item>(items: Item[]) {
 /**
  * Writes the difference between the timetables and the real lessons. The links
  * are written in the order of what they refer to: two writers that lock the same
- * people then wait for each other.
+ * people then wait for each other. In the evening, the families see all of it the
+ * next morning, unless somebody says that it is urgent.
  */
 export async function writePlan(
-  { created, updated, removed }: Pick<OccurrencePlan, 'created' | 'updated' | 'removed'>,
+  { created, updated, removed, lost }: Omit<OccurrencePlan, 'upcoming'>,
   schoolYearId: string,
-  trx: TransactionClientContract
+  trx: TransactionClientContract,
+  isUrgent = false
 ) {
   const now = new Date()
+  const shownAt = whenShown(isUrgent)
+  const seen = [...removed, ...updated].map(({ id }) => id)
+  await holdBack(seen, shownAt, trx)
   const erase = (table: string, column: string, rows: StoredOccurrence[]) =>
     trx
       .from(table)
@@ -62,9 +84,10 @@ export async function writePlan(
       .delete()
   for (const part of inParts(removed)) await erase('occurrences', 'id', part)
 
-  const fresh = created.map((one) => ({ ...one, id: randomUUID() }))
-  for (const part of inParts([...fresh, ...updated])) {
-    const rows = part.map((one) => describeRow(one, schoolYearId, now))
+  const fresh = created.map((one): Row => ({ ...one, id: randomUUID(), version: 1 }))
+  const next = updated.map((one): Row => ({ ...one, version: one.version + 1 }))
+  for (const part of inParts([...fresh, ...next])) {
+    const rows = part.map((one) => describeRow(one, { schoolYearId, now, shownAt }))
     const columns = Object.keys(rows[0]).filter((column) => !KEPT.has(column))
     await trx.knexQuery().table('occurrences').insert(rows).onConflict('id').merge(columns)
   }
@@ -76,5 +99,36 @@ export async function writePlan(
       .sort((first, second) => (first.id < second.id ? -1 : Number(first.id > second.id)))
       .map(({ occurrenceId, id }) => ({ occurrence_id: occurrenceId, [column]: id, ...year }))
     for (const part of inParts(rows)) await trx.table(table).multiInsert(part)
+  }
+  await followOutings(
+    [...fresh, ...next].map(({ id }) => id),
+    lost.map(({ id }) => id),
+    trx
+  )
+  if (isUrgent) await showWholeYear(schoolYearId, trx)
+}
+
+/**
+ * A class that is out has no lesson either in the timetable that comes next. A
+ * lesson that no longer takes place does not come back with the end of an outing.
+ */
+async function followOutings(written: string[], lost: string[], trx: TransactionClientContract) {
+  await trx
+    .from('occurrences')
+    .whereNotNull('group_absence_id')
+    .where((left) =>
+      left
+        .whereRaw('id = any(?)', [lost])
+        .orWhere((active) => active.whereRaw('id = any(?)', [written]).where('is_cancelled', false))
+    )
+    .update({ group_absence_id: null })
+  if (written.length === 0) return
+  const found = await findAllOut({ ids: written, now: schoolTime() }, trx)
+  for (const absenceId of new Set(found.map((one) => one.absenceId))) {
+    const lessons = found.filter((one) => one.absenceId === absenceId).map(({ id }) => id)
+    await trx
+      .from('occurrences')
+      .whereIn('id', lessons)
+      .update({ is_cancelled: true, group_absence_id: absenceId })
   }
 }

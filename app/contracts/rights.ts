@@ -14,6 +14,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - timetable.build: read and change the drafts of the timetable. It opens no pupil.
  * - timetable.view: published timetable of a class, a teacher or a room. It opens no pupil.
  * - pupil.timetable: published timetable of a pupil
+ * - timetable.change: absences of teachers, outings, and lessons changed on a day
+ * - absence.reason: why a teacher is away
  */
 export const ACTIONS = [
   'pupil.identity',
@@ -33,6 +35,8 @@ export const ACTIONS = [
   'timetable.build',
   'timetable.view',
   'pupil.timetable',
+  'timetable.change',
+  'absence.reason',
 ] as const
 
 export type Action = (typeof ACTIONS)[number]
@@ -97,6 +101,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'structure.view',
     'timetable.view',
     'pupil.timetable',
+    'timetable.change',
   ],
   management: [
     'pupil.identity',
@@ -114,6 +119,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.build',
     'timetable.view',
     'pupil.timetable',
+    'timetable.change',
+    'absence.reason',
   ],
   admin: [
     'pupil.identity',
@@ -141,10 +148,17 @@ export const isWork = ({ role }: HeldRole) => isWorkRole(role)
 export const seesProtected = ({ role }: Grant) => role === 'school_life' || role === 'management'
 
 /**
- * Rights that decide on those of other people stay with their holder. All the
- * staff already has the last two.
+ * Rights that decide on those of other people stay with their holder, and so
+ * does what can tell about somebody's health. All the staff already has the last
+ * two.
  */
-const NEVER_LENT: Action[] = ['staff.manage', 'rights.adjust', 'structure.view', 'timetable.view']
+const NEVER_LENT: Action[] = [
+  'staff.manage',
+  'rights.adjust',
+  'absence.reason',
+  'structure.view',
+  'timetable.view',
+]
 
 export const isLendable = (action: Action) => !NEVER_LENT.includes(action)
 

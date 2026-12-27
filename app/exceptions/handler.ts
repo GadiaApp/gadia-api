@@ -3,6 +3,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import app from '@adonisjs/core/services/app'
 import { Exception } from '@adonisjs/core/exceptions'
 import { ExceptionHandler, type HttpContext } from '@adonisjs/core/http'
+import type { DayClash } from '#services/day_changes/snapshot'
 import type { Proof } from '#contracts/mfa'
 import type { BasicResponse } from '#middleware/response_formatter_middleware'
 
@@ -37,6 +38,11 @@ export interface ErrorResponse extends BasicResponse {
      * How many rows stop the change
      */
     count?: number
+
+    /**
+     * What is already taken at the time of a lesson
+     */
+    clashes?: DayClash[]
   }
 }
 
@@ -89,6 +95,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       ...(own && 'needs' in own ? { needs: own.needs as Proof } : {}),
       ...(own && 'personId' in own ? { personId: own.personId as string } : {}),
       ...(own && 'count' in own ? { count: own.count as number } : {}),
+      ...(own && 'clashes' in own ? { clashes: own.clashes as DayClash[] } : {}),
     }
   }
 

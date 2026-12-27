@@ -29,6 +29,18 @@ const PUBLIC = [
  * grave ones.
  */
 const WITHOUT_PROOF = [
+  'PUT /api/occurrences/:id/substitute',
+  'PUT /api/occurrences/:id/cancellation',
+  'PUT /api/occurrences/:id/place',
+  'PUT /api/occurrences/:id/rooms',
+  'POST /api/occurrences/:id/exchange',
+  'POST /api/occurrences/:id/restore',
+  'POST /api/teacher-absences',
+  'PATCH /api/teacher-absences/:id',
+  'DELETE /api/teacher-absences/:id',
+  'POST /api/group-absences',
+  'POST /api/group-absences/preview',
+  'POST /api/group-absences/:id/remove',
   'POST /api/years/:id/groups',
   'PATCH /api/groups/:id',
   'DELETE /api/groups/:id',

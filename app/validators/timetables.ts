@@ -145,6 +145,7 @@ export const linkValidator = vine.create({
 export const publicationValidator = vine.create({
   params: params(),
   digest: vine.string().fixedLength(64),
+  isUrgent: vine.boolean().optional(),
 })
 
 export const agreementsValidator = vine.create({

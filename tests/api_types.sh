@@ -46,6 +46,12 @@ refused() {
 
 expect() { grep -qF -- "$1" "$work/flat" || fail "missing in the types: $1"; }
 
+# Expects a field in the body of the example. TypeScript chooses the order of the fields.
+expect_body() {
+  sed "s/.*'api_types_example.store': {//; s/ response: {.*//" "$work/flat" | grep -qF -- "$1" ||
+    fail "missing in the body: $1"
+}
+
 echo "1. The file is up to date"
 generate --check || fail "run \"bun run api:types\""
 
@@ -112,7 +118,9 @@ expect "'api_types_example.store': {"
 expect "method: 'POST'"
 expect "url: '/api/schools/:id/people'"
 expect "params: { id: string | number }"
-expect "body: { firstName: string kind: 'pupil' | 'teacher' contacts: Array<{ email?: string | null }> }"
+expect_body "firstName: string"
+expect_body "kind: 'pupil' | 'teacher'"
+expect_body "contacts: Array<{ email?: string | null }>"
 expect "birthDate: string createdAt: string"
 expect "mother: { id: number } | null"
 expect "nickname?: string"
@@ -130,7 +138,7 @@ assert.equal(route.description, 'Needs the right "person.update".')
 assert.equal(route.security, undefined)
 assert.deepEqual(route.parameters, [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }])
 const body = route.requestBody.content['application/json'].schema
-assert.deepEqual(body.required, ['firstName', 'kind', 'contacts'])
+assert.deepEqual([...body.required].sort(), ['contacts', 'firstName', 'kind'])
 assert.deepEqual(body.properties.kind, { type: 'string', enum: ['pupil', 'teacher'] })
 const { data } = route.responses[200].content['application/json'].schema.properties
 assert.equal(data.properties.mother.nullable, true)

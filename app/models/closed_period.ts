@@ -1,3 +1,4 @@
+import type { DateTime } from 'luxon'
 import { column } from '@adonisjs/lucid/orm'
 import { dayColumn } from '#models/day_column'
 import UuidModel from '#models/uuid_model'
@@ -25,4 +26,10 @@ export default class ClosedPeriod extends UuidModel {
 
   @dayColumn()
   declare endsOn: string
+
+  /**
+   * When the families see it, as the lessons that it removes. Null for at once.
+   */
+  @column.dateTime()
+  declare shownAt: DateTime | null
 }

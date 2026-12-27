@@ -35,6 +35,7 @@ export const SECURITY_EVENT_KINDS = [
   'teaching_given',
   'teaching_changed',
   'teaching_ended',
+  'substitute_named',
   'right_lent',
   'right_returned',
   'setting_changed',
@@ -66,5 +67,7 @@ export interface Target {
     | 'course'
     | 'import'
     | 'timetable'
+    | 'lesson'
+    | 'absence'
   id: string | null
 }

@@ -36,6 +36,8 @@ const OPENED = {
   'timetable.build': ['GET', `/api/timetables/${randomUUID()}/lessons`],
   'timetable.view': ['GET', '/api/schedules/choices'],
   'pupil.timetable': ['GET', `/api/pupils/${randomUUID()}/schedule`],
+  'timetable.change': ['GET', '/api/days/2026-10-01'],
+  'absence.reason': ['GET', `/api/teacher-absences/${randomUUID()}/reason`],
 } as const
 
 async function codeOf(answer: ReturnType<TestBrowser['send']>): Promise<string | null> {

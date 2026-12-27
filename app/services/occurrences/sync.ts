@@ -53,5 +53,6 @@ export async function syncOccurrences(
   const cancelled = lost
     .filter(({ id, isCancelled }) => !known.has(id) && !isCancelled)
     .map((one) => ({ ...one, isCancelled: true }))
-  await writePlan({ created, updated: [...updated, ...cancelled], removed }, schoolYearId, trx)
+  const changes = { created, updated: [...updated, ...cancelled], removed, lost }
+  await writePlan(changes, schoolYearId, trx)
 }
