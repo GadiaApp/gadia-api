@@ -6,6 +6,15 @@ export class AlertRunning extends Exception {
   static message = 'An alert is already running'
 }
 
+/**
+ * A drill says that nothing is real
+ */
+export class DrillDuringAlert extends Exception {
+  static status = 409
+  static code = 'E_ALERT_DRILL_REFUSED'
+  static message = 'A drill cannot take the place of a real alert'
+}
+
 export class AlertNotFound extends Exception {
   static status = 404
   static code = 'E_ALERT_NOT_FOUND'

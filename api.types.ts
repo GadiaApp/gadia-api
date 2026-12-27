@@ -270,6 +270,7 @@ export interface Api {
       running: {
         startedBy: { id: string; firstName: string; lastName: string }
         startedAt: string
+        keepingIds: Array<string>
         deliveries: Array<{ displayId: string; shownAt: string | null }>
         id: string
         kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
@@ -345,6 +346,7 @@ export interface Api {
       running: {
         startedBy: { id: string; firstName: string; lastName: string }
         startedAt: string
+        keepingIds: Array<string>
         deliveries: Array<{ displayId: string; shownAt: string | null }>
         id: string
         kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
@@ -407,7 +409,7 @@ export interface Api {
     url: '/api/alerts'
     params: {}
     query: {}
-    body: { modelId: string }
+    body: { replaces?: string | null; modelId: string }
     response: { id: string }
   }
   'alerts.update_model': {
@@ -2972,6 +2974,7 @@ export interface Api {
         | 'activated'
         | 'alert_ended'
         | 'alert_model_changed'
+        | 'alert_replaced'
         | 'alert_started'
         | 'backup_code_used'
         | 'backup_codes_renewed'
@@ -3026,6 +3029,7 @@ export interface Api {
           | 'activated'
           | 'alert_ended'
           | 'alert_model_changed'
+          | 'alert_replaced'
           | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'
@@ -3167,6 +3171,7 @@ export interface Api {
           | 'activated'
           | 'alert_ended'
           | 'alert_model_changed'
+          | 'alert_replaced'
           | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'

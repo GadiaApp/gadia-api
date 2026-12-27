@@ -24,10 +24,13 @@ export default class AlertsController {
   }
 
   async start(ctx: HttpContext) {
-    const { modelId } = await ctx.request.validateUsing(alertStartValidator)
+    const { modelId, replaces } = await ctx.request.validateUsing(alertStartValidator)
     return changeDisplays(ctx, { action: 'alert.start', kind: 'alert' }, async (trx) => {
-      const { id, name } = await startAlert(modelId, ctx.signedIn.account.personId, trx)
-      return { id, event: 'alert_started', detail: name, result: { id } }
+      const wanted = { modelId, replaces: replaces ?? null }
+      const { alert, former } = await startAlert(wanted, ctx.signedIn.account.personId, trx)
+      const { id, name } = alert
+      if (!former) return { id, event: 'alert_started', detail: name, result: { id } }
+      return { id, event: 'alert_replaced', detail: `${former.name} → ${name}`, result: { id } }
     })
   }
 

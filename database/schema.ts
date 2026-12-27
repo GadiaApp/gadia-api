@@ -60,7 +60,7 @@ export class AlertModelSchema extends UuidModel {
 }
 
 export class AlertSchema extends UuidModel {
-  static $columns = ['color', 'createdAt', 'endedAt', 'endedBy', 'heading', 'icon', 'id', 'kind', 'name', 'overHeading', 'overIcon', 'overMinutes', 'overText', 'startedAt', 'startedBy', 'text', 'updatedAt'] as const
+  static $columns = ['color', 'createdAt', 'endedAt', 'endedBy', 'firstId', 'heading', 'icon', 'id', 'kind', 'name', 'overHeading', 'overIcon', 'overMinutes', 'overText', 'startedAt', 'startedBy', 'text', 'updatedAt'] as const
   $columns = AlertSchema.$columns
   @column()
   declare color: string
@@ -70,6 +70,8 @@ export class AlertSchema extends UuidModel {
   declare endedAt: DateTime | null
   @column()
   declare endedBy: string | null
+  @column()
+  declare firstId: string
   @column()
   declare heading: string
   @column()

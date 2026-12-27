@@ -48,6 +48,7 @@ export const SECURITY_EVENT_KINDS = [
   'display_message_written',
   'display_message_stopped',
   'alert_started',
+  'alert_replaced',
   'alert_ended',
   'alert_model_changed',
 ] as const

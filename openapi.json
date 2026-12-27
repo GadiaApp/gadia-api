@@ -1385,6 +1385,12 @@
                             "startedAt": {
                               "type": "string"
                             },
+                            "keepingIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "deliveries": {
                               "type": "array",
                               "items": {
@@ -1455,6 +1461,7 @@
                           "required": [
                             "startedBy",
                             "startedAt",
+                            "keepingIds",
                             "deliveries",
                             "id",
                             "kind",
@@ -1713,6 +1720,12 @@
                             "startedAt": {
                               "type": "string"
                             },
+                            "keepingIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "deliveries": {
                               "type": "array",
                               "items": {
@@ -1783,6 +1796,7 @@
                           "required": [
                             "startedBy",
                             "startedAt",
+                            "keepingIds",
                             "deliveries",
                             "id",
                             "kind",
@@ -1952,6 +1966,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "replaces": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "modelId": {
                     "type": "string"
                   }
@@ -15249,6 +15267,7 @@
                 "activated",
                 "alert_ended",
                 "alert_model_changed",
+                "alert_replaced",
                 "alert_started",
                 "backup_code_used",
                 "backup_codes_renewed",
@@ -15363,6 +15382,7 @@
                                   "activated",
                                   "alert_ended",
                                   "alert_model_changed",
+                                  "alert_replaced",
                                   "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",
@@ -16159,6 +16179,7 @@
                                   "activated",
                                   "alert_ended",
                                   "alert_model_changed",
+                                  "alert_replaced",
                                   "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",

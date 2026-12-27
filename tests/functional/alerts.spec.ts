@@ -27,11 +27,16 @@ async function openSchool(client: ApiClient) {
     const { id } = await find(kind)
     return codeOf(by, 'POST', '/api/alerts', { modelId: id })
   }
+  const replace = async (kind: string) => {
+    const { id: modelId } = await find(kind)
+    const replaces = await pick(running(), (got) => got.id)
+    return codeOf(cpe.browser, 'POST', '/api/alerts', { modelId, replaces })
+  }
   const running = async () =>
     await pick(dataOf(cpe.browser, 'GET', '/api/alerts'), (got) => got.running)
   const end = async (by = browser) =>
     codeOf(by, 'POST', `/api/alerts/${await pick(running(), (got) => got?.id)}/end`)
-  return { hall, staff, cpe, browser, readModels, find, change, start, running, end }
+  return { hall, staff, cpe, browser, readModels, find, change, start, replace, running, end }
 }
 
 test.group('Alerts', (group) => {
@@ -122,6 +127,71 @@ test.group('Alerts', (group) => {
     await change('evacuate', { displayIds: [hall.id] })
     const codes = await Promise.all([start('evacuate', cpe.browser), start('evacuate', browser)])
     assert.sameMembers(codes, [null, 'E_ALERT_RUNNING'])
+  })
+
+  test('follow each other without an end, on every display that showed the former one', async ({
+    client,
+    assert,
+  }) => {
+    const { hall, staff, change, start, replace, end } = await openSchool(client)
+    const headings = async () => [
+      await pick(hall.read(), (got) => got.alert?.heading),
+      await pick(staff.read(), (got) => got.alert?.heading),
+    ]
+    await change('shelter', { displayIds: [hall.id, staff.id] })
+    await change('evacuate', { displayIds: [hall.id] })
+    await start('shelter')
+    assert.isNull(await replace('evacuate'))
+    const order = 'Évacuez par la sortie la plus proche'
+    assert.deepEqual(await headings(), [order, order])
+    await end()
+    assert.deepEqual(await headings(), ['Fin de l’alerte', 'Fin de l’alerte'])
+    const { detail } = await SecurityEvent.findByOrFail('kind', 'alert_replaced')
+    assert.equal(detail, 'Se mettre à l’abri → Évacuer')
+  })
+
+  test('leave the public displays as they are when an intrusion follows', async ({
+    client,
+    assert,
+  }) => {
+    const { hall, staff, browser, change, start, replace, running, end } = await openSchool(client)
+    await change('shelter', { displayIds: [hall.id] })
+    await change('intrusion', { displayIds: [staff.id] })
+    await start('shelter')
+    const before = await hall.read()
+    assert.isNull(await replace('intrusion'))
+    assert.deepEqual(await hall.read(), before)
+    assert.equal(await pick(staff.read(), (got) => got.alert.heading), 'Alerte intrusion')
+    assert.deepEqual(await pick(running(), (got) => got.keepingIds), [hall.id])
+    const removal = await codeOf(browser, 'DELETE', `/api/displays/${hall.id}`)
+    assert.equal(removal, 'E_ALERT_RUNNING')
+    goTo('2026-10-01T11:00:00Z')
+    await end()
+    assert.equal(await pick(hall.read(), (got) => got.alert.state), 'over')
+    assert.isNull(await pick(staff.read(), (got) => got.alert))
+  })
+
+  test('never give way to a drill, but take its place', async ({ client, assert }) => {
+    const { hall, change, start, replace } = await openSchool(client)
+    await change('drill', { displayIds: [hall.id] })
+    await change('evacuate', { displayIds: [hall.id] })
+    await start('drill')
+    assert.isNull(await replace('evacuate'))
+    assert.isFalse(await pick(hall.read(), (got) => got.alert.isDrill))
+    assert.equal(await replace('drill'), 'E_ALERT_DRILL_REFUSED')
+  })
+
+  test('start even when the alert to replace has just ended', async ({ client, assert }) => {
+    const { hall, cpe, change, start, find, running, end } = await openSchool(client)
+    await change('shelter', { displayIds: [hall.id] })
+    await change('evacuate', { displayIds: [hall.id] })
+    await start('shelter')
+    const replaces = await pick(running(), (got) => got.id)
+    await end()
+    const { id: modelId } = await find('evacuate')
+    assert.isNull(await codeOf(cpe.browser, 'POST', '/api/alerts', { modelId, replaces }))
+    const again = await codeOf(cpe.browser, 'POST', '/api/alerts', { modelId, replaces })
+    assert.equal(again, 'E_ALERT_RUNNING')
   })
 
   test('keep the texts of their start: nothing can be set in the meantime', async ({

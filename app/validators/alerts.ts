@@ -20,4 +20,11 @@ export const alertModelChangeValidator = vine.create({
   version: vine.number().withoutDecimals().positive(),
   ...content(),
 })
-export const alertStartValidator = vine.create({ modelId: id() })
+
+/**
+ * "replaces" is the running alert that the person sees while choosing the next one
+ */
+export const alertStartValidator = vine.create({
+  modelId: id(),
+  replaces: id().nullable().optional(),
+})
