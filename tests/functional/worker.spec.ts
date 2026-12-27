@@ -69,6 +69,7 @@ test.group('Worker', (group) => {
         { id: 'purge-deleted-files', cronExpression: '45 3 * * *' },
         { id: 'purge-sign-in-data', cronExpression: '0 4 * * *' },
         { id: 'purge-imports', cronExpression: '15 4 * * *' },
+        { id: 'purge-calculations', cronExpression: '25 4 * * *' },
         { id: 'purge-displays', cronExpression: '20 4 * * *' },
       ]
     )

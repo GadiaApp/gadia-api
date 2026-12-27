@@ -38,12 +38,13 @@ const PATTERNS = {
 }
 
 /**
- * Six hours a day for a teacher, seven for a class
+ * Six hours a day for a teacher, eight for a class: pupils who have 33 hours need
+ * them, since Wednesday has no afternoon
  */
 const LIMITS = [
   { audience: 'teacher', kind: 'day_minutes', value: 360, isRequired: true },
   { audience: 'teacher', kind: 'free_half_days', value: 1, isRequired: false },
-  { audience: 'class', kind: 'day_minutes', value: 420, isRequired: true },
+  { audience: 'class', kind: 'day_minutes', value: 480, isRequired: true },
 ] as const
 
 /**

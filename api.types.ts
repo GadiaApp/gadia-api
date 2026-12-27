@@ -438,6 +438,325 @@ export interface Api {
     }
     response: null
   }
+  'calculations.accept': {
+    method: 'POST'
+    url: '/api/calculations/:id/accept'
+    params: { id: string | number }
+    query: {}
+    body: { name: string }
+    response: { id: string }
+  }
+  'calculations.create': {
+    method: 'POST'
+    url: '/api/timetables/:id/calculations'
+    params: { id: string | number }
+    query: {}
+    body: {
+      levels: {
+        pupilGaps: number | string
+        teacherGaps: number | string
+        courseSpread: number | string
+        dailyBalance: number | string
+        teacherWishes: number | string
+        teacherDays: number | string
+        roomStability: number | string
+        previousChanges: number | string
+      }
+      maxSeconds: number | string
+    }
+    response: { id: string }
+  }
+  'calculations.last': {
+    method: 'GET'
+    url: '/api/timetables/:id/calculation'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      id: string
+      timetableId: string
+      state: 'accepted' | 'failed' | 'finished' | 'running' | 'stopping' | 'waiting'
+      stage: 'checking' | 'explaining' | 'improving' | 'placing' | 'verifying' | null
+      unplacedCount: number | null
+      maxSeconds: number
+      outcome: 'complete' | 'impossible' | 'undecided' | null
+      failure:
+        | 'INCOMPATIBLE'
+        | 'INTERRUPTED'
+        | 'INVALID_GRID'
+        | 'KEY_REFUSED'
+        | 'NO_SOLVER'
+        | 'REFUSED'
+        | 'SOLVER_FAILED'
+        | 'TOO_LONG'
+        | 'UNEXPECTED'
+        | 'UNREACHABLE'
+        | null
+      startedAt: string
+      endedAt: string | null
+      isSilent: boolean
+      canBeAccepted: boolean
+      leftOut: Array<{
+        code:
+          | 'day_minutes'
+          | 'half_days'
+          | 'link'
+          | 'long_travel'
+          | 'no_room'
+          | 'off_grid'
+          | 'own_limit'
+          | 'several_rooms'
+          | 'subject_day'
+          | 'subject_gap'
+          | 'weekly_hours'
+          | 'wished_hours'
+          | 'wished_limit'
+          | 'wished_lunch'
+        count: number
+      }>
+      findings: Array<{
+        cause:
+          | 'aligned_sessions_share_students'
+          | 'aligned_sessions_share_teacher'
+          | 'bound_sessions_have_no_common_place'
+          | 'conflicting_locks'
+          | 'contradictory_bindings'
+          | 'course_needs_more_days'
+          | 'equipment_missing'
+          | 'equipment_overloaded'
+          | 'lock_on_forbidden_place'
+          | 'no_room_of_type'
+          | 'not_found_in_time'
+          | 'other'
+          | 'rooms_overloaded'
+          | 'rooms_too_small'
+          | 'rules_contradict'
+          | 'session_has_no_place'
+          | 'session_too_long'
+          | 'students_overloaded'
+          | 'teacher_overloaded'
+        isProven: boolean
+        lessonIds: Array<string>
+        resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
+        required: number | null
+        available: number | null
+      }>
+    } | null
+  }
+  'calculations.remove': {
+    method: 'DELETE'
+    url: '/api/calculations/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'calculations.result': {
+    method: 'GET'
+    url: '/api/calculations/:id/result'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      changes: {
+        addedCount: number
+        removedCount: number
+        changedCount: number
+        hasOtherChanges: boolean
+      }
+      before: {
+        issues: { conflict: number; required: number; wished: number }
+        placedCount: number
+        pupilGaps: number
+        teacherGaps: number
+        teacherDays: number
+      }
+      after: {
+        issues: { conflict: number; required: number; wished: number }
+        placedCount: number
+        pupilGaps: number
+        teacherGaps: number
+        teacherDays: number
+      }
+      movedCount: number
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+      crowdedLessonIds: Array<string>
+      lessons: Array<{
+        id: string
+        weekday: number | null
+        startMinute: number | null
+        endMinute: number | null
+        week: 'a' | 'b' | null
+        roomIds: Array<string>
+      }>
+      calculation: {
+        id: string
+        timetableId: string
+        state: 'accepted' | 'failed' | 'finished' | 'running' | 'stopping' | 'waiting'
+        stage: 'checking' | 'explaining' | 'improving' | 'placing' | 'verifying' | null
+        unplacedCount: number | null
+        maxSeconds: number
+        outcome: 'complete' | 'impossible' | 'undecided' | null
+        failure:
+          | 'INCOMPATIBLE'
+          | 'INTERRUPTED'
+          | 'INVALID_GRID'
+          | 'KEY_REFUSED'
+          | 'NO_SOLVER'
+          | 'REFUSED'
+          | 'SOLVER_FAILED'
+          | 'TOO_LONG'
+          | 'UNEXPECTED'
+          | 'UNREACHABLE'
+          | null
+        startedAt: string
+        endedAt: string | null
+        isSilent: boolean
+        canBeAccepted: boolean
+        leftOut: Array<{
+          code:
+            | 'day_minutes'
+            | 'half_days'
+            | 'link'
+            | 'long_travel'
+            | 'no_room'
+            | 'off_grid'
+            | 'own_limit'
+            | 'several_rooms'
+            | 'subject_day'
+            | 'subject_gap'
+            | 'weekly_hours'
+            | 'wished_hours'
+            | 'wished_limit'
+            | 'wished_lunch'
+          count: number
+        }>
+        findings: Array<{
+          cause:
+            | 'aligned_sessions_share_students'
+            | 'aligned_sessions_share_teacher'
+            | 'bound_sessions_have_no_common_place'
+            | 'conflicting_locks'
+            | 'contradictory_bindings'
+            | 'course_needs_more_days'
+            | 'equipment_missing'
+            | 'equipment_overloaded'
+            | 'lock_on_forbidden_place'
+            | 'no_room_of_type'
+            | 'not_found_in_time'
+            | 'other'
+            | 'rooms_overloaded'
+            | 'rooms_too_small'
+            | 'rules_contradict'
+            | 'session_has_no_place'
+            | 'session_too_long'
+            | 'students_overloaded'
+            | 'teacher_overloaded'
+          isProven: boolean
+          lessonIds: Array<string>
+          resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
+          required: number | null
+          available: number | null
+        }>
+      }
+    }
+  }
+  'calculations.solver': {
+    method: 'GET'
+    url: '/api/solver'
+    params: {}
+    query: {}
+    body: {}
+    response:
+      | {
+          levels: {
+            pupilGaps: number
+            teacherGaps: number
+            courseSpread: number
+            dailyBalance: number
+            teacherWishes: number
+            teacherDays: number
+            roomStability: number
+            previousChanges: number
+          }
+          busyTimetableId: string | null
+          isSet: boolean
+          problem: null
+          mostSeconds: null
+        }
+      | {
+          levels: {
+            pupilGaps: number
+            teacherGaps: number
+            courseSpread: number
+            dailyBalance: number
+            teacherWishes: number
+            teacherDays: number
+            roomStability: number
+            previousChanges: number
+          }
+          busyTimetableId: string | null
+          isSet: boolean
+          problem: null
+          mostSeconds: number
+        }
+      | {
+          levels: {
+            pupilGaps: number
+            teacherGaps: number
+            courseSpread: number
+            dailyBalance: number
+            teacherWishes: number
+            teacherDays: number
+            roomStability: number
+            previousChanges: number
+          }
+          busyTimetableId: string | null
+          isSet: boolean
+          problem: string
+          mostSeconds: null
+        }
+  }
+  'calculations.stop': {
+    method: 'POST'
+    url: '/api/calculations/:id/stop'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'calendars.index': {
     method: 'GET'
     url: '/api/account/calendars'
@@ -1789,7 +2108,7 @@ export interface Api {
     url: '/api/class-changes'
     params: {}
     query: {}
-    body: { on?: string | null; pupilIds: Array<string>; fromId: string; toId: string }
+    body: { on?: string | null; fromId: string; pupilIds: Array<string>; toId: string }
     response: null
   }
   'enrolments.create': {
@@ -2807,12 +3126,12 @@ export interface Api {
     body: {
       weeks?: 'a' | 'all' | 'b' | 'either' | null
       countedMinutes?: number | string | null
+      isLocked?: boolean | number | string | null
+      roomTypeId?: string | null
+      slotCount?: number | string | null
       groupIds?: Array<string> | null
       roomIds?: Array<string> | null
       teacherIds?: Array<string> | null
-      slotCount?: number | string | null
-      roomTypeId?: string | null
-      isLocked?: boolean | number | string | null
       version: number | string
     }
     response: { isUnplaced: boolean }
@@ -4782,8 +5101,6 @@ export interface Api {
     query: {}
     body: {
       version: number | string
-      audience: 'class' | 'teacher'
-      targetIds: Array<string>
       limits: Array<{
         kind:
           | 'day_minutes'
@@ -4796,6 +5113,8 @@ export interface Api {
         value: number | string | null
         isRequired: boolean | number | string
       }>
+      audience: 'class' | 'teacher'
+      targetIds: Array<string>
     }
     response: { version: number }
   }
@@ -4823,18 +5142,18 @@ export interface Api {
     query: {}
     body: {
       version: number | string
+      gaps: Array<{
+        kind: 'before' | 'day' | 'half_day' | 'no_follow' | 'two_days'
+        subjectId: string
+        isRequired: boolean | number | string
+        otherSubjectId: string
+      }>
       limits: Array<{
         groupId: string | null
         subjectId: string
         isRequired: boolean | number | string
         dayLessons: number | string | null
         dayMinutes: number | string | null
-      }>
-      gaps: Array<{
-        kind: 'before' | 'day' | 'half_day' | 'no_follow' | 'two_days'
-        subjectId: string
-        isRequired: boolean | number | string
-        otherSubjectId: string
       }>
     }
     response: { version: number }

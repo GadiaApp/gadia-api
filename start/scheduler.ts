@@ -1,4 +1,5 @@
 import env from '#start/env'
+import PurgeCalculationsJob from '#jobs/purge_calculations_job'
 import PurgeDeletedFilesJob from '#jobs/purge_deleted_files_job'
 import PurgeDisplaysJob from '#jobs/purge_displays_job'
 import PurgeImportsJob from '#jobs/purge_imports_job'
@@ -22,5 +23,9 @@ export async function registerSchedules() {
     .cron('0 4 * * *')
     .timezone(timeZone)
   await PurgeImportsJob.schedule({}).id('purge-imports').cron('15 4 * * *').timezone(timeZone)
+  await PurgeCalculationsJob.schedule({})
+    .id('purge-calculations')
+    .cron('25 4 * * *')
+    .timezone(timeZone)
   await PurgeDisplaysJob.schedule({}).id('purge-displays').cron('20 4 * * *').timezone(timeZone)
 }

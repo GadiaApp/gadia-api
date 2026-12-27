@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type {
   SolverFrequency,
   SolverLimits,
@@ -90,16 +91,37 @@ export interface LeftOut {
   count: number
 }
 
-interface Entry {
+export interface Entry {
   lesson: BoardLesson
   courseId: string
   groupIds: string[]
   teacherIds: string[]
 }
 
-interface Profile {
+export interface Profile {
   groupIds: string[]
   size: number
+}
+
+/**
+ * A mark of each lesson, and one for the hours, the rules, the rooms and the
+ * pupils
+ */
+export interface Fingerprints {
+  lessons: Record<string, string>
+  others: string
+}
+
+/**
+ * The order of the fields does not count.
+ */
+const digest = (value: unknown) => {
+  const text = JSON.stringify(value, (_, one) =>
+    one && typeof one === 'object' && !Array.isArray(one)
+      ? Object.fromEntries(Object.entries(one).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+      : one
+  )
+  return createHash('sha256').update(text).digest('base64url').slice(0, 16)
 }
 
 const HALF_DAY_KINDS = new Set(['half_day_minutes', 'free_half_days', 'worked_half_days'])
@@ -123,12 +145,16 @@ export default class DraftProblem {
    * Weeks of the cycle: a single one when every lesson takes place every week
    */
   private readonly weeks: WeekBits[]
-  private readonly entries: Entry[]
-  private readonly offGrid: Entry[]
+  readonly entries: Entry[]
+
+  /**
+   * Locked lessons that are not on the slots: they are not sent
+   */
+  readonly offGrid: Entry[]
   private readonly teacherIds: string[]
   private readonly groupIds: string[]
   private readonly rooms: Map<string, BoardRoom & { capacity: number | null }>
-  private readonly profiles: Profile[]
+  readonly profiles: Profile[]
   private readonly closed: HourTable
   private readonly avoided: HourTable
   private readonly missingSizes: string[] = []
@@ -183,12 +209,14 @@ export default class DraftProblem {
       courses: this.describeCourses(),
       sessions: this.entries.map((entry) => this.describeSession(entry)).toSorted(byId),
       ...this.describeLinks(),
-      locks: this.describeLocks(),
+      locks: this.describePlaces(this.entries.filter(({ lesson }) => this.isFixed(lesson))),
       limits: this.describeLimits(),
     }
     this.countRules()
     return {
       problem,
+      previousTimetable: this.describePlaces(this.entries),
+      fingerprints: this.takeFingerprints(),
       names: this.names,
       missing: this.findMissing(rooms.withoutCapacity),
       leftOut: [...this.leftOutCounts].map(([code, count]): LeftOut => ({ code, count })),
@@ -361,7 +389,7 @@ export default class DraftProblem {
     return kept && this.names.of('keptRoom', kept)
   }
 
-  private attendanceOf(groupIds: string[]) {
+  attendanceOf(groupIds: string[]) {
     return this.profiles
       .filter((profile) => profile.groupIds.some((id) => groupIds.includes(id)))
       .reduce((sum, { size }) => sum + size, 0)
@@ -476,23 +504,23 @@ export default class DraftProblem {
     return this.weeks.filter((week) => (week & weeks) !== 0).map((week) => this.nameOfWeek(week))
   }
 
-  private describeLocks(): SolverPlacement[] {
-    const locks = this.entries.flatMap(({ lesson }): SolverPlacement[] => {
-      const { placement } = lesson
-      if (!placement || !this.isFixed(lesson)) return []
+  private describePlaces(entries: Entry[]): SolverPlacement[] {
+    const places = entries.flatMap(({ lesson }): SolverPlacement[] => {
+      const { placement, roomIds } = lesson
+      if (!placement || !this.grid.holds(placement, lesson.slotCount)) return []
       const day = this.grid.slots.filter(({ weekday }) => weekday === placement.weekday)
-      const kept = this.keptRoom(lesson)
+      const [roomId] = this.typeNameOf(lesson) ? roomIds : []
       return [
         {
           sessionId: this.names.of('lesson', lesson.id),
           dayId: this.names.of('day', String(placement.weekday)),
           firstSlot: day.findIndex(({ startMinute }) => startMinute === placement.startMinute),
           weekIds: this.namesOfWeeks(placement.weeks),
-          ...(kept && { roomId: this.names.of('room', kept) }),
+          ...(roomId && { roomId: this.names.of('room', roomId) }),
         },
       ]
     })
-    return locks.toSorted((a, b) => byId({ id: a.sessionId }, { id: b.sessionId }))
+    return places.toSorted((a, b) => byId({ id: a.sessionId }, { id: b.sessionId }))
   }
 
   private describeLinks() {
@@ -638,6 +666,22 @@ export default class DraftProblem {
     )
     this.leaveOut('subject_gap', gaps.length)
     if (lunch && !lunch.isRequired) this.leaveOut('wished_lunch')
+  }
+
+  /**
+   * What the calculation is about, to tell later what has changed since.
+   */
+  private takeFingerprints(): Fingerprints {
+    const { data, rooms } = this.source
+    const lessons = [...this.entries, ...this.offGrid].map(({ lesson, ...people }) => {
+      const { id, isLocked, placement, roomIds, goneTeacherIds, ...rest } = lesson
+      const kept = this.isFixed(lesson) ? { placement, roomIds } : null
+      return [id, digest([rest, people, kept])] as const
+    })
+    const seats = rooms.map(({ id, capacity, isActive }) => [id, capacity, isActive])
+    const lists = [data.slots, ...Object.values(data.rules), data.links, seats, this.profiles]
+    const others = digest(lists.map((list) => [list].flat().map(digest).toSorted()))
+    return { lessons: Object.fromEntries(lessons), others }
   }
 
   private findMissing(withoutCapacity: string[]): Missing[] {

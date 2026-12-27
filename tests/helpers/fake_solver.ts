@@ -22,6 +22,10 @@ export const CAPABILITIES = {
   engineVersion: '0.1.0',
   protocolVersions: ['1.0'],
   kinds: ['timetable'],
+  preferences: [
+    { code: 'profile_gaps', weight: 10 },
+    { code: 'previous_changes', weight: 4 },
+  ],
   limits: {
     calculationSeconds: 600,
     repairMilliseconds: 3000,

@@ -31,6 +31,46 @@ export class SolverIncompatible extends OutsideFailure {
 }
 
 /**
+ * The solver restarted, or erased the calculation
+ */
+export class SolverForgot extends OutsideFailure {
+  static code = 'E_SOLVER_FORGOT'
+  static message = 'The solver does not know this calculation'
+}
+
+/**
+ * Two lessons at the same place, or something that Gadia never asked for
+ */
+export class InvalidGrid extends OutsideFailure {
+  static code = 'E_INVALID_GRID'
+  static message = 'The timetable of the solver is not valid'
+}
+
+export class CalculationOpen extends Exception {
+  static status = 409
+  static code = 'E_CALCULATION_OPEN'
+  static message = 'A calculation is already under way'
+}
+
+/**
+ * Nothing to stop, nothing to read or nothing to accept any more
+ */
+export class CalculationClosed extends Exception {
+  static status = 409
+  static code = 'E_CALCULATION_CLOSED'
+  static message = 'This calculation does not accept this any more'
+}
+
+/**
+ * The check of the draft says what is missing
+ */
+export class CalculationBlocked extends Exception {
+  static status = 409
+  static code = 'E_CALCULATION_BLOCKED'
+  static message = 'Something is missing in this draft to calculate it'
+}
+
+/**
  * The solver refuses the data. It tells which kinds of problems there are,
  * never a value.
  */

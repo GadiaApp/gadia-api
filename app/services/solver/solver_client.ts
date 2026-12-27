@@ -2,12 +2,17 @@ import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 import {
   SOLVER_PROTOCOL,
+  SOLVER_STAGES,
+  type SolverCalculationRequest,
   type SolverCapabilities,
   type SolverCheckResult,
   type SolverProblem,
+  type SolverProgress,
+  type SolverResult,
 } from '#contracts/solver'
 import {
   SolverBusy,
+  SolverForgot,
   SolverIncompatible,
   SolverKeyRefused,
   SolverRefused,
@@ -17,17 +22,32 @@ import type { SolverSettings } from '#services/solver/solver_settings'
 import {
   solverCapabilitiesValidator,
   solverCheckValidator,
+  solverProgressValidator,
   solverRefusalValidator,
+  solverResultValidator,
 } from '#validators/solver'
 
 interface Call {
-  method: 'GET' | 'POST'
+  method: 'GET' | 'POST' | 'DELETE'
   path: string
-  body?: object
+
+  /**
+   * Already compressed
+   */
+  content?: Buffer
   timeoutMs: number
 }
 
 const compress = promisify(gzip)
+
+/**
+ * Prepares a message once, to send it as it is as many times as needed.
+ */
+export const pack = (message: object) => compress(JSON.stringify(message))
+
+export const packCalculation = (request: Omit<SolverCalculationRequest, 'protocolVersion'>) =>
+  pack({ protocolVersion: SOLVER_PROTOCOL, ...request })
+
 const MOST_BYTES = 8 * 1024 * 1024
 const TIMEOUTS = { quickMs: 5000, checkMs: 20_000 }
 const BUSY = new Set(['too_many_requests', 'too_many_calculations', 'unavailable'])
@@ -43,7 +63,7 @@ async function readBody(answer: Response): Promise<unknown> {
     if (size > MOST_BYTES) throw new Error('The answer is too long')
     parts.push(part)
   }
-  return JSON.parse(Buffer.concat(parts).toString('utf8'))
+  return size === 0 ? null : JSON.parse(Buffer.concat(parts).toString('utf8'))
 }
 
 /**
@@ -82,12 +102,70 @@ export default class SolverClient {
     const answer = await this.call({
       method: 'POST',
       path: '/v1/checks',
-      body: { protocolVersion: SOLVER_PROTOCOL, problem },
+      content: await pack({ protocolVersion: SOLVER_PROTOCOL, problem }),
       timeoutMs: this.timeouts.checkMs,
     })
     const [error, result] = await solverCheckValidator.tryValidate(answer)
     if (error) throw new SolverUnreachable()
     return result
+  }
+
+  /**
+   * Sending the same calculation again changes nothing.
+   */
+  async start(content: Buffer) {
+    await this.call({
+      method: 'POST',
+      path: '/v1/calculations',
+      content,
+      timeoutMs: this.timeouts.checkMs,
+    })
+  }
+
+  async follow(id: string): Promise<SolverProgress> {
+    const answer = await this.call({
+      method: 'GET',
+      path: `/v1/calculations/${id}`,
+      timeoutMs: this.timeouts.quickMs,
+    })
+    const [error, progress] = await solverProgressValidator.tryValidate(answer)
+    if (error) throw new SolverUnreachable()
+    const { status, stage, best } = progress
+    return {
+      status,
+      stage: SOLVER_STAGES.find((known) => known === stage) ?? null,
+      unplacedCount: best?.unplacedCount ?? null,
+    }
+  }
+
+  /**
+   * Its best timetable stays.
+   */
+  async stop(id: string) {
+    await this.call({
+      method: 'POST',
+      path: `/v1/calculations/${id}/stop`,
+      timeoutMs: this.timeouts.quickMs,
+    })
+  }
+
+  async readResult(id: string): Promise<SolverResult> {
+    const answer = await this.call({
+      method: 'GET',
+      path: `/v1/calculations/${id}/result`,
+      timeoutMs: this.timeouts.checkMs,
+    })
+    const [error, result] = await solverResultValidator.tryValidate(answer)
+    if (error) throw new SolverUnreachable()
+    return result
+  }
+
+  async erase(id: string) {
+    await this.call({
+      method: 'DELETE',
+      path: `/v1/calculations/${id}`,
+      timeoutMs: this.timeouts.quickMs,
+    })
   }
 
   private async call(call: Call): Promise<unknown> {
@@ -98,9 +176,8 @@ export default class SolverClient {
   /**
    * The cause of a failure is not kept: it could hold the address or the key.
    */
-  private async send({ method, path, body, timeoutMs }: Call) {
+  private async send({ method, path, content, timeoutMs }: Call) {
     const { url, key } = this.settings
-    const content = body && (await compress(JSON.stringify(body)))
     try {
       const answer = await fetch(`${url}${path}`, {
         method,
@@ -124,6 +201,7 @@ export default class SolverClient {
     const [, refusal] = await solverRefusalValidator.tryValidate(body)
     if (!refusal) throw new SolverUnreachable()
     if (BUSY.has(refusal.code)) throw new SolverBusy()
+    if (refusal.code === 'not_found') throw new SolverForgot()
     const reasons = [...new Set([refusal.code, ...refusal.errors.map(({ code }) => code)])]
     if (reasons.includes('unsupported_version')) throw new SolverIncompatible()
     throw new SolverRefused(reasons)

@@ -1,4 +1,5 @@
 import vine, { SimpleErrorReporter } from '@vinejs/vine'
+import { SOLVER_OUTCOMES } from '#contracts/solver'
 
 /**
  * The most names or causes in a list. A longer one is refused without being read.
@@ -39,10 +40,11 @@ export const solverCapabilitiesValidator = vine.create({
     profiles: count(),
     rooms: count(),
   }),
+  preferences: vine.array(vine.object({ code: code(), weight: count() })).maxLength(100),
 })
 
-export const solverCheckValidator = vine.create({
-  explanations: vine
+const explanations = () =>
+  vine
     .array(
       vine.object({
         code: code(),
@@ -53,7 +55,30 @@ export const solverCheckValidator = vine.create({
         values: vine.object({ required: count(), available: count() }).nullable().optional(),
       })
     )
-    .maxLength(MOST_CAUSES),
+    .maxLength(MOST_CAUSES)
+
+export const solverCheckValidator = vine.create({ explanations: explanations() })
+
+export const solverProgressValidator = vine.create({
+  status: vine.enum(['queued', 'running', 'finished', 'failed'] as const),
+  stage: vine.string().maxLength(60).nullable().optional(),
+  best: vine.object({ unplacedCount: count() }).nullable().optional(),
+})
+
+export const solverResultValidator = vine.create({
+  outcome: vine.enum(SOLVER_OUTCOMES),
+  placements: vine
+    .array(
+      vine.object({
+        sessionId: id(),
+        dayId: id(),
+        firstSlot: count().max(127),
+        weekIds: vine.array(id()).minLength(1).maxLength(2),
+        roomId: id().nullable().optional(),
+      })
+    )
+    .maxLength(MOST_NAMES),
+  explanations: explanations(),
 })
 
 export const solverRefusalValidator = vine.create({
@@ -61,5 +86,11 @@ export const solverRefusalValidator = vine.create({
   errors: vine.array(vine.object({ code: code() })).maxLength(1000),
 })
 
-for (const validator of [solverCapabilitiesValidator, solverCheckValidator, solverRefusalValidator])
+for (const validator of [
+  solverCapabilitiesValidator,
+  solverCheckValidator,
+  solverProgressValidator,
+  solverResultValidator,
+  solverRefusalValidator,
+])
   validator.errorReporter = () => new FirstMistake()

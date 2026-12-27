@@ -57,7 +57,15 @@ export default class TimetableManager {
   /**
    * The copy of a timetable that is over goes on until the end of the year.
    */
-  async create(yearId: string, { name, startsOn, endsOn, fromId }: TimetableInput) {
+  async create(yearId: string, input: TimetableInput) {
+    const { timetable } = await this.make(yearId, input)
+    return timetable
+  }
+
+  /**
+   * Also tells which lesson each copy comes from.
+   */
+  async make(yearId: string, { name, startsOn, endsOn, fromId }: TimetableInput) {
     const { trx: client } = this
     const year = await lockOpenYear(yearId, client)
     const from = fromId
@@ -71,8 +79,8 @@ export default class TimetableManager {
     checkInside(dates, year)
     const values = { schoolYearId: yearId, name, state: 'draft' as const, ...dates }
     const timetable = await Timetable.create(values, { client })
-    if (from) await this.copyLessons(from.id, timetable.id)
-    return timetable
+    const copies = from ? await this.copyLessons(from.id, timetable.id) : new Map<string, string>()
+    return { timetable, copies }
   }
 
   async change(
@@ -117,6 +125,7 @@ export default class TimetableManager {
     await this.copyLessonLinks(fromId, timetableId, copies)
     await this.copyAgreements(fromId, timetableId, copies)
     await this.unplaceOffGrid(lessons, copies)
+    return copies
   }
 
   private async copyLessonLinks(fromId: string, timetableId: string, copies: Map<string, string>) {

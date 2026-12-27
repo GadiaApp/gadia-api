@@ -33,6 +33,10 @@ const PUBLIC = [
  */
 const WITHOUT_PROOF = [
   'POST /api/timetables/:id/solver-check',
+  'POST /api/timetables/:id/calculations',
+  'POST /api/calculations/:id/stop',
+  'POST /api/calculations/:id/accept',
+  'DELETE /api/calculations/:id',
   'POST /api/account/calendars',
   'DELETE /api/account/calendars/:id',
   'POST /api/displays',
