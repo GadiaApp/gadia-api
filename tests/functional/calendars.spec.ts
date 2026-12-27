@@ -5,6 +5,7 @@ import Account from '#models/account'
 import CalendarAddress from '#models/calendar_address'
 import Guardianship from '#models/guardianship'
 import SecurityEvent from '#models/security_event'
+import { PASSWORD } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
 import { goTo, publishDay } from '#tests/helpers/days'
 import { addGuardian, signInStaff } from '#tests/helpers/family'
@@ -124,6 +125,25 @@ test.group('Calendar addresses', (group) => {
     assert.equal(await statusOf(client, paul), 200)
     await Account.query().where('personId', marc.id).update({ status: 'disabled' })
     assert.equal(await statusOf(client, paul), 404)
+  })
+
+  test('stop when the account closes its devices or changes its password', async ({
+    client,
+    assert,
+  }) => {
+    const day = await publishDay(client)
+    const browser = await signInAs(client, day.lea.id)
+    const other = await signInAs(client, day.zoe.id)
+    const kept = await open(other, 'teacher', day.zoe.id)
+    const first = await open(browser, 'pupil', day.lea.id)
+    assert.isNull(await codeOf(browser, 'DELETE', '/api/account/sessions'))
+    assert.equal(await statusOf(client, first), 404)
+
+    const second = await open(browser, 'pupil', day.lea.id)
+    const passwords = { currentPassword: PASSWORD, newPassword: 'une autre phrase assez longue' }
+    assert.isNull(await codeOf(browser, 'POST', '/api/account/password', passwords))
+    assert.equal(await statusOf(client, second), 404)
+    assert.equal(await statusOf(client, kept), 200)
   })
 
   test('tell a family about a change the next morning', async ({ client, assert }) => {
