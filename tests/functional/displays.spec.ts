@@ -18,7 +18,7 @@ import {
   urgentOf,
 } from '#tests/helpers/displays'
 import { signInStaff } from '#tests/helpers/family'
-import { codeOf, dataOf } from '#tests/helpers/requests'
+import { codeOf, dataOf, pick } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
 import { renewSession } from '#tests/helpers/signed_in'
 import { createStructure } from '#tests/helpers/people'
@@ -39,7 +39,7 @@ test.group('Displays | link', (group) => {
     const content = await read()
     assert.equal(content.display.name, 'Hall')
     assert.lengthOf(content.pages, 1)
-    assert.isTrue((await describe()).isOnline)
+    assert.isTrue(await pick(describe(), (got) => got.isOnline))
     assert.equal(await codeOf(screen, 'POST', '/api/display/code'), 'E_DISPLAY_LINKED')
     const event = await SecurityEvent.findByOrFail('kind', 'display_linked')
     assert.deepEqual([event.actorId, event.detail], [manager.person.id, 'Hall'])
@@ -150,7 +150,7 @@ test.group('Displays | pages', (group) => {
     const [dates, messages] = [{ kind: 'next_dates' }, MESSAGES]
     await createStructure()
     await ClosedPeriod.create({
-      schoolYearId: (await SchoolYear.firstOrFail()).id,
+      schoolYearId: await pick(SchoolYear.firstOrFail(), (got) => got.id),
       ...{ name: 'Toussaint', kind: 'holidays', startsOn: '2026-10-17', endsOn: '2026-11-01' },
     })
     await save([
@@ -160,7 +160,7 @@ test.group('Displays | pages', (group) => {
       pageOf(dates, night),
     ])
     const { pages } = await describe()
-    const shown = async () => (await read()).pages.map(({ id }: any) => id)
+    const shown = async () => await pick(read(), (got) => got.pages.map(({ id }: any) => id))
     assert.deepEqual(await shown(), [pages[1].id])
     goTo('2026-10-01T12:00:00Z')
     assert.deepEqual(await shown(), [pages[1].id, pages[2].id])
@@ -168,7 +168,7 @@ test.group('Displays | pages', (group) => {
     assert.deepEqual(await shown(), [pages[0].id, pages[1].id, pages[2].id])
 
     await save([pageOf(MESSAGES, night), pageOf(messages, night)])
-    assert.lengthOf((await read()).pages, 1)
+    assert.lengthOf(await pick(read(), (got) => got.pages), 1)
   })
 
   test('keep the others when the settings of a panel became unreadable', async ({
@@ -198,7 +198,7 @@ test.group('Displays | pages', (group) => {
     const night = await read()
     assert.deepEqual([night.isOff, night.pages], [true, []])
     goTo('2026-10-01T11:00:00Z')
-    assert.isFalse((await read()).isOff)
+    assert.isFalse(await pick(read(), (got) => got.isOff))
   })
 
   test('show a picture until its last day, then forget its file', async ({ client, assert }) => {
@@ -207,15 +207,15 @@ test.group('Displays | pages', (group) => {
       manager.browser.upload('POST', '/api/display-images', 'image', content, 'a.png')
     const refused = await send(Buffer.from('<svg/>'))
     assert.equal(refused.body().error.code, 'E_IMAGE_KIND')
-    const { id } = (await send(PNG)).body().data
+    const { id } = await pick(send(PNG), (got) => got.body().data)
     const settings = { imageId: id, alt: 'Affiche', heading: null, text: null, until: '2026-10-02' }
     assert.isNull(await save([pageOf({ kind: 'image', settings }), pageOf(MESSAGES)]))
-    const { image } = (await read()).pages[0].panels[0]
+    const { image } = await pick(read(), (got) => got.pages[0].panels[0])
     const opened = await screen.send('GET', image.url)
     assert.equal(opened.header('content-type'), 'image/png')
     goTo('2026-10-03T10:00:00Z')
     await renewSession(client, manager.browser, manager.person.id)
-    assert.isNull((await read()).pages[0].panels[0].image ?? null)
+    assert.isNull((await pick(read(), (got) => got.pages[0].panels[0].image)) ?? null)
     await new DisplayPurge().run()
     assert.isNotNull(await DisplayImage.find(id))
     await save([pageOf(MESSAGES)])
@@ -228,7 +228,7 @@ test.group('Displays | pages', (group) => {
     const draft = { ...HALL, pages: [pageOf(MESSAGES), pageOf({ kind: 'next_dates' })] }
     const { pages } = await dataOf(manager.browser, 'POST', `${url}/preview`, draft)
     assert.lengthOf(pages, 2)
-    assert.lengthOf((await describe()).pages, 1)
+    assert.lengthOf(await pick(describe(), (got) => got.pages), 1)
   })
 })
 
@@ -243,8 +243,8 @@ test.group('Displays | messages', (group) => {
       codeOf(school.browser, 'POST', '/api/display-messages', messageOf(values))
     assert.isNull(await write({ displayIds: [other.id], startMinute: 660, endsOn: '2026-10-01' }))
     const shown = async () => [
-      (await hall.read()).messages.header.length,
-      (await other.read()).messages.header.length,
+      await pick(hall.read(), (got) => got.messages.header.length),
+      await pick(other.read(), (got) => got.messages.header.length),
     ]
     assert.deepEqual(await shown(), [0, 0])
     goTo('2026-10-01T11:00:00Z')
@@ -253,7 +253,7 @@ test.group('Displays | messages', (group) => {
     assert.deepEqual(await shown(), [0, 0])
 
     await codeOf(hall.manager.browser, 'DELETE', other.url)
-    assert.deepEqual((await hall.read()).messages.header, [])
+    assert.deepEqual(await pick(hall.read(), (got) => got.messages.header), [])
     assert.equal(await write({ displayIds: [other.id] }), 'E_DISPLAY_NOT_FOUND')
   })
 
@@ -276,9 +276,9 @@ test.group('Displays | messages', (group) => {
     const { manager, read } = await createDisplay(client)
     const url = '/api/display-messages'
     const { id } = await dataOf(manager.browser, 'POST', url, urgentOf())
-    assert.equal((await read()).messages.urgent.id, id)
+    assert.equal(await pick(read(), (got) => got.messages.urgent.id), id)
     assert.isNull(await codeOf(manager.browser, 'POST', `${url}/${id}/stop`))
-    assert.isNull((await read()).messages.urgent)
+    assert.isNull(await pick(read(), (got) => got.messages.urgent))
     assert.equal(
       await codeOf(manager.browser, 'POST', `${url}/${id}/stop`),
       'E_DISPLAY_MESSAGE_OVER'
@@ -293,8 +293,8 @@ test.group('Displays | messages', (group) => {
     await early.save([pageOf(MESSAGES)], { onFromMinute: 420, onUntilMinute: 1080 })
     await dataOf(usual.manager.browser, 'POST', '/api/display-messages', urgentOf())
     const shown = async () => [
-      (await usual.read()).messages.urgent !== null,
-      (await early.read()).messages.urgent !== null,
+      (await pick(usual.read(), (got) => got.messages.urgent)) !== null,
+      (await pick(early.read(), (got) => got.messages.urgent)) !== null,
     ]
     assert.deepEqual(await shown(), [true, true])
     goTo('2026-10-01T18:30:00Z')
@@ -325,7 +325,7 @@ test.group('Displays | lessons', (group) => {
       assertDone(await day.act('PUT', lesson, 'rooms', { roomIds: [room.id] }))
     const floor = await linkDisplay(client, day.browser)
     const panel = (kind: string, settings: object = {}) => floor.save([pageOf({ kind, settings })])
-    const content = async () => (await floor.read()).pages[0].panels[0]
+    const content = async () => await pick(floor.read(), (got) => got.pages[0].panels[0])
     return { day, room, other, maths, english, floor, panel, content }
   }
 
@@ -340,11 +340,13 @@ test.group('Displays | lessons', (group) => {
     const { day, room, other, maths, english, panel, content } = await openFloor(client)
     await panel(...boardOf([room.id, other.id]))
     const lines = async () =>
-      (await content()).lessons.map((one: any) => [
-        one.subject,
-        one.roomId === room.id ? 'B201' : 'B202',
-        one.isCancelled,
-      ])
+      await pick(content(), (got) =>
+        got.lessons.map((one: any) => [
+          one.subject,
+          one.roomId === room.id ? 'B201' : 'B202',
+          one.isCancelled,
+        ])
+      )
     assert.deepEqual(await lines(), [
       ['Mathématiques', 'B201', false],
       ['Anglais', 'B201', false],
@@ -368,12 +370,12 @@ test.group('Displays | lessons', (group) => {
     const { day, room, panel, content } = await openFloor(client)
     const { classB } = day
     await panel(...boardOf([room.id]))
-    const [discreet] = (await content()).lessons
+    const [discreet] = await pick(content(), (got) => got.lessons)
     assert.deepEqual([discreet.groups, discreet.teachers], [['2de B'], []])
     await classB.refresh()
     await dataOf(day.browser, 'PATCH', `/api/groups/${classB.id}`, { isHiddenOnDisplays: true })
     await panel(...boardOf([room.id], true))
-    const [open] = (await content()).lessons
+    const [open] = await pick(content(), (got) => got.lessons)
     assert.deepEqual([open.groups, open.teachers], [[null], ['Claire Martin']])
   })
 
@@ -381,7 +383,9 @@ test.group('Displays | lessons', (group) => {
     const { day, maths, english, panel, content } = await openFloor(client)
     await panel('day_changes')
     const kinds = async () =>
-      (await content()).changes.map(({ subject, change }: any) => [subject, change])
+      await pick(content(), (got) =>
+        got.changes.map(({ subject, change }: any) => [subject, change])
+      )
     assert.deepEqual(await kinds(), [
       ['Mathématiques', 'room'],
       ['Anglais', 'room'],
@@ -402,10 +406,11 @@ test.group('Displays | lessons', (group) => {
     const { day, room, other, panel, content } = await openFloor(client)
     await panel('free_rooms', { siteId: null })
     goTo(`${MONDAY}T08:10:00Z`)
-    assert.deepEqual((await content()).rooms, [])
+    assert.deepEqual(await pick(content(), (got) => got.rooms), [])
     for (const { id } of [room, other])
       await dataOf(day.browser, 'PATCH', `/api/rooms/${id}`, { isOpenToPupils: true })
-    const names = async () => (await content()).rooms.map((one: any) => [one.name, one.untilMinute])
+    const names = async () =>
+      await pick(content(), (got) => got.rooms.map((one: any) => [one.name, one.untilMinute]))
     assert.deepEqual(await names(), [['B202', null]])
     goTo(`${MONDAY}T08:56:00Z`)
     assert.deepEqual(await names(), [
@@ -450,7 +455,7 @@ test.group('Displays | lessons', (group) => {
     assert.deepEqual(await momentAt(`${MONDAY}T16:00:00Z`), ['over', '2026-10-06', 480])
     assert.deepEqual(await momentAt('2026-10-10T10:00:00Z'), ['over', '2026-10-12', 480])
     await ClosedPeriod.create({
-      schoolYearId: (await SchoolYear.firstOrFail()).id,
+      schoolYearId: await pick(SchoolYear.firstOrFail(), (got) => got.id),
       ...{ name: 'Toussaint', kind: 'holidays', startsOn: '2026-10-17', endsOn: '2026-11-01' },
     })
     assert.deepEqual(await momentAt('2026-10-20T10:00:00Z'), ['holidays', '2026-11-02', 480])

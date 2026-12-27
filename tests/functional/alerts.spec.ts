@@ -5,7 +5,7 @@ import SecurityEvent from '#models/security_event'
 import { goTo } from '#tests/helpers/days'
 import { createDisplay, linkDisplay } from '#tests/helpers/displays'
 import { signInStaff } from '#tests/helpers/family'
-import { codeOf, dataOf } from '#tests/helpers/requests'
+import { codeOf, dataOf, pick } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
 
 /**
@@ -18,7 +18,7 @@ async function openSchool(client: ApiClient) {
   const cpe = await signInStaff(client, 'school_life')
   const readModels = () => dataOf(browser, 'GET', '/api/alert-models')
   const find = async (kind: string) =>
-    (await readModels()).models.find((one: any) => one.kind === kind)
+    await pick(readModels(), (got) => got.models.find((one: any) => one.kind === kind))
   const change = async (kind: string, values: object, by = browser) => {
     const { id, kind: _kind, ...model } = await find(kind)
     return codeOf(by, 'PUT', `/api/alert-models/${id}`, { ...model, ...values })
@@ -27,8 +27,10 @@ async function openSchool(client: ApiClient) {
     const { id } = await find(kind)
     return codeOf(by, 'POST', '/api/alerts', { modelId: id })
   }
-  const running = async () => (await dataOf(cpe.browser, 'GET', '/api/alerts')).running
-  const end = async (by = browser) => codeOf(by, 'POST', `/api/alerts/${(await running())?.id}/end`)
+  const running = async () =>
+    await pick(dataOf(cpe.browser, 'GET', '/api/alerts'), (got) => got.running)
+  const end = async (by = browser) =>
+    codeOf(by, 'POST', `/api/alerts/${await pick(running(), (got) => got?.id)}/end`)
   return { hall, staff, cpe, browser, readModels, find, change, start, running, end }
 }
 
@@ -41,7 +43,7 @@ test.group('Alerts', (group) => {
     assert.equal(await start('evacuate'), 'E_ALERT_WITHOUT_DISPLAY')
     assert.equal(await change('evacuate', { displayIds: [] }), 'E_ALERT_WITHOUT_DISPLAY')
     assert.isNull(await change('evacuate', { displayIds: [hall.id] }))
-    assert.equal((await find('over')).displayIds.length, 0)
+    assert.equal(await pick(find('over'), (got) => got.displayIds.length), 0)
     assert.isNull(await start('evacuate'))
   })
 
@@ -57,9 +59,9 @@ test.group('Alerts', (group) => {
     assert.equal(response.header('x-next-in'), '5')
     assert.containsSubset(alert, { state: 'running', color: 'red', isDrill: false })
     const shown = async () =>
-      (await running()).deliveries
-        .filter((one: any) => one.shownAt)
-        .map((one: any) => one.displayId)
+      await pick(running(), (got) =>
+        got.deliveries.filter((one: any) => one.shownAt).map((one: any) => one.displayId)
+      )
     assert.deepEqual(await shown(), [])
     await hall.read(`?alert=${alert.id}`)
     assert.deepEqual(await shown(), [hall.id])
@@ -75,11 +77,11 @@ test.group('Alerts', (group) => {
     await change('intrusion', { displayIds: [staff.id] })
     const before = await look()
     await start('intrusion')
-    assert.equal((await staff.read()).alert.heading, 'Alerte intrusion')
+    assert.equal(await pick(staff.read(), (got) => got.alert.heading), 'Alerte intrusion')
     assert.deepEqual(await look(), before)
     await end()
     assert.deepEqual(await look(), before)
-    assert.isNull((await staff.read()).alert)
+    assert.isNull(await pick(staff.read(), (got) => got.alert))
   })
 
   test('tell that they are over for five minutes, only where they were shown', async ({
@@ -89,12 +91,15 @@ test.group('Alerts', (group) => {
     const { hall, staff, start, change, end } = await openSchool(client)
     await change('drill', { displayIds: [hall.id] })
     await start('drill')
-    assert.isTrue((await hall.read()).alert.isDrill)
+    assert.isTrue(await pick(hall.read(), (got) => got.alert.isDrill))
     await end()
-    assert.containsSubset((await hall.read()).alert, { state: 'over', color: 'green' })
-    assert.isNull((await staff.read()).alert)
+    assert.containsSubset(await pick(hall.read(), (got) => got.alert), {
+      state: 'over',
+      color: 'green',
+    })
+    assert.isNull(await pick(staff.read(), (got) => got.alert))
     goTo('2026-10-01T10:05:30Z')
-    assert.isNull((await hall.read()).alert)
+    assert.isNull(await pick(hall.read(), (got) => got.alert))
   })
 
   test('are ended by the management only, and never lent', async ({ client, assert }) => {
@@ -130,7 +135,7 @@ test.group('Alerts', (group) => {
     await end()
     assert.isNull(await change('evacuate', { heading: 'Sortez' }))
     assert.isNull(await change('over', { heading: 'Terminé' }))
-    assert.equal((await hall.read()).alert.heading, 'Fin de l’alerte')
+    assert.equal(await pick(hall.read(), (got) => got.alert.heading), 'Fin de l’alerte')
   })
 
   test('refuse the green of the end, and other words for a drill', async ({ client, assert }) => {
