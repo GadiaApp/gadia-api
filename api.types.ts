@@ -1104,6 +1104,7 @@ export interface Api {
           | {
               id: string
               kind: 'day_changes'
+              hasLessonsLeft: boolean
               changes: Array<{
                 change: 'cancelled' | 'moved' | 'room' | 'substitute'
                 rooms: Array<string>
@@ -1535,6 +1536,7 @@ export interface Api {
           | {
               id: string
               kind: 'day_changes'
+              hasLessonsLeft: boolean
               changes: Array<{
                 change: 'cancelled' | 'moved' | 'room' | 'substitute'
                 rooms: Array<string>

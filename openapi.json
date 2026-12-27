@@ -5864,6 +5864,9 @@
                                           "type": "string",
                                           "enum": ["day_changes"]
                                         },
+                                        "hasLessonsLeft": {
+                                          "type": "boolean"
+                                        },
                                         "changes": {
                                           "type": "array",
                                           "items": {
@@ -5949,7 +5952,7 @@
                                           }
                                         }
                                       },
-                                      "required": ["id", "kind", "changes"]
+                                      "required": ["id", "kind", "hasLessonsLeft", "changes"]
                                     },
                                     {
                                       "type": "object",
@@ -7758,6 +7761,9 @@
                                           "type": "string",
                                           "enum": ["day_changes"]
                                         },
+                                        "hasLessonsLeft": {
+                                          "type": "boolean"
+                                        },
                                         "changes": {
                                           "type": "array",
                                           "items": {
@@ -7843,7 +7849,7 @@
                                           }
                                         }
                                       },
-                                      "required": ["id", "kind", "changes"]
+                                      "required": ["id", "kind", "hasLessonsLeft", "changes"]
                                     },
                                     {
                                       "type": "object",

@@ -432,6 +432,26 @@ test.group('Displays | lessons', (group) => {
     assert.deepEqual(await kinds(), [['Anglais', 'moved']])
   })
 
+  test('say that nothing changes, but only while lessons are left', async ({ client, assert }) => {
+    const { day, floor } = await openFloor(client)
+    for (const course of [day.courses.maths, day.courses.english])
+      assertDone(await day.act('POST', await day.lessonOf(course.id), 'restore'))
+    const settings = { roomIds: [await pick(createRoom('B203'), ({ id }) => id)] }
+    await floor.save([
+      pageOf({ kind: 'day_changes' }),
+      pageOf({ kind: 'room_lessons', settings: { ...settings, hours: 2, showsTeachers: false } }),
+    ])
+    const kinds = async () => {
+      const { pages } = await floor.read()
+      return pages.map(({ panels }: any) => panels[0].kind)
+    }
+    assert.deepEqual(await kinds(), ['day_changes', 'room_lessons'])
+    await dataOf(day.browser, 'POST', '/api/display-messages', messageOf({ endsOn: '2026-10-30' }))
+    await floor.save([pageOf({ kind: 'day_changes' }), pageOf(MESSAGES)])
+    goTo(`${MONDAY}T18:00:00Z`)
+    assert.deepEqual(await kinds(), ['messages'])
+  })
+
   test('leave free only the rooms that are open to the pupils', async ({ client, assert }) => {
     const { day, room, other, panel, content } = await openFloor(client)
     await panel('free_rooms', { siteId: null })
