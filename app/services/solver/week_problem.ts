@@ -147,7 +147,8 @@ export async function readWeek(
   const rules = await loadRules(year.id, client)
   const letter = snapshot.letterOf(days.from)
   const bits = letter && LETTER_BITS[letter]
-  const closed = listClosed(kept, lessons, rooms, slots, snapshot, dayOf)
+  const hidden = others.filter(({ id }) => !isKept.has(id))
+  const closed = listClosed({ kept, hidden, lessons, rooms, slots, snapshot, dayOf })
   const wished = rules.unavailabilities.filter(
     ({ isRequired, weeks }) => !isRequired && (weeks === 3 || weeks === bits)
   )
@@ -204,38 +205,51 @@ export async function readWeek(
   }
 }
 
-/**
- * Hours when somebody, some pupils or a room are not there. A lesson that stays
- * there in spite of it already takes this time.
- */
-function listClosed(
-  kept: StoredOccurrence[],
-  lessons: StoredOccurrence[],
-  rooms: { id: string }[],
-  slots: Slot[],
-  snapshot: DaySnapshot,
+interface Hours {
+  kept: StoredOccurrence[]
+
+  /**
+   * They take place, but the solver does not know them
+   */
+  hidden: StoredOccurrence[]
+  lessons: StoredOccurrence[]
+  rooms: { id: string }[]
+  slots: Slot[]
+  snapshot: DaySnapshot
   dayOf: (weekday: number) => string
-): TargetedHours[] {
+}
+
+/**
+ * Hours when somebody, some pupils or a room are not there, or are in a lesson
+ * that the solver does not know. A lesson that stays there in spite of it already
+ * takes this time.
+ */
+function listClosed(hours: Hours): TargetedHours[] {
+  const { kept, hidden, lessons, rooms, slots, snapshot, dayOf } = hours
+  const groupIds = new Set(lessons.flatMap((lesson) => lesson.groupIds))
   const targets = new Set([...lessons.flatMap(targetsOf), ...rooms.map(({ id }) => id)])
-  const byTarget = Map.groupBy(
-    kept.flatMap((lesson) => targetsOf(lesson).map((id) => ({ id, lesson }))),
-    ({ id }) => id
-  )
-  return [...targets].flatMap((targetId) =>
-    slots.flatMap(({ weekday, startMinute, endMinute }): TargetedHours[] => {
-      const moment = { heldOn: dayOf(weekday), startMinute, endMinute }
-      const isHeld = byTarget
-        .get(targetId)
-        ?.some(
-          ({ lesson }) =>
-            lesson.heldOn === moment.heldOn &&
-            lesson.startMinute < endMinute &&
-            startMinute < lesson.endMinute
-        )
-      if (isHeld || !snapshot.isClosed(targetId, moment)) return []
+  return slots.flatMap(({ weekday, startMinute, endMinute }) => {
+    const moment = { heldOn: dayOf(weekday), startMinute, endMinute }
+    const isThen = (lesson: StoredOccurrence) =>
+      lesson.heldOn === moment.heldOn &&
+      lesson.startMinute < endMinute &&
+      startMinute < lesson.endMinute
+    const keptThen = kept.filter(isThen)
+    const hiddenThen = hidden.filter(isThen)
+    const isIn = (targetId: string, lesson: StoredOccurrence) =>
+      targetsOf(lesson).includes(targetId)
+    const isBusy = (targetId: string, lesson: StoredOccurrence) =>
+      isIn(targetId, lesson) ||
+      (groupIds.has(targetId) && snapshot.sharesPupils([targetId], lesson.groupIds, moment.heldOn))
+    const isHidden = (targetId: string) =>
+      hiddenThen.some((lesson) => isBusy(targetId, lesson)) &&
+      !keptThen.some((lesson) => isBusy(targetId, lesson))
+    return [...targets].flatMap((targetId): TargetedHours[] => {
+      if (keptThen.some((lesson) => isIn(targetId, lesson))) return []
+      if (!snapshot.isClosed(targetId, moment) && !isHidden(targetId)) return []
       return [{ targetId, weekday, startMinute, endMinute, weeks: 3, isRequired: true }]
     })
-  )
+  })
 }
 
 function listPast(

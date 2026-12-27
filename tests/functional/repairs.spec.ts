@@ -7,6 +7,8 @@ import type { SolverRepairRequest } from '#contracts/solver'
 import Level from '#models/level'
 import Lesson from '#models/lesson'
 import Occurrence from '#models/occurrence'
+import Room from '#models/room'
+import Site from '#models/site'
 import { startCalculatingSolver } from '#tests/helpers/calculating_solver'
 import { goTo, MONDAY, publishDay } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
@@ -116,6 +118,31 @@ test.group('Repairs of a week', (group) => {
     const { problem } = sent()
     const [closed] = problem.teachers.filter(({ unavailable }) => unavailable.length > 0)
     assert.deepEqual(closed.unavailable, [{ dayId: problem.days[0].id, slots: [0, 1, 2, 3, 4, 5] }])
+  })
+
+  test('closes the hour of a lesson accepted in spite of a conflict', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, ask, sent, lessonOf, courses } = await setup(client, cleanup)
+    const site = await Site.create({ name: 'Annexe' })
+    const room = await Room.create({ name: 'Gymnase', siteId: site.id })
+    for (const { id } of [courses.english, courses.sport]) {
+      const lesson = await lessonOf(id)
+      await lesson
+        .merge({ heldOn: TUESDAY, startMinute: 610, endMinute: 665, isMoved: true })
+        .save()
+      await lesson.related('rooms').sync([room.id])
+    }
+    solver.state.repair = placeLost(1, 0)
+    await ask()
+    const { problem, currentTimetable } = sent()
+    assert.lengthOf(currentTimetable, 2)
+    const closed = problem.groups.filter(({ unavailable }) => unavailable.length > 0)
+    assert.lengthOf(closed, 1)
+    assert.deepEqual(closed[0].unavailable, [{ dayId: problem.days[1].id, slots: [2] }])
+    assert.isTrue(problem.rooms.every(({ unavailable }) => unavailable.length === 0))
   })
 
   test('never shows a proposal that would be refused', async ({ client, assert, cleanup }) => {
