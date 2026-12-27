@@ -3,7 +3,7 @@ import DayGrid from '#services/day_grid'
 import { readProblem } from '#services/solver/draft_check'
 import type { Fingerprints, ProblemSource } from '#services/solver/draft_problem'
 import type { FoundPlaces } from '#services/solver/found_grid'
-import { measureGrid } from '#services/solver/grid_figures'
+import GridMeter from '#services/solver/grid_figures'
 import { listActors } from '#services/week_board/actors'
 import WeekBoard from '#services/week_board/board'
 import type { BoardLesson, Issue, IssueLevel, Placement } from '#services/week_board/types'
@@ -91,10 +91,11 @@ const isSamePlace = (a: Placement | null, b: Placement | null) =>
 /**
  * Compares the draft as it is now with what it would become. Every rule of Gadia
  * is checked again: the solver does not know them all.
+ * Classes without a lesson are not told.
  */
 export async function compareResult({ timetableId, places, fingerprints }: Calculation) {
   const { timetable, source, draft } = await readProblem(timetableId)
-  const { data, people, rooms } = source
+  const { data, people, rooms, groups } = source
   const grid = new DayGrid(data.slots)
   const { lessons, issues } = tryPlaces(
     timetable,
@@ -103,11 +104,14 @@ export async function compareResult({ timetableId, places, fingerprints }: Calcu
   )
 
   const entries = [...draft.entries, ...draft.offGrid]
-  const measure = (list: BoardLesson[]) =>
-    measureGrid(entries, draft.profiles, new Map(list.map((one) => [one.id, one.placement])), {
+  const meterOf = (list: BoardLesson[]) =>
+    new GridMeter(entries, draft.profiles, new Map(list.map((one) => [one.id, one.placement])), {
       grid,
       lunch: data.rules.lunch,
     })
+  const former = meterOf(data.lessons)
+  const next = meterOf(lessons)
+  const teacherIds = [...new Set(entries.flatMap((entry) => entry.teacherIds))]
   const seats = new Map(rooms.map(({ id, capacity }) => [id, capacity]))
   const crowded = lessons.filter(({ roomIds }, index) => {
     const counts = roomIds.map((id) => seats.get(id) ?? null)
@@ -116,16 +120,44 @@ export async function compareResult({ timetableId, places, fingerprints }: Calcu
     return isKnown && total < draft.attendanceOf(people[index].groupIds)
   })
   const before = new Map(data.lessons.map((lesson) => [lesson.id, lesson]))
+  const movedIds = new Set(
+    lessons
+      .filter(({ id, placement }) => !isSamePlace(placement, before.get(id)!.placement))
+      .map(({ id }) => id)
+  )
+  const moved = entries.filter(({ lesson }) => movedIds.has(lesson.id))
+  const attended = (classId: string) =>
+    new Set(
+      draft.profiles
+        .filter(({ groupIds }) => groupIds.includes(classId))
+        .flatMap(({ groupIds }) => groupIds)
+    )
+  const taught = new Set(draft.profiles.flatMap(({ groupIds }) => groupIds))
   return {
     changes: findChanges(fingerprints, draft.build().fingerprints),
     before: {
-      ...measure(data.lessons),
+      ...former.measureAll(teacherIds),
       issues: countLevels(new WeekBoard(data).check()),
     },
-    after: { ...measure(lessons), issues: countLevels(issues) },
-    movedCount: lessons.filter(
-      ({ id, placement }) => !isSamePlace(placement, before.get(id)!.placement)
-    ).length,
+    after: { ...next.measureAll(teacherIds), issues: countLevels(issues) },
+    movedCount: movedIds.size,
+    classes: groups
+      .filter(({ id, kind }) => kind === 'class' && taught.has(id))
+      .map(({ id }) => {
+        const own = attended(id)
+        return {
+          id,
+          movedCount: moved.filter((entry) => entry.groupIds.some((one) => own.has(one))).length,
+          before: former.measureClass(id),
+          after: next.measureClass(id),
+        }
+      }),
+    teachers: teacherIds.map((id) => ({
+      id,
+      movedCount: moved.filter((entry) => entry.teacherIds.includes(id)).length,
+      before: former.measureTeacher(id),
+      after: next.measureTeacher(id),
+    })),
     issues,
     crowdedLessonIds: crowded.map(({ id }) => id),
     lessons: lessons.map(({ id, placement, roomIds }) => ({
