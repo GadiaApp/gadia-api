@@ -56,7 +56,7 @@ test.group('Loans | routes', (group) => {
     const theirs = await read(teacher)
     assert.equal(theirs.received[0].id, id)
     assert.equal(theirs.received[0].person.id, manager.person.id)
-    assert.deepEqual(theirs.lendable, ['pupil.identity'])
+    assert.deepEqual(theirs.lendable, ['pupil.identity', 'pupil.timetable'])
   })
 
   test('stop when the lender takes them back', async ({ client, assert }) => {
