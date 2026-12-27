@@ -63,7 +63,13 @@ test.group('Timetables', (group) => {
     const copied = lessons.find(({ weekday }: any) => weekday === 1)
     assert.containsSubset(copied, { ...own, startMinute: 480, isLocked: true, version: 1 })
     assert.notEqual(copied.id, lesson.id)
-    const change = { version: 1, slotCount: 2, teacherIds: [martin.id], groupIds: null }
+    const change = {
+      version: 1,
+      slotCount: 2,
+      isLocked: false,
+      teacherIds: [martin.id],
+      groupIds: null,
+    }
     await dataOf(browser, 'PATCH', `/api/lessons/${copied.id}`, change)
     assert.deepEqual(await list(), before.lessons)
 
@@ -227,7 +233,9 @@ test.group('Lessons', (group) => {
     const change = (body: object) => dataOf(browser, 'PATCH', `/api/lessons/${id}`, body)
     assert.deepEqual(await change({ version: 1, slotCount: 1, weeks: 'a' }), { isUnplaced: false })
     const longer = { version: 2, slotCount: 2, countedMinutes: 120 }
-    assert.deepEqual(await change(longer), { isUnplaced: true })
+    const locked = await codeOf(browser, 'PATCH', `/api/lessons/${id}`, longer)
+    assert.equal(locked, 'E_LESSON_LOCKED')
+    assert.deepEqual(await change({ ...longer, isLocked: false }), { isUnplaced: true })
     const [lesson] = await list()
     assert.containsSubset(lesson, { slotCount: 2, weekday: null, isLocked: false })
   })

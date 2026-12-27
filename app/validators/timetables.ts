@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { LESSON_WEEKS } from '#models/lesson'
+import { LINK_KINDS } from '#models/lesson_link'
 import { WEEK_LETTERS } from '#models/week_kind'
 import { day } from '#validators/day'
 import { line } from '#validators/people'
@@ -85,6 +86,7 @@ export const lessonChangeValidator = vine.create({
   slotCount: slotCount().optional(),
   countedMinutes: minutes(1).optional(),
   weeks: vine.enum(LESSON_WEEKS).optional(),
+  isLocked: flag().optional(),
   roomTypeId: id().nullable().optional(),
   teacherIds: vine.array(id()).distinct().maxLength(20).nullable().optional(),
   groupIds: vine.array(id()).distinct().minLength(1).maxLength(50).nullable().optional(),
@@ -94,4 +96,43 @@ export const lessonChangeValidator = vine.create({
 export const lessonListValidator = vine.create({
   params: params(),
   ids: vine.array(id()).distinct().minLength(1).maxLength(1000),
+})
+
+/**
+ * "week" is needed for a lesson every other week, and refused for the others.
+ */
+export const movesValidator = vine.create({
+  params: params(),
+  moves: vine
+    .array(
+      vine.object({
+        id: id(),
+        version: version(),
+        place: vine
+          .object({
+            weekday: vine.number().withoutDecimals().range([1, 7]),
+            startMinute: minutes(0),
+            week: vine.enum(WEEK_LETTERS).optional(),
+          })
+          .nullable(),
+        roomIds: vine.array(id()).distinct().maxLength(20).optional(),
+      })
+    )
+    .distinct('id')
+    .minLength(1)
+    .maxLength(1000),
+})
+
+export const placeValidator = vine.create({
+  params: params(),
+  weekday: vine.number().withoutDecimals().range([1, 7]),
+  startMinute: minutes(0),
+  week: vine.enum(WEEK_LETTERS).optional(),
+})
+
+export const linkValidator = vine.create({
+  params: params(),
+  kind: vine.enum(LINK_KINDS),
+  isRequired: flag(),
+  lessonIds: vine.array(id()).distinct().minLength(2).maxLength(20),
 })

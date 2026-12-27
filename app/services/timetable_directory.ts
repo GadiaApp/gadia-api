@@ -1,6 +1,7 @@
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Course from '#models/course'
 import Lesson from '#models/lesson'
+import LessonLink from '#models/lesson_link'
 import SchoolYear from '#models/school_year'
 import Timetable from '#models/timetable'
 import { listCourses } from '#services/course_directory'
@@ -29,6 +30,7 @@ const describeLesson = (lesson: Lesson) => ({
   weekday: lesson.weekday,
   startMinute: lesson.startMinute,
   endMinute: lesson.endMinute,
+  placedWeek: lesson.placedWeek,
   isLocked: lesson.isLocked,
   version: lesson.version,
   teacherIds: lesson.hasOwnTeachers ? idsOf(lesson.teachers) : null,
@@ -81,10 +83,20 @@ export async function readLessons(id: string) {
     shared.set(lesson.courseId, former + weeklyMinutesOf(lesson))
   }
   const { schoolYearId } = timetable
+  const links = await LessonLink.query()
+    .where('timetableId', id)
+    .preload('lessons', (members) => members.orderBy('pivot_rank'))
+    .orderBy('id')
   const courses = await listCourses(Course.query().where({ schoolYearId }))
   return {
     timetable: describeTimetable(timetable),
     lessons: lessons.map(describeLesson),
+    links: links.map((link) => ({
+      id: link.id,
+      kind: link.kind,
+      isRequired: link.isRequired,
+      lessonIds: link.lessons.map((lesson) => lesson.id),
+    })),
     courses: courses.map(({ id: courseId, subject, groups, teachers, weeklyMinutes }) => ({
       id: courseId,
       subject,

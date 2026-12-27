@@ -19,6 +19,8 @@ import Subject from '#models/subject'
 import Teaching from '#models/teaching'
 import Term from '#models/term'
 import TermPlan from '#models/term_plan'
+import LoadLimit from '#models/load_limit'
+import LunchRule from '#models/lunch_rule'
 import Timetable from '#models/timetable'
 import WeekKind from '#models/week_kind'
 import AccountService from '#services/account_service'
@@ -53,6 +55,8 @@ async function saveStructure(structure: DemoStructure, trx: TransactionClientCon
 async function saveTimetable(timetable: DemoTimetable, trx: TransactionClientContract) {
   await bulkInsert(DaySlot, timetable.slots, trx)
   await bulkInsert(WeekKind, timetable.weekKinds, trx)
+  await bulkInsert(LoadLimit, timetable.loadLimits, trx)
+  await bulkInsert(LunchRule, timetable.lunchRules, trx)
   await bulkInsert(Timetable, timetable.timetables, trx)
   await bulkInsert(Lesson, timetable.lessons, trx)
 }

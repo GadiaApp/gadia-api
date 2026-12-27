@@ -30,6 +30,12 @@ export default class SchoolYear extends UuidModel {
   @column()
   declare weeksVersion: number
 
+  /**
+   * Goes up each time a constraint of the timetable changes
+   */
+  @column()
+  declare rulesVersion: number
+
   @hasMany(() => TermPlan)
   declare termPlans: HasMany<typeof TermPlan>
 

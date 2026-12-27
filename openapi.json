@@ -6060,6 +6060,981 @@
         }
       }
     },
+    "/api/lessons/{id}/exchanges": {
+      "get": {
+        "operationId": "lesson_places.exchanges",
+        "summary": "lesson_places.exchanges",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "lessonId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["discouraged", "free", "impossible"]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "day_minutes",
+                                    "day_span",
+                                    "first_start",
+                                    "free_half_days",
+                                    "gap_before",
+                                    "gap_day",
+                                    "gap_half_day",
+                                    "gap_no_follow",
+                                    "gap_two_days",
+                                    "half_day_minutes",
+                                    "last_end",
+                                    "link_different_days",
+                                    "link_follow",
+                                    "link_no_follow",
+                                    "link_ordered",
+                                    "link_same_day",
+                                    "link_together",
+                                    "lunch",
+                                    "no_room_left",
+                                    "pupils_busy",
+                                    "room_busy",
+                                    "subject_day",
+                                    "teacher_busy",
+                                    "teacher_gone",
+                                    "travel",
+                                    "unavailable",
+                                    "worked_half_days"
+                                  ]
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["conflict", "required", "wished"]
+                                },
+                                "targetId": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "lessonIds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": ["code", "level", "targetId", "lessonIds"]
+                            }
+                          }
+                        },
+                        "required": ["lessonId", "state", "issues"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timetables/{id}/fillers": {
+      "get": {
+        "operationId": "lesson_places.fillers",
+        "summary": "lesson_places.fillers",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["a", "b", null],
+              "nullable": true
+            }
+          },
+          {
+            "name": "weekday",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          {
+            "name": "startMinute",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "lessonId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["discouraged", "free"]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "day_minutes",
+                                    "day_span",
+                                    "first_start",
+                                    "free_half_days",
+                                    "gap_before",
+                                    "gap_day",
+                                    "gap_half_day",
+                                    "gap_no_follow",
+                                    "gap_two_days",
+                                    "half_day_minutes",
+                                    "last_end",
+                                    "link_different_days",
+                                    "link_follow",
+                                    "link_no_follow",
+                                    "link_ordered",
+                                    "link_same_day",
+                                    "link_together",
+                                    "lunch",
+                                    "no_room_left",
+                                    "pupils_busy",
+                                    "room_busy",
+                                    "subject_day",
+                                    "teacher_busy",
+                                    "teacher_gone",
+                                    "travel",
+                                    "unavailable",
+                                    "worked_half_days"
+                                  ]
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["conflict", "required", "wished"]
+                                },
+                                "targetId": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "lessonIds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": ["code", "level", "targetId", "lessonIds"]
+                            }
+                          }
+                        },
+                        "required": ["lessonId", "state", "issues"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timetables/{id}/issues": {
+      "get": {
+        "operationId": "lesson_places.issues",
+        "summary": "lesson_places.issues",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "day_minutes",
+                              "day_span",
+                              "first_start",
+                              "free_half_days",
+                              "gap_before",
+                              "gap_day",
+                              "gap_half_day",
+                              "gap_no_follow",
+                              "gap_two_days",
+                              "half_day_minutes",
+                              "last_end",
+                              "link_different_days",
+                              "link_follow",
+                              "link_no_follow",
+                              "link_ordered",
+                              "link_same_day",
+                              "link_together",
+                              "lunch",
+                              "no_room_left",
+                              "pupils_busy",
+                              "room_busy",
+                              "subject_day",
+                              "teacher_busy",
+                              "teacher_gone",
+                              "travel",
+                              "unavailable",
+                              "worked_half_days"
+                            ]
+                          },
+                          "level": {
+                            "type": "string",
+                            "enum": ["conflict", "required", "wished"]
+                          },
+                          "targetId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lessonIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": ["code", "level", "targetId", "lessonIds"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timetables/{id}/links": {
+      "post": {
+        "operationId": "lesson_places.link",
+        "summary": "lesson_places.link",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "different_days",
+                      "follow",
+                      "no_follow",
+                      "ordered",
+                      "same_day",
+                      "together"
+                    ]
+                  },
+                  "isRequired": {
+                    "type": "boolean"
+                  },
+                  "lessonIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["kind", "isRequired", "lessonIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timetables/{id}/moves": {
+      "post": {
+        "operationId": "lesson_places.move",
+        "summary": "lesson_places.move",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "moves": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "roomIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "place": {
+                          "type": "object",
+                          "properties": {
+                            "week": {
+                              "type": "string",
+                              "enum": ["a", "b", null],
+                              "nullable": true
+                            },
+                            "weekday": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "startMinute": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["weekday", "startMinute"],
+                          "nullable": true
+                        }
+                      },
+                      "required": ["id", "version", "place"]
+                    }
+                  }
+                },
+                "required": ["moves"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lessons": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["id", "version"]
+                          }
+                        },
+                        "issues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "day_minutes",
+                                  "day_span",
+                                  "first_start",
+                                  "free_half_days",
+                                  "gap_before",
+                                  "gap_day",
+                                  "gap_half_day",
+                                  "gap_no_follow",
+                                  "gap_two_days",
+                                  "half_day_minutes",
+                                  "last_end",
+                                  "link_different_days",
+                                  "link_follow",
+                                  "link_no_follow",
+                                  "link_ordered",
+                                  "link_same_day",
+                                  "link_together",
+                                  "lunch",
+                                  "no_room_left",
+                                  "pupils_busy",
+                                  "room_busy",
+                                  "subject_day",
+                                  "teacher_busy",
+                                  "teacher_gone",
+                                  "travel",
+                                  "unavailable",
+                                  "worked_half_days"
+                                ]
+                              },
+                              "level": {
+                                "type": "string",
+                                "enum": ["conflict", "required", "wished"]
+                              },
+                              "targetId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "lessonIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["code", "level", "targetId", "lessonIds"]
+                          }
+                        }
+                      },
+                      "required": ["lessons", "issues"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{id}/places": {
+      "get": {
+        "operationId": "lesson_places.places",
+        "summary": "lesson_places.places",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "state": {
+                            "type": "string",
+                            "enum": ["discouraged", "free", "impossible"]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "day_minutes",
+                                    "day_span",
+                                    "first_start",
+                                    "free_half_days",
+                                    "gap_before",
+                                    "gap_day",
+                                    "gap_half_day",
+                                    "gap_no_follow",
+                                    "gap_two_days",
+                                    "half_day_minutes",
+                                    "last_end",
+                                    "link_different_days",
+                                    "link_follow",
+                                    "link_no_follow",
+                                    "link_ordered",
+                                    "link_same_day",
+                                    "link_together",
+                                    "lunch",
+                                    "no_room_left",
+                                    "pupils_busy",
+                                    "room_busy",
+                                    "subject_day",
+                                    "teacher_busy",
+                                    "teacher_gone",
+                                    "travel",
+                                    "unavailable",
+                                    "worked_half_days"
+                                  ]
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["conflict", "required", "wished"]
+                                },
+                                "targetId": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "lessonIds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": ["code", "level", "targetId", "lessonIds"]
+                            }
+                          },
+                          "week": {
+                            "type": "string",
+                            "enum": ["a", "b", null],
+                            "nullable": true
+                          },
+                          "weekday": {
+                            "type": "number"
+                          },
+                          "startMinute": {
+                            "type": "number"
+                          },
+                          "endMinute": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "state",
+                          "issues",
+                          "week",
+                          "weekday",
+                          "startMinute",
+                          "endMinute"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lessons/{id}/rooms": {
+      "get": {
+        "operationId": "lesson_places.rooms",
+        "summary": "lesson_places.rooms",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["a", "b", null],
+              "nullable": true
+            }
+          },
+          {
+            "name": "weekday",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          {
+            "name": "startMinute",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "roomIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["roomIds"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lesson-links/{id}": {
+      "delete": {
+        "operationId": "lesson_places.unlink",
+        "summary": "lesson_places.unlink",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["lesson_places"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/timetables/{id}/lessons": {
       "post": {
         "operationId": "lessons.create",
@@ -6083,12 +7058,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "courseIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
                   "lessons": {
                     "type": "array",
                     "items": {
@@ -6112,7 +7081,7 @@
                           "type": "string",
                           "enum": ["a", "all", "b", "either"]
                         },
-                        "slotCount": {
+                        "countedMinutes": {
                           "anyOf": [
                             {
                               "type": "number"
@@ -6122,7 +7091,7 @@
                             }
                           ]
                         },
-                        "countedMinutes": {
+                        "slotCount": {
                           "anyOf": [
                             {
                               "type": "number"
@@ -6133,11 +7102,17 @@
                           ]
                         }
                       },
-                      "required": ["count", "weeks", "slotCount", "countedMinutes"]
+                      "required": ["count", "weeks", "countedMinutes", "slotCount"]
+                    }
+                  },
+                  "courseIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
                     }
                   }
                 },
-                "required": ["courseIds", "lessons"]
+                "required": ["lessons", "courseIds"]
               }
             }
           }
@@ -6279,6 +7254,11 @@
                                 "type": "number",
                                 "nullable": true
                               },
+                              "placedWeek": {
+                                "type": "string",
+                                "enum": ["a", "b", null],
+                                "nullable": true
+                              },
                               "isLocked": {
                                 "type": "boolean"
                               },
@@ -6316,12 +7296,45 @@
                               "weekday",
                               "startMinute",
                               "endMinute",
+                              "placedWeek",
                               "isLocked",
                               "version",
                               "teacherIds",
                               "groupIds",
                               "roomIds"
                             ]
+                          }
+                        },
+                        "links": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "different_days",
+                                  "follow",
+                                  "no_follow",
+                                  "ordered",
+                                  "same_day",
+                                  "together"
+                                ]
+                              },
+                              "isRequired": {
+                                "type": "boolean"
+                              },
+                              "lessonIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["id", "kind", "isRequired", "lessonIds"]
                           }
                         },
                         "courses": {
@@ -6423,7 +7436,7 @@
                           }
                         }
                       },
-                      "required": ["timetable", "lessons", "courses"]
+                      "required": ["timetable", "lessons", "links", "courses"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -6560,7 +7573,7 @@
                     },
                     "nullable": true
                   },
-                  "slotCount": {
+                  "countedMinutes": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -6571,7 +7584,7 @@
                     ],
                     "nullable": true
                   },
-                  "countedMinutes": {
+                  "slotCount": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -6584,6 +7597,10 @@
                   },
                   "roomTypeId": {
                     "type": "string",
+                    "nullable": true
+                  },
+                  "isLocked": {
+                    "type": "boolean",
                     "nullable": true
                   },
                   "roomIds": {
@@ -10812,13 +11829,13 @@
                               "weekday": {
                                 "type": "number"
                               },
-                              "countedMinutes": {
-                                "type": "number"
-                              },
                               "startMinute": {
                                 "type": "number"
                               },
                               "endMinute": {
+                                "type": "number"
+                              },
+                              "countedMinutes": {
                                 "type": "number"
                               },
                               "hasBreakAfter": {
@@ -10827,9 +11844,9 @@
                             },
                             "required": [
                               "weekday",
-                              "countedMinutes",
                               "startMinute",
                               "endMinute",
+                              "countedMinutes",
                               "hasBreakAfter"
                             ]
                           }
@@ -10906,16 +11923,6 @@
                             }
                           ]
                         },
-                        "countedMinutes": {
-                          "anyOf": [
-                            {
-                              "type": "number"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
                         "startMinute": {
                           "anyOf": [
                             {
@@ -10936,15 +11943,25 @@
                             }
                           ]
                         },
+                        "countedMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
                         "hasBreakAfter": {
                           "type": "boolean"
                         }
                       },
                       "required": [
                         "weekday",
-                        "countedMinutes",
                         "startMinute",
                         "endMinute",
+                        "countedMinutes",
                         "hasBreakAfter"
                       ]
                     }
@@ -13577,6 +14594,815 @@
                       "type": "object",
                       "nullable": true,
                       "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/rules": {
+      "get": {
+        "operationId": "timetable_rules.show",
+        "summary": "timetable_rules.show",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        },
+                        "unavailabilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "teacherId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "groupId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "roomId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "weekday": {
+                                "type": "number"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "weeks": {
+                                "type": "string",
+                                "enum": ["a", "all", "b"]
+                              },
+                              "isRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "teacherId",
+                              "groupId",
+                              "roomId",
+                              "weekday",
+                              "startMinute",
+                              "endMinute",
+                              "weeks",
+                              "isRequired"
+                            ]
+                          }
+                        },
+                        "limits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "audience": {
+                                "type": "string",
+                                "enum": ["class", "teacher"]
+                              },
+                              "teacherId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "groupId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "day_minutes",
+                                  "day_span",
+                                  "first_start",
+                                  "free_half_days",
+                                  "half_day_minutes",
+                                  "last_end",
+                                  "worked_half_days"
+                                ]
+                              },
+                              "value": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "isRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "audience",
+                              "teacherId",
+                              "groupId",
+                              "kind",
+                              "value",
+                              "isRequired"
+                            ]
+                          }
+                        },
+                        "subjectLimits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string"
+                              },
+                              "groupId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "dayLessons": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "dayMinutes": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "isRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "subjectId",
+                              "groupId",
+                              "dayLessons",
+                              "dayMinutes",
+                              "isRequired"
+                            ]
+                          }
+                        },
+                        "gaps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string"
+                              },
+                              "otherSubjectId": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["before", "day", "half_day", "no_follow", "two_days"]
+                              },
+                              "isRequired": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["subjectId", "otherSubjectId", "kind", "isRequired"]
+                          }
+                        },
+                        "lunch": {
+                          "type": "object",
+                          "properties": {
+                            "startMinute": {
+                              "type": "number"
+                            },
+                            "endMinute": {
+                              "type": "number"
+                            },
+                            "freeMinutes": {
+                              "type": "number"
+                            },
+                            "isRequired": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["startMinute", "endMinute", "freeMinutes", "isRequired"],
+                          "nullable": true
+                        },
+                        "travels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "siteId": {
+                                "type": "string"
+                              },
+                              "otherSiteId": {
+                                "type": "string"
+                              },
+                              "minutes": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["siteId", "otherSiteId", "minutes"]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "unavailabilities",
+                        "limits",
+                        "subjectLimits",
+                        "gaps",
+                        "lunch",
+                        "travels"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/rules/hours": {
+      "put": {
+        "operationId": "timetable_rules.update_hours",
+        "summary": "timetable_rules.update_hours",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["group", "room", "teacher"]
+                  },
+                  "hours": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "weekday": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "weeks": {
+                          "type": "string",
+                          "enum": ["a", "all", "b"]
+                        },
+                        "isRequired": {
+                          "type": "boolean"
+                        },
+                        "startMinute": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "endMinute": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["weekday", "weeks", "isRequired", "startMinute", "endMinute"]
+                    }
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "targetIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["kind", "hours", "version", "targetIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["version"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/rules/limits": {
+      "put": {
+        "operationId": "timetable_rules.update_limits",
+        "summary": "timetable_rules.update_limits",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": ["class", "teacher"]
+                  },
+                  "targetIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "limits": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "day_minutes",
+                            "day_span",
+                            "first_start",
+                            "free_half_days",
+                            "half_day_minutes",
+                            "last_end",
+                            "worked_half_days"
+                          ]
+                        },
+                        "isRequired": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["value", "kind", "isRequired"]
+                    }
+                  }
+                },
+                "required": ["version", "audience", "targetIds", "limits"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["version"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/rules/places": {
+      "put": {
+        "operationId": "timetable_rules.update_places",
+        "summary": "timetable_rules.update_places",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "lunch": {
+                    "type": "object",
+                    "properties": {
+                      "isRequired": {
+                        "type": "boolean"
+                      },
+                      "startMinute": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "endMinute": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "freeMinutes": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "required": ["isRequired", "startMinute", "endMinute", "freeMinutes"],
+                    "nullable": true
+                  },
+                  "travels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "minutes": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "siteId": {
+                          "type": "string"
+                        },
+                        "otherSiteId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["minutes", "siteId", "otherSiteId"]
+                    }
+                  }
+                },
+                "required": ["version", "lunch", "travels"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["version"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/rules/subjects": {
+      "put": {
+        "operationId": "timetable_rules.update_subjects",
+        "summary": "timetable_rules.update_subjects",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "limits": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "groupId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "subjectId": {
+                          "type": "string"
+                        },
+                        "isRequired": {
+                          "type": "boolean"
+                        },
+                        "dayLessons": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        },
+                        "dayMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": ["groupId", "subjectId", "isRequired", "dayLessons", "dayMinutes"]
+                    }
+                  },
+                  "gaps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["before", "day", "half_day", "no_follow", "two_days"]
+                        },
+                        "subjectId": {
+                          "type": "string"
+                        },
+                        "isRequired": {
+                          "type": "boolean"
+                        },
+                        "otherSubjectId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["kind", "subjectId", "isRequired", "otherSubjectId"]
+                    }
+                  }
+                },
+                "required": ["version", "limits", "gaps"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["version"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

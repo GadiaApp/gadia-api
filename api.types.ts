@@ -1055,20 +1055,277 @@ export interface Api {
     body: {}
     response: { name: string; version: string }
   }
+  'lesson_places.exchanges': {
+    method: 'GET'
+    url: '/api/lessons/:id/exchanges'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      lessonId: string
+      state: 'discouraged' | 'free' | 'impossible'
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+    }>
+  }
+  'lesson_places.fillers': {
+    method: 'GET'
+    url: '/api/timetables/:id/fillers'
+    params: { id: string | number }
+    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
+    body: {}
+    response: Array<{
+      lessonId: string
+      state: 'discouraged' | 'free'
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+    }>
+  }
+  'lesson_places.issues': {
+    method: 'GET'
+    url: '/api/timetables/:id/issues'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      code:
+        | 'day_minutes'
+        | 'day_span'
+        | 'first_start'
+        | 'free_half_days'
+        | 'gap_before'
+        | 'gap_day'
+        | 'gap_half_day'
+        | 'gap_no_follow'
+        | 'gap_two_days'
+        | 'half_day_minutes'
+        | 'last_end'
+        | 'link_different_days'
+        | 'link_follow'
+        | 'link_no_follow'
+        | 'link_ordered'
+        | 'link_same_day'
+        | 'link_together'
+        | 'lunch'
+        | 'no_room_left'
+        | 'pupils_busy'
+        | 'room_busy'
+        | 'subject_day'
+        | 'teacher_busy'
+        | 'teacher_gone'
+        | 'travel'
+        | 'unavailable'
+        | 'worked_half_days'
+      level: 'conflict' | 'required' | 'wished'
+      targetId: string | null
+      lessonIds: Array<string>
+    }>
+  }
+  'lesson_places.link': {
+    method: 'POST'
+    url: '/api/timetables/:id/links'
+    params: { id: string | number }
+    query: {}
+    body: {
+      kind: 'different_days' | 'follow' | 'no_follow' | 'ordered' | 'same_day' | 'together'
+      isRequired: boolean | number | string
+      lessonIds: Array<string>
+    }
+    response: { id: string }
+  }
+  'lesson_places.move': {
+    method: 'POST'
+    url: '/api/timetables/:id/moves'
+    params: { id: string | number }
+    query: {}
+    body: {
+      moves: Array<{
+        roomIds?: Array<string> | null
+        id: string
+        version: number | string
+        place: {
+          week?: 'a' | 'b' | null
+          weekday: number | string
+          startMinute: number | string
+        } | null
+      }>
+    }
+    response: {
+      lessons: Array<{ id: string; version: number }>
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+    }
+  }
+  'lesson_places.places': {
+    method: 'GET'
+    url: '/api/lessons/:id/places'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      state: 'discouraged' | 'free' | 'impossible'
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+      week: 'a' | 'b' | null
+      weekday: number
+      startMinute: number
+      endMinute: number
+    }>
+  }
+  'lesson_places.rooms': {
+    method: 'GET'
+    url: '/api/lessons/:id/rooms'
+    params: { id: string | number }
+    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
+    body: {}
+    response: { roomIds: Array<string> }
+  }
+  'lesson_places.unlink': {
+    method: 'DELETE'
+    url: '/api/lesson-links/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'lessons.create': {
     method: 'POST'
     url: '/api/timetables/:id/lessons'
     params: { id: string | number }
     query: {}
     body: {
-      courseIds: Array<string>
       lessons: Array<{
         roomTypeId?: string | null
         count: number | string
         weeks: 'a' | 'all' | 'b' | 'either'
-        slotCount: number | string
         countedMinutes: number | string
+        slotCount: number | string
       }>
+      courseIds: Array<string>
     }
     response: { added: number }
   }
@@ -1097,11 +1354,18 @@ export interface Api {
         weekday: number | null
         startMinute: number | null
         endMinute: number | null
+        placedWeek: 'a' | 'b' | null
         isLocked: boolean
         version: number
         teacherIds: Array<string> | null
         groupIds: Array<string> | null
         roomIds: Array<string>
+      }>
+      links: Array<{
+        id: string
+        kind: 'different_days' | 'follow' | 'no_follow' | 'ordered' | 'same_day' | 'together'
+        isRequired: boolean
+        lessonIds: Array<string>
       }>
       courses: Array<{
         id: string
@@ -1135,9 +1399,10 @@ export interface Api {
       weeks?: 'a' | 'all' | 'b' | 'either' | null
       groupIds?: Array<string> | null
       teacherIds?: Array<string> | null
-      slotCount?: number | string | null
       countedMinutes?: number | string | null
+      slotCount?: number | string | null
       roomTypeId?: string | null
+      isLocked?: boolean | number | string | null
       roomIds?: Array<string> | null
       version: number | string
     }
@@ -1915,9 +2180,9 @@ export interface Api {
       version: number
       slots: Array<{
         weekday: number
-        countedMinutes: number
         startMinute: number
         endMinute: number
+        countedMinutes: number
         hasBreakAfter: boolean
       }>
     }
@@ -1932,9 +2197,9 @@ export interface Api {
       version: number | string
       slots: Array<{
         weekday: number | string
-        countedMinutes: number | string
         startMinute: number | string
         endMinute: number | string
+        countedMinutes: number | string
         hasBreakAfter: boolean | number | string
       }>
     }
@@ -2379,6 +2644,144 @@ export interface Api {
       levelIds: Array<string>
     }
     response: null
+  }
+  'timetable_rules.show': {
+    method: 'GET'
+    url: '/api/years/:id/rules'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      unavailabilities: Array<{
+        teacherId: string | null
+        groupId: string | null
+        roomId: string | null
+        weekday: number
+        startMinute: number
+        endMinute: number
+        weeks: 'a' | 'all' | 'b'
+        isRequired: boolean
+      }>
+      limits: Array<{
+        audience: 'class' | 'teacher'
+        teacherId: string | null
+        groupId: string | null
+        kind:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'worked_half_days'
+        value: number | null
+        isRequired: boolean
+      }>
+      subjectLimits: Array<{
+        subjectId: string
+        groupId: string | null
+        dayLessons: number | null
+        dayMinutes: number | null
+        isRequired: boolean
+      }>
+      gaps: Array<{
+        subjectId: string
+        otherSubjectId: string
+        kind: 'before' | 'day' | 'half_day' | 'no_follow' | 'two_days'
+        isRequired: boolean
+      }>
+      lunch: {
+        startMinute: number
+        endMinute: number
+        freeMinutes: number
+        isRequired: boolean
+      } | null
+      travels: Array<{ siteId: string; otherSiteId: string; minutes: number }>
+    }
+  }
+  'timetable_rules.update_hours': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/hours'
+    params: { id: string | number }
+    query: {}
+    body: {
+      kind: 'group' | 'room' | 'teacher'
+      hours: Array<{
+        weekday: number | string
+        weeks: 'a' | 'all' | 'b'
+        isRequired: boolean | number | string
+        startMinute: number | string
+        endMinute: number | string
+      }>
+      version: number | string
+      targetIds: Array<string>
+    }
+    response: { version: number }
+  }
+  'timetable_rules.update_limits': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/limits'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      audience: 'class' | 'teacher'
+      targetIds: Array<string>
+      limits: Array<{
+        value: number | string | null
+        kind:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'worked_half_days'
+        isRequired: boolean | number | string
+      }>
+    }
+    response: { version: number }
+  }
+  'timetable_rules.update_places': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/places'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      lunch: {
+        isRequired: boolean | number | string
+        startMinute: number | string
+        endMinute: number | string
+        freeMinutes: number | string
+      } | null
+      travels: Array<{ minutes: number | string; siteId: string; otherSiteId: string }>
+    }
+    response: { version: number }
+  }
+  'timetable_rules.update_subjects': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/subjects'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      limits: Array<{
+        groupId: string | null
+        subjectId: string
+        isRequired: boolean | number | string
+        dayLessons: number | string | null
+        dayMinutes: number | string | null
+      }>
+      gaps: Array<{
+        kind: 'before' | 'day' | 'half_day' | 'no_follow' | 'two_days'
+        subjectId: string
+        isRequired: boolean | number | string
+        otherSubjectId: string
+      }>
+    }
+    response: { version: number }
   }
   'timetables.create': {
     method: 'POST'

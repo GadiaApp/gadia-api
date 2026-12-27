@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { readRules } from '#services/timetable_rules'
 import Account from '#models/account'
 import Course from '#models/course'
 import Enrolment from '#models/enrolment'
@@ -140,6 +141,9 @@ test.group('Fictional school | database', (group) => {
     const { id } = await SchoolYear.firstOrFail()
     const { slots } = await readSlots(id)
     assert.lengthOf(slots, 36)
+    const { limits, lunch } = await readRules(id)
+    assert.lengthOf(limits, 3)
+    assert.equal(lunch?.freeMinutes, 45)
     const { weeks } = await readWeeks(id)
     assert.isTrue(weeks.every(({ kind, isOpen }) => isOpen === (kind !== null)))
     const [draft] = await listTimetables(id)

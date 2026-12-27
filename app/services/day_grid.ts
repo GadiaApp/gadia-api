@@ -38,15 +38,22 @@ export default class DayGrid {
   }
 
   /**
-   * Tells whether a lesson starts and ends with slots that follow each other,
-   * without a break that stops lessons between them.
+   * The end of a lesson that starts with this slot, or null when it does not fit:
+   * its slots follow each other, without a break that stops lessons between them.
    */
-  holds({ weekday, startMinute, endMinute }: Place, slotCount: number) {
+  endOf(weekday: number, startMinute: number, slotCount: number): number | null {
     const day = this.slots.filter((slot) => slot.weekday === weekday)
     const first = day.findIndex((slot) => slot.startMinute === startMinute)
-    if (first < 0) return false
+    if (first < 0) return null
     const taken = day.slice(first, first + slotCount)
     const isCut = taken.slice(0, -1).some(({ hasBreakAfter }) => hasBreakAfter)
-    return taken.length === slotCount && !isCut && taken.at(-1)!.endMinute === endMinute
+    return taken.length === slotCount && !isCut ? taken.at(-1)!.endMinute : null
+  }
+
+  /**
+   * Tells whether a lesson still starts and ends with slots of the grid.
+   */
+  holds({ weekday, startMinute, endMinute }: Place, slotCount: number) {
+    return this.endOf(weekday, startMinute, slotCount) === endMinute
   }
 }
