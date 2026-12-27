@@ -95,6 +95,6 @@
       }
     }
   ],
-  "ignorePatterns": [".adonisjs", "build", "public"],
+  "ignorePatterns": [".adonisjs", "build", "public", "database/schema.ts"],
   "jsPlugins": ["./scripts/lint_rules.mjs"]
 }

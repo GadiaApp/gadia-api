@@ -1,24 +1,13 @@
-import { belongsTo, column, manyToMany } from '@adonisjs/lucid/orm'
+import { belongsTo, manyToMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
-import { dayColumn } from '#models/day_column'
+import { StaffRoleSchema } from '#database/schema'
 import Level from '#models/level'
 import Person from '#models/person'
-import UuidModel from '#models/uuid_model'
 
 export type StaffRoleName = 'supervisor' | 'school_life' | 'management' | 'admin'
 
-export default class StaffRole extends UuidModel {
-  @column()
-  declare personId: string
-
-  @column()
+export default class StaffRole extends StaffRoleSchema {
   declare role: StaffRoleName
-
-  @dayColumn()
-  declare startsOn: string
-
-  @dayColumn()
-  declare endsOn: string | null
 
   @belongsTo(() => Person)
   declare person: BelongsTo<typeof Person>

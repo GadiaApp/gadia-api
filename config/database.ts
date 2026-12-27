@@ -1,10 +1,12 @@
 import env from '#start/env'
 import { defineConfig } from '@adonisjs/lucid'
+import { TABLES_WITHOUT_MODEL } from '#database/schema_rules'
 import { databaseTls } from '#services/database_tls'
 
 /**
  * The connection has a time limit: without it, a frozen server keeps the process
- * waiting forever. Models are written by hand, not generated.
+ * waiting forever. On the computer of a developer, each migration writes the
+ * columns of the models again, in "database/schema.ts".
  */
 const dbConfig = defineConfig({
   connection: 'postgres',
@@ -30,7 +32,12 @@ const dbConfig = defineConfig({
         paths: ['database/migrations'],
       },
 
-      schemaGeneration: { enabled: false },
+      schemaGeneration: {
+        enabled: env.get('NODE_ENV') === 'development',
+        outputPath: 'database/schema.ts',
+        rulesPaths: ['./database/schema_rules.js'],
+        excludeTables: TABLES_WITHOUT_MODEL,
+      },
     },
   },
 })

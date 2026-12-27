@@ -404,13 +404,13 @@ export interface Api {
     body: {
       weeklyMinutes?: number | string | null
       subjectId: string
-      version: number | string
       teachers: Array<{
         id?: string | null
         startsOn?: string | null
         endsOn?: string | null
         teacherId: string
       }>
+      version: number | string
       groupIds: Array<string>
     }
     response: null
@@ -763,16 +763,16 @@ export interface Api {
       from?: string | null
       notThese?: Array<string> | null
       person: {
-        usageName?: string | null
         nationalNumber?: string | null
         birthPlace?: string | null
         contactEmail?: string | null
+        isContactConfidential?: boolean | number | string | null
         phone?: string | null
         postalAddress?: string | null
-        isContactConfidential?: boolean | number | string | null
-        lastName: string
-        firstName: string
+        usageName?: string | null
         birthDate: string
+        firstName: string
+        lastName: string
       }
     }
     response: {
@@ -890,7 +890,7 @@ export interface Api {
     url: '/api/years/:id/groups'
     params: { id: string | number }
     query: {}
-    body: { kind: 'class' | 'group'; name: string; levelId: string | null }
+    body: { kind: 'class' | 'group'; levelId: string | null; name: string }
     response: { id: string }
   }
   'groups.index': {
@@ -978,7 +978,7 @@ export interface Api {
     url: '/api/groups/:id'
     params: { id: string | number }
     query: {}
-    body: { name?: string | null; levelId?: string | null }
+    body: { levelId?: string | null; name?: string | null }
     response: null
   }
   'guardians.add': {
@@ -988,13 +988,13 @@ export interface Api {
     query: {}
     body: {
       person?: {
-        usageName?: string | null
         contactEmail?: string | null
+        isContactConfidential?: boolean | number | string | null
         phone?: string | null
         postalAddress?: string | null
-        isContactConfidential?: boolean | number | string | null
-        lastName: string
+        usageName?: string | null
         firstName: string
+        lastName: string
       } | null
       personId?: string | null
       from: string
@@ -1712,9 +1712,9 @@ export interface Api {
       groupIds?: Array<string> | null
       roomIds?: Array<string> | null
       teacherIds?: Array<string> | null
-      slotCount?: number | string | null
-      roomTypeId?: string | null
       isLocked?: boolean | number | string | null
+      roomTypeId?: string | null
+      slotCount?: number | string | null
       version: number | string
     }
     response: { isUnplaced: boolean }
@@ -2253,16 +2253,16 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      lastName?: string | null
-      firstName?: string | null
-      usageName?: string | null
       birthDate?: string | null
       nationalNumber?: string | null
       birthPlace?: string | null
       contactEmail?: string | null
+      firstName?: string | null
+      isContactConfidential?: boolean | number | string | null
+      lastName?: string | null
       phone?: string | null
       postalAddress?: string | null
-      isContactConfidential?: boolean | number | string | null
+      usageName?: string | null
     }
     response: null
   }
@@ -2272,14 +2272,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      lastName?: string | null
-      firstName?: string | null
-      usageName?: string | null
       staffNumber?: string | null
       contactEmail?: string | null
+      firstName?: string | null
+      isContactConfidential?: boolean | number | string | null
+      lastName?: string | null
       phone?: string | null
       postalAddress?: string | null
-      isContactConfidential?: boolean | number | string | null
+      usageName?: string | null
     }
     response: null
   }
@@ -2549,8 +2549,8 @@ export interface Api {
     params: {}
     query: {}
     body: {
-      siteId?: string | null
       capacity?: number | string | null
+      siteId?: string | null
       typeIds?: Array<string> | null
       names: Array<string>
     }
@@ -2587,8 +2587,8 @@ export interface Api {
     body: {
       name?: string | null
       isActive?: boolean | number | string | null
-      siteId?: string | null
       capacity?: number | string | null
+      siteId?: string | null
       typeIds?: Array<string> | null
     }
     response: null
@@ -3283,13 +3283,13 @@ export interface Api {
     query: {}
     body: {
       person?: {
-        usageName?: string | null
         contactEmail?: string | null
+        isContactConfidential?: boolean | number | string | null
         phone?: string | null
         postalAddress?: string | null
-        isContactConfidential?: boolean | number | string | null
-        lastName: string
+        usageName?: string | null
         firstName: string
+        lastName: string
       } | null
       until?: string | null
       personId?: string | null
@@ -3365,9 +3365,9 @@ export interface Api {
     query: {}
     body: {
       code?: string | null
-      shortName?: string | null
       colour?: number | string | null
       isActive?: boolean | number | string | null
+      shortName?: string | null
       name: string
     }
     response: { id: string }
@@ -3403,9 +3403,9 @@ export interface Api {
     body: {
       code?: string | null
       name?: string | null
-      shortName?: string | null
       colour?: number | string | null
       isActive?: boolean | number | string | null
+      shortName?: string | null
     }
     response: null
   }

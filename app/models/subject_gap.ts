@@ -1,5 +1,4 @@
-import { column } from '@adonisjs/lucid/orm'
-import UuidModel from '#models/uuid_model'
+import { SubjectGapSchema } from '#database/schema'
 
 /**
  * - half_day, day, two_days: the gap to keep between the two subjects
@@ -13,19 +12,6 @@ export type GapKind = (typeof GAP_KINDS)[number]
 /**
  * What two subjects of the same pupils have to respect.
  */
-export default class SubjectGap extends UuidModel {
-  @column()
-  declare schoolYearId: string
-
-  @column()
-  declare subjectId: string
-
-  @column()
-  declare otherSubjectId: string
-
-  @column()
+export default class SubjectGap extends SubjectGapSchema {
   declare kind: GapKind
-
-  @column()
-  declare isRequired: boolean
 }

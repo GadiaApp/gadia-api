@@ -1,7 +1,3 @@
-import { column } from '@adonisjs/lucid/orm'
-import UuidModel from '#models/uuid_model'
+import { RoomTypeSchema } from '#database/schema'
 
-export default class RoomType extends UuidModel {
-  @column()
-  declare name: string
-}
+export default class RoomType extends RoomTypeSchema {}

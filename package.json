@@ -14,6 +14,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit",
+    "db:schema": "node ace migration:run --compact-output",
     "api:types": "node scripts/api-types.mjs",
     "test:api-types": "bash tests/api_types.sh"
   },

@@ -1,5 +1,5 @@
 import { column } from '@adonisjs/lucid/orm'
-import UuidModel from '#models/uuid_model'
+import { ImportFileSchema } from '#database/schema'
 import type { Columns, ImportKind } from '#services/import/columns'
 import type { OfficialKind } from '#services/import/official/closed_list'
 import { openContent, sealContent } from '#services/import/sealed_content'
@@ -19,23 +19,12 @@ const openJson = (sealed: string) =>
  * A file of an import. It stays in the database, not with the other files: these
  * are kept for some days after they are removed.
  */
-export default class ImportFile extends UuidModel {
-  @column()
-  declare importId: string
-
-  @column()
-  declare uploaderId: string
-
-  @column()
-  declare name: string
-
-  @column()
+export default class ImportFile extends ImportFileSchema {
   declare kind: ImportKind | OfficialKind
 
   /**
    * Only in an official file
    */
-  @column()
   declare schoolCode: string | null
 
   /**
@@ -48,9 +37,6 @@ export default class ImportFile extends UuidModel {
     consume: (sealed?: Buffer) => sealed && openContent(sealed),
   })
   declare content: Buffer
-
-  @column()
-  declare rowCount: number
 
   /**
    * Encrypted: a file without headers starts with a person.

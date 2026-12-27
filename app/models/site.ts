@@ -1,10 +1,3 @@
-import { column } from '@adonisjs/lucid/orm'
-import UuidModel from '#models/uuid_model'
+import { SiteSchema } from '#database/schema'
 
-export default class Site extends UuidModel {
-  @column()
-  declare name: string
-
-  @column()
-  declare address: string | null
-}
+export default class Site extends SiteSchema {}
