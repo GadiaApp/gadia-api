@@ -2260,7 +2260,7 @@ export interface Api {
     method: 'GET'
     url: '/api/groups/:id/schedule'
     params: { id: string | number }
-    query: {}
+    query: { from: string; to: string }
     body: {}
     response: {
       closures: Array<{
@@ -2378,7 +2378,7 @@ export interface Api {
     method: 'GET'
     url: '/api/rooms/:id/schedule'
     params: { id: string | number }
-    query: {}
+    query: { from: string; to: string }
     body: {}
     response: {
       closures: Array<{
@@ -2480,7 +2480,7 @@ export interface Api {
     method: 'GET'
     url: '/api/teachers/:id/schedule'
     params: { id: string | number }
-    query: {}
+    query: { from: string; to: string }
     body: {}
     response: {
       closures: Array<{
