@@ -54,6 +54,9 @@ const columnsOf = ({ state, lateMinutes, exit }: Noted) => ({
 const isSame = (one: Noted, other: Noted) =>
   JSON.stringify(columnsOf(one)) === JSON.stringify(columnsOf(other))
 
+const isOfDay = ({ deviceTime }: Sending, { heldOn }: Occurrence) =>
+  today(undefined, DateTime.fromISO(deviceTime)) === heldOn
+
 /**
  * Every change of pupils takes them in this order: two of them wait for each other, and
  * never block each other.
@@ -108,7 +111,7 @@ export default class RollCallWriter {
    * they came after the list was read, stays without a line: nobody is present by mistake.
    */
   async finish(lessonId: string, sending: Sending, sent: PupilEntry[]): Promise<SendingOutcome> {
-    const { lesson, reach, isLate } = await this.open(lessonId, lateReachOf)
+    const { lesson, reach, isLate } = await this.open(lessonId, sending)
     const entries = inOrder(sent)
     const digest = digestOf('list', entries)
     const known = await this.findSending(sending.id, lessonId, digest)
@@ -154,10 +157,10 @@ export default class RollCallWriter {
    * not, but all wait for the end of a change of the timetable, which locks the year: it
    * would not know that the pupils have just been called.
    *
-   * With "openLate", the teacher of a past lesson is let in to send the first list, when no
-   * other right gives them the whole lesson.
+   * With a list, the teacher of a past lesson is let in to send the one that they made on the
+   * day, when no other right gives them the whole lesson.
    */
-  private async open(lessonId: string, openLate?: typeof lateReachOf): Promise<Opened> {
+  private async open(lessonId: string, list?: Sending): Promise<Opened> {
     await this.trx.rawQuery(
       `select from school_years
        where id = (select school_year_id from occurrences where id = ?) for key share`,
@@ -170,17 +173,21 @@ export default class RollCallWriter {
     if (!lesson) throw new LessonNotFound()
     await lesson.load('teachers')
     const usual = await reachOf(lesson, this.rights, this.trx)
-    const isEnough = usual && (usual.isWhole || (await this.isFinished(lessonId)))
-    const late = isEnough ? null : await openLate?.(lesson, this.rights, this.trx)
+    const call = await RollCall.findBy({ occurrenceId: lessonId }, { client: this.trx })
+    const isCorrection =
+      !!call?.finishedAt && !(list && this.isLateAuthor(lesson, call) && isOfDay(list, lesson))
+    const isEnough = usual && (usual.isWhole || isCorrection)
+    const late = isEnough || !list ? null : await lateReachOf(lesson, this.rights, this.trx)
     const reach = late ?? usual
     if (!reach) throw new LessonNotFound()
     this.grants = reach.grants
     return { lesson, reach, isLate: !!late }
   }
 
-  private async isFinished(occurrenceId: string) {
-    const call = await RollCall.findBy({ occurrenceId }, { client: this.trx })
-    return !!call?.finishedAt
+  /** The person has finished this roll call after its day */
+  private isLateAuthor({ heldOn }: Occurrence, { finishedAt, finishedBy }: RollCall) {
+    const wasLate = finishedAt !== null && today(undefined, finishedAt) > heldOn
+    return wasLate && finishedBy === this.rights.personId
   }
 
   private checkOpen(lesson: Occurrence) {
@@ -192,12 +199,9 @@ export default class RollCallWriter {
    * After the day of the lesson comes the first list, then only the corrections that its author
    * made on the same day: when the list itself was late, they waited with it.
    */
-  private checkLate({ heldOn }: Occurrence, call: RollCall, { deviceTime }: Sending) {
-    const { finishedAt, finishedBy } = call
-    const wasLate = finishedAt !== null && today(undefined, finishedAt) > heldOn
-    const isCorrection = wasLate && finishedBy === this.rights.personId
-    if (finishedAt !== null && !isCorrection) throw new RollCallFinished()
-    if (today(undefined, DateTime.fromISO(deviceTime)) !== heldOn) throw new RollCallOtherDay()
+  private checkLate(lesson: Occurrence, call: RollCall, list: Sending) {
+    if (call.finishedAt !== null && !this.isLateAuthor(lesson, call)) throw new RollCallFinished()
+    if (!isOfDay(list, lesson)) throw new RollCallOtherDay()
   }
 
   private async findSending(id: string, lessonId: string, digest: string) {

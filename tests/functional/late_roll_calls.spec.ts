@@ -145,6 +145,24 @@ test.group('Roll calls | received another day', (group) => {
     assert.deepEqual(states, { Léa: 'absent', Nina: 'present' })
   })
 
+  test('are corrected whole by a teacher who was lent one level', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    await waitUntil(client, day, TUESDAY)
+    await finish(day.teacher, day.maths.id, madeInClass(listOf(day)))
+    const { second } = await separateLevels(day)
+    const { person } = await signInStaff(client, 'school_life', [second.id])
+    await lendRights(person.id, day.martin.id, 'attendance.correct')
+    await waitUntil(client, day, TUESDAY)
+    await Enrolment.query().where('pupilId', day.lea.id).update({ groupId: day.classOfPaul.id })
+    const correction = madeInClass([entry(day.lea.id, 'present', { seen: 1 })])
+    const { ignored } = await finish(day.teacher, day.maths.id, correction)
+    assert.deepEqual(ignored, [])
+    const states = await day.statesOf(day.school.browser)
+    assert.equal(states['Léa'], 'present')
+    const now = sending([entry(day.pupilOfMartin.id, 'absent', { seen: 1 })])
+    await finish(day.teacher, day.maths.id, now)
+  })
+
   test('do not take away a lent right to correct', async ({ client, assert }) => {
     const day = await openRollCall(client)
     await finish(day.teacher, day.maths.id, madeInClass(listOf(day)))
