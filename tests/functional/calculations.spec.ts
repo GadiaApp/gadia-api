@@ -21,7 +21,7 @@ import { onSchoolDay } from '#tests/helpers/school_day'
 import { createDraft, HOUR, placeLesson } from '#tests/helpers/timetables'
 
 const LEVELS = Object.fromEntries(PREFERENCES.map((code) => [code, 2]))
-const INPUT = { maxSeconds: 60, levels: LEVELS }
+const INPUT = { maxSeconds: 60, levels: LEVELS, keeps: 'locked' }
 
 /**
  * Asks for news once, as the job does
@@ -120,17 +120,58 @@ test.group('Calculations', (group) => {
     assert.closeTo(next.startsAt - Date.now(), 3000, 1500)
   })
 
+  test('keeps every placed lesson when somebody asks for it', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, browser, calculationsUrl, list } = await setup(client, cleanup)
+    const [first] = await list()
+    const lesson = await placeLesson(first.id, 540, 595)
+    await lesson.merge({ isLocked: false }).save()
+    const locksOf = async (keeps: string) => {
+      const { id } = await dataOf(browser, 'POST', calculationsUrl, { ...INPUT, keeps })
+      await follow(id)
+      const { length } = solver.calculations.get(id)!.problem.locks
+      assert.isNull(await codeOf(browser, 'DELETE', `/api/calculations/${id}`))
+      return length
+    }
+    assert.equal(await locksOf('locked'), 0)
+    assert.equal(await locksOf('placed'), 1)
+    const { isLocked } = await Lesson.findOrFail(first.id)
+    assert.isFalse(isLocked)
+  })
+
+  test('tells who started it and when the best timetables came', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, browser, url, launch, manager } = await setup(client, cleanup)
+    const id = await launch()
+    await follow(id)
+    for (const count of [3, 3, 2]) {
+      solver.state.unplacedCount = count
+      await follow(id)
+    }
+    const { author, bests } = await dataOf(browser, 'GET', `${url}/calculation`)
+    assert.equal(author.id, manager.id)
+    assert.deepEqual(
+      bests.map((best: any) => best.unplacedCount),
+      [3, 2]
+    )
+    const { busy } = await dataOf(browser, 'GET', '/api/solver')
+    assert.equal(busy.author.id, manager.id)
+    assert.equal(busy.maxSeconds, 60)
+  })
+
   test('accepts one calculation at a time', async ({ client, assert, cleanup }) => {
     const { browser, calculationsUrl, launch } = await setup(client, cleanup)
     await launch()
     assert.equal(await codeOf(browser, 'POST', calculationsUrl, INPUT), 'E_CALCULATION_OPEN')
-    const { isSet, problem, mostSeconds, busyTimetableId } = await dataOf(
-      browser,
-      'GET',
-      '/api/solver'
-    )
+    const { isSet, problem, mostSeconds, busy } = await dataOf(browser, 'GET', '/api/solver')
     assert.deepEqual([isSet, problem, mostSeconds], [true, null, 600])
-    assert.isNotNull(busyTimetableId)
+    assert.isNotNull(busy)
   })
 
   test('sends nothing while something is missing', async ({ client, assert, cleanup }) => {

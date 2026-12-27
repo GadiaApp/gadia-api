@@ -2,6 +2,7 @@ import { belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import type { SolverOutcome, SolverStage } from '#contracts/solver'
 import { CalculationSchema } from '#database/schema'
+import Person from '#models/person'
 import Timetable from '#models/timetable'
 import type { Fingerprints, LeftOut } from '#services/solver/draft_problem'
 import type { Finding } from '#services/solver/findings'
@@ -52,6 +53,14 @@ export type CalculationFailure =
   | 'UNEXPECTED'
 
 /**
+ * A better timetable, found during the calculation
+ */
+export interface Best {
+  foundAt: string
+  unplacedCount: number
+}
+
+/**
  * The driver would write a list as an array of PostgreSQL
  */
 const jsonColumn = () =>
@@ -85,6 +94,9 @@ export default class Calculation extends CalculationSchema {
   declare silentSince: CalculationSchema['silentSince']
 
   @jsonColumn()
+  declare bests: Best[]
+
+  @jsonColumn()
   declare names: NameRow[] | null
 
   @jsonColumn()
@@ -98,6 +110,9 @@ export default class Calculation extends CalculationSchema {
 
   @jsonColumn()
   declare findings: Finding[] | null
+
+  @belongsTo(() => Person, { foreignKey: 'authorId' })
+  declare author: BelongsTo<typeof Person>
 
   @belongsTo(() => Timetable)
   declare timetable: BelongsTo<typeof Timetable>

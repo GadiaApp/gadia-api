@@ -37,6 +37,7 @@ type News = Partial<
 
 const expand = promisify(gunzip)
 
+const MOST_BESTS = 20
 const PAUSE_SECONDS = 3
 const LONGEST_PAUSE_SECONDS = 60
 const MOST_SILENCE = { minutes: 30 }
@@ -157,6 +158,13 @@ export default class CalculationFollower {
         await this.close(row, news)
         return true
       }
+      const { unplacedCount } = news
+      const isBetter =
+        typeof unplacedCount === 'number' && unplacedCount !== row.bests.at(-1)?.unplacedCount
+      if (isBetter)
+        row.bests = [...row.bests, { foundAt: this.now.toUTC().toISO()!, unplacedCount }].slice(
+          -MOST_BESTS
+        )
       const state = row.state === 'stopping' ? 'stopping' : (news.state ?? row.state)
       await row.merge({ ...news, state, turn: turn + 1 }).save()
       await FollowCalculationJob.dispatch({ calculationId: id, turn: row.turn })

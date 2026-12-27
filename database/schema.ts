@@ -99,10 +99,12 @@ export class AlertSchema extends UuidModel {
 }
 
 export class CalculationSchema extends UuidModel {
-  static $columns = ['authorId', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
+  static $columns = ['authorId', 'bests', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
   $columns = CalculationSchema.$columns
   @column()
   declare authorId: string
+  @column()
+  declare bests: any
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()

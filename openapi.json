@@ -2393,9 +2393,13 @@
                         "type": "string"
                       }
                     ]
+                  },
+                  "keeps": {
+                    "type": "string",
+                    "enum": ["locked", "placed"]
                   }
                 },
-                "required": ["levels", "maxSeconds"]
+                "required": ["levels", "maxSeconds", "keeps"]
               }
             }
           }
@@ -2535,6 +2539,36 @@
                           ],
                           "nullable": true
                         },
+                        "bests": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "foundAt": {
+                                "type": "string"
+                              },
+                              "unplacedCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["foundAt", "unplacedCount"]
+                          }
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "firstName", "lastName"]
+                        },
                         "startedAt": {
                           "type": "string"
                         },
@@ -2662,6 +2696,8 @@
                         "maxSeconds",
                         "outcome",
                         "failure",
+                        "bests",
+                        "author",
                         "startedAt",
                         "endedAt",
                         "isSilent",
@@ -3047,6 +3083,36 @@
                               ],
                               "nullable": true
                             },
+                            "bests": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "foundAt": {
+                                    "type": "string"
+                                  },
+                                  "unplacedCount": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["foundAt", "unplacedCount"]
+                              }
+                            },
+                            "author": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "firstName", "lastName"]
+                            },
                             "startedAt": {
                               "type": "string"
                             },
@@ -3174,6 +3240,8 @@
                             "maxSeconds",
                             "outcome",
                             "failure",
+                            "bests",
+                            "author",
                             "startedAt",
                             "endedAt",
                             "isSilent",
@@ -3278,8 +3346,35 @@
                                 "previousChanges"
                               ]
                             },
-                            "busyTimetableId": {
-                              "type": "string",
+                            "busy": {
+                              "type": "object",
+                              "properties": {
+                                "timetableId": {
+                                  "type": "string"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startedAt": {
+                                  "type": "string"
+                                },
+                                "maxSeconds": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
                               "nullable": true
                             },
                             "isSet": {
@@ -3296,13 +3391,7 @@
                               "enum": [null]
                             }
                           },
-                          "required": [
-                            "levels",
-                            "busyTimetableId",
-                            "isSet",
-                            "problem",
-                            "mostSeconds"
-                          ]
+                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
                         },
                         {
                           "type": "object",
@@ -3346,8 +3435,35 @@
                                 "previousChanges"
                               ]
                             },
-                            "busyTimetableId": {
-                              "type": "string",
+                            "busy": {
+                              "type": "object",
+                              "properties": {
+                                "timetableId": {
+                                  "type": "string"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startedAt": {
+                                  "type": "string"
+                                },
+                                "maxSeconds": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
                               "nullable": true
                             },
                             "isSet": {
@@ -3362,13 +3478,7 @@
                               "type": "number"
                             }
                           },
-                          "required": [
-                            "levels",
-                            "busyTimetableId",
-                            "isSet",
-                            "problem",
-                            "mostSeconds"
-                          ]
+                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
                         },
                         {
                           "type": "object",
@@ -3412,8 +3522,35 @@
                                 "previousChanges"
                               ]
                             },
-                            "busyTimetableId": {
-                              "type": "string",
+                            "busy": {
+                              "type": "object",
+                              "properties": {
+                                "timetableId": {
+                                  "type": "string"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startedAt": {
+                                  "type": "string"
+                                },
+                                "maxSeconds": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
                               "nullable": true
                             },
                             "isSet": {
@@ -3428,13 +3565,7 @@
                               "enum": [null]
                             }
                           },
-                          "required": [
-                            "levels",
-                            "busyTimetableId",
-                            "isSet",
-                            "problem",
-                            "mostSeconds"
-                          ]
+                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
                         }
                       ]
                     }
@@ -25496,6 +25627,23 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keeps": {
+                    "type": "string",
+                    "enum": ["locked", "placed", null],
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Answer",

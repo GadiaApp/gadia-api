@@ -463,6 +463,7 @@ export interface Api {
         previousChanges: number | string
       }
       maxSeconds: number | string
+      keeps: 'locked' | 'placed'
     }
     response: { id: string }
   }
@@ -492,6 +493,8 @@ export interface Api {
         | 'UNEXPECTED'
         | 'UNREACHABLE'
         | null
+      bests: Array<{ foundAt: string; unplacedCount: number }>
+      author: { id: string; firstName: string; lastName: string }
       startedAt: string
       endedAt: string | null
       isSilent: boolean
@@ -641,6 +644,8 @@ export interface Api {
           | 'UNEXPECTED'
           | 'UNREACHABLE'
           | null
+        bests: Array<{ foundAt: string; unplacedCount: number }>
+        author: { id: string; firstName: string; lastName: string }
         startedAt: string
         endedAt: string | null
         isSilent: boolean
@@ -711,7 +716,12 @@ export interface Api {
             roomStability: number
             previousChanges: number
           }
-          busyTimetableId: string | null
+          busy: {
+            timetableId: string
+            author: { id: string; firstName: string; lastName: string }
+            startedAt: string
+            maxSeconds: number
+          } | null
           isSet: boolean
           problem: null
           mostSeconds: null
@@ -727,7 +737,12 @@ export interface Api {
             roomStability: number
             previousChanges: number
           }
-          busyTimetableId: string | null
+          busy: {
+            timetableId: string
+            author: { id: string; firstName: string; lastName: string }
+            startedAt: string
+            maxSeconds: number
+          } | null
           isSet: boolean
           problem: null
           mostSeconds: number
@@ -743,7 +758,12 @@ export interface Api {
             roomStability: number
             previousChanges: number
           }
-          busyTimetableId: string | null
+          busy: {
+            timetableId: string
+            author: { id: string; firstName: string; lastName: string }
+            startedAt: string
+            maxSeconds: number
+          } | null
           isSet: boolean
           problem: string
           mostSeconds: null
@@ -4821,7 +4841,7 @@ export interface Api {
     url: '/api/timetables/:id/solver-check'
     params: { id: string | number }
     query: {}
-    body: {}
+    body: { keeps?: 'locked' | 'placed' | null }
     response: {
       missing: Array<{
         code:

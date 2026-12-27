@@ -57,7 +57,7 @@ export default class CalculationsController {
     const calculation = await findCalculation(params.id)
     if (calculation.state !== 'finished') throw new CalculationClosed()
     return {
-      calculation: describeCalculation(calculation),
+      calculation: await describeCalculation(calculation),
       ...(await compareResult(calculation)),
     }
   }
