@@ -1,9 +1,11 @@
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import testUtils from '@adonisjs/core/services/test_utils'
+import Account from '#models/account'
 import Delegation from '#models/delegation'
 import Enrolment from '#models/enrolment'
 import RollCall from '#models/roll_call'
+import { MONDAY } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
 import { lendRights } from '#tests/helpers/loans'
 import { listAccesses } from '#tests/helpers/logs'
@@ -27,6 +29,12 @@ const NEXT_TUESDAY = '2026-10-13'
 const FINISHED = 'E_ROLL_CALL_FINISHED'
 
 const listOf = (day: RollCallDay) => [entry(day.lea.id, 'absent'), entry(day.pupilOfMartin.id)]
+
+/** A list made during the lesson, whatever the day when it leaves the device */
+const madeInClass = (pupils: object[]) => ({
+  ...sending(pupils),
+  deviceTime: `${MONDAY}T08:30:00Z`,
+})
 
 const url = ({ maths }: RollCallDay) => `/api/occurrences/${maths.id}/roll-call`
 
@@ -82,12 +90,12 @@ test.group('Roll calls | received another day', (group) => {
 
   test('leave what the school life has noted meanwhile', async ({ client, assert }) => {
     const day = await openRollCall(client)
-    const { pupils: _pupils, ...rest } = sending([])
+    const { pupils: _pupils, ...rest } = madeInClass([])
     const { pupilId, ...late } = entry(day.lea.id, 'late')
     const noted = `${url(day)}/pupils/${pupilId}`
     assert.isNull(await codeOf(day.school.browser, 'PUT', noted, { ...rest, ...late }))
     await waitUntil(client, day, TUESDAY)
-    const { kept } = await finish(day.teacher, day.maths.id, sending(listOf(day)))
+    const { kept } = await finish(day.teacher, day.maths.id, madeInClass(listOf(day)))
     assert.deepEqual(kept, [day.lea.id])
     const states = await day.statesOf(day.school.browser)
     assert.deepEqual(states, { Léa: 'late', Nina: 'present' })
@@ -97,7 +105,7 @@ test.group('Roll calls | received another day', (group) => {
     const day = await openRollCall(client)
     await waitUntil(client, day, TUESDAY)
     assert.equal(await codeOf(day.teacher, 'GET', url(day)), 'E_LESSON_NOT_FOUND')
-    const { pupils: _pupils, ...rest } = sending([])
+    const { pupils: _pupils, ...rest } = madeInClass([])
     const { pupilId, ...absent } = entry(day.lea.id, 'absent')
     const noted = `${url(day)}/pupils/${pupilId}`
     const code = await codeOf(day.teacher, 'PUT', noted, { ...rest, ...absent })
@@ -111,7 +119,7 @@ test.group('Roll calls | received another day', (group) => {
     const choice = { teacherId: day.ali.id, absentId: day.martin.id }
     assert.isNull(await day.act('PUT', day.maths, 'substitute', choice))
     await waitUntil(client, day, TUESDAY)
-    const body = sending(listOf(day))
+    const body = madeInClass(listOf(day))
     const zoe = await signInAs(client, day.zoe.id)
     for (const browser of [zoe, day.teacher])
       assert.equal(await refusalOf(browser, day.maths.id, body), 'E_LESSON_NOT_FOUND')
@@ -122,7 +130,7 @@ test.group('Roll calls | received another day', (group) => {
     const day = await openRollCall(client, '07:30')
     assert.isNull(await day.act('PUT', day.maths, 'cancellation'))
     await waitUntil(client, day, TUESDAY)
-    const body = sending(listOf(day))
+    const body = madeInClass(listOf(day))
     assert.equal(await refusalOf(day.teacher, day.maths.id, body), 'E_LESSON_CANCELLED')
   })
 
@@ -132,20 +140,20 @@ test.group('Roll calls | received another day', (group) => {
     const { person } = await signInStaff(client, 'school_life', [first.id])
     await lendRights(person.id, day.martin.id, 'attendance.correct')
     await waitUntil(client, day, TUESDAY)
-    await finish(day.teacher, day.maths.id, sending(listOf(day)))
+    await finish(day.teacher, day.maths.id, madeInClass(listOf(day)))
     const states = await day.statesOf(day.school.browser)
     assert.deepEqual(states, { Léa: 'absent', Nina: 'present' })
   })
 
   test('do not take away a lent right to correct', async ({ client, assert }) => {
     const day = await openRollCall(client)
-    await finish(day.teacher, day.maths.id, sending(listOf(day)))
+    await finish(day.teacher, day.maths.id, madeInClass(listOf(day)))
     const { second } = await separateLevels(day)
     const { person } = await signInStaff(client, 'school_life', [second.id])
     await lendRights(person.id, day.martin.id, 'attendance.correct')
     await waitUntil(client, day, TUESDAY)
     await Enrolment.query().where('pupilId', day.lea.id).update({ groupId: day.classOfPaul.id })
-    const again = sending([entry(day.pupilOfMartin.id, 'absent', { seen: 1 })])
+    const again = madeInClass([entry(day.pupilOfMartin.id, 'absent', { seen: 1 })])
     await finish(day.teacher, day.maths.id, again)
     const states = await day.statesOf(day.school.browser)
     assert.equal(states['Nina'], 'absent')
@@ -153,13 +161,13 @@ test.group('Roll calls | received another day', (group) => {
 
   test('never replace a note, even with the right version', async ({ client, assert }) => {
     const day = await openRollCall(client)
-    const { pupils: _pupils, ...rest } = sending([])
+    const { pupils: _pupils, ...rest } = madeInClass([])
     const { pupilId, ...late } = entry(day.lea.id, 'late')
     const noted = `${url(day)}/pupils/${pupilId}`
     assert.isNull(await codeOf(day.school.browser, 'PUT', noted, { ...rest, ...late }))
     await waitUntil(client, day, TUESDAY)
     const list = [entry(day.lea.id, 'present', { seen: 1 }), entry(day.pupilOfMartin.id)]
-    const { kept } = await finish(day.teacher, day.maths.id, sending(list))
+    const { kept } = await finish(day.teacher, day.maths.id, madeInClass(list))
     assert.deepEqual(kept, [day.lea.id])
     const states = await day.statesOf(day.school.browser)
     assert.deepEqual(states, { Léa: 'late', Nina: 'present' })
@@ -170,10 +178,50 @@ test.group('Roll calls | received another day', (group) => {
     const loan = await lendRights(day.martin.id, day.zoe.id, 'attendance.call')
     await waitUntil(client, day, TUESDAY)
     const zoe = await signInAs(client, day.zoe.id)
-    const body = sending(listOf(day))
+    const body = madeInClass(listOf(day))
     await Delegation.query().where('id', loan.id).update({ startsOn: TUESDAY })
     assert.equal(await refusalOf(zoe, day.maths.id, body), 'E_LESSON_NOT_FOUND')
     await Delegation.query().where('id', loan.id).update({ startsOn: '2026-10-05' })
     await finish(zoe, day.maths.id, body)
+  })
+
+  test('are refused when they were made on another day', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    await waitUntil(client, day, TUESDAY)
+    const body = sending(listOf(day))
+    assert.equal(await refusalOf(day.teacher, day.maths.id, body), 'E_ROLL_CALL_OTHER_DAY')
+    assert.isNull(await RollCall.first())
+  })
+
+  test('take in the correction that their author made on the day', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const first = sending(listOf(day))
+    const correct = (seen: number) => sending([entry(day.lea.id, 'present', { seen })])
+    const [correction, second] = [correct(1), correct(1)]
+    await waitUntil(client, day, TUESDAY)
+    await finish(day.teacher, day.maths.id, first)
+    const { kept: none } = await finish(day.teacher, day.maths.id, correction)
+    assert.deepEqual(none, [])
+    const states = await day.statesOf(day.school.browser)
+    assert.deepEqual(states, { Léa: 'present', Nina: 'present' })
+
+    const { pupils: _pupils, ...rest } = sending([])
+    const { pupilId, ...late } = entry(day.lea.id, 'late', { seen: 2 })
+    const noted = `${url(day)}/pupils/${pupilId}`
+    assert.isNull(await codeOf(day.school.browser, 'PUT', noted, { ...rest, ...late }))
+    const again = { ...second, pupils: [entry(day.lea.id, 'absent', { seen: 3 })] }
+    const { kept } = await finish(day.teacher, day.maths.id, again)
+    assert.deepEqual(kept, [day.lea.id])
+    const made = sending([entry(day.pupilOfMartin.id, 'absent', { seen: 1 })])
+    assert.equal(await refusalOf(day.teacher, day.maths.id, made), 'E_ROLL_CALL_OTHER_DAY')
+  })
+
+  test('are never written under the name of somebody else', async ({ client, assert }) => {
+    const day = await openRollCall(client)
+    const body = { ...sending(listOf(day)), login: 'somebody.else' }
+    assert.equal(await refusalOf(day.teacher, day.maths.id, body), 'E_OTHER_PERSON')
+    assert.isNull(await RollCall.first())
+    const { login } = await Account.findByOrFail('personId', day.martin.id)
+    await finish(day.teacher, day.maths.id, { ...body, login })
   })
 })

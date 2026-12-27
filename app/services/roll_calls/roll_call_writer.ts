@@ -7,6 +7,7 @@ import {
   AttendanceInvalid,
   LessonNotBegun,
   RollCallFinished,
+  RollCallOtherDay,
   RollCallPartial,
   SendingKnown,
 } from '#exceptions/attendance_exceptions'
@@ -18,7 +19,7 @@ import AttendanceChange from '#models/attendance_change'
 import Occurrence from '#models/occurrence'
 import RollCall from '#models/roll_call'
 import RollCallSubmission from '#models/roll_call_submission'
-import { schoolTime } from '#services/calendar'
+import { schoolTime, today } from '#services/calendar'
 import { hasBegun } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
 import { lateReachOf, reachOf, type Reach } from '#services/roll_calls/reach'
@@ -117,7 +118,7 @@ export default class RollCallWriter {
 
     const call = await this.findCall(lessonId)
     const isFirst = call.finishedAt === null
-    if (isLate && !isFirst) throw new RollCallFinished()
+    if (isLate) this.checkLate(lesson, call, sending)
     if (isFirst && !reach.isWhole) throw new RollCallPartial()
     const { personId } = this.rights
     if (isFirst) await call.merge({ finishedAt: DateTime.now(), finishedBy: personId }).save()
@@ -187,6 +188,18 @@ export default class RollCallWriter {
     if (!hasBegun(lesson, schoolTime())) throw new LessonNotBegun()
   }
 
+  /**
+   * After the day of the lesson comes the first list, then only the corrections that its author
+   * made on the same day: when the list itself was late, they waited with it.
+   */
+  private checkLate({ heldOn }: Occurrence, call: RollCall, { deviceTime }: Sending) {
+    const { finishedAt, finishedBy } = call
+    const wasLate = finishedAt !== null && today(undefined, finishedAt) > heldOn
+    const isCorrection = wasLate && finishedBy === this.rights.personId
+    if (finishedAt !== null && !isCorrection) throw new RollCallFinished()
+    if (today(undefined, DateTime.fromISO(deviceTime)) !== heldOn) throw new RollCallOtherDay()
+  }
+
   private async findSending(id: string, lessonId: string, digest: string) {
     const sent = await RollCallSubmission.find(id, { client: this.trx })
     if (!sent) return null
@@ -209,8 +222,8 @@ export default class RollCallWriter {
 
   /**
    * Returns the pupils whose former note stays. The first list of a roll call is not a change,
-   * but what comes before or after it is. A late list never replaces a note, whatever version
-   * it claims to have seen.
+   * but what comes before or after it is. A late list only replaces what its author has noted,
+   * whatever version it claims to have seen.
    */
   private async merge(
     call: RollCall,
@@ -252,7 +265,8 @@ export default class RollCallWriter {
       const { pupilId: _pupil, seen, ...after } = entry
       const before = describeNoted(row)
       if (isSame(before, after)) continue
-      const isApplied = !isLate && seen === row.version
+      const isAllowed = !isLate || (!isFirst && row.notedBy === authorId)
+      const isApplied = isAllowed && seen === row.version
       changes.push({ attendanceId: row.id, authorId, before, after, isApplied })
       if (!isApplied) {
         kept.push(entry.pupilId)

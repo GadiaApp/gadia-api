@@ -32,6 +32,7 @@ const sending = () => ({
 export const rollCallValidator = vine.create({
   params: vine.object({ id: id() }),
   ...sending(),
+  login: vine.string().maxLength(255).optional(),
   pupils: vine
     .array(vine.object({ pupilId: id(), ...noted() }))
     .distinct('pupilId')

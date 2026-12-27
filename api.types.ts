@@ -4162,6 +4162,7 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      login?: string | null
       id: string
       pupils: Array<{
         pupilId: string
