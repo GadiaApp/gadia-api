@@ -1,7 +1,7 @@
 import type Calculation from '#models/calculation'
 import DayGrid from '#services/day_grid'
 import { readProblem } from '#services/solver/draft_check'
-import type { Fingerprints } from '#services/solver/draft_problem'
+import type { Fingerprints, ProblemSource } from '#services/solver/draft_problem'
 import type { FoundPlaces } from '#services/solver/found_grid'
 import { measureGrid } from '#services/solver/grid_figures'
 import { listActors } from '#services/week_board/actors'
@@ -60,9 +60,29 @@ function findChanges(former: Fingerprints, current: Fingerprints) {
   }
 }
 
-function countLevels(issues: Issue[]) {
+export function countLevels(issues: Issue[]) {
   const count = (level: IssueLevel) => issues.filter((issue) => issue.level === level).length
   return { conflict: count('conflict'), required: count('required'), wished: count('wished') }
+}
+
+/**
+ * What a draft becomes with other places, and every rule of Gadia that is then
+ * broken.
+ */
+export function tryPlaces(
+  period: { startsOn: string; endsOn: string },
+  { data, people, enrolments, teachings, rooms }: ProblemSource,
+  places: FoundPlaces
+) {
+  const known = new Set(rooms.map(({ id }) => id))
+  const moves = planMoves(data.lessons, new DayGrid(data.slots), known, places)
+  const lessons = data.lessons.map((lesson) => ({ ...lesson, ...moves.get(lesson.id) }))
+  const moved = people.map((one) => ({
+    ...one,
+    roomIds: moves.get(one.id)?.roomIds ?? one.roomIds,
+  }))
+  const actors = listActors(period, moved, { enrolments, teachings })
+  return { lessons, issues: new WeekBoard({ ...data, lessons, actors }).check() }
 }
 
 const isSamePlace = (a: Placement | null, b: Placement | null) =>
@@ -74,17 +94,13 @@ const isSamePlace = (a: Placement | null, b: Placement | null) =>
  */
 export async function compareResult({ timetableId, places, fingerprints }: Calculation) {
   const { timetable, source, draft } = await readProblem(timetableId)
-  const { data, people, enrolments, teachings, rooms } = source
+  const { data, people, rooms } = source
   const grid = new DayGrid(data.slots)
-  const known = new Set(rooms.map(({ id }) => id))
-  const moves = planMoves(data.lessons, grid, known, places ?? { placed: [], unplacedIds: [] })
-  const lessons = data.lessons.map((lesson) => ({ ...lesson, ...moves.get(lesson.id) }))
-  const moved = people.map((one) => ({
-    ...one,
-    roomIds: moves.get(one.id)?.roomIds ?? one.roomIds,
-  }))
-  const actors = listActors(timetable, moved, { enrolments, teachings })
-  const issues = new WeekBoard({ ...data, lessons, actors }).check()
+  const { lessons, issues } = tryPlaces(
+    timetable,
+    source,
+    places ?? { placed: [], unplacedIds: [] }
+  )
 
   const entries = [...draft.entries, ...draft.offGrid]
   const measure = (list: BoardLesson[]) =>

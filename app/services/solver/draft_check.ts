@@ -1,20 +1,12 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { SolverProblem, SolverServiceLimits } from '#contracts/solver'
-import { SolverBusy, SolverMissing } from '#exceptions/solver_exceptions'
 import { NotDraft } from '#exceptions/timetable_exceptions'
 import Group from '#models/group'
 import Room from '#models/room'
-import DraftProblem from '#services/solver/draft_problem'
+import DraftProblem, { type ProblemSource } from '#services/solver/draft_problem'
 import { describeFinding, type Finding } from '#services/solver/findings'
-import SolverClient from '#services/solver/solver_client'
-import { type SolverSettings, solverSettings } from '#services/solver/solver_settings'
+import { oneAtATime } from '#services/solver/one_at_a_time'
 import { loadDraft } from '#services/week_board/load'
-
-/**
- * A check holds a whole draft in memory while it waits for the solver: there is
- * one at a time.
- */
-let isChecking = false
 
 const SIZES = ['sessions', 'teachers', 'groups', 'profiles', 'rooms'] as const
 
@@ -38,37 +30,54 @@ export async function readProblem(timetableId: string, client?: QueryClientContr
   return { timetable, source, draft: new DraftProblem(source) }
 }
 
-export async function prepareDraft(timetableId: string, client?: QueryClientContract) {
-  const { timetable, draft } = await readProblem(timetableId, client)
+/**
+ * - locked: the calculation can move every lesson that nobody has locked
+ * - placed: it only places the lessons that have no place
+ */
+export const KEEPS = ['locked', 'placed'] as const
+
+export type Keeps = (typeof KEEPS)[number]
+
+const lockPlaced = ({ data, ...source }: ProblemSource): ProblemSource => ({
+  ...source,
+  data: {
+    ...data,
+    lessons: data.lessons.map((lesson) => ({
+      ...lesson,
+      isLocked: lesson.isLocked || lesson.placement !== null,
+    })),
+  },
+})
+
+/**
+ * The marks of the lessons are those of the draft as it is: nothing is locked
+ * there by a calculation.
+ */
+export async function prepareDraft(
+  timetableId: string,
+  keeps: Keeps = 'locked',
+  client?: QueryClientContract
+) {
+  const { timetable, source, draft } = await readProblem(timetableId, client)
   if (timetable.state !== 'draft') throw new NotDraft()
-  return draft.build()
+  const built = draft.build()
+  if (keeps === 'locked') return built
+  const { fingerprints } = built
+  return { ...new DraftProblem(lockPlaced(source)).build(), fingerprints }
 }
 
 /**
  * Asks the solver whether the data contradict themselves. Nothing leaves while
  * something is missing. Finding nothing does not prove that a timetable exists.
  */
-export async function checkDraft(timetableId: string) {
-  const settings = solverSettings()
-  if (!settings) throw new SolverMissing()
-  if (isChecking) throw new SolverBusy()
-  isChecking = true
-  try {
-    return await askSolver(timetableId, settings)
-  } finally {
-    isChecking = false
-  }
-}
-
-async function askSolver(timetableId: string, settings: SolverSettings) {
-  const { problem, names, missing, leftOut } = await prepareDraft(timetableId)
+export const checkDraft = oneAtATime(async (client, timetableId: string, keeps: Keeps) => {
+  const { problem, names, missing, leftOut } = await prepareDraft(timetableId, keeps)
   const nothing = { missing, leftOut, tooMany: [] as Size[], findings: [] as Finding[] }
   if (missing.length > 0) return nothing
 
-  const client = new SolverClient(settings)
   const { limits } = await client.readCapabilities()
   const tooMany = findTooMany(problem, limits)
   if (tooMany.length > 0) return { ...nothing, tooMany }
   const { explanations } = await client.check(problem)
   return { ...nothing, findings: explanations.map((one) => describeFinding(names, one)) }
-}
+})

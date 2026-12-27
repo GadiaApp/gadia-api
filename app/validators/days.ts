@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import vine from '@vinejs/vine'
 import type { FieldContext } from '@vinejs/vine/types'
+import { REPAIR_SCOPES } from '#contracts/solver'
 import { day } from '#validators/day'
 
 const MOST_DAYS = 21
@@ -58,6 +59,32 @@ export const moveValidator = vine.create({
   day: day(),
   startMinute: minute(),
   roomIds: vine.array(id()).distinct().maxLength(10).optional(),
+})
+
+/**
+ * The moves of a repair, seen and accepted together
+ */
+export const movesValidator = vine.create({
+  isUrgent: vine.boolean(),
+  moves: vine
+    .array(
+      vine.object({
+        id: id(),
+        version: vine.number().withoutDecimals().positive(),
+        day: day(),
+        startMinute: minute(),
+        roomIds: vine.array(id()).distinct().maxLength(10).optional(),
+      })
+    )
+    .minLength(1)
+    .maxLength(50)
+    .distinct('id'),
+})
+
+export const dayRepairValidator = vine.create({
+  params: vine.object({ day: day() }),
+  lessonIds: vine.array(id()).distinct().minLength(1).maxLength(30),
+  scope: vine.enum(REPAIR_SCOPES),
 })
 
 export const lessonRoomsValidator = vine.create({

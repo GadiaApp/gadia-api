@@ -2411,9 +2411,13 @@
                         "type": "string"
                       }
                     ]
+                  },
+                  "keeps": {
+                    "type": "string",
+                    "enum": ["locked", "placed"]
                   }
                 },
-                "required": ["levels", "maxSeconds"]
+                "required": ["levels", "maxSeconds", "keeps"]
               }
             }
           }
@@ -2553,6 +2557,36 @@
                           ],
                           "nullable": true
                         },
+                        "bests": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "foundAt": {
+                                "type": "string"
+                              },
+                              "unplacedCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["foundAt", "unplacedCount"]
+                          }
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "firstName", "lastName"]
+                        },
                         "startedAt": {
                           "type": "string"
                         },
@@ -2680,6 +2714,8 @@
                         "maxSeconds",
                         "outcome",
                         "failure",
+                        "bests",
+                        "author",
                         "startedAt",
                         "endedAt",
                         "isSilent",
@@ -3065,6 +3101,36 @@
                               ],
                               "nullable": true
                             },
+                            "bests": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "foundAt": {
+                                    "type": "string"
+                                  },
+                                  "unplacedCount": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["foundAt", "unplacedCount"]
+                              }
+                            },
+                            "author": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "firstName", "lastName"]
+                            },
                             "startedAt": {
                               "type": "string"
                             },
@@ -3192,6 +3258,8 @@
                             "maxSeconds",
                             "outcome",
                             "failure",
+                            "bests",
+                            "author",
                             "startedAt",
                             "endedAt",
                             "isSilent",
@@ -3296,8 +3364,35 @@
                                 "previousChanges"
                               ]
                             },
-                            "busyTimetableId": {
-                              "type": "string",
+                            "busy": {
+                              "type": "object",
+                              "properties": {
+                                "timetableId": {
+                                  "type": "string"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startedAt": {
+                                  "type": "string"
+                                },
+                                "maxSeconds": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
                               "nullable": true
                             },
                             "isSet": {
@@ -3314,13 +3409,7 @@
                               "enum": [null]
                             }
                           },
-                          "required": [
-                            "levels",
-                            "busyTimetableId",
-                            "isSet",
-                            "problem",
-                            "mostSeconds"
-                          ]
+                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
                         },
                         {
                           "type": "object",
@@ -3364,8 +3453,35 @@
                                 "previousChanges"
                               ]
                             },
-                            "busyTimetableId": {
-                              "type": "string",
+                            "busy": {
+                              "type": "object",
+                              "properties": {
+                                "timetableId": {
+                                  "type": "string"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startedAt": {
+                                  "type": "string"
+                                },
+                                "maxSeconds": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
                               "nullable": true
                             },
                             "isSet": {
@@ -3380,13 +3496,7 @@
                               "type": "number"
                             }
                           },
-                          "required": [
-                            "levels",
-                            "busyTimetableId",
-                            "isSet",
-                            "problem",
-                            "mostSeconds"
-                          ]
+                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
                         },
                         {
                           "type": "object",
@@ -3430,8 +3540,35 @@
                                 "previousChanges"
                               ]
                             },
-                            "busyTimetableId": {
-                              "type": "string",
+                            "busy": {
+                              "type": "object",
+                              "properties": {
+                                "timetableId": {
+                                  "type": "string"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startedAt": {
+                                  "type": "string"
+                                },
+                                "maxSeconds": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
                               "nullable": true
                             },
                             "isSet": {
@@ -3446,13 +3583,7 @@
                               "enum": [null]
                             }
                           },
-                          "required": [
-                            "levels",
-                            "busyTimetableId",
-                            "isSet",
-                            "problem",
-                            "mostSeconds"
-                          ]
+                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
                         }
                       ]
                     }
@@ -5315,6 +5446,109 @@
         }
       }
     },
+    "/api/occurrences/moves": {
+      "post": {
+        "operationId": "day_changes.move_all",
+        "summary": "day_changes.move_all",
+        "description": "Needs the right \"timetable.change\".",
+        "tags": ["day_changes"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isUrgent": {
+                    "type": "boolean"
+                  },
+                  "moves": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "roomIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "startMinute": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "day": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["id", "startMinute", "day", "version"]
+                    }
+                  }
+                },
+                "required": ["isUrgent", "moves"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/occurrences/{id}/restore": {
       "post": {
         "operationId": "day_changes.restore",
@@ -5769,6 +6003,9 @@
                       "properties": {
                         "day": {
                           "type": "string"
+                        },
+                        "canRepair": {
+                          "type": "boolean"
                         },
                         "shownAt": {
                           "type": "string",
@@ -6268,7 +6505,15 @@
                           }
                         }
                       },
-                      "required": ["day", "shownAt", "absences", "outings", "pending", "settled"]
+                      "required": [
+                        "day",
+                        "canRepair",
+                        "shownAt",
+                        "absences",
+                        "outings",
+                        "pending",
+                        "settled"
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -19881,6 +20126,440 @@
         }
       }
     },
+    "/api/days/{day}/repairs": {
+      "post": {
+        "operationId": "repairs.day",
+        "summary": "repairs.day",
+        "description": "Needs the right \"timetable.change\".",
+        "tags": ["repairs"],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lessonIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": ["displacedSessions", "sameStudents", "wholeSchool"]
+                  }
+                },
+                "required": ["lessonIds", "scope"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "proposals": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pupilCount": {
+                                "type": "number"
+                              },
+                              "moves": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lesson": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "date": {
+                                          "type": "string"
+                                        },
+                                        "startMinute": {
+                                          "type": "number"
+                                        },
+                                        "endMinute": {
+                                          "type": "number"
+                                        },
+                                        "isCancelled": {
+                                          "type": "boolean"
+                                        },
+                                        "hasOtherTeachers": {
+                                          "type": "boolean"
+                                        },
+                                        "hasOtherRooms": {
+                                          "type": "boolean"
+                                        },
+                                        "planned": {
+                                          "type": "object",
+                                          "properties": {
+                                            "date": {
+                                              "type": "string"
+                                            },
+                                            "startMinute": {
+                                              "type": "number"
+                                            },
+                                            "endMinute": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": ["date", "startMinute", "endMinute"],
+                                          "nullable": true
+                                        },
+                                        "subject": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "shortName": {
+                                              "type": "string"
+                                            },
+                                            "colour": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": ["id", "name", "shortName", "colour"]
+                                        },
+                                        "groups": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": ["class", "group"]
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "kind", "name"]
+                                          }
+                                        },
+                                        "teachers": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "firstName": {
+                                                "type": "string"
+                                              },
+                                              "lastName": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "firstName", "lastName"]
+                                          }
+                                        },
+                                        "replacedTeachers": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "firstName": {
+                                                "type": "string"
+                                              },
+                                              "lastName": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "firstName", "lastName"]
+                                          }
+                                        },
+                                        "rooms": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["id", "name"]
+                                          }
+                                        },
+                                        "isAway": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "date",
+                                        "startMinute",
+                                        "endMinute",
+                                        "isCancelled",
+                                        "hasOtherTeachers",
+                                        "hasOtherRooms",
+                                        "planned",
+                                        "subject",
+                                        "groups",
+                                        "teachers",
+                                        "replacedTeachers",
+                                        "rooms",
+                                        "isAway"
+                                      ]
+                                    },
+                                    "version": {
+                                      "type": "number"
+                                    },
+                                    "day": {
+                                      "type": "string"
+                                    },
+                                    "startMinute": {
+                                      "type": "number"
+                                    },
+                                    "endMinute": {
+                                      "type": "number"
+                                    },
+                                    "roomIds": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "lesson",
+                                    "version",
+                                    "day",
+                                    "startMinute",
+                                    "endMinute",
+                                    "roomIds"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": ["pupilCount", "moves"]
+                          }
+                        }
+                      },
+                      "required": ["proposals"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timetables/{id}/repairs": {
+      "post": {
+        "operationId": "repairs.draft",
+        "summary": "repairs.draft",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["repairs"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": ["displacedSessions", "sameStudents", "wholeSchool"]
+                  }
+                },
+                "required": ["scope"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "group_size",
+                                  "locks_clash",
+                                  "no_lessons",
+                                  "no_slots",
+                                  "room_capacity",
+                                  "teacher_gone"
+                                ]
+                              },
+                              "ids": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["code", "ids"]
+                          }
+                        },
+                        "proposals": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "issues": {
+                                "type": "object",
+                                "properties": {
+                                  "conflict": {
+                                    "type": "number"
+                                  },
+                                  "required": {
+                                    "type": "number"
+                                  },
+                                  "wished": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["conflict", "required", "wished"]
+                              },
+                              "moves": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "version": {
+                                      "type": "number"
+                                    },
+                                    "place": {
+                                      "type": "object",
+                                      "properties": {
+                                        "week": {
+                                          "type": "string",
+                                          "enum": ["a", "b"]
+                                        },
+                                        "weekday": {
+                                          "type": "number"
+                                        },
+                                        "startMinute": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": ["weekday", "startMinute"]
+                                    },
+                                    "roomIds": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": ["id", "version", "place", "roomIds"]
+                                }
+                              }
+                            },
+                            "required": ["issues", "moves"]
+                          }
+                        }
+                      },
+                      "required": ["missing", "proposals"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/rights": {
       "get": {
         "operationId": "right_settings.index",
@@ -25055,6 +25734,23 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keeps": {
+                    "type": "string",
+                    "enum": ["locked", "placed", null],
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Answer",

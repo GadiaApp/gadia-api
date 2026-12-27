@@ -31,6 +31,12 @@ export interface ProblemSource {
   teachings: DatedLink[]
   rooms: { id: string; capacity: number | null; isActive: boolean }[]
   groups: { id: string; plannedSize: number | null }[]
+
+  /**
+   * Real lessons already are in their rooms: these are large enough for them, and
+   * one without a known size suits everybody.
+   */
+  isReal?: boolean
 }
 
 /**
@@ -389,6 +395,10 @@ export default class DraftProblem {
     return kept && this.names.of('keptRoom', kept)
   }
 
+  private get pupilCount() {
+    return this.profiles.reduce((sum, { size }) => sum + size, 0)
+  }
+
   attendanceOf(groupIds: string[]) {
     return this.profiles
       .filter((profile) => profile.groupIds.some((id) => groupIds.includes(id)))
@@ -403,7 +413,11 @@ export default class DraftProblem {
     const types = new Set(this.entries.flatMap(({ lesson }) => this.typeNameOf(lesson) ?? []))
     const withoutCapacity: string[] = []
     const rooms = [...this.rooms.values()].flatMap((room) => {
-      const guests = this.entries.filter(({ lesson }) => this.keptRoom(lesson) === room.id)
+      const { isReal } = this.source
+      const guests = this.entries.filter(({ lesson }) =>
+        isReal ? lesson.roomIds.includes(room.id) : this.keptRoom(lesson) === room.id
+      )
+      const seatsOf = room.capacity ?? (isReal ? this.pupilCount : 0)
       const typeIds = room.typeIds
         .map((id) => this.names.of('roomType', id))
         .filter((name) => types.has(name))
@@ -412,7 +426,7 @@ export default class DraftProblem {
       if (types.has(own)) typeIds.push(own)
       if (typeIds.length === 0) return []
       const seats = guests.map(({ groupIds }) => this.attendanceOf(groupIds))
-      return [{ room, typeIds, capacity: Math.max(room.capacity ?? 0, ...seats) }]
+      return [{ room, typeIds, capacity: Math.max(seatsOf, ...seats) }]
     })
     const siteIds = unique(rooms.map(({ room }) => room.siteId))
     const described = {

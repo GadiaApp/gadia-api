@@ -9,8 +9,9 @@ import Calculation, { isUnderWay, OPEN_CALCULATIONS } from '#models/calculation'
 import Timetable from '#models/timetable'
 import { dropAgreements } from '#services/conflict_agreements'
 import DayGrid from '#services/day_grid'
+import { describeName } from '#services/names'
 import { inTransaction } from '#services/queue_service'
-import { findTooMany, prepareDraft, readProblem } from '#services/solver/draft_check'
+import { findTooMany, type Keeps, prepareDraft, readProblem } from '#services/solver/draft_check'
 import { type Move, planMoves } from '#services/solver/calculation_result'
 import {
   type PreferenceLevels,
@@ -26,6 +27,7 @@ import TimetableManager, { lockDraft } from '#services/timetable_manager'
 interface CalculationInput {
   maxSeconds: number
   levels: PreferenceLevels
+  keeps: Keeps
 }
 
 const KEPT_DAYS = 30
@@ -44,8 +46,15 @@ function openClient() {
 export async function describeSolver() {
   const open = await Calculation.query()
     .whereIn('state', [...OPEN_CALCULATIONS])
+    .preload('author')
     .first()
-  const shared = { levels: await readPreferences(), busyTimetableId: open?.timetableId ?? null }
+  const busy = open && {
+    timetableId: open.timetableId,
+    author: describeName(open.author),
+    startedAt: open.createdAt.toUTC().toISO()!,
+    maxSeconds: open.maxSeconds,
+  }
+  const shared = { levels: await readPreferences(), busy }
   const settings = solverSettings()
   if (!settings) return { isSet: false, problem: null, mostSeconds: null, ...shared }
   try {
@@ -65,12 +74,12 @@ export async function planCalculation(authorId: string) {
   const { limits, preferences } = await client.readCapabilities()
   return async (
     timetableId: string,
-    { maxSeconds, levels }: CalculationInput,
+    { maxSeconds, levels, keeps }: CalculationInput,
     trx: TransactionClientContract
   ) => {
     await lockDraft(timetableId, trx)
     const { problem, previousTimetable, names, missing, leftOut, fingerprints } =
-      await prepareDraft(timetableId, trx)
+      await prepareDraft(timetableId, keeps, trx)
     if (missing.length > 0 || findTooMany(problem, limits).length > 0)
       throw new CalculationBlocked()
     const id = randomUUID()
@@ -105,9 +114,10 @@ export async function findCalculation(id: string) {
   return calculation
 }
 
-export function describeCalculation(calculation: Calculation) {
+export async function describeCalculation(calculation: Calculation) {
+  await calculation.load('author')
   const { id, timetableId, state, stage, unplacedCount, maxSeconds, outcome, failure } = calculation
-  const { createdAt, endedAt, leftOut, findings, silentSince, places } = calculation
+  const { createdAt, endedAt, leftOut, findings, silentSince, places, bests } = calculation
   return {
     id,
     timetableId,
@@ -117,6 +127,8 @@ export function describeCalculation(calculation: Calculation) {
     maxSeconds,
     outcome,
     failure,
+    bests,
+    author: describeName(calculation.author),
     startedAt: createdAt.toUTC().toISO()!,
     endedAt: endedAt?.toUTC().toISO() ?? null,
     isSilent: silentSince !== null,

@@ -465,6 +465,7 @@ export interface Api {
         previousChanges: number | string
       }
       maxSeconds: number | string
+      keeps: 'locked' | 'placed'
     }
     response: { id: string }
   }
@@ -494,6 +495,8 @@ export interface Api {
         | 'UNEXPECTED'
         | 'UNREACHABLE'
         | null
+      bests: Array<{ foundAt: string; unplacedCount: number }>
+      author: { id: string; firstName: string; lastName: string }
       startedAt: string
       endedAt: string | null
       isSilent: boolean
@@ -643,6 +646,8 @@ export interface Api {
           | 'UNEXPECTED'
           | 'UNREACHABLE'
           | null
+        bests: Array<{ foundAt: string; unplacedCount: number }>
+        author: { id: string; firstName: string; lastName: string }
         startedAt: string
         endedAt: string | null
         isSilent: boolean
@@ -713,7 +718,12 @@ export interface Api {
             roomStability: number
             previousChanges: number
           }
-          busyTimetableId: string | null
+          busy: {
+            timetableId: string
+            author: { id: string; firstName: string; lastName: string }
+            startedAt: string
+            maxSeconds: number
+          } | null
           isSet: boolean
           problem: null
           mostSeconds: null
@@ -729,7 +739,12 @@ export interface Api {
             roomStability: number
             previousChanges: number
           }
-          busyTimetableId: string | null
+          busy: {
+            timetableId: string
+            author: { id: string; firstName: string; lastName: string }
+            startedAt: string
+            maxSeconds: number
+          } | null
           isSet: boolean
           problem: null
           mostSeconds: number
@@ -745,7 +760,12 @@ export interface Api {
             roomStability: number
             previousChanges: number
           }
-          busyTimetableId: string | null
+          busy: {
+            timetableId: string
+            author: { id: string; firstName: string; lastName: string }
+            startedAt: string
+            maxSeconds: number
+          } | null
           isSet: boolean
           problem: string
           mostSeconds: null
@@ -1026,6 +1046,23 @@ export interface Api {
     }
     response: null
   }
+  'day_changes.move_all': {
+    method: 'POST'
+    url: '/api/occurrences/moves'
+    params: {}
+    query: {}
+    body: {
+      isUrgent: boolean | number | string
+      moves: Array<{
+        roomIds?: Array<string> | null
+        id: string
+        startMinute: number | string
+        day: string
+        version: number | string
+      }>
+    }
+    response: null
+  }
   'day_changes.restore': {
     method: 'POST'
     url: '/api/occurrences/:id/restore'
@@ -1090,6 +1127,7 @@ export interface Api {
     body: {}
     response: {
       day: string
+      canRepair: boolean
       shownAt: string | null
       absences: Array<{
         startsOn: string
@@ -3977,6 +4015,69 @@ export interface Api {
       pending: string | null
     }
   }
+  'repairs.day': {
+    method: 'POST'
+    url: '/api/days/:day/repairs'
+    params: { day: string | number }
+    query: {}
+    body: { lessonIds: Array<string>; scope: 'displacedSessions' | 'sameStudents' | 'wholeSchool' }
+    response: {
+      proposals: Array<{
+        pupilCount: number
+        moves: Array<{
+          lesson: {
+            id: string
+            date: string
+            startMinute: number
+            endMinute: number
+            isCancelled: boolean
+            hasOtherTeachers: boolean
+            hasOtherRooms: boolean
+            planned: { date: string; startMinute: number; endMinute: number } | null
+            subject: { id: string; name: string; shortName: string; colour: number }
+            groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+            teachers: Array<{ id: string; firstName: string; lastName: string }>
+            replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+            rooms: Array<{ id: string; name: string }>
+            isAway: boolean
+          }
+          version: number
+          day: string
+          startMinute: number
+          endMinute: number
+          roomIds: Array<string>
+        }>
+      }>
+    }
+  }
+  'repairs.draft': {
+    method: 'POST'
+    url: '/api/timetables/:id/repairs'
+    params: { id: string | number }
+    query: {}
+    body: { scope: 'displacedSessions' | 'sameStudents' | 'wholeSchool' }
+    response: {
+      missing: Array<{
+        code:
+          | 'group_size'
+          | 'locks_clash'
+          | 'no_lessons'
+          | 'no_slots'
+          | 'room_capacity'
+          | 'teacher_gone'
+        ids: Array<string>
+      }>
+      proposals: Array<{
+        issues: { conflict: number; required: number; wished: number }
+        moves: Array<{
+          id: string
+          version: number
+          place: { week?: 'a' | 'b'; weekday: number; startMinute: number }
+          roomIds: Array<string>
+        }>
+      }>
+    }
+  }
   'right_settings.index': {
     method: 'GET'
     url: '/api/settings/rights'
@@ -4757,7 +4858,7 @@ export interface Api {
     url: '/api/timetables/:id/solver-check'
     params: { id: string | number }
     query: {}
-    body: {}
+    body: { keeps?: 'locked' | 'placed' | null }
     response: {
       missing: Array<{
         code:

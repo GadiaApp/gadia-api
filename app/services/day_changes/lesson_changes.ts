@@ -24,6 +24,7 @@ import { grantsOver, usedGrants } from '#services/day_changes/reach'
 import DaySnapshot, { type DayClash } from '#services/day_changes/snapshot'
 import { nextMorning } from '#services/disconnection'
 import { isLent } from '#services/lasting_gain'
+import { findClashes } from '#services/occurrences/clashes'
 import { holdBack, showWaiting } from '#services/occurrences/hold_back'
 import { loadCalendar, loadVersions } from '#services/occurrences/load'
 import { hasBegun, type TypicalLesson } from '#services/occurrences/plan'
@@ -147,6 +148,47 @@ export default class LessonChanges {
     const substitutes = await this.putAt(lesson, place, [lesson.id], grants)
     await this.save(lesson, choice)
     for (const teacherId of substitutes) await this.note(teacherId, lesson)
+  }
+
+  /**
+   * Moves several lessons, all of them or none. They leave their places at the same
+   * time, and are then checked with each other.
+   */
+  async moveAll(moves: { choice: Choice; place: NewPlace }[]) {
+    const ids = moves.map(({ choice }) => choice.id)
+    const opened = []
+    for (const { choice, place } of moves) {
+      const { lesson, grants } = await this.open(choice)
+      this.refuseCancelled(lesson)
+      if (lesson.schoolYearId !== opened[0]?.lesson.schoolYearId && opened.length > 0)
+        throw new InvalidPlace()
+      if (place.roomIds) await this.checkRooms(place.roomIds)
+      opened.push({ lesson, grants, choice, place })
+    }
+    await holdBack(ids, this.shownAt(moves[0].choice), this.trx)
+    const substitutes = []
+    for (const { lesson, place, grants } of opened)
+      substitutes.push(await this.putAt(lesson, place, ids, grants))
+    for (const { lesson, choice } of opened) await this.save(lesson, choice)
+    await this.checkTogether(opened.map(({ lesson }) => lesson))
+    for (const [index, { lesson }] of opened.entries())
+      for (const teacherId of substitutes[index]) await this.note(teacherId, lesson)
+  }
+
+  /**
+   * Reads again the lessons that have just moved, to compare them with each other.
+   */
+  private async checkTogether(lessons: Occurrence[]) {
+    const [{ schoolYearId }] = lessons
+    const ids = new Set(idsOf(lessons))
+    for (const day of new Set(lessons.map(({ heldOn }) => heldOn))) {
+      const snapshot = await DaySnapshot.load(schoolYearId, { from: day, to: day }, this.trx)
+      const moved = snapshot.lessonsOn(day).filter(({ id }) => ids.has(id))
+      const clashes = moved.flatMap((one, index) =>
+        moved.slice(index + 1).flatMap((other) => findClashes(one, other, snapshot.sharesPupils))
+      )
+      if (clashes.length > 0) throw new LessonClash([...new Set(clashes)])
+    }
   }
 
   /**
