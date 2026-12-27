@@ -31,6 +31,7 @@ const MAX_LEVELS = 8
  */
 const FILE_ROUTES = new Set([
   '/api/school/logo/:id',
+  '/api/calendars/:token',
   '/api/display-images/:id',
   '/api/import-templates/:kind',
 ])

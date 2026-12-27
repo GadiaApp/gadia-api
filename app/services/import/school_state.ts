@@ -1,5 +1,6 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Course from '#models/course'
+import DaySlot from '#models/day_slot'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Guardianship from '#models/guardianship'
@@ -12,6 +13,7 @@ import type SchoolYear from '#models/school_year'
 import Site from '#models/site'
 import Subject from '#models/subject'
 import Teaching from '#models/teaching'
+import WeekKind from '#models/week_kind'
 import FamilyService from '#services/family_service'
 import type { ImportSource } from '#models/import'
 import type { KnownPerson, PersonRole, SchoolState } from '#services/import/plan_types'
@@ -67,6 +69,11 @@ export async function readSchoolState(
     .where((open) => open.whereNull('endsOn').orWhere('endsOn', '>=', day))
   const imported = await client.from('imported_values').select('row_id', 'field', 'digest')
   const isLent = isOnlyLent(rights, 'import.run')
+  const slots = await DaySlot.query({ client })
+    .where('schoolYearId', year.id)
+    .orderBy('weekday')
+    .orderBy('startMinute')
+  const week = await WeekKind.query({ client }).where('schoolYearId', year.id).first()
 
   return {
     day: rights.day,
@@ -110,6 +117,15 @@ export async function readSchoolState(
     imported: new Map(
       imported.map(({ row_id: row, field, digest }) => [`${row} ${field}`, digest])
     ),
+    slots: slots.map(({ weekday, startMinute, endMinute, countedMinutes, hasBreakAfter }) => ({
+      weekday,
+      startMinute,
+      endMinute,
+      countedMinutes,
+      hasBreakAfter,
+    })),
+    usesWeeks: week !== null,
+    canBuild: rights.can('timetable.build'),
   }
 }
 

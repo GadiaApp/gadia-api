@@ -2191,6 +2191,194 @@
         }
       }
     },
+    "/api/account/calendars": {
+      "get": {
+        "operationId": "calendars.index",
+        "summary": "calendars.index",
+        "description": "For any person who is signed in.",
+        "tags": ["calendars"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["pupil", "teacher"]
+                          },
+                          "personId": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "lastReadAt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": ["id", "kind", "personId", "createdAt", "lastReadAt"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "calendars.open",
+        "summary": "calendars.open",
+        "description": "For any person who is signed in.",
+        "tags": ["calendars"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["pupil", "teacher"]
+                  },
+                  "personId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "personId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["path"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/calendars/{id}": {
+      "delete": {
+        "operationId": "calendars.remove",
+        "summary": "calendars.remove",
+        "description": "For any person who is signed in.",
+        "tags": ["calendars"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/years/{id}/closures": {
       "post": {
         "operationId": "closures.create",
@@ -10633,6 +10821,7 @@
                             "courses",
                             "groups",
                             "guardians",
+                            "lessons",
                             "memberships",
                             "pupils",
                             "rooms",
@@ -10830,6 +11019,7 @@
                       "courses",
                       "groups",
                       "guardians",
+                      "lessons",
                       "memberships",
                       "pupils",
                       "rooms",
@@ -10879,6 +11069,7 @@
                             "courses",
                             "groups",
                             "guardians",
+                            "lessons",
                             "memberships",
                             "pupils",
                             "rooms",
@@ -11206,6 +11397,7 @@
                                   "courses",
                                   "groups",
                                   "guardians",
+                                  "lessons",
                                   "memberships",
                                   "pupils",
                                   "rooms",
@@ -11389,12 +11581,14 @@
                                   "group",
                                   "guardian",
                                   "head_teacher",
+                                  "lesson",
                                   "link",
                                   "membership",
                                   "pupil",
                                   "room",
                                   "subject",
-                                  "teacher"
+                                  "teacher",
+                                  "timetable"
                                 ]
                               },
                               "action": {
@@ -11448,6 +11642,10 @@
                         "appliedAt": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "timetableId": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -11468,7 +11666,8 @@
                         "author",
                         "createdAt",
                         "expiresAt",
-                        "appliedAt"
+                        "appliedAt",
+                        "timetableId"
                       ]
                     }
                   },
@@ -11678,12 +11877,14 @@
                                     "group",
                                     "guardian",
                                     "head_teacher",
+                                    "lesson",
                                     "link",
                                     "membership",
                                     "pupil",
                                     "room",
                                     "subject",
-                                    "teacher"
+                                    "teacher",
+                                    "timetable"
                                   ]
                                 },
                                 "action": {
@@ -11737,6 +11938,10 @@
                           "appliedAt": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "timetableId": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -11751,7 +11956,8 @@
                           "author",
                           "createdAt",
                           "expiresAt",
-                          "appliedAt"
+                          "appliedAt",
+                          "timetableId"
                         ]
                       }
                     }
@@ -11889,12 +12095,14 @@
                 "group",
                 "guardian",
                 "head_teacher",
+                "lesson",
                 "link",
                 "membership",
                 "pupil",
                 "room",
                 "subject",
                 "teacher",
+                "timetable",
                 null
               ],
               "nullable": true
@@ -11976,12 +12184,14 @@
                                   "group",
                                   "guardian",
                                   "head_teacher",
+                                  "lesson",
                                   "link",
                                   "membership",
                                   "pupil",
                                   "room",
                                   "subject",
-                                  "teacher"
+                                  "teacher",
+                                  "timetable"
                                 ]
                               },
                               "action": {
@@ -12347,6 +12557,64 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "choices": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
+                                  "canCreate": {
+                                    "type": "boolean"
+                                  },
+                                  "courseRef": {
+                                    "type": "string"
+                                  },
+                                  "rooms": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
+                                  "weekday": {
+                                    "type": "number"
+                                  },
+                                  "startMinute": {
+                                    "type": "number"
+                                  },
+                                  "endMinute": {
+                                    "type": "number"
+                                  },
+                                  "slotCount": {
+                                    "type": "number"
+                                  },
+                                  "countedMinutes": {
+                                    "type": "number"
+                                  },
+                                  "weeks": {
+                                    "type": "string",
+                                    "enum": ["a", "all", "b", "either"]
+                                  },
+                                  "hasOwnTeachers": {
+                                    "type": "boolean"
                                   }
                                 }
                               }
@@ -14047,14 +14315,6 @@
                     },
                     "nullable": true
                   },
-                  "isLocked": {
-                    "type": "boolean",
-                    "nullable": true
-                  },
-                  "roomTypeId": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "slotCount": {
                     "anyOf": [
                       {
@@ -14064,6 +14324,14 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "isLocked": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "roomTypeId": {
+                    "type": "string",
                     "nullable": true
                   },
                   "version": {
@@ -14797,6 +15065,8 @@
                 "alert_started",
                 "backup_code_used",
                 "backup_codes_renewed",
+                "calendar_opened",
+                "calendar_removed",
                 "code_issued",
                 "code_refused",
                 "confidentiality_changed",
@@ -14909,6 +15179,8 @@
                                   "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",
+                                  "calendar_opened",
+                                  "calendar_removed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",
@@ -15703,6 +15975,8 @@
                                   "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",
+                                  "calendar_opened",
+                                  "calendar_removed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",
@@ -24403,6 +24677,97 @@
         }
       }
     },
+    "/api/years/{id}/rules/copy": {
+      "post": {
+        "operationId": "timetable_rules.copy",
+        "summary": "timetable_rules.copy",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "fromId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["version", "fromId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "copied": {
+                          "type": "number"
+                        },
+                        "teachersLeft": {
+                          "type": "number"
+                        },
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["copied", "teachersLeft", "version"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/years/{id}/rules": {
       "get": {
         "operationId": "timetable_rules.show",
@@ -24437,6 +24802,52 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "teachers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjects": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "hasCourse": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["subjects", "hasCourse", "id", "firstName", "lastName"]
+                          }
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["class", "group"]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "kind", "name"]
+                          }
+                        },
                         "version": {
                           "type": "number"
                         },
@@ -24627,6 +25038,8 @@
                         }
                       },
                       "required": [
+                        "teachers",
+                        "groups",
                         "version",
                         "unavailabilities",
                         "limits",

@@ -5,7 +5,7 @@ import { findSharedLevel } from '#services/import/school_levels'
 import { plain, readList, readMinutes } from '#services/import/values'
 import type { GroupKind } from '#models/group'
 
-const LONGEST = { group: 50, subject: 100, code: 20, room: 50, teacher: 200 }
+export const LONGEST = { group: 50, subject: 100, code: 20, room: 50, teacher: 200 }
 const MAX_CAPACITY = 10_000
 
 export interface Place {
@@ -19,11 +19,16 @@ export interface Place {
   isClosed: boolean
 }
 
-interface PlannedCourse {
+export interface PlannedCourse {
   row: ImportRow
   subject: { ref: Ref; name: string }
   place: Place
   known?: { id: string; weeklyMinutes: number | null; teacherIds: string[] }
+
+  /**
+   * Of the row in the school, or of the one to create
+   */
+  ref: Ref
   minutes: number | null
   teachers: Map<Ref, string>
 }
@@ -37,7 +42,18 @@ const KINDS = new Map<string, GroupKind>([
 export const isWritable = (text: string, longest: number) =>
   text.length > 0 && text.length <= longest && !/\p{C}/u.test(text)
 
-const describePerson = ({ firstName, lastName, usageName }: KnownPerson) =>
+/**
+ * Why a line is left aside, with the value that is wrong
+ */
+export type Refusal = [reason: string, value?: string]
+
+export interface KnownRoom {
+  ref: Ref
+  name: string
+  siteId: string
+}
+
+export const describePerson = ({ firstName, lastName, usageName }: KnownPerson) =>
   `${firstName} ${usageName || lastName}`
 
 /**
@@ -46,6 +62,12 @@ const describePerson = ({ firstName, lastName, usageName }: KnownPerson) =>
 export class StructurePlanner {
   private places = new Map<string, Place>()
   private subjects = new Map<string, { ref: Ref; name: string }>()
+  private planned = new Map<string, PlannedCourse>()
+
+  /**
+   * Those of the school, then those of the files
+   */
+  readonly rooms: KnownRoom[]
 
   /**
    * Those who teach something, in the school or in the files
@@ -53,7 +75,8 @@ export class StructurePlanner {
   readonly teaching = new Set<Ref>()
 
   constructor(private draft: PlanDraft) {
-    const { groups, subjects } = draft.state
+    const { groups, subjects, rooms } = draft.state
+    this.rooms = rooms.map(({ id, name, siteId }) => ({ ref: id, name, siteId }))
     const { closedGroupIds, closedLevelIds, courses } = draft.state
     for (const { teacherIds } of courses) for (const id of teacherIds) this.teaching.add(id)
     for (const { id, kind, name, levelId } of groups) {
@@ -200,6 +223,7 @@ export class StructurePlanner {
         if (!known) {
           const ref = `new:room:${key}`
           draft.remember(ref, { capacity: String(capacity ?? ''), types: typeIds.join(' ') })
+          this.rooms.push({ ref, name, siteId: site.id })
           const values = { name, siteRef: site.id, site: site.name, capacity, typeIds, typeNames }
           draft.add({ subject: 'room', action: 'add', row, ref, label: name, values })
           continue
@@ -229,6 +253,25 @@ export class StructurePlanner {
   }
 
   /**
+   * Plans a room that the school has chosen to create from a lesson.
+   */
+  addRoom(row: ImportRow, name: string, site: { id: string; name: string }): KnownRoom {
+    const ref = `new:room:${site.id} ${plain(name)}`
+    const values = {
+      name,
+      siteRef: site.id,
+      site: site.name,
+      capacity: null,
+      typeIds: [],
+      typeNames: [],
+    }
+    this.draft.add({ subject: 'room', action: 'add', row, ref, label: name, values })
+    const room = { ref, name, siteId: site.id }
+    this.rooms.push(room)
+    return room
+  }
+
+  /**
    * Several lines about the same subject and class are one course with several
    * teachers. Nobody is ever removed from a course.
    */
@@ -237,41 +280,89 @@ export class StructurePlanner {
     people: PeopleIndex,
     waitingTeachers: ReadonlyMap<string, string>
   ) {
-    const planned = new Map<string, PlannedCourse>()
-    for (const row of rows) this.readCourse(row, people, waitingTeachers, planned)
-    for (const course of planned.values()) this.addCourse(course)
+    for (const row of rows) this.readCourse(row, people, waitingTeachers)
+  }
+
+  /**
+   * Once the lessons are read too: they can bring a teacher or a course.
+   */
+  addCourses() {
+    for (const course of this.planned.values()) this.addCourse(course)
+  }
+
+  /**
+   * Finds what a line teaches to whom, for a course or a lesson.
+   */
+  findTaught({ values, isBroken }: ImportRow): { label: string; place?: Place; refusal?: Refusal } {
+    const { subject = '', place: name = '', groupKind = '' } = values
+    const kinds = groupKind
+      ? [KINDS.get(plain(groupKind)) ?? 'class']
+      : (['class', 'group'] as const)
+    const places = kinds.flatMap((kind) => this.findPlace(kind, name) ?? [])
+    const shownPlace = places.length === 1 ? places[0].name : name
+    const label = [this.subjects.get(plain(subject))?.name ?? subject, shownPlace]
+      .filter(Boolean)
+      .join(', ')
+    if (isBroken) return { label, refusal: ['LINE_BROKEN'] }
+    if (!this.isSubjectName(subject)) return { label, refusal: ['SUBJECT_MISSING'] }
+    if (places.length === 0) return { label, refusal: ['PLACE_UNKNOWN', name] }
+    if (places.length > 1) return { label, refusal: ['PLACE_AMBIGUOUS', name] }
+    return { label, place: places[0] }
+  }
+
+  /**
+   * Tells why the author cannot give a course to this person, or null.
+   */
+  refuseTeacher(teacher: KnownPerson, typed: string): Refusal | null {
+    const { isLent, authorId, courses, relatives } = this.draft.state
+    const { ref, isGuardian, wasPupil } = teacher
+    if (isLent && ref === authorId) return ['OWN_COURSE']
+    if (ref !== authorId && relatives.has(ref)) return ['OWN_FAMILY']
+    const isFamily = isGuardian || wasPupil
+    const isTeaching = courses.some(({ teacherIds }) => teacherIds.includes(ref))
+    return isLent && isFamily && !isTeaching ? ['TEACHER_REFUSED', typed] : null
+  }
+
+  /**
+   * The course of a line, in the school or to create, or null when several could
+   * be the right one.
+   */
+  joinCourse(row: ImportRow, place: Place, teachers: KnownPerson[]): PlannedCourse | null {
+    const { courses } = this.draft.state
+    const subject = this.findSubject(row.values.subject, row)
+    const around = courses.filter(
+      (one) => one.subjectId === subject.ref && one.groupIds.includes(place.ref)
+    )
+    const alone = around.filter(({ groupIds }) => groupIds.length === 1)
+    const known = alone.length === 1 ? alone[0] : around[0]
+    if (around.length > 1 && alone.length !== 1) return null
+
+    const ref = known?.id ?? `new:course:${subject.ref}:${place.ref}`
+    const course = this.planned.get(ref) ?? {
+      row,
+      subject,
+      place,
+      known,
+      ref,
+      minutes: null,
+      teachers: new Map(),
+    }
+    for (const person of teachers) course.teachers.set(person.ref, describePerson(person))
+    this.planned.set(ref, course)
+    return course
   }
 
   private readCourse(
     row: ImportRow,
     people: PeopleIndex,
-    waitingTeachers: ReadonlyMap<string, string>,
-    planned: Map<string, PlannedCourse>
+    waitingTeachers: ReadonlyMap<string, string>
   ) {
     const { draft } = this
-    const {
-      subject: subjectName = '',
-      place: placeName = '',
-      teacher = '',
-      hours = '',
-      teacherOrigin = '',
-      groupKind = '',
-    } = row.values
-    const kinds = groupKind
-      ? [KINDS.get(plain(groupKind)) ?? 'class']
-      : (['class', 'group'] as const)
-    const places = kinds.flatMap((kind) => this.findPlace(kind, placeName) ?? [])
-    const shownPlace = places.length === 1 ? places[0].name : placeName
-    const label = [this.subjects.get(plain(subjectName))?.name ?? subjectName, shownPlace]
-      .filter(Boolean)
-      .join(', ')
+    const { teacher = '', hours = '', teacherOrigin = '' } = row.values
+    const { label, place, refusal } = this.findTaught(row)
     const refuse = (reason: string, value?: string) =>
       draft.refuse('course', row, label, reason, value)
-    if (row.isBroken) return refuse('LINE_BROKEN')
-    if (!this.isSubjectName(subjectName)) return refuse('SUBJECT_MISSING')
-
-    if (places.length === 0) return refuse('PLACE_UNKNOWN', placeName)
-    if (places.length > 1) return refuse('PLACE_AMBIGUOUS', placeName)
+    if (!place) return refuse(...refusal!)
     const minutes = hours ? readMinutes(hours) : null
     if (hours && minutes === null) return refuse('HOURS_UNREADABLE', hours)
 
@@ -288,56 +379,40 @@ export class StructurePlanner {
     const teachers = named.filter(({ isTeacher, isPupil }) => isTeacher && !isPupil)
     if (teacher && teachers.length === 0) return refuse('TEACHER_UNKNOWN', teacher)
     if (teachers.length > 1) return refuse('TEACHER_AMBIGUOUS', teacher)
-    const { isLent, authorId, courses, relatives } = draft.state
     const [chosen] = teachers
-    if (isLent && chosen?.ref === authorId) return refuse('OWN_COURSE')
-    if (chosen && chosen.ref !== authorId && relatives.has(chosen.ref)) return refuse('OWN_FAMILY')
-    const isFamily = chosen?.isGuardian || chosen?.wasPupil
-    if (isLent && isFamily && !courses.some((one) => one.teacherIds.includes(chosen.ref))) {
-      return refuse('TEACHER_REFUSED', teacher)
-    }
+    const refused = chosen && this.refuseTeacher(chosen, teacher)
+    if (refused) return refuse(...refused)
 
-    const [place] = places
-    const subject = this.findSubject(subjectName, row)
-    const around = courses.filter(
-      (one) => one.subjectId === subject.ref && one.groupIds.includes(place.ref)
-    )
-    const alone = around.filter(({ groupIds }) => groupIds.length === 1)
-    const known = alone.length === 1 ? alone[0] : around[0]
-    if (around.length > 1 && alone.length !== 1) return refuse('COURSE_AMBIGUOUS')
-
-    const key = known?.id ?? `${subject.ref} ${place.ref}`
-    const course = planned.get(key) ?? {
-      row,
-      subject,
-      place,
-      known,
-      minutes: null,
-      teachers: new Map(),
-    }
+    const course = this.joinCourse(row, place, teachers)
+    if (!course) return refuse('COURSE_AMBIGUOUS')
     course.minutes ??= minutes
-    for (const person of teachers) course.teachers.set(person.ref, describePerson(person))
-    planned.set(key, course)
   }
 
-  private addCourse({ row, subject, place, known, minutes, teachers }: PlannedCourse) {
+  private addCourse({
+    row,
+    subject,
+    place,
+    known,
+    ref: courseRef,
+    minutes,
+    teachers,
+  }: PlannedCourse) {
     const { draft } = this
     for (const ref of teachers.keys()) this.teaching.add(ref)
     const label = `${subject.name}, ${place.name}`
     const listed = [...teachers].map(([ref, name]) => ({ ref, name }))
     if (!known) {
-      const ref = `new:course:${subject.ref}:${place.ref}`
-      draft.remember(ref, { weeklyMinutes: String(minutes ?? '') })
+      draft.remember(courseRef, { weeklyMinutes: String(minutes ?? '') })
       const values = {
         subjectRef: subject.ref,
         groupRef: place.ref,
         weeklyMinutes: minutes,
         teachers: listed,
       }
-      draft.add({ subject: 'course', action: 'add', row, ref, label, values })
+      draft.add({ subject: 'course', action: 'add', row, ref: courseRef, label, values })
       return
     }
-    const target = { subject: 'course', ref: known.id, label, row } as const
+    const target = { subject: 'course', ref: courseRef, label, row } as const
     const changes: Change[] = draft.compare(target, [
       {
         field: 'weeklyMinutes',

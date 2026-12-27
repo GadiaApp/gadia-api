@@ -1,6 +1,7 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { HttpContext } from '@adonisjs/core/http'
 import { ReferenceNotFound } from '#exceptions/structure_exceptions'
+import { listRuleTargets } from '#services/rule_targets'
 import { changeStructure } from '#services/structure_change'
 import TimetableRules, { readRules } from '#services/timetable_rules'
 import { idValidator } from '#validators/id'
@@ -8,6 +9,7 @@ import {
   hoursRuleValidator,
   limitsValidator,
   placeRulesValidator,
+  rulesCopyValidator,
   subjectRulesValidator,
 } from '#validators/timetable_rules'
 
@@ -18,7 +20,8 @@ export default class TimetableRulesController {
   async show({ request, showsNobody }: HttpContext) {
     const { params } = await request.validateUsing(idValidator)
     showsNobody()
-    return readRules(params.id)
+    const rules = await readRules(params.id)
+    return { ...rules, ...(await listRuleTargets(params.id)) }
   }
 
   async updateHours(ctx: HttpContext) {
@@ -51,6 +54,15 @@ export default class TimetableRulesController {
       (rules) => rules.replacePlaces(lunch, travels),
       TimetableRules.lockEveryYear
     )
+  }
+
+  async copy(ctx: HttpContext) {
+    const { params, version, fromId } = await ctx.request.validateUsing(rulesCopyValidator)
+    let result = { copied: 0, teachersLeft: 0 }
+    const saved = await this.change(ctx, params.id, version, async (rules) => {
+      result = await rules.copyFrom(fromId)
+    })
+    return { ...saved, ...result }
   }
 
   private async change(

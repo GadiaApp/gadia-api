@@ -1,12 +1,14 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import Group from '#models/group'
 import Room from '#models/room'
 import SchoolYear from '#models/school_year'
+import Teaching from '#models/teaching'
 import Site from '#models/site'
-import { findSubject } from '#tests/helpers/courses'
+import { findCourse, findSubject } from '#tests/helpers/courses'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
-import { createDraft, HOUR } from '#tests/helpers/timetables'
+import { createDraft, createNextYear, HOUR } from '#tests/helpers/timetables'
 
 const HOURS = { weekday: 1, startMinute: 480, endMinute: 535, weeks: 'all', isRequired: true }
 
@@ -39,7 +41,7 @@ test.group('Timetable rules', (group) => {
     assert.lengthOf(unavailabilities, 3)
     assert.equal(version, 3)
 
-    const pupil = { kind: 'teacher', targetIds: [martin.id, lea.id], hours: [] }
+    const pupil = { kind: 'teacher', targetIds: [martin.id, lea.id], hours: [HOURS] }
     assert.equal(await send('hours', pupil), 'E_TEACHER_REFUSED')
     const backwards = { kind: 'teacher', targetIds, hours: [{ ...HOURS, endMinute: 480 }] }
     assert.equal(await send('hours', backwards), 'E_INVALID_RULE')
@@ -125,5 +127,104 @@ test.group('Timetable rules', (group) => {
     assert.isEmpty(unavailabilities)
     await SchoolYear.query().update({ endsOn: '2026-09-30' })
     assert.equal(await send('places', { lunch: null, travels: [] }), 'E_YEAR_OVER')
+  })
+  test('are taken from another year, without replacing any', async ({ client, assert }) => {
+    const draft = await createDraft(client)
+    const { browser, martin, substitute, classB, yearId: fromId } = draft
+    const { send } = await openRules(draft)
+    const maths = await findSubject('Mathématiques')
+    const sport = await findSubject('EPS')
+    const site = await Site.create({ name: 'Principal' })
+    const room = await Room.create({ siteId: site.id, name: 'B204' })
+    const closed = await Room.create({ siteId: site.id, name: 'B205', isActive: false })
+    const limit = { kind: 'day_minutes', value: 360, isRequired: true }
+    const lunch = { startMinute: 690, endMinute: 840, freeMinutes: 45, isRequired: true }
+    const teachers = [martin.id, substitute.id]
+    await send('hours', { kind: 'teacher', targetIds: teachers, hours: [HOURS] })
+    await send('hours', { kind: 'group', targetIds: [classB.id], hours: [HOURS] })
+    await send('hours', { kind: 'room', targetIds: [room.id, closed.id], hours: [HOURS] })
+    await send('limits', { audience: 'teacher', targetIds: [], limits: [limit] })
+    await send('limits', { audience: 'teacher', targetIds: [martin.id], limits: [limit] })
+    await send('limits', { audience: 'class', targetIds: [classB.id], limits: [limit] })
+    const perDay = { dayLessons: 1, dayMinutes: null, isRequired: true }
+    await send('subjects', {
+      limits: [
+        { subjectId: maths.id, groupId: null, ...perDay },
+        { subjectId: maths.id, groupId: classB.id, ...perDay },
+      ],
+      gaps: [{ subjectId: sport.id, otherSubjectId: maths.id, kind: 'day', isRequired: false }],
+    })
+    await send('places', { lunch, travels: [] })
+
+    const next = await createNextYear()
+    const year = `/api/years/${next.id}`
+    await dataOf(browser, 'POST', `${year}/copy`, { fromId, withCourses: true })
+    const after = await openRules({ ...draft, year })
+    const own = { ...lunch, freeMinutes: 60 }
+    await after.send('places', { lunch: own, travels: [] })
+
+    const copy = async () => {
+      const { version } = await after.read()
+      return dataOf(browser, 'POST', `${after.url}/copy`, { version, fromId })
+    }
+    const first = await copy()
+    assert.deepEqual(first, { version: 3, copied: 7, teachersLeft: 2 })
+    const taken = await after.read()
+    const nextB = await Group.findByOrFail({ schoolYearId: next.id, name: classB.name })
+    assert.sameMembers(
+      taken.unavailabilities.map(({ groupId, roomId }: any) => groupId ?? roomId),
+      [nextB.id, room.id]
+    )
+    assert.sameMembers(
+      taken.limits.map(({ groupId }: any) => groupId),
+      [null, nextB.id]
+    )
+    assert.sameMembers(
+      taken.subjectLimits.map(({ groupId }: any) => groupId),
+      [null, nextB.id]
+    )
+    assert.lengthOf(taken.gaps, 1)
+    assert.deepEqual(taken.lunch, own)
+
+    const course = await findCourse(nextB.id, 'Mathématiques')
+    await Teaching.create({ courseId: course.id, teacherId: martin.id, startsOn: next.startsOn })
+    const second = await copy()
+    assert.deepEqual(second, { version: 4, copied: 2, teachersLeft: 1 })
+    const third = await copy()
+    assert.deepEqual(third, { version: 5, copied: 0, teachersLeft: 1 })
+  })
+
+  test('are not taken from the same year, nor from an unknown one', async ({ client, assert }) => {
+    const draft = await createDraft(client)
+    const url = `${draft.year}/rules/copy`
+    for (const fromId of [draft.yearId, draft.id]) {
+      const refusal = await codeOf(draft.browser, 'POST', url, { version: 1, fromId })
+      assert.equal(refusal, 'E_REFERENCE_NOT_FOUND')
+    }
+  })
+  test('come with the names of the year', async ({ client, assert }) => {
+    const draft = await createDraft(client)
+    const { read, send } = await openRules(draft)
+    const { martin, substitute, classB } = draft
+    const { teachers, groups } = await read()
+    const names = teachers.map(({ id, subjects, hasCourse }: any) => [id, subjects, hasCourse])
+    assert.deepInclude(names, [martin.id, ['Mathématiques'], true])
+    assert.deepInclude(groups, { id: classB.id, kind: 'class', name: classB.name })
+
+    const targetIds = [substitute.id]
+    await send('hours', { kind: 'teacher', targetIds, hours: [HOURS] })
+    await Teaching.query().where('teacherId', substitute.id).delete()
+    const after = await read()
+    const gone = after.teachers.find(({ id }: any) => id === substitute.id)
+    assert.containsSubset(gone, { lastName: substitute.lastName, subjects: [], hasCourse: false })
+    const again = { kind: 'teacher', targetIds, hours: [HOURS] }
+    assert.equal(await send('hours', again), 'E_TEACHER_REFUSED')
+    assert.isNull(await send('hours', { ...again, hours: [] }))
+    assert.isNull(await send('limits', { audience: 'teacher', targetIds, limits: [] }))
+    const cleared = await read()
+    assert.notInclude(
+      cleared.teachers.map(({ id }: any) => id),
+      substitute.id
+    )
   })
 })

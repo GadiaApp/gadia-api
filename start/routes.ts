@@ -52,6 +52,7 @@ const PasswordResetController = () => import('#controllers/password_reset_contro
 const ImportsController = () => import('#controllers/imports_controller')
 const ImportFilesController = () => import('#controllers/import_files_controller')
 const DisplayController = () => import('#controllers/display_controller')
+const CalendarsController = () => import('#controllers/calendars_controller')
 const DisplaysController = () => import('#controllers/displays_controller')
 const DisplayMessagesController = () => import('#controllers/display_messages_controller')
 const AlertsController = () => import('#controllers/alerts_controller')
@@ -75,6 +76,8 @@ router
     router.post('/api/auth/password/reset', [PasswordResetController, 'reset'])
   })
   .use(middleware.access('public'))
+
+router.get('/api/calendars/:token', [CalendarsController, 'show']).use(middleware.access('public'))
 
 router.get('/api/display', [DisplayController, 'show']).use(middleware.access('display'))
 
@@ -112,6 +115,9 @@ router
     router.post('/api/delegations', [DelegationsController, 'lend'])
     router.delete('/api/delegations/:id', [DelegationsController, 'revoke'])
     router.get('/api/import-templates/:kind', [ImportFilesController, 'showTemplate'])
+    router.get('/api/account/calendars', [CalendarsController, 'index'])
+    router.post('/api/account/calendars', [CalendarsController, 'open'])
+    router.delete('/api/account/calendars/:id', [CalendarsController, 'remove'])
     router.get('/api/schedules/mine', [SchedulesController, 'mine'])
     router.get('/api/schedules/changes', [SchedulesController, 'changes'])
   })
@@ -252,6 +258,7 @@ router
     router.post('/api/timetables/:id/agreements', [PublicationsController, 'accept'])
     router.delete('/api/conflict-agreements/:id', [PublicationsController, 'withdraw'])
     router.get('/api/years/:id/rules', [TimetableRulesController, 'show'])
+    router.post('/api/years/:id/rules/copy', [TimetableRulesController, 'copy'])
     router.put('/api/years/:id/rules/hours', [TimetableRulesController, 'updateHours'])
     router.put('/api/years/:id/rules/limits', [TimetableRulesController, 'updateLimits'])
     router.put('/api/years/:id/rules/subjects', [TimetableRulesController, 'updateSubjects'])

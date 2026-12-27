@@ -49,6 +49,8 @@ const OWN_KINDS: SecurityEventKind[] = [
   'backup_codes_renewed',
   'backup_code_used',
   'recovery_email_changed',
+  'calendar_opened',
+  'calendar_removed',
   'password_link_sent',
   'password_reset',
 ]

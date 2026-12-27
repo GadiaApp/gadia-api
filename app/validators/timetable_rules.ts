@@ -79,6 +79,12 @@ export const subjectRulesValidator = vine.create({
     .maxLength(500),
 })
 
+export const rulesCopyValidator = vine.create({
+  params: params(),
+  version: version(),
+  fromId: id(),
+})
+
 export const placeRulesValidator = vine.create({
   params: params(),
   version: version(),

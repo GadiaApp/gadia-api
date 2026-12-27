@@ -36,6 +36,7 @@ const OPEN = ['GET /api/auth/session', 'POST /api/auth/mfa/code']
  */
 const OF_DISPLAYS = ['/api/display', '/api/display/code']
 const PUBLIC = [
+  '/api/calendars/',
   '/api',
   '/api/health/',
   '/api/auth/login',

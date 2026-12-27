@@ -23,6 +23,7 @@ import {
   writeRooms,
   writeSubjects,
 } from '#services/import/write_structure'
+import { writeTimetable } from '#services/import/write_timetable'
 import { confirmSchool, rememberSchool } from '#services/import/official/school_code'
 import { inTransaction } from '#services/queue_service'
 
@@ -75,10 +76,11 @@ export default class ImportApplication {
     await writeCourses(context)
     await writeHeadTeachers(context)
     await writeRooms(context)
+    const timetableId = await writeTimetable(context)
     await writeMemory(context, found.source)
     if (found.source === 'official') await rememberSchool(id, client)
     await eraseContent([id], client)
-    await found.merge({ state: 'applied', appliedAt: DateTime.now() }).save()
+    await found.merge({ state: 'applied', appliedAt: DateTime.now(), timetableId }).save()
   }
 
   /**

@@ -11,15 +11,10 @@ import Lesson, { type LessonWeeks } from '#models/lesson'
 import Teaching from '#models/teaching'
 import { bulkInsert } from '#services/bulk_insert'
 import { dropAgreements } from '#services/conflict_agreements'
+import { MOST_LESSONS } from '#services/lesson_limit'
 import { NO_PLACE } from '#services/lesson_place'
 import { lockRow } from '#services/structure_change'
 import { lockDraft } from '#services/timetable_manager'
-
-/**
- * Twice what a very large school needs: the checks compare the lessons with each
- * other.
- */
-const MOST_LESSONS = 5000
 
 export interface LessonPattern {
   /**
