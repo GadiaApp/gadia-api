@@ -1,4 +1,8 @@
-import type { SolverCalculationRequest, SolverPlacement } from '#contracts/solver'
+import type {
+  SolverCalculationRequest,
+  SolverPlacement,
+  SolverRepairRequest,
+} from '#contracts/solver'
 import { answerJson, CAPABILITIES, startFakeSolver } from '#tests/helpers/fake_solver'
 
 const UNKNOWN = answerJson({ code: 'not_found', errors: [] }, 404)
@@ -39,6 +43,7 @@ export async function startCalculatingSolver() {
       placements: placeInTurn(request),
       explanations: [],
     }),
+    repair: (() => []) as (request: SolverRepairRequest) => SolverPlacement[][],
   }
   const solver = await startFakeSolver((response, request) => {
     const { method, path, text } = request
@@ -46,6 +51,14 @@ export async function startCalculatingSolver() {
     if (state.isDown) return response.destroy()
     if (state.refusal) return answer({ code: state.refusal.code, errors: [] }, state.refusal.status)
     if (path === '/v1/capabilities') return answer(CAPABILITIES)
+    if (path === '/v1/repairs') {
+      const proposals = state.repair(JSON.parse(text)).map((placements) => ({
+        movedSessionIds: placements.map(({ sessionId }) => sessionId),
+        placements,
+        scoreChange: 0,
+      }))
+      return answer({ outcome: proposals.length > 0 ? 'found' : 'notFoundInTime', proposals })
+    }
     if (path === '/v1/calculations') {
       const calculation = JSON.parse(text)
       calculations.set(calculation.id, calculation)

@@ -7,18 +7,20 @@ import {
   choiceValidator,
   exchangeValidator,
   lessonRoomsValidator,
+  movesValidator,
   moveValidator,
   substituteValidator,
 } from '#validators/days'
 
 /**
- * Applies a decision, with its line in the log, or both lines of an exchange.
+ * Applies a decision, with its line in the log, and one more for each other
+ * lesson that it changes.
  */
 async function apply(
   ctx: HttpContext,
   id: string,
   decide: (changes: LessonChanges) => Promise<void>,
-  otherId?: string
+  otherIds: string[] = []
 ) {
   const { rights, account } = ctx.signedIn
   const author = { actorId: account.personId, source: readSource(ctx) }
@@ -29,7 +31,8 @@ async function apply(
       const changes = new LessonChanges(rights, author, trx)
       await decide(changes)
       used = changes.grants
-      if (otherId) await ctx.changed(trx, { kind: 'lesson', id: otherId }, [...used])
+      for (const otherId of otherIds)
+        await ctx.changed(trx, { kind: 'lesson', id: otherId }, [...used])
       return { id }
     },
     undefined,
@@ -60,6 +63,23 @@ export default class DayChangesController {
     return apply(ctx, params.id, (changes) => changes.move(choice, place))
   }
 
+  /**
+   * Accepts a repair, or any other list of moves.
+   */
+  async moveAll(ctx: HttpContext) {
+    const { isUrgent, moves } = await ctx.request.validateUsing(movesValidator)
+    const [first, ...others] = moves.map(({ id }) => id)
+    return apply(
+      ctx,
+      first,
+      (changes) =>
+        changes.moveAll(
+          moves.map(({ id, version, ...place }) => ({ choice: { id, version, isUrgent }, place }))
+        ),
+      others
+    )
+  }
+
   async changeRooms(ctx: HttpContext) {
     const { params, roomIds, ...values } = await ctx.request.validateUsing(lessonRoomsValidator)
     const choice = { id: params.id, ...values }
@@ -70,12 +90,9 @@ export default class DayChangesController {
     const { params, other, ...values } = await ctx.request.validateUsing(exchangeValidator)
     const { isUrgent } = values
     const choice = { id: params.id, ...values }
-    return apply(
-      ctx,
-      params.id,
-      (changes) => changes.exchange(choice, { ...other, isUrgent }),
-      other.id
-    )
+    return apply(ctx, params.id, (changes) => changes.exchange(choice, { ...other, isUrgent }), [
+      other.id,
+    ])
   }
 
   async restore(ctx: HttpContext) {

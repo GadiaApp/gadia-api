@@ -8,6 +8,8 @@ import {
   type SolverCheckResult,
   type SolverProblem,
   type SolverProgress,
+  type SolverRepairRequest,
+  type SolverRepairResult,
   type SolverResult,
 } from '#contracts/solver'
 import {
@@ -24,6 +26,7 @@ import {
   solverCheckValidator,
   solverProgressValidator,
   solverRefusalValidator,
+  solverRepairValidator,
   solverResultValidator,
 } from '#validators/solver'
 
@@ -156,6 +159,21 @@ export default class SolverClient {
       timeoutMs: this.timeouts.checkMs,
     })
     const [error, result] = await solverResultValidator.tryValidate(answer)
+    if (error) throw new SolverUnreachable()
+    return result
+  }
+
+  /**
+   * Waits a little longer than the search itself.
+   */
+  async repair(request: SolverRepairRequest): Promise<SolverRepairResult> {
+    const answer = await this.call({
+      method: 'POST',
+      path: '/v1/repairs',
+      content: await pack({ protocolVersion: SOLVER_PROTOCOL, ...request }),
+      timeoutMs: request.settings.maxMilliseconds + this.timeouts.quickMs,
+    })
+    const [error, result] = await solverRepairValidator.tryValidate(answer)
     if (error) throw new SolverUnreachable()
     return result
   }

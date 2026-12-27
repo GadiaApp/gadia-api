@@ -14,7 +14,14 @@ import Timetable from '#models/timetable'
 import Unavailability from '#models/unavailability'
 import { type DatedLink, type LessonPeople, listActors } from '#services/week_board/actors'
 import WeekBoard from '#services/week_board/board'
-import type { BoardData, BoardLesson, Link, Rules, WeekBits } from '#services/week_board/types'
+import type {
+  BoardData,
+  BoardLesson,
+  BoardRoom,
+  Link,
+  Rules,
+  WeekBits,
+} from '#services/week_board/types'
 
 const BITS: Record<LessonWeeks, WeekBits> = { all: 3, a: 1, b: 2, either: 3 }
 
@@ -73,12 +80,14 @@ async function loadLinks(timetableId: string, client: QueryClientContract): Prom
   }))
 }
 
+type YearPeriod = Pick<Timetable, 'schoolYearId' | 'startsOn' | 'endsOn'>
+
 /**
  * Reads what is true at some moment of the timetable. The days are read as
  * texts, which compare like dates.
  */
-async function loadDated(sql: string, timetable: Timetable, client: QueryClientContract) {
-  const { schoolYearId, startsOn, endsOn } = timetable
+async function loadDated(sql: string, period: YearPeriod, client: QueryClientContract) {
+  const { schoolYearId, startsOn, endsOn } = period
   const { rows } = await client.rawQuery(sql, [schoolYearId, endsOn, startsOn])
   return rows as DatedLink[]
 }
@@ -94,6 +103,9 @@ const TEACHINGS = `
     t.starts_on::text as "startsOn", t.ends_on::text as "endsOn"
   from teachings t join courses c on c.id = t.course_id where c.school_year_id = ?
     and t.starts_on <= ? and (t.ends_on is null or t.ends_on >= ?)`
+
+export const loadEnrolments = (period: YearPeriod, client: QueryClientContract) =>
+  loadDated(ENROLMENTS, period, client)
 
 /**
  * A timetable as it is read, before anybody looks for what is wrong in it
@@ -111,8 +123,21 @@ export interface Draft {
 }
 
 /**
- * Reads a timetable with everything that decides where its lessons can go. The
- * rooms that are out of use are left out, unless a lesson still has one.
+ * Reads the rooms with what they are for. Those that are out of use are left out,
+ * unless a lesson still has one.
+ */
+export async function loadRooms(
+  used: Set<string>,
+  client: QueryClientContract
+): Promise<BoardRoom[]> {
+  const rooms = await Room.query({ client }).preload('types').orderBy('name')
+  return rooms
+    .filter(({ id, isActive }) => isActive || used.has(id))
+    .map(({ id, siteId, types }) => ({ id, siteId, typeIds: types.map((type) => type.id) }))
+}
+
+/**
+ * Reads a timetable with everything that decides where its lessons can go.
  */
 export async function loadDraft(
   timetableId: string,
@@ -135,7 +160,7 @@ export async function loadDraft(
     roomIds: lesson.rooms.map(({ id }) => id),
     teacherIds: lesson.hasOwnTeachers ? lesson.teachers.map(({ id }) => id) : null,
   }))
-  const enrolments = await loadDated(ENROLMENTS, timetable, client)
+  const enrolments = await loadEnrolments(timetable, client)
   const teachings = await loadDated(TEACHINGS, timetable, client)
   const taught = new Set(teachings.map(({ linkedId, ownerId }) => `${linkedId} ${ownerId}`))
   const lessons = rows.map((lesson, index): BoardLesson => ({
@@ -154,14 +179,11 @@ export async function loadDraft(
     weeks: BITS[lesson.weeks],
   }))
   const used = new Set(lessons.flatMap(({ roomIds }) => roomIds))
-  const rooms = await Room.query({ client }).preload('types').orderBy('name')
   const data: BoardData = {
     slots: await DaySlot.query({ client }).where({ schoolYearId }),
     lessons,
     actors: listActors(timetable, people, { enrolments, teachings }),
-    rooms: rooms
-      .filter(({ id, isActive }) => isActive || used.has(id))
-      .map(({ id, siteId, types }) => ({ id, siteId, typeIds: types.map((type) => type.id) })),
+    rooms: await loadRooms(used, client),
     rules: await loadRules(schoolYearId, client),
     links: await loadLinks(timetableId, client),
   }

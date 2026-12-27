@@ -104,6 +104,25 @@ export default class DaySnapshot {
     return this.source.sharesPupils
   }
 
+  /**
+   * Tells whether somebody or a room is never there at this time, or whether the
+   * pupils of a group are out.
+   */
+  isClosed(targetId: string, moment: Moment) {
+    const { groupAbsences, sharesPupils } = this.source
+    return (
+      this.isAway(targetId, moment) ||
+      this.isUnavailable(targetId, moment) ||
+      groupAbsences.some(
+        (one) => covers(one, moment) && sharesPupils([one.groupId], [targetId], moment.heldOn)
+      )
+    )
+  }
+
+  get lessons() {
+    return this.source.lessons
+  }
+
   lessonsOn(day: string) {
     return this.byDay(day)
   }
@@ -114,6 +133,13 @@ export default class DaySnapshot {
       ({ startsOn, endsOn }) => startsOn <= day && day <= endsOn
     )
     return year.startsOn <= day && day <= year.endsOn && !isClosed
+  }
+
+  /**
+   * Whether the week of this day is A or B, if somebody has said it
+   */
+  letterOf(day: string) {
+    return this.source.calendar.letters.get(readDay(day).startOf('week').toISODate()!) ?? null
   }
 
   isAway(teacherId: string, moment: Moment) {

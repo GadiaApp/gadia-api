@@ -1,20 +1,12 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { SolverProblem, SolverServiceLimits } from '#contracts/solver'
-import { SolverBusy, SolverMissing } from '#exceptions/solver_exceptions'
 import { NotDraft } from '#exceptions/timetable_exceptions'
 import Group from '#models/group'
 import Room from '#models/room'
 import DraftProblem from '#services/solver/draft_problem'
 import { describeFinding, type Finding } from '#services/solver/findings'
-import SolverClient from '#services/solver/solver_client'
-import { type SolverSettings, solverSettings } from '#services/solver/solver_settings'
+import { oneAtATime } from '#services/solver/one_at_a_time'
 import { loadDraft } from '#services/week_board/load'
-
-/**
- * A check holds a whole draft in memory while it waits for the solver: there is
- * one at a time.
- */
-let isChecking = false
 
 const SIZES = ['sessions', 'teachers', 'groups', 'profiles', 'rooms'] as const
 
@@ -48,27 +40,14 @@ export async function prepareDraft(timetableId: string, client?: QueryClientCont
  * Asks the solver whether the data contradict themselves. Nothing leaves while
  * something is missing. Finding nothing does not prove that a timetable exists.
  */
-export async function checkDraft(timetableId: string) {
-  const settings = solverSettings()
-  if (!settings) throw new SolverMissing()
-  if (isChecking) throw new SolverBusy()
-  isChecking = true
-  try {
-    return await askSolver(timetableId, settings)
-  } finally {
-    isChecking = false
-  }
-}
-
-async function askSolver(timetableId: string, settings: SolverSettings) {
+export const checkDraft = oneAtATime(async (client, timetableId: string) => {
   const { problem, names, missing, leftOut } = await prepareDraft(timetableId)
   const nothing = { missing, leftOut, tooMany: [] as Size[], findings: [] as Finding[] }
   if (missing.length > 0) return nothing
 
-  const client = new SolverClient(settings)
   const { limits } = await client.readCapabilities()
   const tooMany = findTooMany(problem, limits)
   if (tooMany.length > 0) return { ...nothing, tooMany }
   const { explanations } = await client.check(problem)
   return { ...nothing, findings: explanations.map((one) => describeFinding(names, one)) }
-}
+})

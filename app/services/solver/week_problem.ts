@@ -1,0 +1,254 @@
+import { DateTime } from 'luxon'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type { SolverDaySlots } from '#contracts/solver'
+import { LessonBegun, LessonNotFound } from '#exceptions/day_exceptions'
+import { InvalidPlace } from '#exceptions/timetable_exceptions'
+import Group from '#models/group'
+import Lesson from '#models/lesson'
+import Room from '#models/room'
+import SchoolYear from '#models/school_year'
+import { schoolTime } from '#services/calendar'
+import { grantsOver } from '#services/day_changes/reach'
+import DaySnapshot from '#services/day_changes/snapshot'
+import type { Slot } from '#services/day_grid'
+import { findClashes } from '#services/occurrences/clashes'
+import { hasBegun, type StoredOccurrence } from '#services/occurrences/plan'
+import type { Rights } from '#services/rights_service'
+import DraftProblem, { type ProblemSource } from '#services/solver/draft_problem'
+import { listActors } from '#services/week_board/actors'
+import WeekBoard from '#services/week_board/board'
+import { loadEnrolments, loadRooms, loadRules } from '#services/week_board/load'
+import type { BoardData, BoardLesson, Rules, TargetedHours } from '#services/week_board/types'
+
+const LETTER_BITS = { a: 1, b: 2 } as const
+
+const dateOf = (day: string) => DateTime.fromISO(day, { zone: 'utc' })
+const weekdayOf = (day: string) => dateOf(day).weekday
+const targetsOf = ({ teacherIds, groupIds, roomIds }: StoredOccurrence) => [
+  ...teacherIds,
+  ...groupIds,
+  ...roomIds,
+]
+
+/**
+ * Takes away the rules that a week already breaks: something else was decided,
+ * and a repair must not undo it.
+ */
+function keepRespected(data: BoardData): Rules {
+  const { rules } = data
+  const broken = new Set(
+    new WeekBoard(data)
+      .check()
+      .filter(({ level }) => level === 'required')
+      .map(({ code }) => code)
+  )
+  return {
+    ...rules,
+    limits: rules.limits.filter(({ kind }) => !broken.has(kind)),
+    subjectLimits: broken.has('subject_day') ? [] : rules.subjectLimits,
+    lunch: broken.has('lunch') ? null : rules.lunch,
+    travels: broken.has('travel') ? [] : rules.travels,
+  }
+}
+
+/**
+ * Keeps the lessons that can take place together. The others were accepted in
+ * spite of a conflict, that the solver would try to solve.
+ */
+function withoutClashes(lessons: StoredOccurrence[], snapshot: DaySnapshot) {
+  const kept: StoredOccurrence[] = []
+  for (const lesson of lessons) {
+    const isAlone = kept.every(
+      (other) => findClashes(lesson, other, snapshot.sharesPupils).length === 0
+    )
+    if (isAlone) kept.push(lesson)
+  }
+  return kept
+}
+
+/**
+ * Says a real week in the words of the solver, as a timetable of a single week.
+ * Only the days to come leave. The lessons to move have no place, and those that
+ * nobody may touch are locked.
+ */
+export async function readWeek(
+  day: string,
+  lessonIds: string[],
+  rights: Rights,
+  client: QueryClientContract
+) {
+  const now = schoolTime()
+  const monday = dateOf(day).startOf('week')
+  const days = { from: monday.toISODate()!, to: monday.plus({ days: 6 }).toISODate()! }
+  const year = await SchoolYear.query({ client })
+    .where('startsOn', '<=', day)
+    .where('endsOn', '>=', day)
+    .first()
+  if (!year) throw new LessonNotFound()
+  const snapshot = await DaySnapshot.load(year.id, days, client)
+  const groupRows = await Group.query({ client }).where({ schoolYearId: year.id })
+  const groups = new Map(groupRows.map((group) => [group.id, group]))
+  const canChange = (lesson: StoredOccurrence) =>
+    grantsOver(
+      rights,
+      lesson.groupIds.map((id) => groups.get(id)!)
+    ).length > 0
+
+  const byId = new Map(snapshot.lessons.map((lesson) => [lesson.id, lesson]))
+  const chosen = lessonIds.map((id) => {
+    const lesson = byId.get(id)
+    if (!lesson || !canChange(lesson)) throw new LessonNotFound()
+    if (hasBegun(lesson, now)) throw new LessonBegun()
+    return lesson
+  })
+  const dayOf = (weekday: number) => monday.plus({ days: weekday - 1 }).toISODate()!
+  const isOffered = (heldOn: string) => heldOn >= now.day && snapshot.isOpen(heldOn)
+  const slots = snapshot.grid.slots.filter(({ weekday }) => isOffered(dayOf(weekday)))
+  if (slots.length === 0) throw new InvalidPlace()
+  const others = snapshot.lessons.filter(
+    ({ id, heldOn }) => isOffered(heldOn) && !lessonIds.includes(id)
+  )
+  const kept = withoutClashes(others, snapshot)
+  const lessons = [...chosen, ...kept]
+
+  const models = await Lesson.query({ client }).whereIn(
+    'id',
+    lessons.map(({ lessonId }) => lessonId)
+  )
+  const typical = new Map(models.map((lesson) => [lesson.id, lesson]))
+  const isKept = new Set(kept.map(({ id }) => id))
+  const boardLessons = lessons.map((lesson): BoardLesson => {
+    const { slotCount, roomTypeId } = typical.get(lesson.lessonId)!
+    const { startMinute, endMinute, roomIds } = lesson
+    const place = { weekday: weekdayOf(lesson.heldOn), startMinute, endMinute }
+    const isLocked =
+      isKept.has(lesson.id) &&
+      (hasBegun(lesson, now) ||
+        !canChange(lesson) ||
+        roomIds.length > 1 ||
+        !snapshot.grid.holds(place, slotCount) ||
+        targetsOf(lesson).some((id) => snapshot.isClosed(id, lesson)))
+    return {
+      id: lesson.id,
+      subjectId: lesson.subjectId,
+      slotCount,
+      countedMinutes: lesson.countedMinutes,
+      roomTypeId: roomIds.length > 0 ? roomTypeId : null,
+      roomIds,
+      goneTeacherIds: [],
+      isLocked,
+      placement: isKept.has(lesson.id) ? { ...place, weeks: 3 } : null,
+      canChooseWeek: false,
+      weeks: 3,
+    }
+  })
+
+  const rooms = await loadRooms(new Set(lessons.flatMap(({ roomIds }) => roomIds)), client)
+  const rules = await loadRules(year.id, client)
+  const letter = snapshot.letterOf(days.from)
+  const bits = letter && LETTER_BITS[letter]
+  const closed = listClosed(kept, lessons, rooms, slots, snapshot, dayOf)
+  const wished = rules.unavailabilities.filter(
+    ({ isRequired, weeks }) => !isRequired && (weeks === 3 || weeks === bits)
+  )
+  const period = { schoolYearId: year.id, startsOn: days.from, endsOn: days.to }
+  const people = lessons.map(({ id, courseId, groupIds, roomIds, teacherIds }) => ({
+    id,
+    courseId,
+    groupIds,
+    roomIds,
+    teacherIds,
+  }))
+  const teachings = lessons.flatMap(({ courseId, teacherIds }) =>
+    teacherIds.map((ownerId) => ({
+      ownerId,
+      linkedId: courseId,
+      startsOn: days.from,
+      endsOn: days.to,
+    }))
+  )
+  const enrolments = await loadEnrolments(period, client)
+  const data: BoardData = {
+    slots,
+    lessons: boardLessons,
+    actors: listActors(period, people, { enrolments, teachings }),
+    rooms,
+    rules: {
+      ...rules,
+      gaps: [],
+      unavailabilities: [...closed, ...wished.map((hours) => ({ ...hours, weeks: 3 as const }))],
+    },
+    links: [],
+  }
+  const source: ProblemSource = {
+    day,
+    data: { ...data, rules: keepRespected(data) },
+    people,
+    enrolments,
+    teachings,
+    rooms: await Room.query({ client }),
+    groups: [...groups.values()],
+    isReal: true,
+  }
+  const draft = new DraftProblem(source)
+  const built = draft.build()
+  return {
+    problem: built.problem,
+    names: built.names,
+    currentTimetable: built.previousTimetable,
+    pastSlots: listPast(slots, now, dayOf, (weekday) => built.names.of('day', String(weekday))),
+    lessons: byId,
+    snapshot,
+    dayOf,
+    pupilsOf: (groupIds: string[]) => draft.attendanceOf(groupIds),
+  }
+}
+
+/**
+ * Hours when somebody, some pupils or a room are not there. A lesson that stays
+ * there in spite of it already takes this time.
+ */
+function listClosed(
+  kept: StoredOccurrence[],
+  lessons: StoredOccurrence[],
+  rooms: { id: string }[],
+  slots: Slot[],
+  snapshot: DaySnapshot,
+  dayOf: (weekday: number) => string
+): TargetedHours[] {
+  const targets = new Set([...lessons.flatMap(targetsOf), ...rooms.map(({ id }) => id)])
+  const byTarget = Map.groupBy(
+    kept.flatMap((lesson) => targetsOf(lesson).map((id) => ({ id, lesson }))),
+    ({ id }) => id
+  )
+  return [...targets].flatMap((targetId) =>
+    slots.flatMap(({ weekday, startMinute, endMinute }): TargetedHours[] => {
+      const moment = { heldOn: dayOf(weekday), startMinute, endMinute }
+      const isHeld = byTarget
+        .get(targetId)
+        ?.some(
+          ({ lesson }) =>
+            lesson.heldOn === moment.heldOn &&
+            lesson.startMinute < endMinute &&
+            startMinute < lesson.endMinute
+        )
+      if (isHeld || !snapshot.isClosed(targetId, moment)) return []
+      return [{ targetId, weekday, startMinute, endMinute, weeks: 3, isRequired: true }]
+    })
+  )
+}
+
+function listPast(
+  slots: Slot[],
+  now: ReturnType<typeof schoolTime>,
+  dayOf: (weekday: number) => string,
+  nameOfDay: (weekday: number) => string
+): SolverDaySlots[] {
+  const days = Map.groupBy(slots, ({ weekday }) => weekday)
+  return [...days].flatMap(([weekday, day]) => {
+    const past = day.flatMap(({ startMinute }, rank) =>
+      hasBegun({ heldOn: dayOf(weekday), startMinute }, now) ? [rank] : []
+    )
+    return past.length > 0 ? [{ dayId: nameOfDay(weekday), slots: past }] : []
+  })
+}

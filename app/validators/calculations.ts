@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { REPAIR_SCOPES } from '#contracts/solver'
 import { PREFERENCES, type Preference } from '#services/solver/preferences'
 import { line } from '#validators/people'
 
@@ -17,3 +18,8 @@ export const newCalculationValidator = vine.create({
 })
 
 export const acceptanceValidator = vine.create({ params: params(), name: line(100) })
+
+export const draftRepairValidator = vine.create({
+  params: params(),
+  scope: vine.enum(REPAIR_SCOPES),
+})

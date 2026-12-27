@@ -65,9 +65,8 @@ export const solverProgressValidator = vine.create({
   best: vine.object({ unplacedCount: count() }).nullable().optional(),
 })
 
-export const solverResultValidator = vine.create({
-  outcome: vine.enum(SOLVER_OUTCOMES),
-  placements: vine
+const placements = () =>
+  vine
     .array(
       vine.object({
         sessionId: id(),
@@ -77,8 +76,16 @@ export const solverResultValidator = vine.create({
         roomId: id().nullable().optional(),
       })
     )
-    .maxLength(MOST_NAMES),
+    .maxLength(MOST_NAMES)
+
+export const solverResultValidator = vine.create({
+  outcome: vine.enum(SOLVER_OUTCOMES),
+  placements: placements(),
   explanations: explanations(),
+})
+
+export const solverRepairValidator = vine.create({
+  proposals: vine.array(vine.object({ placements: placements() })).maxLength(3),
 })
 
 export const solverRefusalValidator = vine.create({
@@ -91,6 +98,7 @@ for (const validator of [
   solverCheckValidator,
   solverProgressValidator,
   solverResultValidator,
+  solverRepairValidator,
   solverRefusalValidator,
 ])
   validator.errorReporter = () => new FirstMistake()

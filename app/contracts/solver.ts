@@ -169,3 +169,27 @@ export interface SolverResult {
   placements: SolverPlacement[]
   explanations: SolverExplanation[]
 }
+
+/**
+ * Which lessons may move: those without a place, also those of the same pupils,
+ * or all of them
+ */
+export const REPAIR_SCOPES = ['displacedSessions', 'sameStudents', 'wholeSchool'] as const
+
+export type RepairScope = (typeof REPAIR_SCOPES)[number]
+
+export interface SolverRepairRequest {
+  id: string
+  problem: SolverProblem
+  preferences: { weights: Record<string, number> }
+  currentTimetable: SolverPlacement[]
+  pastSlots: SolverDaySlots[]
+  settings: { scope: RepairScope; maxMovedSessions: number; maxMilliseconds: number; seed: number }
+}
+
+export interface SolverRepairResult {
+  /**
+   * The least disruptive first. None proves nothing.
+   */
+  proposals: { placements: SolverPlacement[] }[]
+}

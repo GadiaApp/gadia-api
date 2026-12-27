@@ -16,6 +16,7 @@ import { byLabel, byName, describeName } from '#services/names'
 import { hasBegun } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
 import { describeLesson, withDetails } from '#services/schedules'
+import { solverSettings } from '#services/solver/solver_settings'
 
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id)
 
@@ -98,6 +99,7 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
     row.heldOn === day && !row.isCancelled && lesson.absentTeacherIds.length > 0
   return {
     day,
+    canRepair: solverSettings() !== null,
     shownAt: nextMorning()?.toISO() ?? null,
     absences: teacherAbsences
       .filter(({ teacherId }) => followed.has(teacherId))
