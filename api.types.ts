@@ -584,6 +584,18 @@ export interface Api {
         teacherDays: number
       }
       movedCount: number
+      classes: Array<{
+        id: string
+        movedCount: number
+        before: { gaps: number; days: number }
+        after: { gaps: number; days: number }
+      }>
+      teachers: Array<{
+        id: string
+        movedCount: number
+        before: { gaps: number; days: number }
+        after: { gaps: number; days: number }
+      }>
       issues: Array<{
         code:
           | 'day_minutes'

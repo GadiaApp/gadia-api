@@ -2937,6 +2937,84 @@
                         "movedCount": {
                           "type": "number"
                         },
+                        "classes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "movedCount": {
+                                "type": "number"
+                              },
+                              "before": {
+                                "type": "object",
+                                "properties": {
+                                  "gaps": {
+                                    "type": "number"
+                                  },
+                                  "days": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["gaps", "days"]
+                              },
+                              "after": {
+                                "type": "object",
+                                "properties": {
+                                  "gaps": {
+                                    "type": "number"
+                                  },
+                                  "days": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["gaps", "days"]
+                              }
+                            },
+                            "required": ["id", "movedCount", "before", "after"]
+                          }
+                        },
+                        "teachers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "movedCount": {
+                                "type": "number"
+                              },
+                              "before": {
+                                "type": "object",
+                                "properties": {
+                                  "gaps": {
+                                    "type": "number"
+                                  },
+                                  "days": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["gaps", "days"]
+                              },
+                              "after": {
+                                "type": "object",
+                                "properties": {
+                                  "gaps": {
+                                    "type": "number"
+                                  },
+                                  "days": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["gaps", "days"]
+                              }
+                            },
+                            "required": ["id", "movedCount", "before", "after"]
+                          }
+                        },
                         "issues": {
                           "type": "array",
                           "items": {
@@ -3274,6 +3352,8 @@
                         "before",
                         "after",
                         "movedCount",
+                        "classes",
+                        "teachers",
                         "issues",
                         "crowdedLessonIds",
                         "lessons",

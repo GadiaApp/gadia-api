@@ -324,6 +324,23 @@ test.group('Calculations', (group) => {
     })
   })
 
+  test('compares the week of each class and each teacher', async ({ client, assert, cleanup }) => {
+    const { browser, finish, list } = await setup(client, cleanup)
+    const [first, second] = await list()
+    await placeLesson(first.id, 540, 595)
+    await placeLesson(second.id, 870, 925)
+    const id = await finish()
+    const result = await dataOf(browser, 'GET', `/api/calculations/${id}/result`)
+    for (const [owner] of [result.classes, result.teachers]) {
+      assert.deepEqual(owner.before, { gaps: result.before.teacherGaps, days: 1 })
+      assert.deepEqual(owner.after, { gaps: result.after.teacherGaps, days: 1 })
+      assert.equal(owner.movedCount, result.movedCount)
+    }
+    assert.lengthOf(result.classes, 1)
+    assert.lengthOf(result.teachers, 1)
+    assert.isAbove(result.before.teacherGaps, 0)
+  })
+
   test('makes a new draft, and leaves the first one alone', async ({ client, assert, cleanup }) => {
     const { id: draftId, browser, finish, list, read } = await setup(client, cleanup)
     const [locked] = await list()

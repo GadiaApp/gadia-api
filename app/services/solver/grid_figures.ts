@@ -19,6 +19,19 @@ export interface GridFigures {
   teacherDays: number
 }
 
+/**
+ * The week of one class or of one teacher, on average
+ */
+export interface OwnFigures {
+  gaps: number
+  days: number
+}
+
+interface Watched {
+  own: Placement[]
+  size: number
+}
+
 const WEEKS: WeekBits[] = [1, 2]
 
 const round = (value: number) => Math.round(value * 10) / 10
@@ -26,69 +39,92 @@ const round = (value: number) => Math.round(value * 10) / 10
 /**
  * Measures a timetable with numbers that a school understands.
  */
-export function measureGrid(
-  entries: Entry[],
-  profiles: Profile[],
-  places: Map<string, Placement | null>,
-  { grid, lunch }: { grid: DayGrid; lunch: Lunch | null }
-): GridFigures {
-  const placed = entries.flatMap(({ lesson, groupIds, teacherIds }) => {
-    const place = places.get(lesson.id)
-    return place ? [{ place, groupIds, teacherIds }] : []
-  })
-  const weekdays = [...new Set(grid.slots.map(({ weekday }) => weekday))]
+export default class GridMeter {
+  private readonly placed: { place: Placement; groupIds: string[]; teacherIds: string[] }[]
+  private readonly weekdays: number[]
+  private readonly grid: DayGrid
+  private readonly lunch: Lunch | null
 
-  const measureWeek = (week: Placement[]) => {
-    const days = weekdays.map((weekday) => {
-      const lessons = week.filter((place) => place.weekday === weekday)
-      if (lessons.length === 0) return null
-      const start = Math.min(...lessons.map(({ startMinute }) => startMinute))
-      const end = Math.max(...lessons.map(({ endMinute }) => endMinute))
-      const free = grid.slots.filter(
-        (slot) =>
-          slot.weekday === weekday &&
-          slot.startMinute >= start &&
-          slot.endMinute <= end &&
-          !lessons.some((place) => crosses(place, slot))
-      )
-      const isLunchFree = lunch !== null && free.some((slot) => crosses(slot, lunch))
-      return free.length - Number(isLunchFree)
+  constructor(
+    entries: Entry[],
+    private readonly profiles: Profile[],
+    places: Map<string, Placement | null>,
+    { grid, lunch }: { grid: DayGrid; lunch: Lunch | null }
+  ) {
+    this.grid = grid
+    this.lunch = lunch
+    this.weekdays = [...new Set(grid.slots.map(({ weekday }) => weekday))]
+    this.placed = entries.flatMap(({ lesson, groupIds, teacherIds }) => {
+      const place = places.get(lesson.id)
+      return place ? [{ place, groupIds, teacherIds }] : []
     })
-    const worked = days.filter((gaps) => gaps !== null)
-    return { gaps: worked.reduce((sum, gaps) => sum + gaps, 0), days: worked.length }
   }
 
-  const measurePeople = (people: { own: Placement[]; size: number }[]) => {
+  measureAll(teacherIds: string[]): GridFigures {
+    const pupils = this.average(this.profiles.map((profile) => this.watchPupils(profile)))
+    const teachers = this.average(teacherIds.map((id) => this.watchTeacher(id)))
+    return {
+      placedCount: this.placed.length,
+      pupilGaps: pupils.gaps,
+      teacherGaps: teachers.gaps,
+      teacherDays: teachers.days,
+    }
+  }
+
+  measureTeacher(id: string): OwnFigures {
+    return this.average([this.watchTeacher(id)])
+  }
+
+  /**
+   * The pupils of a class do not all have the same groups
+   */
+  measureClass(id: string): OwnFigures {
+    const own = this.profiles.filter(({ groupIds }) => groupIds.includes(id))
+    return this.average(own.map((profile) => this.watchPupils(profile)))
+  }
+
+  private watchTeacher(id: string): Watched {
+    const own = this.placed.filter(({ teacherIds }) => teacherIds.includes(id))
+    return { size: 1, own: own.map(({ place }) => place) }
+  }
+
+  private watchPupils({ groupIds, size }: Profile): Watched {
+    const own = this.placed.filter((one) => one.groupIds.some((id) => groupIds.includes(id)))
+    return { size, own: own.map(({ place }) => place) }
+  }
+
+  private average(people: Watched[]): OwnFigures {
     const total = { gaps: 0, days: 0 }
     const count = people.reduce((sum, { size }) => sum + size, 0) * WEEKS.length || 1
     for (const { own, size } of people)
       for (const week of WEEKS) {
-        const { gaps, days } = measureWeek(own.filter(({ weeks }) => (weeks & week) !== 0))
+        const { gaps, days } = this.measureWeek(own.filter(({ weeks }) => (weeks & week) !== 0))
         total.gaps += gaps * size
         total.days += days * size
       }
     return { gaps: round(total.gaps / count), days: round(total.days / count) }
   }
 
-  const pupils = measurePeople(
-    profiles.map(({ groupIds, size }) => ({
-      size,
-      own: placed
-        .filter((one) => one.groupIds.some((id) => groupIds.includes(id)))
-        .map(({ place }) => place),
-    }))
-  )
-  const teacherIds = [...new Set(entries.flatMap((entry) => entry.teacherIds))]
-  const teachers = measurePeople(
-    teacherIds.map((id) => ({
-      size: 1,
-      own: placed.filter((one) => one.teacherIds.includes(id)).map(({ place }) => place),
-    }))
-  )
-  return {
-    placedCount: placed.length,
-    pupilGaps: pupils.gaps,
-    teacherGaps: teachers.gaps,
-    teacherDays: teachers.days,
+  private measureWeek(week: Placement[]): OwnFigures {
+    const worked = this.weekdays.flatMap((weekday) => {
+      const lessons = week.filter((place) => place.weekday === weekday)
+      return lessons.length > 0 ? [this.countGaps(weekday, lessons)] : []
+    })
+    return { gaps: worked.reduce((sum, gaps) => sum + gaps, 0), days: worked.length }
+  }
+
+  private countGaps(weekday: number, lessons: Placement[]) {
+    const start = Math.min(...lessons.map(({ startMinute }) => startMinute))
+    const end = Math.max(...lessons.map(({ endMinute }) => endMinute))
+    const free = this.grid.slots.filter(
+      (slot) =>
+        slot.weekday === weekday &&
+        slot.startMinute >= start &&
+        slot.endMinute <= end &&
+        !lessons.some((place) => crosses(place, slot))
+    )
+    const { lunch } = this
+    const isLunchFree = lunch !== null && free.some((slot) => crosses(slot, lunch))
+    return free.length - Number(isLunchFree)
   }
 }
