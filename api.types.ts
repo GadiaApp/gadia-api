@@ -2274,12 +2274,51 @@ export interface Api {
         startMinute: number
         endMinute: number
         isCancelled: boolean
-        isChanged: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
+  'schedules.mine': {
+    method: 'GET'
+    url: '/api/schedules/mine'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      schedules: Array<{
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+        kind: 'pupil' | 'teacher'
       }>
     }
   }
@@ -2302,12 +2341,35 @@ export interface Api {
         startMinute: number
         endMinute: number
         isCancelled: boolean
-        isChanged: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
       }>
     }
   }
@@ -2330,12 +2392,35 @@ export interface Api {
         startMinute: number
         endMinute: number
         isCancelled: boolean
-        isChanged: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
       }>
     }
   }
@@ -2358,12 +2443,35 @@ export interface Api {
         startMinute: number
         endMinute: number
         isCancelled: boolean
-        isChanged: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
       }>
     }
   }
@@ -2386,12 +2494,35 @@ export interface Api {
         startMinute: number
         endMinute: number
         isCancelled: boolean
-        isChanged: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
       }>
     }
   }

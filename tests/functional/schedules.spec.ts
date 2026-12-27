@@ -53,7 +53,8 @@ test.group('Schedules', (group) => {
       startMinute: 480,
       endMinute: 535,
       isCancelled: false,
-      isChanged: false,
+      hasOtherTeachers: false,
+      hasOtherRooms: false,
       planned: null,
       subject: { name: 'Mathématiques' },
       teachers: [{ id: martin.id }],
@@ -141,6 +142,73 @@ test.group('Schedules', (group) => {
       for (const path of paths)
         assert.equal(await codeOf(browser, 'GET', `${path}?${WEEK}`), 'E_RIGHT_MISSING', path)
     }
+  })
+
+  test('list those of a person: their own and those of their children', async ({
+    client,
+    assert,
+  }) => {
+    const { lea, paul, marc, martin, remi } = await publishTwoClasses(client)
+    const cut = await createPerson('Cut')
+    await addGuardian(cut, lea, 'none')
+    const read = async (id: string) => {
+      const reader = await signInAs(client, id)
+      const { schedules } = await dataOf(reader, 'GET', '/api/schedules/mine')
+      return schedules
+    }
+    assert.deepEqual(await read(lea.id), [
+      { kind: 'pupil', id: lea.id, firstName: 'Léa', lastName: 'Martin', className: '2de B' },
+    ])
+    const family = await read(marc.id)
+    assert.sameMembers(
+      family.map(({ id }: any) => id),
+      [lea.id, paul.id]
+    )
+    const both = await read(martin.id)
+    assert.deepEqual(both[0], {
+      kind: 'teacher',
+      id: martin.id,
+      firstName: 'Claire',
+      lastName: 'Martin',
+      className: null,
+    })
+    assert.lengthOf(both, 3)
+    assert.lengthOf(await read(remi.id), 1)
+    assert.isEmpty(await read(cut.id))
+    const { browser } = await signInStaff(client, 'management')
+    assert.deepEqual(await dataOf(browser, 'GET', '/api/schedules/mine'), { schedules: [] })
+  })
+
+  test('tell the week, its hours and the next lesson', async ({ client, assert }) => {
+    const { browser, classB, year } = await publishTwoClasses(client)
+    const { version } = await dataOf(browser, 'GET', `${year}/weeks`)
+    const weeks = [{ monday: '2026-10-05', kind: 'b' }]
+    await dataOf(browser, 'PUT', `${year}/weeks`, { version, weeks })
+    const read = (days: string) =>
+      dataOf(browser, 'GET', `/api/groups/${classB.id}/schedule?${days}`)
+    const own = await read(WEEK)
+    assert.isTrue(own.isPublished)
+    assert.deepEqual(own.weeks, [{ monday: '2026-10-05', kind: 'b' }])
+    assert.lengthOf(own.slots, 30)
+    assert.deepEqual(own.slots[0], {
+      weekday: 1,
+      startMinute: 480,
+      endMinute: 535,
+      hasBreakAfter: false,
+    })
+    assert.containsSubset(own.next, { date: '2026-10-12', subject: { name: 'Mathématiques' } })
+    await Occurrence.query().where('heldOn', '2026-10-12').update({ isCancelled: true })
+    const later = await read(WEEK)
+    assert.equal(later.next.date, '2026-10-19')
+    const last = await read('from=2027-08-20&to=2027-08-31')
+    assert.isNull(last.next)
+  })
+
+  test('tell that nothing is published yet', async ({ client, assert }) => {
+    const { browser, classB } = await createDraft(client)
+    const own = await dataOf(browser, 'GET', `/api/groups/${classB.id}/schedule?${WEEK}`)
+    assert.isFalse(own.isPublished)
+    assert.isNull(own.next)
   })
 
   test('never show a draft', async ({ client, assert }) => {

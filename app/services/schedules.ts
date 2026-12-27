@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import ClosedPeriod from '#models/closed_period'
 import Enrolment from '#models/enrolment'
@@ -6,9 +7,13 @@ import Occurrence from '#models/occurrence'
 import Person from '#models/person'
 import Room from '#models/room'
 import SchoolYear from '#models/school_year'
+import Timetable from '#models/timetable'
+import WeekKind from '#models/week_kind'
 import { activeOn, dayWithin } from '#services/calendar'
 import { byLabel, byName, describeName } from '#services/names'
-import { isChanged } from '#services/occurrences/plan'
+import { pupilsOf } from '#services/pupil_scope'
+import { readSlots } from '#services/school_hours'
+import type { Rights } from '#services/rights_service'
 
 export interface Days {
   from: string
@@ -78,7 +83,8 @@ function describe(one: Occurrence) {
     startMinute: one.startMinute,
     endMinute: one.endMinute,
     isCancelled: one.isCancelled,
-    isChanged: isChanged({ ...one.$attributes } as Parameters<typeof isChanged>[0]),
+    hasOtherTeachers: one.hasOwnTeachers,
+    hasOtherRooms: one.hasOwnRooms,
     planned: one.isMoved
       ? {
           date: one.plannedOn,
@@ -96,12 +102,10 @@ function describe(one: Occurrence) {
 }
 
 /**
- * Reads the published lessons between two days, both included. A draft never
- * shows here: it has no real lesson.
+ * Everything that a lesson shows
  */
-export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
-  const query = keepOwn(Occurrence.query().whereBetween('heldOn', [from, to]), owner)
-  const lessons = await query
+const withDetails = (query: OccurrenceQuery) =>
+  query
     .preload('course', (course) => course.preload('subject'))
     .preload('groups')
     .preload('teachers')
@@ -109,12 +113,59 @@ export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
     .orderBy('heldOn')
     .orderBy('startMinute')
     .orderBy('id')
+
+/**
+ * The first lesson after a day: it tells when the lessons start again after the
+ * holidays.
+ */
+async function findNext(owner: ScheduleOwner, day: string) {
+  const query = keepOwn(Occurrence.query().where('heldOn', '>', day), owner)
+  const next = await withDetails(query.where('isCancelled', false)).first()
+  return next && describe(next)
+}
+
+/**
+ * The hours, the letters of the weeks, and whether a timetable is published.
+ */
+async function readFrame({ from, to }: Days) {
+  const year = await findYear(from)
+  if (!year) return { isPublished: false, weeks: [], slots: [] }
+  const monday = DateTime.fromISO(from).startOf('week').toISODate()!
+  const weeks = await WeekKind.query()
+    .where('schoolYearId', year.id)
+    .whereBetween('monday', [monday, to])
+    .orderBy('monday')
+  const published = await Timetable.query()
+    .where({ schoolYearId: year.id, state: 'published' })
+    .first()
+  const { slots } = await readSlots(year.id)
+  return {
+    isPublished: published !== null,
+    weeks: weeks.map(({ monday: first, kind }) => ({ monday: first, kind })),
+    slots: slots.map(({ weekday, startMinute, endMinute, hasBreakAfter }) => ({
+      weekday,
+      startMinute,
+      endMinute,
+      hasBreakAfter,
+    })),
+  }
+}
+
+/**
+ * Reads the published lessons between two days, both included. A draft never
+ * shows here: it has no real lesson.
+ */
+export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
+  const lessons = await withDetails(
+    keepOwn(Occurrence.query().whereBetween('heldOn', [from, to]), owner)
+  )
   const closures = await ClosedPeriod.query()
     .where('startsOn', '<=', to)
     .where('endsOn', '>=', from)
     .orderBy('startsOn')
     .orderBy('name')
   return {
+    ...(await readFrame({ from, to })),
     closures: closures.map(({ name, kind, startsOn, endsOn }) => ({
       name,
       kind,
@@ -122,7 +173,42 @@ export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
       endsOn,
     })),
     lessons: lessons.map(describe),
+    next: await findNext(owner, to),
   }
+}
+
+/**
+ * Lists the timetables that are about a person: the lessons that they give,
+ * their own as a pupil, then those of their children. It follows the right of
+ * each of them, so that a guardian without access finds nobody.
+ */
+export async function listOwnSchedules(rights: Rights) {
+  const family = rights
+    .of('pupil.timetable')
+    .filter(({ scope }) => scope.kind === 'self' || scope.kind === 'children')
+    .map((grant) => pupilsOf(grant, rights.day))
+  const found: { kind: 'teacher' | 'pupil'; people: Person[] }[] = []
+  if (rights.roles.includes('teacher')) {
+    found.push({ kind: 'teacher', people: await Person.query().where('id', rights.personId) })
+  }
+  for (const { sql, bindings } of family) {
+    const people = await Person.query().whereRaw(`people.id in (${sql})`, bindings as string[])
+    found.push({ kind: 'pupil', people })
+  }
+  const pupilIds = found.flatMap(({ kind, people }) =>
+    kind === 'pupil' ? people.map(({ id }) => id) : []
+  )
+  const classes = await activeOn(
+    Enrolment.query().where('kind', 'class').whereIn('pupilId', pupilIds).preload('group'),
+    rights.day
+  )
+  const classOf = new Map(classes.map(({ pupilId, group }) => [pupilId, group.name]))
+  return found.flatMap(({ kind, people }) =>
+    people
+      .map(describeName)
+      .sort(byName)
+      .map((person) => ({ kind, ...person, className: classOf.get(person.id) ?? null }))
+  )
 }
 
 /**

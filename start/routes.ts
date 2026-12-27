@@ -101,6 +101,7 @@ router
     router.post('/api/delegations', [DelegationsController, 'lend'])
     router.delete('/api/delegations/:id', [DelegationsController, 'revoke'])
     router.get('/api/import-templates/:kind', [ImportFilesController, 'showTemplate'])
+    router.get('/api/schedules/mine', [SchedulesController, 'mine'])
   })
   .use(middleware.access('signed_in'))
 

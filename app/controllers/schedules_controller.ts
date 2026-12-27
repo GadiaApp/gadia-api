@@ -2,7 +2,12 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import { InvalidPeriod } from '#exceptions/structure_exceptions'
 import { today } from '#services/calendar'
-import { listScheduleOwners, readSchedule, type ScheduleOwner } from '#services/schedules'
+import {
+  listOwnSchedules,
+  listScheduleOwners,
+  readSchedule,
+  type ScheduleOwner,
+} from '#services/schedules'
 import { choicesValidator, scheduleValidator, schoolScheduleValidator } from '#validators/schedules'
 
 /**
@@ -12,6 +17,13 @@ export default class SchedulesController {
   async choices({ request }: HttpContext) {
     const { day = today() } = await request.validateUsing(choicesValidator)
     return listScheduleOwners(day)
+  }
+
+  /**
+   * Whose timetable the person can call their own
+   */
+  async mine({ signedIn }: HttpContext) {
+    return { schedules: await listOwnSchedules(signedIn.rights) }
   }
 
   /**
