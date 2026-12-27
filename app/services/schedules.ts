@@ -160,7 +160,7 @@ export const withDetails = (query: OccurrenceQuery) =>
     .orderBy('startMinute')
     .orderBy('id')
 
-type ShownLesson = ReturnType<typeof describeLesson>
+export type ShownLesson = ReturnType<typeof describeLesson>
 
 const byTime = (one: ShownLesson, other: ShownLesson) =>
   one.date.localeCompare(other.date) || one.startMinute - other.startMinute
@@ -353,6 +353,22 @@ export async function listOwnSchedules(rights: Rights) {
       .sort(byName)
       .map((person) => ({ kind, ...person, className: classOf.get(person.id) ?? null }))
   )
+}
+
+export type OwnSchedule = Awaited<ReturnType<typeof listOwnSchedules>>[number]
+
+/**
+ * A family only sees what is already shown to it.
+ */
+export const ownerOf = ({ kind, id }: OwnSchedule): ScheduleOwner =>
+  kind === 'pupil' ? { kind, id, groupsOn: null, isFamily: true } : { kind, id }
+
+/**
+ * Reads the lessons of a timetable that a person can call their own.
+ */
+export async function readOwnLessons(own: OwnSchedule, days: Days) {
+  const owner = ownerOf(own)
+  return markAway(owner, await readLessons(owner, days))
 }
 
 /**

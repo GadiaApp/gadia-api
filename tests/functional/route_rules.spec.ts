@@ -11,6 +11,7 @@ import { onSchoolDay } from '#tests/helpers/school_day'
 
 const PUBLIC = [
   'GET /api',
+  'GET /api/calendars/:token',
   'GET /api/display-images/:id',
   'POST /api/display/code',
   'GET /api/health/live',
@@ -31,6 +32,8 @@ const PUBLIC = [
  * grave ones.
  */
 const WITHOUT_PROOF = [
+  'POST /api/account/calendars',
+  'DELETE /api/account/calendars/:id',
   'POST /api/displays',
   'PUT /api/displays/:id',
   'DELETE /api/displays/:id',

@@ -8,6 +8,7 @@ import {
   listChanges,
   listOwnSchedules,
   listScheduleOwners,
+  ownerOf,
   readSchedule,
   type Days,
   type ScheduleOwner,
@@ -48,12 +49,8 @@ export default class SchedulesController {
     const days = { from, to: DateTime.fromISO(from).plus({ days: DAYS_OF_CHANGES }).toISODate()! }
     const schedules = await listOwnSchedules(rights)
     const found = []
-    for (const { kind, ...person } of schedules) {
-      const owner: ScheduleOwner =
-        kind === 'pupil'
-          ? { kind, id: person.id, groupsOn: null, isFamily: true }
-          : { kind, id: person.id }
-      found.push({ kind, ...person, lessons: await listChanges(owner, days) })
+    for (const own of schedules) {
+      found.push({ ...own, lessons: await listChanges(ownerOf(own), days) })
     }
     return { ...days, schedules: found }
   }

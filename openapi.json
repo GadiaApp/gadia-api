@@ -2191,6 +2191,194 @@
         }
       }
     },
+    "/api/account/calendars": {
+      "get": {
+        "operationId": "calendars.index",
+        "summary": "calendars.index",
+        "description": "For any person who is signed in.",
+        "tags": ["calendars"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["pupil", "teacher"]
+                          },
+                          "personId": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "lastReadAt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": ["id", "kind", "personId", "createdAt", "lastReadAt"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "calendars.open",
+        "summary": "calendars.open",
+        "description": "For any person who is signed in.",
+        "tags": ["calendars"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["pupil", "teacher"]
+                  },
+                  "personId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "personId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["path"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/calendars/{id}": {
+      "delete": {
+        "operationId": "calendars.remove",
+        "summary": "calendars.remove",
+        "description": "For any person who is signed in.",
+        "tags": ["calendars"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/years/{id}/closures": {
       "post": {
         "operationId": "closures.create",
@@ -14877,6 +15065,8 @@
                 "alert_started",
                 "backup_code_used",
                 "backup_codes_renewed",
+                "calendar_opened",
+                "calendar_removed",
                 "code_issued",
                 "code_refused",
                 "confidentiality_changed",
@@ -14989,6 +15179,8 @@
                                   "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",
+                                  "calendar_opened",
+                                  "calendar_removed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",
@@ -15783,6 +15975,8 @@
                                   "alert_started",
                                   "backup_code_used",
                                   "backup_codes_renewed",
+                                  "calendar_opened",
+                                  "calendar_removed",
                                   "code_issued",
                                   "code_refused",
                                   "confidentiality_changed",

@@ -438,6 +438,36 @@ export interface Api {
     }
     response: null
   }
+  'calendars.index': {
+    method: 'GET'
+    url: '/api/account/calendars'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      kind: 'pupil' | 'teacher'
+      personId: string
+      createdAt: string
+      lastReadAt: string | null
+    }>
+  }
+  'calendars.open': {
+    method: 'POST'
+    url: '/api/account/calendars'
+    params: {}
+    query: {}
+    body: { kind: 'pupil' | 'teacher'; personId: string }
+    response: { path: string }
+  }
+  'calendars.remove': {
+    method: 'DELETE'
+    url: '/api/account/calendars/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'closures.create': {
     method: 'POST'
     url: '/api/years/:id/closures'
@@ -2832,6 +2862,8 @@ export interface Api {
         | 'alert_started'
         | 'backup_code_used'
         | 'backup_codes_renewed'
+        | 'calendar_opened'
+        | 'calendar_removed'
         | 'code_issued'
         | 'code_refused'
         | 'confidentiality_changed'
@@ -2884,6 +2916,8 @@ export interface Api {
           | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'
+          | 'calendar_opened'
+          | 'calendar_removed'
           | 'code_issued'
           | 'code_refused'
           | 'confidentiality_changed'
@@ -3023,6 +3057,8 @@ export interface Api {
           | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'
+          | 'calendar_opened'
+          | 'calendar_removed'
           | 'code_issued'
           | 'code_refused'
           | 'confidentiality_changed'
