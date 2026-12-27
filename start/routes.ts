@@ -51,6 +51,10 @@ const RecoveryEmailController = () => import('#controllers/recovery_email_contro
 const PasswordResetController = () => import('#controllers/password_reset_controller')
 const ImportsController = () => import('#controllers/imports_controller')
 const ImportFilesController = () => import('#controllers/import_files_controller')
+const DisplayController = () => import('#controllers/display_controller')
+const DisplaysController = () => import('#controllers/displays_controller')
+const DisplayMessagesController = () => import('#controllers/display_messages_controller')
+const AlertsController = () => import('#controllers/alerts_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -60,6 +64,8 @@ router
     router.get('/api', [InfoController, 'show'])
     router.get('/api/school', [SchoolController, 'show'])
     router.get('/api/school/logo/:id', [SchoolController, 'showLogo'])
+    router.post('/api/display/code', [DisplayController, 'askCode'])
+    router.get('/api/display-images/:id', [DisplayController, 'showImage'])
     router.post('/api/auth/login', [SignInController, 'signIn'])
     router.post('/api/auth/logout', [SignInController, 'signOut'])
     router.post('/api/auth/activation/check', [ActivationController, 'check'])
@@ -69,6 +75,8 @@ router
     router.post('/api/auth/password/reset', [PasswordResetController, 'reset'])
   })
   .use(middleware.access('public'))
+
+router.get('/api/display', [DisplayController, 'show']).use(middleware.access('display'))
 
 router
   .group(() => {
@@ -342,3 +350,40 @@ router
     router.put('/api/imports/:id/files/:fileId/columns', [ImportFilesController, 'chooseColumns'])
   })
   .use(middleware.access('import.run'))
+
+router
+  .group(() => {
+    router.get('/api/displays', [DisplaysController, 'index'])
+    router.post('/api/displays', [DisplaysController, 'link'])
+    router.put('/api/displays/:id', [DisplaysController, 'update'])
+    router.delete('/api/displays/:id', [DisplaysController, 'remove'])
+    router.post('/api/displays/:id/preview', [DisplaysController, 'preview'])
+    router.post('/api/display-images', [DisplaysController, 'addImage'])
+  })
+  .use(middleware.access('display.manage'))
+
+router
+  .group(() => {
+    router.get('/api/display-messages', [DisplayMessagesController, 'index'])
+    router.post('/api/display-messages', [DisplayMessagesController, 'create'])
+    router.post('/api/display-messages/:id/stop', [DisplayMessagesController, 'stop'])
+  })
+  .use(middleware.access('display.write'))
+
+router
+  .group(() => {
+    router.get('/api/alerts', [AlertsController, 'index'])
+    router.post('/api/alerts', [AlertsController, 'start'])
+  })
+  .use(middleware.access('alert.start'))
+
+router.post('/api/alerts/:id/end', [AlertsController, 'end']).use(middleware.access('alert.end'))
+
+router
+  .group(() => {
+    router.get('/api/alert-models', [AlertsController, 'settings'])
+    router.post('/api/alert-models', [AlertsController, 'createModel'])
+    router.put('/api/alert-models/:id', [AlertsController, 'updateModel'])
+    router.delete('/api/alert-models/:id', [AlertsController, 'removeModel'])
+  })
+  .use(middleware.access('alert.manage'))

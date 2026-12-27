@@ -38,6 +38,11 @@ const OPENED = {
   'pupil.timetable': ['GET', `/api/pupils/${randomUUID()}/schedule`],
   'timetable.change': ['GET', '/api/days/2026-10-01'],
   'absence.reason': ['GET', `/api/teacher-absences/${randomUUID()}/reason`],
+  'display.manage': ['GET', '/api/displays'],
+  'display.write': ['GET', '/api/display-messages'],
+  'alert.start': ['GET', '/api/alerts'],
+  'alert.end': ['POST', `/api/alerts/${randomUUID()}/end`],
+  'alert.manage': ['GET', '/api/alert-models'],
 } as const
 
 async function codeOf(answer: ReturnType<TestBrowser['send']>): Promise<string | null> {

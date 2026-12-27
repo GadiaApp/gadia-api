@@ -6,8 +6,11 @@ import type { SchemaRules } from '@adonisjs/lucid/types/schema_generator'
  */
 export const TABLES_WITHOUT_MODEL = [
   'activation_codes',
+  'alert_deliveries',
+  'alert_model_displays',
   'backup_codes',
   'course_groups',
+  'display_message_targets',
   'email_checks',
   'import_columns',
   'import_decisions',

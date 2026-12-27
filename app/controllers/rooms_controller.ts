@@ -26,12 +26,13 @@ export default class RoomsController {
   async index() {
     const rooms = await Room.query().preload('types')
     return rooms
-      .map(({ id, siteId, name, capacity, isActive, types }) => ({
+      .map(({ id, siteId, name, capacity, isActive, isOpenToPupils, types }) => ({
         id,
         siteId,
         name,
         capacity,
         isActive,
+        isOpenToPupils,
         typeIds: types.sort(byLabel).map((type) => type.id),
       }))
       .sort(byLabel)

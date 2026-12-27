@@ -8,9 +8,11 @@ import Occurrence from '#models/occurrence'
 import Person from '#models/person'
 import Room from '#models/room'
 import SchoolYear from '#models/school_year'
+import TeacherAbsence from '#models/teacher_absence'
 import Timetable from '#models/timetable'
 import WeekKind from '#models/week_kind'
 import { activeOn, dayWithin } from '#services/calendar'
+import { covers } from '#services/day_changes/period'
 import { byLabel, byName, describeName } from '#services/names'
 import { isShown, readFormer } from '#services/former_lessons'
 import { markAway } from '#services/outing_marks'
@@ -406,4 +408,74 @@ export async function listScheduleOwners(asked: string) {
       .sort(byLabel),
     teachers: teachers.map(describeName).sort(byName),
   }
+}
+
+/**
+ * A lesson for the displays: it also tells which groups they never name, and
+ * when it was last changed.
+ */
+const describeReal = (one: Occurrence) => ({
+  ...describeLesson(one),
+  hiddenGroupIds: one.groups.filter((group) => group.isHiddenOnDisplays).map(({ id }) => id),
+  changedAt: one.changedAt?.toUTC().toISO() ?? null,
+})
+
+export type RealLesson = ReturnType<typeof describeReal>
+
+/**
+ * Reads the real lessons of a day, in some rooms or in all of them.
+ */
+export async function readRealLessons(day: string, roomIds?: string[]): Promise<RealLesson[]> {
+  const query = Occurrence.query().where('heldOn', day)
+  if (roomIds) query.whereHas('rooms', (room) => room.whereIn('rooms.id', roomIds))
+  const lessons = await withDetails(query)
+  return lessons.map(describeReal)
+}
+
+/**
+ * Reads the lessons of a day that were changed. One whose teacher is away still
+ * waits for a decision: it is left out.
+ */
+export async function readDecidedChanges(day: string): Promise<RealLesson[]> {
+  const lessons = await withDetails(
+    Occurrence.query()
+      .where((held) => held.where('heldOn', day).orWhere('plannedOn', day))
+      .where((changed) => {
+        changed.where('isCancelled', true).orWhere('isMoved', true).orWhere('hasOwnRooms', true)
+        changed.orWhereHas('replacedTeachers', (teacher) => teacher)
+      })
+  )
+  const absences = await TeacherAbsence.query()
+    .whereIn(
+      'teacherId',
+      lessons.flatMap(({ teachers }) => teachers.map(({ id }) => id))
+    )
+    .where('startsOn', '<=', day)
+    .where('endsOn', '>=', day)
+  const waits = (one: Occurrence) =>
+    !one.isCancelled &&
+    one.teachers.some(({ id }) =>
+      absences.some((absence) => absence.teacherId === id && covers(absence, one))
+    )
+  return lessons.filter((one) => !waits(one)).map(describeReal)
+}
+
+/**
+ * Reads the lessons of a day that usually take place in a room, and that were
+ * moved to another one.
+ */
+export async function readLeavingLessons(day: string, roomId: string): Promise<RealLesson[]> {
+  const lessons = await withDetails(
+    Occurrence.query()
+      .where('plannedOn', day)
+      .where((changed) => changed.where('isMoved', true).orWhere('hasOwnRooms', true))
+      .whereRaw(
+        `exists (select from lesson_rooms l where l.lesson_id = occurrences.lesson_id
+          and l.room_id = ?)`,
+        [roomId]
+      )
+  )
+  return lessons
+    .filter((one) => one.heldOn !== day || one.rooms.every(({ id }) => id !== roomId))
+    .map(describeReal)
 }

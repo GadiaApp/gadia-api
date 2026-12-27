@@ -17,6 +17,7 @@ export const groupChangeValidator = vine.create({
   params: params(),
   name: line(50).optional(),
   levelId: id().nullable().optional(),
+  isHiddenOnDisplays: vine.boolean({ strict: true }).optional(),
 })
 
 export const headTeachersValidator = vine.create({

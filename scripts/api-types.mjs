@@ -29,7 +29,11 @@ const MAX_LEVELS = 8
 /**
  * Routes that answer with a file, which the browser opens by itself
  */
-const FILE_ROUTES = new Set(['/api/school/logo/:id', '/api/import-templates/:kind'])
+const FILE_ROUTES = new Set([
+  '/api/school/logo/:id',
+  '/api/display-images/:id',
+  '/api/import-templates/:kind',
+])
 
 class Refused extends Error {}
 

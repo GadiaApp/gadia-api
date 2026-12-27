@@ -1,5 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
+import { DateTime } from 'luxon'
 import Account from '#models/account'
+import Session from '#models/session'
 import StaffRole, { type StaffRoleName } from '#models/staff_role'
 import AccountService from '#services/account_service'
 import PasswordService from '#services/password_service'
@@ -31,4 +33,16 @@ export async function createStaff(role: StaffRoleName, levelIds: string[] = []) 
   const held = await StaffRole.create({ personId: person.id, role, startsOn: '2020-01-01' })
   await held.related('levels').attach(levelIds)
   return person
+}
+
+/**
+ * Signs the same person in again, in the same browser: a session does not last
+ * until another day.
+ */
+export async function renewSession(client: ApiClient, browser: TestBrowser, personId: string) {
+  const { cookies } = await signInAs(client, personId)
+  const { id: accountId } = await Account.findByOrFail('personId', personId)
+  const now = DateTime.now().toJSDate()
+  await Session.query().where({ accountId }).update({ verifiedAt: now, provedAt: now })
+  for (const [name, value] of cookies) browser.cookies.set(name, value)
 }

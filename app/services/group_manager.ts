@@ -12,6 +12,7 @@ import { lockOpenYear } from '#services/school_calendar'
 interface GroupValues {
   name: string
   levelId: string | null
+  isHiddenOnDisplays?: boolean
 }
 
 /**

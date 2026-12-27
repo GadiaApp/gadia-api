@@ -40,6 +40,14 @@ export const SECURITY_EVENT_KINDS = [
   'right_returned',
   'setting_changed',
   'school_changed',
+  'display_linked',
+  'display_changed',
+  'display_removed',
+  'display_message_written',
+  'display_message_stopped',
+  'alert_started',
+  'alert_ended',
+  'alert_model_changed',
 ] as const
 
 export type SecurityEventKind = (typeof SECURITY_EVENT_KINDS)[number]
@@ -69,5 +77,8 @@ export interface Target {
     | 'timetable'
     | 'lesson'
     | 'absence'
+    | 'display'
+    | 'display_message'
+    | 'alert'
   id: string | null
 }

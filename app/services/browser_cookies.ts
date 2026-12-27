@@ -6,9 +6,14 @@ import { sessionLimits, type Role } from '#contracts/session'
 import { readSource } from '#services/request_source'
 import type { Browser } from '#services/sign_in_service'
 
-type Cookie = 'session' | 'device'
+type Cookie = 'session' | 'device' | 'display'
 
 const DEVICE_LIFETIME = '180 days'
+
+/**
+ * The longest that a browser accepts. It starts again while the display is used.
+ */
+const DISPLAY_LIFETIME = '400 days'
 
 /**
  * Only the exact host can write a cookie with this prefix, and only over HTTPS:
@@ -45,6 +50,12 @@ export const readSessionToken = (ctx: HttpContext) => read(ctx, 'session')
 
 export function forgetSession(ctx: HttpContext) {
   write(ctx, 'session', '', -1)
+}
+
+export const readDisplayToken = (ctx: HttpContext) => read(ctx, 'display')
+
+export function writeDisplayToken(ctx: HttpContext, token: string) {
+  write(ctx, 'display', token, DISPLAY_LIFETIME)
 }
 
 export function readBrowser(ctx: HttpContext, isShared: boolean): Browser {

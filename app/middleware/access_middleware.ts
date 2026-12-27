@@ -5,13 +5,16 @@ import vine from '@vinejs/vine'
 import type { Target } from '#contracts/logs'
 import type { SignInStep } from '#contracts/mfa'
 import { type Action, type Grant, isReadingLogged } from '#contracts/rights'
+import { DisplayUnlinked } from '#exceptions/display_exceptions'
 import { MfaRequired } from '#exceptions/mfa_exceptions'
 import { RightMissing } from '#exceptions/rights_exceptions'
 import { SignedOut } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
+import type Display from '#models/display'
 import type Session from '#models/session'
 import AccessLog from '#services/access_log'
-import { forgetSession, readSessionToken } from '#services/browser_cookies'
+import { forgetSession, readDisplayToken, readSessionToken } from '#services/browser_cookies'
+import { findDisplay } from '#services/displays/linking'
 import { requireProof } from '#services/recent_proof'
 import type { Rights } from '#services/rights_service'
 import SessionService from '#services/session_service'
@@ -21,9 +24,10 @@ import SessionService from '#services/session_service'
  * ("started"), those who have to set up a second step ("setup"), people who are
  * signed in, or only those who have a right. Each rule also accepts the next
  * ones. A right alone does not tell on which pupils: the route filters them with
- * "rights".
+ * "rights". A display of the school is not a person: "display" only accepts its own
+ * token, which opens nothing else.
  */
-export type AccessRule = 'public' | 'started' | 'setup' | 'signed_in' | Action
+export type AccessRule = 'public' | 'display' | 'started' | 'setup' | 'signed_in' | Action
 
 declare module '@adonisjs/core/http' {
   export interface HttpContext {
@@ -31,6 +35,11 @@ declare module '@adonisjs/core/http' {
      * Who sends the request. Missing on the public routes.
      */
     signedIn: { session: Session; account: Account; rights: Rights; step: SignInStep }
+
+    /**
+     * The information display that sends the request, on its only route
+     */
+    display: Display
 
     /**
      * Tells what the route shows, and the rights that allow it. Without any
@@ -59,6 +68,12 @@ export default class AccessMiddleware {
 
   async handle(ctx: HttpContext, next: NextFn, rule: AccessRule) {
     if (rule === 'public') return next()
+    if (rule === 'display') {
+      const display = await findDisplay(readDisplayToken(ctx))
+      if (!display) throw new DisplayUnlinked()
+      ctx.display = display
+      return next()
+    }
 
     ctx.signedIn = await this.findSession(ctx)
     if (rule === 'started') return next()
