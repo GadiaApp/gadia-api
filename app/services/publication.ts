@@ -29,6 +29,8 @@ import {
 } from '#services/occurrences/plan'
 import { preparePlan } from '#services/occurrences/sync'
 import { writePlan } from '#services/occurrences/write'
+import { describeName } from '#services/names'
+import { compareTimetables } from '#services/timetable_differences'
 import { lockDraft } from '#services/timetable_manager'
 import { loadBoard } from '#services/week_board/load'
 import type { Issue } from '#services/week_board/types'
@@ -84,14 +86,16 @@ async function listReplaced(
   return { startsOn, replaced }
 }
 
+const listKept = ({ upcoming }: OccurrencePlan) =>
+  upcoming.filter((one): one is StoredOccurrence => 'id' in one && isChanged(one))
+
 /**
  * Tells which changes made by hand no longer fit with the other lessons of their
  * day.
  */
-async function findTroubles({ upcoming }: OccurrencePlan, client: QueryClientContract) {
-  const changed = upcoming.filter(
-    (one): one is StoredOccurrence => 'id' in one && isChanged(one) && !one.isCancelled
-  )
+async function findTroubles(plan: OccurrencePlan, client: QueryClientContract) {
+  const { upcoming } = plan
+  const changed = listKept(plan).filter(({ isCancelled }) => !isCancelled)
   if (changed.length === 0) return []
   const days = new Set(changed.map(({ heldOn }) => heldOn))
   const others = upcoming.filter(({ heldOn }) => days.has(heldOn))
@@ -156,11 +160,13 @@ async function prepare(timetable: Timetable, client: QueryClientContract) {
   const hasLetters = lessons.some(({ placement }) => placement && placement.weeks !== 3)
   if (hasLetters) await checkWeeks(timetable, startsOn, client)
 
-  const agreements = await ConflictAgreement.query({ client }).where('timetableId', timetable.id)
+  const agreements = await ConflictAgreement.query({ client })
+    .where('timetableId', timetable.id)
+    .preload('author')
   const accepted = new Map(
     agreements.map((one) => [
       keyOf(describeAgreement(one)),
-      { id: one.id, acceptedBy: one.acceptedBy, acceptedAt: one.acceptedAt.toISO()! },
+      { id: one.id, acceptedBy: describeName(one.author), acceptedAt: one.acceptedAt.toISO()! },
     ])
   )
   const kept = replaced.flatMap(({ timetable: former, endsOn }) =>
@@ -176,18 +182,21 @@ async function prepare(timetable: Timetable, client: QueryClientContract) {
     [{ id, startsOn, endsOn }, ...kept, ...others],
     client
   )
+  const former = replaced.at(0)?.timetable
   const report = {
     startsOn,
     endsOn,
-    replaced: replaced.map(({ timetable: former, endsOn: last }) => ({
-      id: former.id,
-      name: former.name,
+    differences: former ? await compareTimetables(former, { id, startsOn, endsOn }, client) : null,
+    replaced: replaced.map(({ timetable: { id: formerId, name }, endsOn: last }) => ({
+      id: formerId,
+      name,
       endsOn: last,
     })),
     unplacedIds: lessons.filter(({ placement }) => !placement).map((lesson) => lesson.id),
     issues: board
       .check()
       .map((issue) => ({ ...issue, agreement: accepted.get(keyOf(issue)) ?? null })),
+    keptChanges: listKept(plan).map(describeChange),
     lostChanges: plan.lost.map(describeChange),
     troubledChanges: await findTroubles(plan, client),
   }

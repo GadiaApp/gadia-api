@@ -91,7 +91,9 @@ test.group('Publication', (group) => {
     assert.isNull(await accept(conflicts))
     assert.isNull(await accept(conflicts))
     const after = await read()
-    assert.isTrue(after.issues.every(({ agreement }: any) => agreement.acceptedBy === manager.id))
+    assert.isTrue(
+      after.issues.every(({ agreement }: any) => agreement.acceptedBy.id === manager.id)
+    )
     const [{ agreement }] = after.issues
     assert.isNull(await codeOf(browser, 'DELETE', `/api/conflict-agreements/${agreement.id}`))
     assert.equal(await publishDraft(browser, id), 'E_CONFLICTS_LEFT')
@@ -158,11 +160,70 @@ test.group('Publication', (group) => {
       { id: other.lessonId, version: lessons[0].version, place: { weekday: 1, startMinute: 540 } },
     ]
     await dataOf(browser, 'POST', `/api/timetables/${other.id}/moves`, { moves })
-    const { lostChanges } = await dataOf(browser, 'GET', `/api/timetables/${other.id}/publication`)
+    const { lostChanges, keptChanges } = await dataOf(
+      browser,
+      'GET',
+      `/api/timetables/${other.id}/publication`
+    )
     assert.sameMembers(
       lostChanges.map(({ occurrenceId }: any) => occurrenceId),
       [first.id, second.id]
     )
+    assert.isEmpty(keptChanges)
+    const again = await copy('Encore')
+    const report = await dataOf(browser, 'GET', `/api/timetables/${again.id}/publication`)
+    assert.sameMembers(
+      report.keptChanges.map(({ occurrenceId }: any) => occurrenceId),
+      [first.id, second.id]
+    )
+  })
+
+  test('tells what changes for the school, and for how many people', async ({ client, assert }) => {
+    const { browser, copy, read } = await publishMondays(client)
+    const same = await copy('Pareil')
+    const { differences: none } = await dataOf(
+      browser,
+      'GET',
+      `/api/timetables/${same.id}/publication`
+    )
+    assert.deepEqual(none, { lessons: [], pupilCount: 0, teacherCount: 0 })
+
+    const next = await copy('Mardi')
+    const url = `/api/timetables/${next.id}`
+    const { courses } = await read(next.id)
+    const added = { courseIds: [courses[0].id], lessons: [HOUR] }
+    await dataOf(browser, 'POST', `${url}/lessons`, added)
+    const { lessons } = await dataOf(browser, 'GET', `${url}/lessons`)
+    const moves = lessons.map(({ id, version }: any) => ({
+      id,
+      version,
+      place: { weekday: id === next.lessonId ? 2 : 4, startMinute: 480 },
+    }))
+    await dataOf(browser, 'POST', `${url}/moves`, { moves })
+    const { differences } = await dataOf(browser, 'GET', `${url}/publication`)
+    assert.containsSubset(differences, { pupilCount: 2, teacherCount: 1 })
+    assert.lengthOf(differences.lessons, 2)
+    assert.containsSubset(differences.lessons, [
+      { kind: 'moved', before: { weekday: 1, startMinute: 480 }, after: { weekday: 2 } },
+      { kind: 'added', before: null, after: { weekday: 4 } },
+    ])
+
+    const { lessons: placed } = await dataOf(browser, 'GET', `${url}/lessons`)
+    const { version } = placed.find(({ id }: any) => id === next.lessonId)
+    const away = { moves: [{ id: next.lessonId, version, place: null }] }
+    await dataOf(browser, 'POST', `${url}/moves`, away)
+    const after = await dataOf(browser, 'GET', `${url}/publication`)
+    assert.sameMembers(
+      after.differences.lessons.map(({ kind }: any) => kind),
+      ['removed', 'added']
+    )
+  })
+
+  test('has nothing to compare the first time', async ({ client, assert }) => {
+    const { browser, url, split } = await createDraft(client)
+    await split([HOUR])
+    const { differences } = await dataOf(browser, 'GET', `${url}/publication`)
+    assert.isNull(differences)
   })
 
   test('signals a change that a new lesson makes impossible', async ({ client, assert }) => {

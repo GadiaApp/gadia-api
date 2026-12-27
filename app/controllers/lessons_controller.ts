@@ -20,12 +20,13 @@ export default class LessonsController {
   }
 
   async create(ctx: HttpContext) {
-    const { params, courseIds, lessons } = await ctx.request.validateUsing(newLessonsValidator)
+    const { params, courseIds, lessons, isReplacing } =
+      await ctx.request.validateUsing(newLessonsValidator)
     const { added } = await changeTimetable(
       ctx,
       async (trx) => ({
         id: params.id,
-        added: await new LessonManager(trx).split(params.id, courseIds, lessons),
+        added: await new LessonManager(trx).split(params.id, courseIds, lessons, isReplacing),
       }),
       params.id
     )

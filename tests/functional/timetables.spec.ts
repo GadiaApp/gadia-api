@@ -215,6 +215,33 @@ test.group('Lessons', (group) => {
     assert.equal(await split(lessons, []), 'VALIDATION_ERROR')
   })
 
+  test('take the place of the former ones, unless one is locked', async ({ client, assert }) => {
+    const { browser, url, split, list, course } = await createDraft(client)
+    await split([{ ...HOUR, count: 4 }])
+    const former = await list()
+    const replace = (isReplacing: boolean) =>
+      codeOf(browser, 'POST', `${url}/lessons`, {
+        courseIds: [course.id],
+        lessons: [{ ...HOUR, count: 2, slotCount: 2, countedMinutes: 120 }],
+        isReplacing,
+      })
+    assert.isNull(await replace(true))
+    const lessons = await list()
+    assert.lengthOf(lessons, 2)
+    assert.isTrue(lessons.every(({ slotCount }: any) => slotCount === 2))
+    assert.notInclude(
+      former.map(({ id }: any) => id),
+      lessons[0].id
+    )
+
+    await Lesson.query()
+      .where('id', lessons[0].id)
+      .update({ weekday: 1, start_minute: 480, end_minute: 590, is_locked: true })
+    assert.equal(await replace(true), 'E_LESSON_LOCKED')
+    assert.isNull(await replace(false))
+    assert.lengthOf(await list(), 4)
+  })
+
   test('refuse a change made from a former version', async ({ client, assert }) => {
     const { browser, split, list } = await createDraft(client)
     await split([HOUR])

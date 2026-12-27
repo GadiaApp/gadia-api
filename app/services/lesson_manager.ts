@@ -64,10 +64,17 @@ export default class LessonManager {
 
   /**
    * Adds the same lessons to each course. PostgreSQL refuses a course of another
-   * year: nothing is then added at all.
+   * year: nothing is then added at all. "isReplacing" takes away the lessons
+   * that these courses had.
    */
-  async split(timetableId: string, courseIds: string[], patterns: LessonPattern[]) {
+  async split(
+    timetableId: string,
+    courseIds: string[],
+    patterns: LessonPattern[],
+    isReplacing = false
+  ) {
     const { timetable } = await lockDraft(timetableId, this.trx)
+    if (isReplacing) await this.clear(timetableId, courseIds)
     const { schoolYearId } = timetable
     const rows = courseIds.flatMap((courseId) =>
       patterns.flatMap(({ count, ...values }) =>
@@ -126,6 +133,16 @@ export default class LessonManager {
       Lesson.query({ client: this.trx }).where({ timetableId }).whereIn('id', ids)
     const found = await lessons()
     if (found.length < ids.length) throw new ReferenceNotFound()
+    await lessons().delete()
+  }
+
+  /**
+   * A locked lesson is never lost in the crowd: somebody unlocks it first.
+   */
+  private async clear(timetableId: string, courseIds: string[]) {
+    const lessons = () =>
+      Lesson.query({ client: this.trx }).where({ timetableId }).whereIn('courseId', courseIds)
+    if (await lessons().where('isLocked', true).first()) throw new LessonLocked()
     await lessons().delete()
   }
 
