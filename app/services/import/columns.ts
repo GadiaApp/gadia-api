@@ -107,6 +107,20 @@ const FIELDS = {
     types: { names: ['Types', 'Type de salle'], example: 'Salle de cours' },
     capacity: { names: ['Capacité', 'Places'], example: '35' },
   },
+  lessons: {
+    subject: { names: ['Matière', 'Discipline'], example: 'Anglais', isRequired: true },
+    place: {
+      names: ['Classe ou groupe', 'Classe', 'Division', 'Groupe'],
+      example: '2de B',
+      isRequired: true,
+    },
+    teacher: { names: ['Professeur', 'Enseignant'], example: 'Faure Hélène' },
+    weekday: { names: ['Jour'], example: 'Lundi', isRequired: true },
+    start: { names: ['Heure', 'Heure de début', 'Début'], example: '8h', isRequired: true },
+    length: { names: ['Durée'], example: '1h' },
+    weeks: { names: ['Semaine', 'Semaines', 'Fréquence'], example: 'Toutes' },
+    rooms: { names: ['Salle', 'Salles'], example: 'B201' },
+  },
 } satisfies Record<string, Record<string, Field>>
 
 export type ImportKind = keyof typeof FIELDS

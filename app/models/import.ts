@@ -91,6 +91,11 @@ export default class Import extends ImportSchema {
    */
   declare expiresAt: DateTime
 
+  /**
+   * Draft that it has filled, until somebody deletes it
+   */
+  declare timetableId: string | null
+
   @belongsTo(() => Person, { foreignKey: 'authorId' })
   declare author: BelongsTo<typeof Person>
 

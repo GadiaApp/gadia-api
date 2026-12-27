@@ -96,6 +96,20 @@ export class PeopleIndex {
     return this.byRef.get(ref)
   }
 
+  /**
+   * The teachers whose name has a word of this text
+   */
+  teachersLike(text: string) {
+    const words = new Set(plain(text).split(' '))
+    const isLike = ({ firstName, lastName, usageName }: KnownPerson) =>
+      plain(`${firstName} ${lastName} ${usageName ?? ''}`)
+        .split(' ')
+        .some((word) => word.length > 1 && words.has(word))
+    return [...this.byRef.values()].filter(
+      (person) => person.isTeacher && !person.isPupil && isLike(person)
+    )
+  }
+
   numbered(role: PersonRole, number: string) {
     return this.byNumber.get(`${role} ${number}`)
   }

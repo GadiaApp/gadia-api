@@ -1,5 +1,7 @@
 import type { GroupKind } from '#models/group'
 import type { GuardianAccess } from '#models/guardianship'
+import type { LessonWeeks } from '#models/lesson'
+import type { Slot } from '#services/day_grid'
 import type { ImportKind } from '#services/import/columns'
 
 /**
@@ -137,6 +139,21 @@ export interface SchoolState {
    * Digest of the last imported value, by row and field
    */
   imported: ReadonlyMap<string, string>
+
+  /**
+   * Hours of the days, which every lesson follows
+   */
+  slots: Slot[]
+
+  /**
+   * The year has weeks A and B
+   */
+  usesWeeks: boolean
+
+  /**
+   * The author can prepare a timetable
+   */
+  canBuild: boolean
 }
 
 export const ITEM_SUBJECTS = [
@@ -150,10 +167,12 @@ export const ITEM_SUBJECTS = [
   'course',
   'room',
   'head_teacher',
+  'timetable',
+  'lesson',
 ] as const
 export type ItemSubject = (typeof ITEM_SUBJECTS)[number]
 
-interface Linked {
+export interface Linked {
   ref: Ref
   name: string
 }
@@ -260,6 +279,29 @@ export interface ItemValues {
   capacity?: number | null
   typeIds?: string[]
   typeNames?: string[]
+
+  /**
+   * A doubt about a name of a timetable: what it can be
+   */
+  choices?: Linked[]
+
+  /**
+   * The answer "new" creates it
+   */
+  canCreate?: boolean
+  courseRef?: Ref
+  rooms?: Linked[]
+  weekday?: number
+  startMinute?: number
+  endMinute?: number
+  slotCount?: number
+  countedMinutes?: number
+  weeks?: LessonWeeks
+
+  /**
+   * Its teachers are not all those of the course
+   */
+  hasOwnTeachers?: boolean
 }
 
 /**

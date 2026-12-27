@@ -623,7 +623,7 @@ export class ImportItemSchema extends UuidModel {
 }
 
 export class ImportSchema extends UuidModel {
-  static $columns = ['appliedAt', 'authorId', 'checkerId', 'counts', 'createdAt', 'expiresAt', 'failure', 'fingerprint', 'id', 'openDoubts', 'schoolYearId', 'source', 'state', 'updatedAt'] as const
+  static $columns = ['appliedAt', 'authorId', 'checkerId', 'counts', 'createdAt', 'expiresAt', 'failure', 'fingerprint', 'id', 'openDoubts', 'schoolYearId', 'source', 'state', 'timetableId', 'updatedAt'] as const
   $columns = ImportSchema.$columns
   @column.dateTime()
   declare appliedAt: DateTime | null
@@ -651,6 +651,8 @@ export class ImportSchema extends UuidModel {
   declare source: string
   @column()
   declare state: string
+  @column()
+  declare timetableId: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
