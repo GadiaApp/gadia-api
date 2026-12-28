@@ -23,7 +23,7 @@ import SessionService from '#services/session_service'
  * Who can use a route: anybody, those who have only typed their password
  * ("started"), those who have to set up a second step ("setup"), people who are
  * signed in, or only those who have a right. Each rule also accepts the next
- * ones. A right alone does not tell on which pupils: the route filters them with
+ * ones. A list of rights asks for any of them. A right alone does not tell on which pupils: the route filters them with
  * "rights". A display of the school is not a person: "display" only accepts its own
  * token, which opens nothing else.
  */
@@ -50,6 +50,12 @@ declare module '@adonisjs/core/http' {
     accessed: (target: Target, grants: Grant[], exportedRows?: number) => void
 
     /**
+     * Same as "accessed", for a page that reads itself again every few seconds: one line an
+     * hour is enough.
+     */
+    watched: (target: Target, grants: Grant[]) => void
+
+    /**
      * Tells that the answer says nothing of anybody: no line in the log. It has
      * to be said, so that a route that only forgets "accessed" still fails.
      */
@@ -66,7 +72,7 @@ declare module '@adonisjs/core/http' {
 export default class AccessMiddleware {
   constructor(private log = new AccessLog()) {}
 
-  async handle(ctx: HttpContext, next: NextFn, rule: AccessRule) {
+  async handle(ctx: HttpContext, next: NextFn, rule: AccessRule | Action[]) {
     if (rule === 'public') return next()
     if (rule === 'display') {
       const display = await findDisplay(readDisplayToken(ctx))
@@ -85,14 +91,16 @@ export default class AccessMiddleware {
     }
 
     const { personId } = ctx.signedIn.account
-    if (!ctx.signedIn.rights.can(rule)) {
+    const actions = Array.isArray(rule) ? rule : [rule]
+    const [action] = actions
+    if (!actions.some((one) => ctx.signedIn.rights.can(one))) {
       const { id } = ctx.params
       const targetId = vine.helpers.isUUID(id ?? '') ? id.toLowerCase() : null
-      await this.log.recordRefusal({ personId, action: rule, target: null, targetId })
+      await this.log.recordRefusal({ personId, action, target: null, targetId })
       throw new RightMissing()
     }
     await requireProof(ctx)
-    return isReadingLogged(rule) ? this.logAccess(ctx, next, rule) : next()
+    return actions.some(isReadingLogged) ? this.logAccess(ctx, next, action) : next()
   }
 
   /**
@@ -102,7 +110,9 @@ export default class AccessMiddleware {
    */
   private async logAccess(ctx: HttpContext, next: NextFn, action: Action) {
     const { personId } = ctx.signedIn.account
-    let access: { target: Target; grants: Grant[]; exportedRows?: number } | undefined
+    let access:
+      | { target: Target; grants: Grant[]; exportedRows?: number; isWatched?: boolean }
+      | undefined
     let isChangeLogged = false
     let hasNobody = false
     ctx.showsNobody = () => {
@@ -110,6 +120,9 @@ export default class AccessMiddleware {
     }
     ctx.accessed = (target, grants, exportedRows) => {
       access = { target, grants, exportedRows }
+    }
+    ctx.watched = (target, grants) => {
+      access = { target, grants, isWatched: true }
     }
     ctx.changed = async (trx, target, grants) => {
       if (grants.length === 0)
@@ -123,8 +136,9 @@ export default class AccessMiddleware {
       if (isChangeLogged || hasNobody || ctx.response.getStatus() >= 400) return
       throw new Error(`The route ${ctx.route?.pattern} does not tell what it shows`)
     }
-    const { target, grants, exportedRows } = access
-    if (grants.length > 0) await this.log.record(personId, target, grants, { exportedRows })
+    const { target, grants, exportedRows, isWatched } = access
+    if (isWatched && grants.length > 0) await this.log.recordWatched(personId, target, grants)
+    else if (grants.length > 0) await this.log.record(personId, target, grants, { exportedRows })
     else await this.log.recordRefusal({ personId, action, target, targetId: target.id })
   }
 

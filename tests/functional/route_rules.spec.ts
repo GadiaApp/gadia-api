@@ -58,6 +58,7 @@ const WITHOUT_PROOF = [
   'PUT /api/occurrences/:id/roll-call',
   'PUT /api/occurrences/:id/roll-call/pupils/:pupilId',
   'POST /api/absences/decisions',
+  'PUT /api/attendance/settings',
   'POST /api/absence-reasons',
   'PATCH /api/absence-reasons/:id',
   'DELETE /api/absence-reasons/:id',

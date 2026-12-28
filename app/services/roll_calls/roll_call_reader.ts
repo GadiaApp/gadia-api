@@ -16,6 +16,7 @@ import { describeNoted } from '#services/roll_calls/roll_call_writer'
 import { describeLesson, withDetails } from '#services/schedules'
 
 const NEW_FOR_DAYS = 7
+const MOST_CORRECTIONS = 500
 
 /**
  * What the last lesson called before this one, on the same day, says of each pupil
@@ -144,7 +145,7 @@ export async function listLessonsToCall(rights: Rights, client: QueryClientContr
 }
 
 /**
- * Lists what was corrected in a lesson, the oldest first, for the pupils that the person can
+ * Lists the last corrections of a lesson, the oldest first, for the pupils that the person can
  * correct: calling a lesson is not enough. "isApplied" is false for a note that came too late, and was not kept.
  */
 export async function listCorrections(id: string, rights: Rights, client: QueryClientContract) {
@@ -158,12 +159,13 @@ export async function listCorrections(id: string, rights: Rights, client: QueryC
     )
     .preload('attendance')
     .preload('author')
-    .orderBy('createdAt')
-    .orderBy('id')
+    .orderBy('createdAt', 'desc')
+    .orderBy('id', 'desc')
+    .limit(MOST_CORRECTIONS)
   return {
     grants: found.reach.grants,
     content: {
-      changes: changes.map((one) => ({
+      changes: changes.toReversed().map((one) => ({
         id: one.id,
         pupilId: one.attendance.pupilId,
         before: one.before,

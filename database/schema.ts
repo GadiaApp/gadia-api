@@ -1160,7 +1160,7 @@ export class RoomSchema extends UuidModel {
 }
 
 export class SchoolSettingSchema extends UuidModel {
-  static $columns = ['createdAt', 'id', 'isOnly', 'logoId', 'name', 'officialCode', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'isOnly', 'logoId', 'name', 'officialCode', 'rollCallDelay', 'updatedAt'] as const
   $columns = SchoolSettingSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1174,6 +1174,8 @@ export class SchoolSettingSchema extends UuidModel {
   declare name: string | null
   @column()
   declare officialCode: string | null
+  @column()
+  declare rollCallDelay: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

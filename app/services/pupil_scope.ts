@@ -92,6 +92,15 @@ export function pupilsOf({ action, scope, personId }: Grant, day: string): Fragm
         ],
       }
     }
+    case 'headed':
+      return {
+        sql: `select e.pupil_id from enrolments e
+          join head_teachers h on h.group_id = e.group_id
+          join groups g on g.id = e.group_id ${YEAR_OF_GROUP}
+          where h.teacher_id = ? and ? between y.starts_on and y.ends_on
+            and ${ACTIVE('h')} and ${ACTIVE('e')}`,
+        bindings: [personId, day, day, day, day, day],
+      }
     case 'school':
       if (scope.levelIds === null) {
         return { sql: 'select e.pupil_id from enrolments e', bindings: [] }
@@ -134,6 +143,12 @@ export function groupsOf(
           where t.teacher_id = ? and ${inYear} and ${ACTIVE('t')}
           union all ${SUBSTITUTED_GROUPS}`,
         bindings: [personId, day, day, day, personId, day, ...Array<string>(6).fill(day)],
+      }
+    case 'headed':
+      return {
+        sql: `${current} join head_teachers h on h.group_id = g.id
+          where h.teacher_id = ? and ${inYear} and ${ACTIVE('h')}`,
+        bindings: [personId, day, day, day],
       }
     case 'school':
       if (everyYear) return groupsOfEveryYear(current, scope.levelIds, day)

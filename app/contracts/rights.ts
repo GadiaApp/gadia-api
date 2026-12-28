@@ -18,6 +18,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - absence.reason: why a teacher is away
  * - attendance.call: call the pupils of a lesson, and correct it on the same day
  * - attendance.correct: correct the past days, and read who changed what
+ * - attendance.day: who is away on a day, and the lessons that nobody has called
+ * - attendance.class: absences of a class, for its head teachers
  * - attendance.handle: say why pupils were away, and accept or refuse it
  * - attendance.settings: reasons of the absences
  * - display.manage: link the information displays, and choose what they show
@@ -48,6 +50,8 @@ export const ACTIONS = [
   'absence.reason',
   'attendance.call',
   'attendance.correct',
+  'attendance.day',
+  'attendance.class',
   'attendance.handle',
   'attendance.settings',
   'display.manage',
@@ -66,6 +70,7 @@ export type Scope =
   | { kind: 'self' }
   | { kind: 'children'; access: GuardianAccess[] }
   | { kind: 'taught' }
+  | { kind: 'headed' }
   | { kind: 'school'; levelIds: string[] | null }
 
 export interface Grant {
@@ -114,6 +119,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'structure.view',
     'timetable.view',
     'pupil.timetable',
+    'attendance.day',
   ],
   school_life: [
     'pupil.identity',
@@ -128,6 +134,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.change',
     'attendance.call',
     'attendance.correct',
+    'attendance.day',
     'attendance.handle',
     'display.write',
     'alert.start',
@@ -152,6 +159,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'absence.reason',
     'attendance.call',
     'attendance.correct',
+    'attendance.day',
     'attendance.handle',
     'attendance.settings',
     'display.manage',
@@ -196,6 +204,7 @@ const NEVER_LENT: Action[] = [
   'staff.manage',
   'rights.adjust',
   'absence.reason',
+  'attendance.class',
   'attendance.handle',
   'alert.start',
   'alert.end',
@@ -233,3 +242,15 @@ export function grantsOf(personId: string, roles: HeldRole[], enabled: Set<Right
     return actions.map((action) => ({ action, scope, role: held.role, personId, lentBy: null }))
   })
 }
+
+/**
+ * What the head teachers of a class can do. Unlike the others, it does not come with a role, but
+ * with the class, and stops with it.
+ */
+export const headTeacherGrant = (personId: string): Grant => ({
+  action: 'attendance.class',
+  scope: { kind: 'headed' },
+  role: 'teacher',
+  personId,
+  lentBy: null,
+})
