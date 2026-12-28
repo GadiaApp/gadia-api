@@ -95,6 +95,8 @@ export function brokenRules(problem: SolverProblem, placements: SolverPlacement[
           ordered:
             positionOf(first) < positionOf(second) || (days === 0 && first.start < second.start),
           not_consecutive: !isSameHalf || second.slots[0] !== first.slots.at(-1)! + 1,
+          same_start: days === 0 && first.start === second.start,
+          consecutive: isSameHalf && second.slots[0] === first.slots.at(-1)! + 1,
         }[kind]
         expect(kind, isKept)
       }

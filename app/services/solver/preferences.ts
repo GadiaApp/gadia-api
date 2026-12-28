@@ -12,6 +12,7 @@ import TimetablePreference from '#models/timetable_preference'
  * - teacherDays: fewer days at school for a teacher
  * - roomStability: the same room for a course
  * - roomChanges: the same room for a teacher and pupils who stay together
+ * - wishes: the constraints that are only wished
  * - previousChanges: stay close to the draft
  */
 const SOLVER_CODES = {
@@ -23,6 +24,7 @@ const SOLVER_CODES = {
   teacherDays: 'teacher_days',
   roomStability: 'room_stability',
   roomChanges: 'room_changes',
+  wishes: 'wishes',
   previousChanges: 'previous_changes',
 } as const
 

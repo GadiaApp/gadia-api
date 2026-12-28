@@ -1,5 +1,6 @@
 import type { LimitKind } from '#models/load_limit'
 import type { ProblemSource } from '#services/solver/draft_problem'
+import type { Wished } from '#services/week_board/types'
 
 /**
  * Rules that a school can set aside for one calculation, a family at a time:
@@ -64,7 +65,7 @@ export const familiesOf = (rules: string[]) => {
 const HUGE_ROOM = 100_000
 
 /**
- * Turns the rules of some families into wishes. The draft and the constraints of the
+ * Turns the rules of some families into strong wishes. The draft and the constraints of the
  * school stay as they are: what is broken is told with the result.
  */
 export function relax(source: ProblemSource, families: RuleFamily[]): ProblemSource {
@@ -72,26 +73,31 @@ export function relax(source: ProblemSource, families: RuleFamily[]): ProblemSou
   const { data, rooms } = source
   const { rules, links } = data
   const has = (family: RuleFamily) => families.includes(family)
-  const loosen = <Rule extends { isRequired: boolean }>(list: Rule[], isLoose = true) =>
-    isLoose ? list.map((rule) => ({ ...rule, isRequired: false })) : list
+  const loosen = <Rule extends Wished>(rule: Rule, isLoose: boolean): Rule =>
+    isLoose && rule.isRequired ? { ...rule, isRequired: false, isRelaxed: true } : rule
+  const loosenAll = <Rule extends Wished>(list: Rule[], isLoose: boolean) =>
+    list.map((rule) => loosen(rule, isLoose))
   return {
     ...source,
     rooms: has('room_size')
-      ? rooms.map((room) => ({ ...room, capacity: room.capacity && HUGE_ROOM }))
+      ? rooms.map((room) => ({
+          ...room,
+          capacity: room.capacity && HUGE_ROOM,
+          seats: room.capacity,
+        }))
       : rooms,
     data: {
       ...data,
-      links: loosen(links, has('links')),
+      links: loosenAll(links, has('links')),
       rules: {
         ...rules,
-        unavailabilities: loosen(rules.unavailabilities, has('hours')),
-        limits: rules.limits.map((limit) =>
-          has(FAMILY_OF[limit.kind]) ? { ...limit, isRequired: false } : limit
-        ),
-        subjectLimits: loosen(rules.subjectLimits, has('subjects')),
-        gaps: loosen(rules.gaps, has('subjects')),
-        lunch: rules.lunch && has('lunch') ? { ...rules.lunch, isRequired: false } : rules.lunch,
+        unavailabilities: loosenAll(rules.unavailabilities, has('hours')),
+        limits: rules.limits.map((limit) => loosen(limit, has(FAMILY_OF[limit.kind]))),
+        subjectLimits: loosenAll(rules.subjectLimits, has('subjects')),
+        gaps: loosenAll(rules.gaps, has('subjects')),
+        lunch: rules.lunch && loosen(rules.lunch, has('lunch')),
         protectsRecess: rules.protectsRecess && !has('recess'),
+        hasRelaxedRecess: rules.protectsRecess && has('recess'),
       },
     },
   }

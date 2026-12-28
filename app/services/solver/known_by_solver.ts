@@ -4,10 +4,10 @@ import type DraftProblem from '#services/solver/draft_problem'
 const RECESS_RULE = 'crosses_recess'
 
 /**
- * All the rules of each person came with this one.
+ * The wishes came after all the rules of each person: a solver knows both, or neither.
  */
-export const isOldSolver = ({ rules = [] }: Pick<SolverCapabilities, 'rules'>) =>
-  !rules.includes('too_many_half_days')
+export const isOldSolver = ({ preferences }: Pick<SolverCapabilities, 'preferences'>) =>
+  preferences.every(({ code }) => code !== 'wishes')
 
 type Built = Pick<ReturnType<DraftProblem['build']>, 'problem' | 'leftOut'>
 

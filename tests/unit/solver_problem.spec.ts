@@ -3,7 +3,7 @@ import DraftProblem, { type ProblemSource } from '#services/solver/draft_problem
 import { relax, type RuleFamily } from '#services/solver/relaxing'
 import { listActors } from '#services/week_board/actors'
 import type { BoardLesson, Rules } from '#services/week_board/types'
-import { boardData, boardLesson, placeAt } from '#tests/helpers/boards'
+import { BOARD_SLOTS, boardData, boardLesson, placeAt } from '#tests/helpers/boards'
 
 const DAY = '2027-09-01'
 const link = (ownerId: string, linkedId: string, startsOn = DAY, endsOn: string | null = null) => ({
@@ -374,6 +374,46 @@ test.group('Solver problem', () => {
     assert.deepEqual(source(['lunch', 'recess', 'room_size']), [
       ...[true, true, true, true],
       ...[false, false, false],
+    ])
+  })
+
+  test('sends a wish, and a rule set aside as a far stronger one', ({ assert }) => {
+    const rules = {
+      limits: [
+        { audience: 'class', targetId: null, kind: 'day_minutes', value: 300, isRequired: true },
+        { audience: 'class', targetId: null, kind: 'day_span', value: 400, isRequired: false },
+      ],
+    } satisfies Partial<Rules>
+    const lessons = [boardLesson('l', null, { slotCount: 2 })]
+    const source = (families: RuleFamily[]) =>
+      relax(
+        {
+          day: DAY,
+          data: boardData({
+            slots: BOARD_SLOTS.map((slot) => ({
+              ...slot,
+              hasRecessAfter: slot.startMinute === 540,
+            })),
+            lessons,
+            rules: { ...rules, protectsRecess: true },
+          }),
+          people: [{ id: 'l', courseId: 'c', groupIds: ['6A'], roomIds: [], teacherIds: null }],
+          enrolments: [link('p', '6A')],
+          teachings: [],
+          rooms: [],
+          groups: [{ id: '6A', plannedSize: null }],
+        },
+        families
+      )
+    const wishesOf = (families: RuleFamily[]) =>
+      (new DraftProblem(source(families)).build().problem.wishes ?? [])
+        .map(({ isStrong, rule }) => [isStrong, rule.kind, 'limits' in rule ? rule.limits : null])
+        .toSorted()
+    assert.deepEqual(wishesOf([]), [[false, 'limits', { spanMinutes: 400 }]])
+    assert.deepEqual(wishesOf(['days', 'recess']), [
+      [false, 'limits', { spanMinutes: 400 }],
+      [true, 'limits', { minutesPerDay: 300 }],
+      [true, 'uncut', null],
     ])
   })
 })

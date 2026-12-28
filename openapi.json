@@ -4416,6 +4416,16 @@
                   "levels": {
                     "type": "object",
                     "properties": {
+                      "wishes": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
                       "pupilGaps": {
                         "anyOf": [
                           {
@@ -4508,6 +4518,7 @@
                       }
                     },
                     "required": [
+                      "wishes",
                       "pupilGaps",
                       "teacherGaps",
                       "courseSpread",
@@ -5596,6 +5607,9 @@
                             "levels": {
                               "type": "object",
                               "properties": {
+                                "wishes": {
+                                  "type": "number"
+                                },
                                 "pupilGaps": {
                                   "type": "number"
                                 },
@@ -5625,6 +5639,7 @@
                                 }
                               },
                               "required": [
+                                "wishes",
                                 "pupilGaps",
                                 "teacherGaps",
                                 "courseSpread",
@@ -5694,7 +5709,8 @@
                                   "roomStability",
                                   "teacherDays",
                                   "teacherGaps",
-                                  "teacherWishes"
+                                  "teacherWishes",
+                                  "wishes"
                                 ]
                               }
                             }
@@ -5715,6 +5731,9 @@
                             "levels": {
                               "type": "object",
                               "properties": {
+                                "wishes": {
+                                  "type": "number"
+                                },
                                 "pupilGaps": {
                                   "type": "number"
                                 },
@@ -5744,6 +5763,7 @@
                                 }
                               },
                               "required": [
+                                "wishes",
                                 "pupilGaps",
                                 "teacherGaps",
                                 "courseSpread",
@@ -5807,7 +5827,8 @@
                                   "roomStability",
                                   "teacherDays",
                                   "teacherGaps",
-                                  "teacherWishes"
+                                  "teacherWishes",
+                                  "wishes"
                                 ]
                               }
                             },
@@ -5836,6 +5857,9 @@
                             "levels": {
                               "type": "object",
                               "properties": {
+                                "wishes": {
+                                  "type": "number"
+                                },
                                 "pupilGaps": {
                                   "type": "number"
                                 },
@@ -5865,6 +5889,7 @@
                                 }
                               },
                               "required": [
+                                "wishes",
                                 "pupilGaps",
                                 "teacherGaps",
                                 "courseSpread",
@@ -5928,7 +5953,8 @@
                                   "roomStability",
                                   "teacherDays",
                                   "teacherGaps",
-                                  "teacherWishes"
+                                  "teacherWishes",
+                                  "wishes"
                                 ]
                               }
                             },

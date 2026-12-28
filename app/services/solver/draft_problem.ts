@@ -16,11 +16,19 @@ import {
   requiredLimit,
   type SoftLimit,
 } from '#services/solver/soft_limits'
+import DraftWishes, { type DraftWish } from '#services/solver/wishes'
 import SolverNames from '#services/solver/solver_names'
 import { type DatedLink, type LessonPeople, listSituations } from '#services/week_board/actors'
 import WeekBoard from '#services/week_board/board'
 import HalfDays from '#services/week_board/half_days'
-import type { BoardData, BoardLesson, BoardRoom, Link, WeekBits } from '#services/week_board/types'
+import type {
+  BoardData,
+  BoardLesson,
+  BoardRoom,
+  Link,
+  WeekBits,
+  Wished,
+} from '#services/week_board/types'
 
 export interface ProblemSource {
   /**
@@ -31,7 +39,16 @@ export interface ProblemSource {
   people: LessonPeople[]
   enrolments: DatedLink[]
   teachings: DatedLink[]
-  rooms: { id: string; capacity: number | null; isActive: boolean }[]
+  rooms: {
+    id: string
+    capacity: number | null
+    isActive: boolean
+
+    /**
+     * The real capacity, when it has been set aside
+     */
+    seats?: number | null
+  }[]
   groups: { id: string; kind?: string; levelId?: string | null; plannedSize: number | null }[]
 
   /**
@@ -258,6 +275,7 @@ export default class DraftProblem {
       sessions: this.entries.map((entry) => this.describeSession(entry)).toSorted(byId),
       ...this.describeLinks(),
       ...this.describeDayLimits(),
+      ...this.describeWishes(rooms.described.rooms),
       locks: this.describePlaces(this.entries.filter(({ lesson }) => this.isFixed(lesson))),
       limits: this.describeLimits(),
     }
@@ -292,6 +310,55 @@ export default class DraftProblem {
       ...(minutes !== null && { minutes }),
     }))
     return { dayLimits: dayLimits.toSorted(byId) }
+  }
+
+  /**
+   * "rooms" are those that leave: the others have no name in the request.
+   */
+  private describeWishes(rooms: { id: string }[]) {
+    if (this.isOld) return {}
+    const { data, rooms: known } = this.source
+    const sent = new Set(rooms.map(({ id }) => id))
+    const profiles = this.profiles.filter(({ isAssumed }) => !isAssumed)
+    const wishes: DraftWish[] = new DraftWishes(
+      {
+        data,
+        entries: this.entries,
+        profiles,
+        teacherIds: this.teacherIds,
+        weeks: this.weeks,
+        halfDayCount: this.halfDays.count,
+        rooms: known.filter(({ id }) => sent.has(this.names.of('room', id))),
+      },
+      {
+        lesson: (id) => this.names.of('lesson', id),
+        room: (id) => this.names.of('room', id),
+        person: (audience, ids) =>
+          audience === 'teacher'
+            ? this.names.of('teacher', ids[0])
+            : this.names.of('profile', ids.join(' ')),
+        day: (weekday) => this.names.of('day', String(weekday)),
+        week: (week) => this.nameOfWeek(week),
+      }
+    ).list()
+    const { gaps } = data.rules
+    for (const isStrong of [true, false]) {
+      const isWanted = (one: Wished) => !one.isRequired && (one.isRelaxed ?? false) === isStrong
+      const pairs = [
+        ...(gaps.some(isWanted) ? this.personal.listPairs(isWanted) : []),
+        ...data.links.filter(isWanted).flatMap((one) => this.personal.listLinkPairs(one) ?? []),
+      ]
+      for (const { kind, lessonIds } of pairs) {
+        const sessionIds = lessonIds.map((id) => this.names.of('lesson', id)) as [string, string]
+        wishes.push({ isStrong, rule: { kind: 'relation', relation: kind, sessionIds } })
+      }
+    }
+    if (wishes.length === 0) return {}
+    const named = wishes.map((wish, index) => ({
+      id: this.names.of('wish', String(index)),
+      ...wish,
+    }))
+    return { wishes: named.toSorted(byId) }
   }
 
   private leaveOut(code: LeftOutCode, count = 1) {
@@ -431,10 +498,10 @@ export default class DraftProblem {
       if (isWeekly && this.isOld) this.leaveOut('weekly_hours')
       else if (isWeekly && isRequired)
         for (const id of this.togetherWith(targetId)) this.closedIn.get(weeks)!.add(id, hours)
-      else if (isWeekly) this.leaveOut('wished_hours')
+      else if (isWeekly) continue
       else if (isRequired) for (const id of this.togetherWith(targetId)) this.closed.add(id, hours)
-      else if (teachers.has(targetId)) this.avoided.add(targetId, hours)
-      else this.leaveOut('wished_hours')
+      else if (teachers.has(targetId) && !hours.isRelaxed) this.avoided.add(targetId, hours)
+      else if (this.isOld) this.leaveOut('wished_hours')
     }
 
     const people = this.profiles.filter(({ isAssumed }) => !isAssumed)
@@ -707,7 +774,7 @@ export default class DraftProblem {
     for (const link of this.source.data.links) {
       const own = this.isOld ? null : this.personal.listLinkPairs(link)
       if (own) {
-        pairs.push(...own)
+        if (link.isRequired) pairs.push(...own)
         continue
       }
       const isKnown = link.isRequired && (link.kind === 'together' || link.kind === 'follow')
@@ -849,21 +916,19 @@ export default class DraftProblem {
   }
 
   /**
-   * Rules that are never sent, whatever the lessons.
+   * Rules that an older solver never receives, whatever the lessons.
    */
   private countRules() {
-    const { limits, gaps, lunch, subjectLimits } = this.source.data.rules
+    if (!this.isOld) return
+    const { limits, gaps, lunch } = this.source.data.rules
     const valued = limits.filter(({ value }) => value !== null)
-    const isHalfDay = ({ kind }: { kind: string }) => this.isOld && HALF_DAY_KINDS.has(kind)
-    const isLeft = ({ isRequired }: { isRequired: boolean }) => this.isOld || !isRequired
+    const isHalfDay = ({ kind }: { kind: string }) => HALF_DAY_KINDS.has(kind)
     this.leaveOut('half_days', valued.filter(isHalfDay).length)
     this.leaveOut(
       'wished_limit',
       valued.filter((limit) => !limit.isRequired && !isHalfDay(limit)).length
     )
-    this.leaveOut('subject_gap', gaps.filter(isLeft).length)
-    if (!this.isOld)
-      this.leaveOut('subject_day', subjectLimits.filter(({ isRequired }) => !isRequired).length)
+    this.leaveOut('subject_gap', gaps.length)
     if (lunch && !lunch.isRequired) this.leaveOut('wished_lunch')
   }
 

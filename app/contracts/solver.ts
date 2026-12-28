@@ -34,6 +34,8 @@ export type SolverRelationKind =
   | 'same_day'
   | 'ordered'
   | 'not_consecutive'
+  | 'same_start'
+  | 'consecutive'
 
 /**
  * What two sessions owe each other, in the weeks when both take place
@@ -134,6 +136,30 @@ export interface SolverProblem {
   limits: SolverLimits
   relations?: SolverRelation[]
   dayLimits?: SolverDayLimit[]
+  wishes?: SolverWish[]
+}
+
+/**
+ * What a timetable can break, at a cost for each time
+ */
+export type SolverWishRule =
+  | { kind: 'hours' | 'uncut'; sessionIds: string[]; slots: SolverDaySlots[] }
+  | { kind: 'room_hours'; roomId: string; slots: SolverDaySlots[] }
+  | { kind: 'seats'; roomId: string; capacity: number }
+  | { kind: 'limits'; personId: string; limits: SolverPersonLimits }
+  | { kind: 'lunch'; lunch: NonNullable<SolverLimits['lunch']> }
+  | { kind: 'relation'; relation: SolverRelationKind; sessionIds: [string, string] }
+  | { kind: 'day_limit'; sessionIds: string[]; sessions?: number; minutes?: number }
+
+export interface SolverWish {
+  id: string
+
+  /**
+   * True for a rule that the school has set aside: it should be broken as little as
+   * possible
+   */
+  isStrong: boolean
+  rule: SolverWishRule
 }
 
 export interface SolverCheckRequest {

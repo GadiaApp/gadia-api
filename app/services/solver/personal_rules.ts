@@ -3,7 +3,15 @@ import type { LimitKind } from '#models/load_limit'
 import type { Entry, Profile } from '#services/solver/draft_problem'
 import { applying, requiredLimit } from '#services/solver/soft_limits'
 import type HalfDays from '#services/week_board/half_days'
-import type { BoardLesson, Gap, Limit, Link, Rules, WeekBits } from '#services/week_board/types'
+import type {
+  BoardLesson,
+  Gap,
+  Limit,
+  Link,
+  Rules,
+  WeekBits,
+  Wished,
+} from '#services/week_board/types'
 
 export interface LessonPair {
   kind: SolverRelationKind
@@ -34,9 +42,19 @@ const LINKS: Partial<Record<Link['kind'], SolverRelationKind>> = {
 }
 
 /**
+ * Required, these lessons move as a block instead
+ */
+const WISHED_LINKS: Partial<Record<Link['kind'], SolverRelationKind>> = {
+  together: 'same_start',
+  follow: 'consecutive',
+}
+
+const isRequired = (rule: Wished) => rule.isRequired
+
+/**
  * The first lesson comes first for these ones only
  */
-const DIRECTED = new Set<SolverRelationKind>(['ordered', 'not_consecutive'])
+const DIRECTED = new Set<SolverRelationKind>(['ordered', 'not_consecutive', 'consecutive'])
 
 const isFixed = ({ isLocked, placement }: BoardLesson) => isLocked && placement !== null
 
@@ -83,7 +101,7 @@ export default class PersonalRules {
   /**
    * Pairs of lessons that the same pupils have, or that somebody has linked.
    */
-  listPairs(): LessonPair[] {
+  listPairs(isWanted = isRequired): LessonPair[] {
     const pairs = new Map<string, LessonPair>()
     const add = (kind: SolverRelationKind, first: Entry, second: Entry) => {
       if (isFixed(first.lesson) && isFixed(second.lesson)) return
@@ -91,8 +109,7 @@ export default class PersonalRules {
       const lessonIds = DIRECTED.has(kind) ? ids : (ids.toSorted() as [string, string])
       pairs.set([kind, ...lessonIds].join(' '), { kind, lessonIds })
     }
-    for (const { subjectId, otherSubjectId, kind, isRequired } of this.rules.gaps) {
-      if (!isRequired) continue
+    for (const { subjectId, otherSubjectId, kind } of this.rules.gaps.filter(isWanted)) {
       const of = (id: string) => this.entries.filter(({ lesson }) => lesson.subjectId === id)
       for (const first of of(subjectId))
         for (const second of of(otherSubjectId)) {
@@ -107,13 +124,13 @@ export default class PersonalRules {
   /**
    * The pairs of a link, or null when it is not one of these.
    */
-  listLinkPairs({ kind, isRequired, lessonIds }: Link): LessonPair[] | null {
-    const relation = LINKS[kind]
-    if (!relation || !isRequired) return null
+  listLinkPairs({ kind, isRequired: isRule, lessonIds }: Link): LessonPair[] | null {
+    const relation = LINKS[kind] ?? (isRule ? null : WISHED_LINKS[kind])
+    if (!relation) return null
     const members = lessonIds.flatMap(
       (id) => this.entries.find(({ lesson }) => lesson.id === id) ?? []
     )
-    const isChain = kind === 'ordered' || kind === 'no_follow'
+    const isChain = kind === 'ordered' || kind === 'no_follow' || kind === 'follow'
     return members.flatMap((first, index) =>
       members
         .slice(index + 1, isChain ? index + 2 : undefined)
@@ -136,8 +153,8 @@ export default class PersonalRules {
         const lessonIds = entries.map(({ lesson }) => lesson.id).toSorted()
         const locked = this.measure(entries.filter(({ lesson }) => isFixed(lesson)))
         for (const limit of applying(alike, ({ groupId }) => groupId, profile.groupIds)) {
-          const { dayLessons, dayMinutes, isRequired } = limit
-          if (!isRequired) continue
+          const { dayLessons, dayMinutes } = limit
+          if (!limit.isRequired) continue
           const sessions = dayLessons && Math.max(dayLessons, locked.count)
           const minutes = dayMinutes && Math.max(dayMinutes, locked.day)
           const values = { lessonIds, sessions, minutes }

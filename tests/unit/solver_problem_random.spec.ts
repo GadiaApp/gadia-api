@@ -8,6 +8,7 @@ import type { BoardLesson, Limit, Link, Rules, WeekBits } from '#services/week_b
 import { BOARD_SLOTS, boardLesson, NO_RULES, placeAt } from '#tests/helpers/boards'
 import { createDraws } from '#tests/helpers/draws'
 import { brokenRules } from '#tests/helpers/solver_rules'
+import { missesWishes } from '#tests/helpers/solver_wishes'
 
 const ROUNDS = 800
 const DAY = '2027-09-01'
@@ -50,6 +51,11 @@ const TEACHINGS = COURSES.flatMap(({ id, teacherIds }) =>
  * The rules between lessons also ignore a locked one that is not on the slots.
  */
 const LOOSE = new Set<string>(['travel', 'link_together', 'link_follow'])
+
+/**
+ * Nothing is left to decide between two locked lessons: their relation is not sent
+ */
+const isPair = (code: string) => code.startsWith('gap_') || code.startsWith('link_')
 
 type Person = ProblemSource['people'][number]
 
@@ -347,9 +353,10 @@ test.group('Solver problem | random schools', () => {
     for (const [name, count] of seen) assert.isAtLeast(count, 5, name)
   }).timeout(60_000)
 
-  test('leaves nothing required to chance', ({ assert }) => {
+  test('leaves neither a rule nor a wish to chance', ({ assert }) => {
     let refusedCount = 0
     let acceptedCount = 0
+    let missedCount = 0
     for (let seed = 1; seed <= ROUNDS; seed++) {
       const { below, pick } = createDraws(seed + ROUNDS)
       const valid = drawValidDraft(seed)
@@ -365,6 +372,7 @@ test.group('Solver problem | random schools', () => {
       const source = { ...valid, data: { ...valid.data, lessons } }
       const draft = new DraftProblem(source)
       const { problem, names } = draft.build()
+      const locked = new Set(lessons.filter((one) => one.isLocked).map(({ id }) => id))
       const unknown = new Set(draft.offGrid.map(({ lesson }) => lesson.id))
       if (brokenRules(problem, placementsOf(problem, names, source)).length > 0) {
         refusedCount++
@@ -373,11 +381,20 @@ test.group('Solver problem | random schools', () => {
       acceptedCount++
       const issues = new WeekBoard(source.data)
         .check()
-        .filter(({ level, code }) => level !== 'wished' && !LOOSE.has(code))
         .filter(({ lessonIds }) => !lessonIds.some((id) => unknown.has(id)))
-      assert.deepEqual(issues, [], `seed ${seed}`)
+        .filter(({ code, lessonIds }) => !isPair(code) || !lessonIds.every((id) => locked.has(id)))
+      const required = issues.filter(({ level, code }) => level !== 'wished' && !LOOSE.has(code))
+      assert.deepEqual(required, [], `seed ${seed}`)
+      if (unknown.size > 0) continue
+      const isMissed = missesWishes(problem, placementsOf(problem, names, source))
+      const wished = issues.filter(({ level }) => level === 'wished')
+      if (!isMissed && wished.length > 0 && wished.every(({ code }) => LOOSE.has(code))) continue
+      assert.equal(isMissed, wished.length > 0, `seed ${seed}: ${JSON.stringify(wished)}`)
+      missedCount += Number(isMissed)
     }
     assert.isAbove(refusedCount, 50)
     assert.isAbove(acceptedCount, 50)
+    assert.isAbove(missedCount, 50)
+    assert.isBelow(missedCount, acceptedCount - 20)
   }).timeout(60_000)
 })

@@ -808,6 +808,7 @@ export interface Api {
         'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
       > | null
       levels: {
+        wishes: number | string
         pupilGaps: number | string
         teacherGaps: number | string
         courseSpread: number | string
@@ -1090,6 +1091,7 @@ export interface Api {
     response:
       | {
           levels: {
+            wishes: number
             pupilGaps: number
             teacherGaps: number
             courseSpread: number
@@ -1120,10 +1122,12 @@ export interface Api {
             | 'teacherDays'
             | 'teacherGaps'
             | 'teacherWishes'
+            | 'wishes'
           >
         }
       | {
           levels: {
+            wishes: number
             pupilGaps: number
             teacherGaps: number
             courseSpread: number
@@ -1152,12 +1156,14 @@ export interface Api {
             | 'teacherDays'
             | 'teacherGaps'
             | 'teacherWishes'
+            | 'wishes'
           >
           isSet: boolean
           problem: null
         }
       | {
           levels: {
+            wishes: number
             pupilGaps: number
             teacherGaps: number
             courseSpread: number
@@ -1186,6 +1192,7 @@ export interface Api {
             | 'teacherDays'
             | 'teacherGaps'
             | 'teacherWishes'
+            | 'wishes'
           >
           isSet: boolean
           problem: string

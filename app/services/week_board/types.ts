@@ -54,49 +54,55 @@ export interface Actor {
   lessonIds: string[]
 }
 
-export interface TargetedHours {
+/**
+ * A rule that has to be respected, or a wish
+ */
+export interface Wished {
+  isRequired: boolean
+
+  /**
+   * Required in the school, and set aside for one calculation
+   */
+  isRelaxed?: boolean
+}
+
+export interface TargetedHours extends Wished {
   targetId: string
   weekday: number
   startMinute: number
   endMinute: number
   weeks: WeekBits
-  isRequired: boolean
 }
 
-export interface Limit {
+export interface Limit extends Wished {
   audience: Audience
   targetId: string | null
   kind: LimitKind
   value: number | null
-  isRequired: boolean
 }
 
-export interface SubjectDayLimit {
+export interface SubjectDayLimit extends Wished {
   subjectId: string
   groupId: string | null
   dayLessons: number | null
   dayMinutes: number | null
-  isRequired: boolean
 }
 
-export interface Gap {
+export interface Gap extends Wished {
   subjectId: string
   otherSubjectId: string
   kind: GapKind
-  isRequired: boolean
 }
 
-export interface Lunch {
+export interface Lunch extends Wished {
   startMinute: number
   endMinute: number
   freeMinutes: number
-  isRequired: boolean
 }
 
-export interface Link {
+export interface Link extends Wished {
   id: string
   kind: LinkKind
-  isRequired: boolean
   lessonIds: string[]
 }
 
@@ -111,6 +117,11 @@ export interface Rules {
    * No lesson crosses a recess, but those that have the right to
    */
   protectsRecess: boolean
+
+  /**
+   * They are protected in the school, and set aside for one calculation
+   */
+  hasRelaxedRecess?: boolean
   travels: { siteId: string; otherSiteId: string; minutes: number }[]
 }
 
