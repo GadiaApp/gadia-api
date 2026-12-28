@@ -11,6 +11,7 @@ const AbsenceReasonsController = () => import('#controllers/absence_reasons_cont
 const LetterTemplatesController = () => import('#controllers/letter_templates_controller')
 const LettersController = () => import('#controllers/letters_controller')
 const AbsenceStatementsController = () => import('#controllers/absence_statements_controller')
+const StudyController = () => import('#controllers/study_controller')
 const FamilyAttendanceController = () => import('#controllers/family_attendance_controller')
 const AttendanceController = () => import('#controllers/attendance_controller')
 const PupilFollowUpController = () => import('#controllers/pupil_follow_up_controller')
@@ -336,6 +337,16 @@ router
   .get('/api/attendance/days/:day', [AttendanceController, 'day'])
   .use(middleware.access('attendance.day'))
 
+router.get('/api/gate', [StudyController, 'gate']).use(middleware.access('attendance.study'))
+
+router
+  .group(() => {
+    router.get('/api/study/:day', [StudyController, 'day'])
+    router.get('/api/study/:day/:startMinute/:endMinute/:place', [StudyController, 'show'])
+    router.put('/api/study/:day/:startMinute/:endMinute/:place', [StudyController, 'write'])
+  })
+  .use(middleware.access(['attendance.study', 'attendance.correct']))
+
 router
   .get('/api/attendance/classes/:day', [AttendanceController, 'classes'])
   .use(middleware.access('attendance.class'))
@@ -350,6 +361,8 @@ router
     router.get('/api/absence-reasons', [AbsenceReasonsController, 'index'])
     router.get('/api/attendance/thresholds/:month', [PupilFollowUpController, 'thresholds'])
     router.put('/api/attendance/thresholds/:month', [PupilFollowUpController, 'handleThreshold'])
+    router.get('/api/groups/:id/leave-rules', [StudyController, 'rules'])
+    router.put('/api/leave-rules', [StudyController, 'changeRules'])
     router.post('/api/exemptions', [PupilFollowUpController, 'exempt'])
     router.put('/api/exemptions/:id', [PupilFollowUpController, 'changeExemption'])
     router.delete('/api/exemptions/:id', [PupilFollowUpController, 'removeExemption'])

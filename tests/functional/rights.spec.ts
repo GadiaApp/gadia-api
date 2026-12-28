@@ -81,6 +81,7 @@ test.group('Rights | table', (group) => {
       'timetable.view': true,
       'pupil.timetable': ALL,
       'attendance.day': ALL,
+      'attendance.study': ALL,
     },
     'school_life': {
       'pupil.identity': ALL,
@@ -96,6 +97,7 @@ test.group('Rights | table', (group) => {
       'attendance.call': ALL,
       'attendance.correct': ALL,
       'attendance.day': ALL,
+      'attendance.study': ALL,
       'attendance.handle': ALL,
       'display.write': true,
       'alert.start': true,
@@ -120,6 +122,7 @@ test.group('Rights | table', (group) => {
       'attendance.call': ALL,
       'attendance.correct': ALL,
       'attendance.day': ALL,
+      'attendance.study': ALL,
       'attendance.handle': ALL,
       'attendance.settings': true,
       'absence.reason': true,

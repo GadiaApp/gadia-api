@@ -45,6 +45,7 @@ const OPENED = {
   'attendance.day': ['GET', '/api/attendance/days/2026-10-01'],
   'attendance.class': ['GET', '/api/attendance/classes/2026-10-01'],
   'attendance.handle': ['GET', '/api/absence-reasons'],
+  'attendance.study': ['GET', '/api/gate?name=du'],
   'attendance.settings': ['POST', '/api/absence-reasons'],
   'display.manage': ['GET', '/api/displays'],
   'display.write': ['GET', '/api/display-messages'],

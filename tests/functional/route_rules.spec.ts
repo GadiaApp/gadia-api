@@ -71,6 +71,8 @@ const WITHOUT_PROOF = [
   'PUT /api/letter-templates/:id',
   'DELETE /api/letter-templates/:id',
   'PUT /api/letterhead',
+  'PUT /api/study/:day/:startMinute/:endMinute/:place',
+  'PUT /api/leave-rules',
   'POST /api/exemptions',
   'PUT /api/exemptions/:id',
   'DELETE /api/exemptions/:id',

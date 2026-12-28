@@ -23,7 +23,16 @@ const LESSON = `json_build_object('id', o.id, 'date', o.held_on, 'startMinute', 
   'endMinute', o.end_minute, 'subject', json_build_object('id', s.id, 'name', s.name,
     'shortName', s.short_name, 'colour', s.colour))`
 
+/**
+ * A study period looks like a lesson of a subject of its own
+ */
+const STUDY = `json_build_object('id', c.id, 'date', c.held_on, 'startMinute', c.start_minute,
+  'endMinute', c.end_minute, 'subject', json_build_object('id', c.id, 'name', 'Permanence',
+    'shortName', 'Perm', 'colour', 0))`
+
 const NOTED = `
+  select "pupilId", state, "lateMinutes", "exitTo", "exitMinute", "returnMinute", lesson, "isOut"
+  from (
   select a.pupil_id as "pupilId", a.state, a.late_minutes as "lateMinutes", a.exit_to as "exitTo",
     a.exit_minute as "exitMinute", a.return_minute as "returnMinute", ${LESSON} as lesson,
     a.exit_to is not null and a.return_minute is null and not exists (
@@ -39,7 +48,12 @@ const NOTED = `
     and (:pupils::uuid[] is null or a.pupil_id = any(:pupils))
     and (a.state <> 'present' or a.exit_to is not null)
     and not (a.state = 'absent' and ${isExempted('a.pupil_id')})
-  order by o.held_on, o.start_minute, a.pupil_id`
+  union all
+  select a.pupil_id, 'absent', null, null, null, null, ${STUDY}, false
+  from study_calls c join study_attendances a on a.study_call_id = c.id
+  where c.held_on between :from and :to and not a.is_present
+    and (:pupils::uuid[] is null or a.pupil_id = any(:pupils))) noted
+  order by lesson ->> 'date', cast(lesson ->> 'startMinute' as integer), "pupilId"`
 
 interface MissedHours {
   pupilId: string
@@ -98,7 +112,7 @@ const ACTIVE = (table: string) =>
   `${table}.starts_on <= o.held_on and (${table}.ends_on is null or ${table}.ends_on >= o.held_on)`
 
 const EXPECTED = `
-  select distinct on (e.pupil_id, o.id) e.pupil_id as "pupilId", ${LESSON} as lesson,
+  (select distinct on (e.pupil_id, o.id) e.pupil_id as "pupilId", ${LESSON} as lesson,
     case when a.state = 'absent' then 'absent' when a.state is null then 'unknown' else 'there' end
       as mark
   from occurrences o
@@ -110,7 +124,11 @@ const EXPECTED = `
   where o.held_on = :day and not o.is_cancelled and o.start_minute <= :minute
     and e.pupil_id = any(:pupils) and not ${isExempted('e.pupil_id')}
     and exists (select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
-      where cg.course_id = o.course_id and ce.pupil_id = e.pupil_id and ${ACTIVE('ce')})`
+      where cg.course_id = o.course_id and ce.pupil_id = e.pupil_id and ${ACTIVE('ce')}))
+  union all
+  select a.pupil_id, ${STUDY}, case when a.is_present then 'there' else 'absent' end
+  from study_calls c join study_attendances a on a.study_call_id = c.id
+  where c.held_on = :day and c.start_minute <= :minute and a.pupil_id = any(:pupils)`
 
 export type ExpectedLesson = LessonOfPupil & { pupilId: string; lesson: BriefLesson }
 

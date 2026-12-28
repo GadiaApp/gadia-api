@@ -16,6 +16,7 @@ import { CalculationOpen } from '#exceptions/solver_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import {
+  ChangedMeanwhile,
   CodeTaken,
   InUse,
   LastingGain,
@@ -33,6 +34,7 @@ const FOREIGN_KEY = '23503'
 const REFUSALS: Record<string, new () => Error> = {
   imports_one_open: ImportOpen,
   calculations_one_open: CalculationOpen,
+  study_calls_held_on_start_minute_end_minute_place_unique: ChangedMeanwhile,
   roll_call_submissions_pkey: SendingKnown,
   subjects_code_unique: CodeTaken,
   school_years_overlap: YearsOverlap,
