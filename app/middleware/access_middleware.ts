@@ -29,6 +29,11 @@ import SessionService from '#services/session_service'
  */
 export type AccessRule = 'public' | 'display' | 'started' | 'setup' | 'signed_in' | Action
 
+/**
+ * Sent by a page that reads itself again while nobody touches it
+ */
+const BACKGROUND_HEADER = 'x-gadia-background'
+
 declare module '@adonisjs/core/http' {
   export interface HttpContext {
     /**
@@ -144,7 +149,8 @@ export default class AccessMiddleware {
 
   private async findSession(ctx: HttpContext) {
     const token = readSessionToken(ctx)
-    const found = token ? await new SessionService().find(token) : null
+    const isUsed = !ctx.request.header(BACKGROUND_HEADER)
+    const found = token ? await new SessionService().find(token, undefined, isUsed) : null
     if (found) return found
 
     if (token) forgetSession(ctx)

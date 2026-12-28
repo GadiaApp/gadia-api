@@ -58,9 +58,10 @@ export default class SessionService {
   /**
    * Returns the session of a token if it can still be used, and extends it. Its
    * limits follow the roles of the day, not those of the day it was opened. A
-   * session that is over is removed: the end of a role cannot bring it back.
+   * session that is over is removed: the end of a role cannot bring it back. A page that reads
+   * itself again is not a use, and extends nothing.
    */
-  async find(token: string, now: DateTime = DateTime.now()) {
+  async find(token: string, now: DateTime = DateTime.now(), isUsed = true) {
     const session = await Session.query()
       .where('tokenHash', hashToken(token))
       .preload('account')
@@ -76,7 +77,7 @@ export default class SessionService {
       return null
     }
 
-    if (session.lastSeenAt.plus(LAST_SEEN_PRECISION) <= now) {
+    if (isUsed && session.lastSeenAt.plus(LAST_SEEN_PRECISION) <= now) {
       await Session.query().where('id', session.id).update({ lastSeenAt: now.toJSDate() })
     }
     return { session, account, rights, step }
