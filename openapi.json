@@ -2767,6 +2767,53 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "attendance.settings",
+        "summary": "attendance.settings",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["attendance"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "rollCallDelay": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["rollCallDelay"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/attendance/days/{day}": {

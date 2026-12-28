@@ -189,10 +189,13 @@ test.group('Attendance | day', (group) => {
     assert.deepEqual(lessonsOf(before.uncalled), ['EPS'])
     const url = '/api/attendance/settings'
     const body = { rollCallDelay: 5 }
+    assert.deepEqual(await dataOf(day.browser, 'GET', url), { rollCallDelay: 15 })
+    assert.equal(await codeOf(day.school.browser, 'GET', url), 'E_RIGHT_MISSING')
     assert.equal(await codeOf(day.school.browser, 'PUT', url, body), 'E_RIGHT_MISSING')
     assert.isNull(await codeOf(day.browser, 'PUT', url, body))
     const after = await read()
     assert.equal(after.rollCallDelay, 5)
+    assert.deepEqual(await dataOf(day.browser, 'GET', url), { rollCallDelay: 5 })
     assert.sameMembers(lessonsOf(after.uncalled), ['EPS', 'Anglais'])
     assert.equal(await codeOf(day.browser, 'PUT', url, { rollCallDelay: 0 }), 'VALIDATION_ERROR')
   })
