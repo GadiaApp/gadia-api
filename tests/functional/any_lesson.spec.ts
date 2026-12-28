@@ -4,7 +4,7 @@ import type { TestBrowser } from '#tests/helpers/browser'
 import { MONDAY, publishDay } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
 import { lendRights } from '#tests/helpers/loans'
-import { codeOf, dataOf } from '#tests/helpers/requests'
+import { codeOf, dataOf, pick } from '#tests/helpers/requests'
 import { at, entry, finish, openRollCall, sending, separateLevels } from '#tests/helpers/roll_calls'
 import { onSchoolDay } from '#tests/helpers/school_day'
 import { signInAs } from '#tests/helpers/signed_in'
@@ -17,8 +17,8 @@ const read = (browser: TestBrowser, { id }: { id: string }) =>
 const refusalOf = (browser: TestBrowser, id: string) =>
   codeOf(browser, 'GET', `/api/occurrences/${id}`)
 
-const actionsOf = async (browser: TestBrowser, lesson: { id: string }) =>
-  (await read(browser, lesson)).actions
+const actionsOf = (browser: TestBrowser, lesson: { id: string }) =>
+  pick(read(browser, lesson), ({ actions }) => actions as string[])
 
 test.group('Any lesson | reading', (group) => {
   group.each.setup(() => testUtils.db().truncate())

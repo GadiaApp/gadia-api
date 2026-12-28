@@ -1446,6 +1446,38 @@ export interface Api {
     }
     response: null
   }
+  'days.lesson': {
+    method: 'GET'
+    url: '/api/occurrences/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      lesson: {
+        version: number
+        pupilCount: number
+        hasBegun: boolean
+        isCalled: boolean
+        isOuting: boolean
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isAway: boolean
+      }
+      actions: Array<'cancel' | 'move' | 'restore' | 'rooms'>
+      shownAt: string | null
+    }
+  }
   'days.places': {
     method: 'GET'
     url: '/api/occurrences/:id/places'
