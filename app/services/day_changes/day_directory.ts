@@ -4,10 +4,13 @@ import { LessonNotFound } from '#exceptions/day_exceptions'
 import GroupAbsence from '#models/group_absence'
 import Lesson from '#models/lesson'
 import Occurrence from '#models/occurrence'
+import RollCall from '#models/roll_call'
 import Room from '#models/room'
+import SchoolYear from '#models/school_year'
 import TeacherAbsence from '#models/teacher_absence'
 import Teaching from '#models/teaching'
 import { activeOn, schoolTime } from '#services/calendar'
+import { allowedActions } from '#services/day_changes/allowed_actions'
 import { covers } from '#services/day_changes/period'
 import { grantsOver, teachersWithin } from '#services/day_changes/reach'
 import DaySnapshot, { type Days } from '#services/day_changes/snapshot'
@@ -15,6 +18,7 @@ import { nextMorning } from '#services/disconnection'
 import { byLabel, byName, describeName } from '#services/names'
 import { hasBegun } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
+import { stateOf } from '#services/school_calendar'
 import { describeLesson, withDetails } from '#services/schedules'
 import { solverSettings } from '#services/solver/solver_settings'
 
@@ -127,6 +131,36 @@ async function find(id: string, rights: Rights, client: QueryClientContract) {
   const lesson = await withDetails(Occurrence.query({ client }).where({ id })).first()
   if (!lesson || grantsOver(rights, lesson.groups).length === 0) throw new LessonNotFound()
   return lesson
+}
+
+/**
+ * Reads one lesson, with what this person can do to it now. "shownAt" is when the
+ * families would see a change made now, and null for at once.
+ */
+export async function readLesson(id: string, rights: Rights, client: QueryClientContract) {
+  const lesson = await find(id, rights, client)
+  const year = await SchoolYear.findOrFail(lesson.schoolYearId, { client })
+  const rollCall = await RollCall.query({ client }).where('occurrenceId', id).first()
+  const counts = await countPupils([id], client)
+  const now = schoolTime()
+  const isCalled = rollCall !== null
+  return {
+    lesson: {
+      ...describeLesson(lesson),
+      version: lesson.version,
+      pupilCount: counts.get(id) ?? 0,
+      hasBegun: hasBegun(lesson, now),
+      isCalled,
+      isOuting: lesson.groupAbsenceId !== null,
+    },
+    actions: allowedActions(lesson, {
+      grants: grantsOver(rights, lesson.groups),
+      isCalled,
+      isYearOver: stateOf(year) === 'over',
+      now,
+    }),
+    shownAt: nextMorning()?.toISO() ?? null,
+  }
 }
 
 /**

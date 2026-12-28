@@ -105,8 +105,12 @@ export const hasBegun = (
   now: SchoolTime
 ) => heldOn < now.day || (heldOn === now.day && startMinute <= now.minute)
 
-export const isChanged = (one: PlannedOccurrence) =>
-  one.isCancelled || one.isMoved || one.hasOwnTeachers || one.hasOwnGroups || one.hasOwnRooms
+export const isChanged = (
+  one: Pick<
+    PlannedOccurrence,
+    'isCancelled' | 'isMoved' | 'hasOwnTeachers' | 'hasOwnGroups' | 'hasOwnRooms'
+  >
+) => one.isCancelled || one.isMoved || one.hasOwnTeachers || one.hasOwnGroups || one.hasOwnRooms
 
 /**
  * Lists the lessons of the typical weeks between their days, without the closed

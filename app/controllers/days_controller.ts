@@ -5,6 +5,7 @@ import {
   listFreeRooms,
   listSubstitutes,
   readDay,
+  readLesson,
 } from '#services/day_changes/day_directory'
 import { dayValidator, freeRoomsValidator, placesValidator } from '#validators/days'
 import { idValidator } from '#validators/id'
@@ -18,6 +19,12 @@ export default class DaysController {
     const { rights } = ctx.signedIn
     ctx.accessed({ kind: 'absence', id: null }, rights.of('timetable.change'))
     return readDay(params.day, rights, db.connection())
+  }
+
+  async lesson({ request, signedIn, showsNobody }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    showsNobody()
+    return readLesson(params.id, signedIn.rights, db.connection())
   }
 
   async substitutes({ request, signedIn, showsNobody }: HttpContext) {

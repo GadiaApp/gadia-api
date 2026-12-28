@@ -22,7 +22,7 @@ import RollCall from '#models/roll_call'
 import Occurrence from '#models/occurrence'
 import Room from '#models/room'
 import { schoolTime } from '#services/calendar'
-import { grantsOver, usedGrants } from '#services/day_changes/reach'
+import { canCorrectPast, grantsOver, usedGrants } from '#services/day_changes/reach'
 import DaySnapshot, { type DayClash } from '#services/day_changes/snapshot'
 import { nextMorning } from '#services/disconnection'
 import { isLent } from '#services/lasting_gain'
@@ -290,12 +290,8 @@ export default class LessonChanges {
     return { lesson, snapshot, grants }
   }
 
-  /**
-   * Only the management corrects the past, and not with a loan.
-   */
   private refuseBegun(moment: { heldOn: string; startMinute: number }, grants: Grant[]) {
-    const isManager = grants.some((grant) => grant.role === 'management' && !isLent(grant))
-    if (hasBegun(moment, schoolTime()) && !isManager) throw new LessonBegun()
+    if (hasBegun(moment, schoolTime()) && !canCorrectPast(grants)) throw new LessonBegun()
   }
 
   /**
