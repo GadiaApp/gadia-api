@@ -14,6 +14,6 @@ export const writeDay = (day: string) => french(day, DateTime.DATE_HUGE)
 export const writeMonth = (month: string) =>
   french(`${month}-02`, { month: 'long', year: 'numeric' })
 
-/** "8 h 05" */
+/** "8 h 05", never cut at the end of a line */
 export const writeTime = (minute: number) =>
-  `${Math.floor(minute / 60)} h ${String(minute % 60).padStart(2, '0')}`
+  `${Math.floor(minute / 60)}\u00a0h\u00a0${String(minute % 60).padStart(2, '0')}`

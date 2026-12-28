@@ -39,7 +39,7 @@ test.group('Letters | text', () => {
     assert.equal(plain(writeDay('2026-10-05')), 'lundi 5 octobre 2026')
     assert.equal(plain(writeDay('2026-10-01')), 'jeudi 1er octobre 2026')
     assert.equal(plain(writeMonth('2026-10')), 'octobre 2026')
-    assert.equal(plain(writeTime(485)), '8 h 05')
+    assert.equal(writeTime(485), '8\u00a0h\u00a005')
   })
 })
 
