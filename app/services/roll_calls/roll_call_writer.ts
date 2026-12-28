@@ -19,6 +19,7 @@ import AttendanceChange from '#models/attendance_change'
 import Occurrence from '#models/occurrence'
 import RollCall from '#models/roll_call'
 import RollCallSubmission from '#models/roll_call_submission'
+import { refreshAbsences } from '#services/absences/refresh'
 import { schoolTime, today } from '#services/calendar'
 import { hasBegun } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
@@ -129,7 +130,7 @@ export default class RollCallWriter {
     const isMine = ({ pupilId }: PupilEntry) =>
       reach.pupils.has(pupilId) && !reach.relatives.has(pupilId)
     const list = { reach, isFirst, isLate }
-    const kept = await this.merge(call, entries.filter(isMine), list)
+    const kept = await this.merge(lesson, call, entries.filter(isMine), list)
     const ignored = entries.filter((entry) => !isMine(entry)).map(({ pupilId }) => pupilId)
     return this.remember({ ...sending, digest }, call, { kept, ignored })
   }
@@ -148,7 +149,7 @@ export default class RollCallWriter {
     this.checkOpen(lesson)
     check(entry, lesson)
     const call = await this.findCall(lessonId)
-    const kept = await this.merge(call, [entry], { reach, isFirst: false, isLate: false })
+    const kept = await this.merge(lesson, call, [entry], { reach, isFirst: false, isLate: false })
     return this.remember({ ...sending, digest }, call, { kept, ignored: [] })
   }
 
@@ -230,6 +231,7 @@ export default class RollCallWriter {
    * whatever version it claims to have seen.
    */
   private async merge(
+    lesson: Occurrence,
     call: RollCall,
     entries: PupilEntry[],
     { reach, isFirst, isLate }: { reach: Reach; isFirst: boolean; isLate: boolean }
@@ -280,6 +282,11 @@ export default class RollCallWriter {
       await row.merge({ ...columnsOf(entry), ...signature, version: row.version + 1 }).save()
     }
     await AttendanceChange.createMany(changes, options)
+    await refreshAbsences(
+      entries.map(({ pupilId }) => pupilId),
+      lesson.heldOn,
+      this.trx
+    )
     return kept
   }
 

@@ -1,0 +1,52 @@
+import vine from '@vinejs/vine'
+import type { FieldContext } from '@vinejs/vine/types'
+import { FAMILY_STATES, SCHOOL_STATES } from '#contracts/absences'
+import { line, paragraph } from '#validators/people'
+
+const MOST_ABSENCES = 1000
+
+const DECISIONS = ['reasonId', 'familyState', 'schoolState', 'comment']
+
+const isDecided = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {
+  const isEmpty = DECISIONS.every((name) => field.parent[name] === undefined)
+  if (isEmpty) field.report('Nothing was decided', 'decided', field)
+})
+
+const id = () => vine.string().uuid().toLowerCase()
+const flag = () => vine.boolean({ strict: true })
+
+/**
+ * Only what is sent changes: a reason for a whole class leaves the text of each pupil
+ */
+export const absenceDecisionValidator = vine.create({
+  absences: vine
+    .array(
+      vine.object({ id: id(), version: vine.number({ strict: true }).withoutDecimals().min(1) })
+    )
+    .minLength(1)
+    .maxLength(MOST_ABSENCES)
+    .distinct('id')
+    .use(isDecided()),
+  reasonId: id().nullable().optional(),
+  familyState: vine.enum(FAMILY_STATES).optional(),
+  schoolState: vine.enum(SCHOOL_STATES).optional(),
+  comment: paragraph(1000).nullable().optional(),
+})
+
+export const newAbsenceReasonValidator = vine.create({
+  name: line(100),
+  isValid: flag(),
+  isCounted: flag(),
+  isHealth: flag(),
+  isShownToFamily: flag(),
+})
+
+export const absenceReasonChangeValidator = vine.create({
+  params: vine.object({ id: id() }),
+  name: line(100).optional(),
+  isValid: flag().optional(),
+  isCounted: flag().optional(),
+  isHealth: flag().optional(),
+  isShownToFamily: flag().optional(),
+  isWithdrawn: flag().optional(),
+})

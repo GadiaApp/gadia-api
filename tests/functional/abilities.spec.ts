@@ -40,6 +40,8 @@ const OPENED = {
   'absence.reason': ['GET', `/api/teacher-absences/${randomUUID()}/reason`],
   'attendance.call': ['GET', '/api/roll-calls/today'],
   'attendance.correct': ['GET', `/api/occurrences/${randomUUID()}/roll-call/changes`],
+  'attendance.handle': ['GET', '/api/absence-reasons'],
+  'attendance.settings': ['POST', '/api/absence-reasons'],
   'display.manage': ['GET', '/api/displays'],
   'display.write': ['GET', '/api/display-messages'],
   'alert.start': ['GET', '/api/alerts'],

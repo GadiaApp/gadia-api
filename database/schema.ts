@@ -9,6 +9,70 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 import { dayColumn } from '#models/day_column'
 
+export class AbsenceReasonSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'isCounted', 'isHealth', 'isShownToFamily', 'isValid', 'name', 'position', 'updatedAt', 'withdrawnAt'] as const
+  $columns = AbsenceReasonSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isCounted: boolean
+  @column()
+  declare isHealth: boolean
+  @column()
+  declare isShownToFamily: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare name: string
+  @column()
+  declare position: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column.dateTime()
+  declare withdrawnAt: DateTime | null
+}
+
+export class AbsenceSchema extends UuidModel {
+  static $columns = ['comment', 'createdAt', 'endMinute', 'familyState', 'handledAt', 'handledBy', 'heldOn', 'id', 'isOver', 'isToReview', 'pupilId', 'reasonId', 'schoolState', 'startMinute', 'updatedAt', 'version', 'voidedAt'] as const
+  $columns = AbsenceSchema.$columns
+  @column()
+  declare comment: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endMinute: number
+  @column()
+  declare familyState: string
+  @column.dateTime()
+  declare handledAt: DateTime | null
+  @column()
+  declare handledBy: string | null
+  @dayColumn()
+  declare heldOn: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isOver: boolean
+  @column()
+  declare isToReview: boolean
+  @column()
+  declare pupilId: string
+  @column()
+  declare reasonId: string | null
+  @column()
+  declare schoolState: string
+  @column()
+  declare startMinute: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+  @column.dateTime()
+  declare voidedAt: DateTime | null
+}
+
 export class AccountSchema extends UuidModel {
   static $columns = ['createdAt', 'id', 'login', 'passwordHash', 'personId', 'recoveryEmail', 'recoveryEmailVerifiedAt', 'status', 'updatedAt'] as const
   $columns = AccountSchema.$columns

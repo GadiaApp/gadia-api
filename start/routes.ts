@@ -7,6 +7,8 @@ import { HEALTH_PATHS } from '#contracts/health'
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
+const AbsenceReasonsController = () => import('#controllers/absence_reasons_controller')
+const PupilAbsencesController = () => import('#controllers/pupil_absences_controller')
 const InfoController = () => import('#controllers/info_controller')
 const SignInController = () => import('#controllers/sign_in_controller')
 const SecondStepController = () => import('#controllers/second_step_controller')
@@ -324,6 +326,21 @@ router
 router
   .get('/api/occurrences/:id/roll-call/changes', [RollCallsController, 'changes'])
   .use(middleware.access('attendance.correct'))
+
+router
+  .group(() => {
+    router.get('/api/absence-reasons', [AbsenceReasonsController, 'index'])
+    router.post('/api/absences/decisions', [PupilAbsencesController, 'decide'])
+  })
+  .use(middleware.access('attendance.handle'))
+
+router
+  .group(() => {
+    router.post('/api/absence-reasons', [AbsenceReasonsController, 'create'])
+    router.patch('/api/absence-reasons/:id', [AbsenceReasonsController, 'update'])
+    router.delete('/api/absence-reasons/:id', [AbsenceReasonsController, 'remove'])
+  })
+  .use(middleware.access('attendance.settings'))
 
 router
   .get('/api/teacher-absences/:id/reason', [AbsencesController, 'reason'])

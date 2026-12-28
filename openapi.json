@@ -16,6 +16,309 @@
     }
   ],
   "paths": {
+    "/api/absence-reasons": {
+      "post": {
+        "operationId": "absence_reasons.create",
+        "summary": "absence_reasons.create",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["absence_reasons"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "isValid": {
+                    "type": "boolean"
+                  },
+                  "isCounted": {
+                    "type": "boolean"
+                  },
+                  "isHealth": {
+                    "type": "boolean"
+                  },
+                  "isShownToFamily": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["name", "isValid", "isCounted", "isHealth", "isShownToFamily"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "absence_reasons.index",
+        "summary": "absence_reasons.index",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["absence_reasons"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "reasons": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "isWithdrawn": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "isValid": {
+                                "type": "boolean"
+                              },
+                              "isCounted": {
+                                "type": "boolean"
+                              },
+                              "isHealth": {
+                                "type": "boolean"
+                              },
+                              "isShownToFamily": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "isWithdrawn",
+                              "id",
+                              "name",
+                              "isValid",
+                              "isCounted",
+                              "isHealth",
+                              "isShownToFamily"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["reasons"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/absence-reasons/{id}": {
+      "delete": {
+        "operationId": "absence_reasons.remove",
+        "summary": "absence_reasons.remove",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["absence_reasons"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "absence_reasons.update",
+        "summary": "absence_reasons.update",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["absence_reasons"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "isValid": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "isCounted": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "isHealth": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "isShownToFamily": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "isWithdrawn": {
+                    "type": "boolean",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teacher-absences/{id}": {
       "patch": {
         "operationId": "absences.change_teacher",
@@ -1095,6 +1398,8 @@
                                   "alert.start",
                                   "attendance.call",
                                   "attendance.correct",
+                                  "attendance.handle",
+                                  "attendance.settings",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -3954,21 +4259,21 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "startsOn": {
-                    "type": "string"
-                  },
-                  "endsOn": {
+                  "name": {
                     "type": "string"
                   },
                   "kind": {
                     "type": "string",
                     "enum": ["bridge", "holidays", "public_holiday"]
                   },
-                  "name": {
+                  "startsOn": {
+                    "type": "string"
+                  },
+                  "endsOn": {
                     "type": "string"
                   }
                 },
-                "required": ["startsOn", "endsOn", "kind", "name"]
+                "required": ["name", "kind", "startsOn", "endsOn"]
               }
             }
           }
@@ -4044,21 +4349,21 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "startsOn": {
-                          "type": "string"
-                        },
-                        "endsOn": {
+                        "name": {
                           "type": "string"
                         },
                         "kind": {
                           "type": "string",
                           "enum": ["bridge", "holidays", "public_holiday"]
                         },
-                        "name": {
+                        "startsOn": {
+                          "type": "string"
+                        },
+                        "endsOn": {
                           "type": "string"
                         }
                       },
-                      "required": ["startsOn", "endsOn", "kind", "name"]
+                      "required": ["name", "kind", "startsOn", "endsOn"]
                     }
                   }
                 },
@@ -4307,11 +4612,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "startsOn": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "endsOn": {
+                  "name": {
                     "type": "string",
                     "nullable": true
                   },
@@ -4320,7 +4621,11 @@
                     "enum": ["bridge", "holidays", "public_holiday", null],
                     "nullable": true
                   },
-                  "name": {
+                  "startsOn": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "endsOn": {
                     "type": "string",
                     "nullable": true
                   }
@@ -5243,6 +5548,15 @@
             }
           },
           {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
             "name": "startMinute",
             "in": "query",
             "required": false,
@@ -5255,15 +5569,6 @@
                   "type": "string"
                 }
               ],
-              "nullable": true
-            }
-          },
-          {
-            "name": "day",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
               "nullable": true
             }
           }
@@ -5457,6 +5762,9 @@
                     },
                     "nullable": true
                   },
+                  "day": {
+                    "type": "string"
+                  },
                   "startMinute": {
                     "anyOf": [
                       {
@@ -5470,9 +5778,6 @@
                   "isUrgent": {
                     "type": "boolean"
                   },
-                  "day": {
-                    "type": "string"
-                  },
                   "version": {
                     "anyOf": [
                       {
@@ -5484,7 +5789,7 @@
                     ]
                   }
                 },
-                "required": ["startMinute", "isUrgent", "day", "version"]
+                "required": ["day", "startMinute", "isUrgent", "version"]
               }
             }
           }
@@ -5559,6 +5864,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "day": {
+                          "type": "string"
+                        },
                         "startMinute": {
                           "anyOf": [
                             {
@@ -5568,9 +5876,6 @@
                               "type": "string"
                             }
                           ]
-                        },
-                        "day": {
-                          "type": "string"
                         },
                         "version": {
                           "anyOf": [
@@ -5583,7 +5888,7 @@
                           ]
                         }
                       },
-                      "required": ["id", "startMinute", "day", "version"]
+                      "required": ["id", "day", "startMinute", "version"]
                     }
                   }
                 },
@@ -6813,6 +7118,8 @@
                               "alert.start",
                               "attendance.call",
                               "attendance.correct",
+                              "attendance.handle",
+                              "attendance.settings",
                               "class.manage",
                               "display.manage",
                               "display.write",
@@ -6870,6 +7177,8 @@
                                     "alert.start",
                                     "attendance.call",
                                     "attendance.correct",
+                                    "attendance.handle",
+                                    "attendance.settings",
                                     "class.manage",
                                     "display.manage",
                                     "display.write",
@@ -6937,6 +7246,8 @@
                                     "alert.start",
                                     "attendance.call",
                                     "attendance.correct",
+                                    "attendance.handle",
+                                    "attendance.settings",
                                     "class.manage",
                                     "display.manage",
                                     "display.write",
@@ -7023,6 +7334,8 @@
                         "alert.start",
                         "attendance.call",
                         "attendance.correct",
+                        "attendance.handle",
+                        "attendance.settings",
                         "class.manage",
                         "display.manage",
                         "display.write",
@@ -8908,12 +9221,12 @@
                   "code": {
                     "type": "string"
                   },
+                  "name": {
+                    "type": "string"
+                  },
                   "kind": {
                     "type": "string",
                     "enum": ["door", "hall"]
-                  },
-                  "name": {
-                    "type": "string"
                   },
                   "roomId": {
                     "type": "string",
@@ -8924,7 +9237,7 @@
                     "nullable": true
                   }
                 },
-                "required": ["code", "kind", "name", "roomId", "place"]
+                "required": ["code", "name", "kind", "roomId", "place"]
               }
             }
           }
@@ -11463,6 +11776,16 @@
         "tags": ["exports"],
         "parameters": [
           {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["guardian", "pupil", "staff", null],
+              "nullable": true
+            }
+          },
+          {
             "name": "search",
             "in": "query",
             "required": false,
@@ -11477,16 +11800,6 @@
             "required": false,
             "schema": {
               "type": "string",
-              "nullable": true
-            }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": ["guardian", "pupil", "staff", null],
               "nullable": true
             }
           },
@@ -11760,6 +12073,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string"
+                  },
                   "kind": {
                     "type": "string",
                     "enum": ["class", "group"]
@@ -11767,12 +12083,9 @@
                   "levelId": {
                     "type": "string",
                     "nullable": true
-                  },
-                  "name": {
-                    "type": "string"
                   }
                 },
-                "required": ["kind", "levelId", "name"]
+                "required": ["name", "kind", "levelId"]
               }
             }
           }
@@ -12360,6 +12673,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "plannedSize": {
                     "anyOf": [
                       {
@@ -12376,10 +12693,6 @@
                     "nullable": true
                   },
                   "levelId": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "name": {
                     "type": "string",
                     "nullable": true
                   }
@@ -14887,7 +15200,7 @@
             }
           },
           {
-            "name": "startMinute",
+            "name": "weekday",
             "in": "query",
             "required": true,
             "schema": {
@@ -14902,7 +15215,7 @@
             }
           },
           {
-            "name": "weekday",
+            "name": "startMinute",
             "in": "query",
             "required": true,
             "schema": {
@@ -15275,7 +15588,7 @@
                               "enum": ["a", "b", null],
                               "nullable": true
                             },
-                            "startMinute": {
+                            "weekday": {
                               "anyOf": [
                                 {
                                   "type": "number"
@@ -15285,7 +15598,7 @@
                                 }
                               ]
                             },
-                            "weekday": {
+                            "startMinute": {
                               "anyOf": [
                                 {
                                   "type": "number"
@@ -15296,7 +15609,7 @@
                               ]
                             }
                           },
-                          "required": ["startMinute", "weekday"],
+                          "required": ["weekday", "startMinute"],
                           "nullable": true
                         }
                       },
@@ -15584,7 +15897,7 @@
             }
           },
           {
-            "name": "startMinute",
+            "name": "weekday",
             "in": "query",
             "required": true,
             "schema": {
@@ -15599,7 +15912,7 @@
             }
           },
           {
-            "name": "weekday",
+            "name": "startMinute",
             "in": "query",
             "required": true,
             "schema": {
@@ -16715,6 +17028,8 @@
                 "alert.start",
                 "attendance.call",
                 "attendance.correct",
+                "attendance.handle",
+                "attendance.settings",
                 "class.manage",
                 "display.manage",
                 "display.write",
@@ -16776,6 +17091,8 @@
                                   "alert.start",
                                   "attendance.call",
                                   "attendance.correct",
+                                  "attendance.handle",
+                                  "attendance.settings",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -18440,6 +18757,8 @@
                                   "alert.start",
                                   "attendance.call",
                                   "attendance.correct",
+                                  "attendance.handle",
+                                  "attendance.settings",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -18519,6 +18838,16 @@
         "tags": ["people"],
         "parameters": [
           {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["guardian", "pupil", "staff", null],
+              "nullable": true
+            }
+          },
+          {
             "name": "search",
             "in": "query",
             "required": false,
@@ -18533,16 +18862,6 @@
             "required": false,
             "schema": {
               "type": "string",
-              "nullable": true
-            }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": ["guardian", "pupil", "staff", null],
               "nullable": true
             }
           },
@@ -19730,6 +20049,104 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/absences/decisions": {
+      "post": {
+        "operationId": "pupil_absences.decide",
+        "summary": "pupil_absences.decide",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_absences"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "comment": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "reasonId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "familyState": {
+                    "type": "string",
+                    "enum": ["asked", "justified", "none", null],
+                    "nullable": true
+                  },
+                  "schoolState": {
+                    "type": "string",
+                    "enum": ["accepted", "open", "refused", null],
+                    "nullable": true
+                  },
+                  "absences": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["id", "version"]
+                    }
+                  }
+                },
+                "required": ["absences"]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Answer",
@@ -25317,13 +25734,13 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "weekday": {
+                                "type": "number"
+                              },
                               "startMinute": {
                                 "type": "number"
                               },
                               "endMinute": {
-                                "type": "number"
-                              },
-                              "weekday": {
                                 "type": "number"
                               },
                               "countedMinutes": {
@@ -25334,9 +25751,9 @@
                               }
                             },
                             "required": [
+                              "weekday",
                               "startMinute",
                               "endMinute",
-                              "weekday",
                               "countedMinutes",
                               "hasBreakAfter"
                             ]
@@ -25404,6 +25821,16 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "weekday": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
                         "startMinute": {
                           "anyOf": [
                             {
@@ -25415,16 +25842,6 @@
                           ]
                         },
                         "endMinute": {
-                          "anyOf": [
-                            {
-                              "type": "number"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "weekday": {
                           "anyOf": [
                             {
                               "type": "number"
@@ -25449,9 +25866,9 @@
                         }
                       },
                       "required": [
+                        "weekday",
                         "startMinute",
                         "endMinute",
-                        "weekday",
                         "countedMinutes",
                         "hasBreakAfter"
                       ]
@@ -25690,17 +26107,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string"
+                  },
                   "startsOn": {
                     "type": "string"
                   },
                   "endsOn": {
                     "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
                   }
                 },
-                "required": ["startsOn", "endsOn", "name"]
+                "required": ["name", "startsOn", "endsOn"]
               }
             }
           }
@@ -26035,15 +26452,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "startsOn": {
                     "type": "string",
                     "nullable": true
                   },
                   "endsOn": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "name": {
                     "type": "string",
                     "nullable": true
                   }
@@ -26182,6 +26599,8 @@
                                   "alert.start",
                                   "attendance.call",
                                   "attendance.correct",
+                                  "attendance.handle",
+                                  "attendance.settings",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -26328,6 +26747,8 @@
                                   "alert.start",
                                   "attendance.call",
                                   "attendance.correct",
+                                  "attendance.handle",
+                                  "attendance.settings",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -26498,6 +26919,8 @@
                                   "alert.start",
                                   "attendance.call",
                                   "attendance.correct",
+                                  "attendance.handle",
+                                  "attendance.settings",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -28118,17 +28541,17 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "name": {
+                          "type": "string"
+                        },
                         "startsOn": {
                           "type": "string"
                         },
                         "endsOn": {
                           "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
                         }
                       },
-                      "required": ["startsOn", "endsOn", "name"]
+                      "required": ["name", "startsOn", "endsOn"]
                     }
                   },
                   "levelIds": {
@@ -28284,17 +28707,17 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "name": {
+                          "type": "string"
+                        },
                         "startsOn": {
                           "type": "string"
                         },
                         "endsOn": {
                           "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
                         }
                       },
-                      "required": ["startsOn", "endsOn", "name"]
+                      "required": ["name", "startsOn", "endsOn"]
                     }
                   },
                   "levelIds": {
@@ -28771,6 +29194,16 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "weekday": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
                         "startMinute": {
                           "anyOf": [
                             {
@@ -28791,16 +29224,6 @@
                             }
                           ]
                         },
-                        "weekday": {
-                          "anyOf": [
-                            {
-                              "type": "number"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
                         "weeks": {
                           "type": "string",
                           "enum": ["a", "all", "b"]
@@ -28809,7 +29232,7 @@
                           "type": "boolean"
                         }
                       },
-                      "required": ["startMinute", "endMinute", "weekday", "weeks", "isRequired"]
+                      "required": ["weekday", "startMinute", "endMinute", "weeks", "isRequired"]
                     }
                   },
                   "version": {
@@ -29571,15 +29994,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "startsOn": {
                     "type": "string",
                     "nullable": true
                   },
                   "endsOn": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "name": {
                     "type": "string",
                     "nullable": true
                   },
