@@ -63,9 +63,27 @@ export async function loadRules(schoolYearId: string, client: QueryClientContrac
       value,
       isRequired,
     })),
-    subjectLimits,
-    gaps,
-    lunch,
+    subjectLimits: subjectLimits.map(
+      ({ subjectId, groupId, dayLessons, dayMinutes, isRequired }) => ({
+        subjectId,
+        groupId,
+        dayLessons,
+        dayMinutes,
+        isRequired,
+      })
+    ),
+    gaps: gaps.map(({ subjectId, otherSubjectId, kind, isRequired }) => ({
+      subjectId,
+      otherSubjectId,
+      kind,
+      isRequired,
+    })),
+    lunch: lunch && {
+      startMinute: lunch.startMinute,
+      endMinute: lunch.endMinute,
+      freeMinutes: lunch.freeMinutes,
+      isRequired: lunch.isRequired,
+    },
     protectsRecess,
     travels,
   }

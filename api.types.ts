@@ -804,6 +804,9 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      relaxed?: Array<
+        'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
+      > | null
       levels: {
         pupilGaps: number | string
         teacherGaps: number | string
@@ -871,6 +874,9 @@ export interface Api {
           | 'wished_lunch'
         count: number
       }>
+      relaxed: Array<
+        'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
+      >
       findings: Array<{
         cause:
           | 'aligned_sessions_share_students'
@@ -893,7 +899,9 @@ export interface Api {
           | 'students_overloaded'
           | 'teacher_overloaded'
         isProven: boolean
-        isAboutRecess: boolean
+        families: Array<
+          'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
+        >
         lessonIds: Array<string>
         resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
         required: number | null
@@ -1037,6 +1045,9 @@ export interface Api {
             | 'wished_lunch'
           count: number
         }>
+        relaxed: Array<
+          'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
+        >
         findings: Array<{
           cause:
             | 'aligned_sessions_share_students'
@@ -1059,7 +1070,9 @@ export interface Api {
             | 'students_overloaded'
             | 'teacher_overloaded'
           isProven: boolean
-          isAboutRecess: boolean
+          families: Array<
+            'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
+          >
           lessonIds: Array<string>
           resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
           required: number | null
@@ -1321,12 +1334,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      sharesHours?: boolean | number | string | null
       weeklyMinutes?: number | string | null
       subjectId: string
       teachers: Array<{
         id?: string | null
         endsOn?: string | null
         startsOn?: string | null
+        weeklyMinutes?: number | string | null
         teacherId: string
       }>
       groupIds: Array<string>
@@ -1343,6 +1358,7 @@ export interface Api {
       id: string
       subject: { id: string; name: string; shortName: string; colour: number }
       weeklyMinutes: number | null
+      sharesHours: boolean
       version: number
       groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
       teachers: Array<{
@@ -1350,6 +1366,7 @@ export interface Api {
         teacher: { id: string; firstName: string; lastName: string }
         startsOn: string
         endsOn: string | null
+        weeklyMinutes: number | null
       }>
     }>
   }
@@ -1382,6 +1399,7 @@ export interface Api {
       id: string
       subject: { id: string; name: string; shortName: string; colour: number }
       weeklyMinutes: number | null
+      sharesHours: boolean
       version: number
       groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
       teachers: Array<{
@@ -1389,6 +1407,7 @@ export interface Api {
         teacher: { id: string; firstName: string; lastName: string }
         startsOn: string
         endsOn: string | null
+        weeklyMinutes: number | null
       }>
     }
   }
@@ -1398,6 +1417,7 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      sharesHours?: boolean | number | string | null
       weeklyMinutes?: number | string | null
       version: number | string
       subjectId: string
@@ -1405,6 +1425,7 @@ export interface Api {
         id?: string | null
         endsOn?: string | null
         startsOn?: string | null
+        weeklyMinutes?: number | string | null
         teacherId: string
       }>
       groupIds: Array<string>
@@ -2971,6 +2992,7 @@ export interface Api {
         id: string
         subject: { id: string; name: string; shortName: string; colour: number }
         weeklyMinutes: number | null
+        sharesHours: boolean
         version: number
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{
@@ -2978,6 +3000,7 @@ export interface Api {
           teacher: { id: string; firstName: string; lastName: string }
           startsOn: string
           endsOn: string | null
+          weeklyMinutes: number | null
         }>
       }>
       id: string
@@ -3706,6 +3729,7 @@ export interface Api {
       isReplacing?: boolean | number | string | null
       lessons: Array<{
         canCrossRecess?: boolean | number | string | null
+        needsRoom?: boolean | number | string | null
         roomTypeId?: string | null
         count: number | string
         weeks: 'a' | 'all' | 'b' | 'either'
@@ -3739,6 +3763,7 @@ export interface Api {
         weeks: 'a' | 'all' | 'b' | 'either'
         roomTypeId: string | null
         canCrossRecess: boolean
+        needsRoom: boolean
         weekday: number | null
         startMinute: number | null
         endMinute: number | null
@@ -3764,8 +3789,10 @@ export interface Api {
           teacher: { id: string; firstName: string; lastName: string }
           startsOn: string
           endsOn: string | null
+          weeklyMinutes: number | null
         }>
         weeklyMinutes: number | null
+        sharesHours: boolean
         remainingMinutes: number | null
       }>
     }
@@ -3788,6 +3815,7 @@ export interface Api {
       countedMinutes?: number | string | null
       isLocked?: boolean | number | string | null
       canCrossRecess?: boolean | number | string | null
+      needsRoom?: boolean | number | string | null
       roomTypeId?: string | null
       slotCount?: number | string | null
       groupIds?: Array<string> | null
@@ -5963,7 +5991,12 @@ export interface Api {
     url: '/api/timetables/:id/solver-check'
     params: { id: string | number }
     query: {}
-    body: { keeps?: 'locked' | 'placed' | null }
+    body: {
+      keeps?: 'locked' | 'placed' | null
+      relaxed?: Array<
+        'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
+      > | null
+    }
     response: {
       missing: Array<{
         code:
@@ -5994,6 +6027,7 @@ export interface Api {
           | 'wished_lunch'
         count: number
       }>
+      emptyGroupIds: Array<string>
       tooMany: Array<'groups' | 'profiles' | 'rooms' | 'sessions' | 'teachers'>
       findings: Array<{
         cause:
@@ -6017,7 +6051,9 @@ export interface Api {
           | 'students_overloaded'
           | 'teacher_overloaded'
         isProven: boolean
-        isAboutRecess: boolean
+        families: Array<
+          'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
+        >
         lessonIds: Array<string>
         resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
         required: number | null

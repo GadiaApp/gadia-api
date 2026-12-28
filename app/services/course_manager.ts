@@ -32,12 +32,22 @@ interface TeachingInput {
   teacherId: string
   startsOn?: string
   endsOn?: string | null
+
+  /**
+   * Their part, when the teachers share the hours. Left out, it stays the same.
+   */
+  weeklyMinutes?: number | null
 }
 
 export interface CourseInput {
   subjectId: string
   groupIds: string[]
   weeklyMinutes: number | null
+
+  /**
+   * True when each lesson has one of the teachers, instead of all of them
+   */
+  sharesHours?: boolean
   teachers: TeachingInput[]
 }
 
@@ -87,7 +97,12 @@ export default class CourseManager {
   async create(yearId: string, input: CourseInput) {
     const year = await lockOpenYear(yearId, this.trx)
     const course = await Course.create(
-      { schoolYearId: year.id, subjectId: input.subjectId, weeklyMinutes: input.weeklyMinutes },
+      {
+        schoolYearId: year.id,
+        subjectId: input.subjectId,
+        weeklyMinutes: input.weeklyMinutes,
+        sharesHours: input.sharesHours ?? false,
+      },
       { client: this.trx }
     )
     await this.fill(course, year, input)
@@ -97,8 +112,8 @@ export default class CourseManager {
   async change(id: string, version: number, input: CourseInput) {
     const { course, year } = await this.open(id)
     if (course.version !== version) throw new ChangedMeanwhile()
-    const { subjectId, weeklyMinutes } = input
-    await course.merge({ subjectId, weeklyMinutes, version: version + 1 }).save()
+    const { subjectId, weeklyMinutes, sharesHours = course.sharesHours } = input
+    await course.merge({ subjectId, weeklyMinutes, sharesHours, version: version + 1 }).save()
     await this.fill(course, year, input)
     await syncOccurrences(year.id, this.trx, [course.id])
   }
@@ -205,13 +220,16 @@ export default class CourseManager {
         endsOn: input.endsOn === undefined ? endsOn : input.endsOn,
       })
       const isNew = !teaching.$isPersisted
+      const hasOtherAccess = teaching.$isDirty
+      if (input.weeklyMinutes !== undefined) teaching.weeklyMinutes = input.weeklyMinutes
       const isWider = !isSame(place, former) && !this.isOver(teaching)
       if (!teaching.$isDirty && !isWider) continue
       if (teaching.$isDirty) {
         checkInside({ startsOn: teaching.startsOn, endsOn: teaching.endsOn ?? year.endsOn }, year)
       }
       await teaching.useTransaction(this.trx).save()
-      await this.note(isNew ? 'teaching_given' : 'teaching_changed', teaching, place, year)
+      if (hasOtherAccess || isWider)
+        await this.note(isNew ? 'teaching_given' : 'teaching_changed', teaching, place, year)
     }
   }
 

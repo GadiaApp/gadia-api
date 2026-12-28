@@ -174,6 +174,27 @@ test.group('Calculations', (group) => {
     assert.isNotNull(busy)
   })
 
+  test('sets the chosen families aside, for this calculation only', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, browser, calculationsUrl, url, year } = await setup(client, cleanup)
+    const rules = () => dataOf(browser, 'GET', `${year}/rules`)
+    const { version } = await rules()
+    const lunch = { startMinute: 700, endMinute: 800, freeMinutes: 45, isRequired: true }
+    await dataOf(browser, 'PUT', `${year}/rules/places`, { version, lunch, travels: [] })
+    const body = { ...INPUT, relaxed: ['lunch'] }
+    const { id } = await dataOf(browser, 'POST', calculationsUrl, body)
+    await follow(id)
+    assert.isUndefined(solver.calculations.get(id)!.problem.limits.lunch)
+    const { relaxed, leftOut } = await dataOf(browser, 'GET', `${url}/calculation`)
+    assert.deepEqual(relaxed, ['lunch'])
+    assert.deepInclude(leftOut, { code: 'wished_lunch', count: 1 })
+    const kept = await rules()
+    assert.isTrue(kept.lunch.isRequired)
+  })
+
   test('tells what an older solver cannot respect', async ({ client, assert, cleanup }) => {
     const { solver, browser, calculationsUrl, year } = await setup(client, cleanup)
     const { knowsRecess, ignored } = await dataOf(browser, 'GET', '/api/solver')
@@ -453,6 +474,7 @@ test.group('Calculations', (group) => {
     await room.merge({ capacity: pupils.length }).save()
     await room.related('types').attach([type.id])
     const [lesson] = await list()
+    await Lesson.query().whereNot({ id: lesson.id }).update({ needsRoom: false })
     await Lesson.query().where({ id: lesson.id }).update({ roomTypeId: type.id })
     solver.state.result = (request) => ({
       outcome: 'complete',

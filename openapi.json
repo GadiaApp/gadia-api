@@ -4396,6 +4396,23 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "relaxed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "days",
+                        "half_days",
+                        "hours",
+                        "links",
+                        "lunch",
+                        "recess",
+                        "room_size",
+                        "subjects"
+                      ]
+                    },
+                    "nullable": true
+                  },
                   "levels": {
                     "type": "object",
                     "properties": {
@@ -4732,6 +4749,22 @@
                             "required": ["code", "count"]
                           }
                         },
+                        "relaxed": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "days",
+                              "half_days",
+                              "hours",
+                              "links",
+                              "lunch",
+                              "recess",
+                              "room_size",
+                              "subjects"
+                            ]
+                          }
+                        },
                         "findings": {
                           "type": "array",
                           "items": {
@@ -4764,8 +4797,21 @@
                               "isProven": {
                                 "type": "boolean"
                               },
-                              "isAboutRecess": {
-                                "type": "boolean"
+                              "families": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "days",
+                                    "half_days",
+                                    "hours",
+                                    "links",
+                                    "lunch",
+                                    "recess",
+                                    "room_size",
+                                    "subjects"
+                                  ]
+                                }
                               },
                               "lessonIds": {
                                 "type": "array",
@@ -4801,7 +4847,7 @@
                             "required": [
                               "cause",
                               "isProven",
-                              "isAboutRecess",
+                              "families",
                               "lessonIds",
                               "resources",
                               "required",
@@ -4826,6 +4872,7 @@
                         "isSilent",
                         "canBeAccepted",
                         "leftOut",
+                        "relaxed",
                         "findings"
                       ],
                       "nullable": true
@@ -5360,6 +5407,22 @@
                                 "required": ["code", "count"]
                               }
                             },
+                            "relaxed": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "days",
+                                  "half_days",
+                                  "hours",
+                                  "links",
+                                  "lunch",
+                                  "recess",
+                                  "room_size",
+                                  "subjects"
+                                ]
+                              }
+                            },
                             "findings": {
                               "type": "array",
                               "items": {
@@ -5392,8 +5455,21 @@
                                   "isProven": {
                                     "type": "boolean"
                                   },
-                                  "isAboutRecess": {
-                                    "type": "boolean"
+                                  "families": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "days",
+                                        "half_days",
+                                        "hours",
+                                        "links",
+                                        "lunch",
+                                        "recess",
+                                        "room_size",
+                                        "subjects"
+                                      ]
+                                    }
                                   },
                                   "lessonIds": {
                                     "type": "array",
@@ -5429,7 +5505,7 @@
                                 "required": [
                                   "cause",
                                   "isProven",
-                                  "isAboutRecess",
+                                  "families",
                                   "lessonIds",
                                   "resources",
                                   "required",
@@ -5454,6 +5530,7 @@
                             "isSilent",
                             "canBeAccepted",
                             "leftOut",
+                            "relaxed",
                             "findings"
                           ]
                         }
@@ -6596,6 +6673,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "sharesHours": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "weeklyMinutes": {
                     "anyOf": [
                       {
@@ -6625,6 +6706,17 @@
                         },
                         "startsOn": {
                           "type": "string",
+                          "nullable": true
+                        },
+                        "weeklyMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
                           "nullable": true
                         },
                         "teacherId": {
@@ -6748,6 +6840,9 @@
                             "type": "number",
                             "nullable": true
                           },
+                          "sharesHours": {
+                            "type": "boolean"
+                          },
                           "version": {
                             "type": "number"
                           },
@@ -6799,9 +6894,13 @@
                                 "endsOn": {
                                   "type": "string",
                                   "nullable": true
+                                },
+                                "weeklyMinutes": {
+                                  "type": "number",
+                                  "nullable": true
                                 }
                               },
-                              "required": ["id", "teacher", "startsOn", "endsOn"]
+                              "required": ["id", "teacher", "startsOn", "endsOn", "weeklyMinutes"]
                             }
                           }
                         },
@@ -6809,6 +6908,7 @@
                           "id",
                           "subject",
                           "weeklyMinutes",
+                          "sharesHours",
                           "version",
                           "groups",
                           "teachers"
@@ -6962,6 +7062,9 @@
                           "type": "number",
                           "nullable": true
                         },
+                        "sharesHours": {
+                          "type": "boolean"
+                        },
                         "version": {
                           "type": "number"
                         },
@@ -7013,9 +7116,13 @@
                               "endsOn": {
                                 "type": "string",
                                 "nullable": true
+                              },
+                              "weeklyMinutes": {
+                                "type": "number",
+                                "nullable": true
                               }
                             },
-                            "required": ["id", "teacher", "startsOn", "endsOn"]
+                            "required": ["id", "teacher", "startsOn", "endsOn", "weeklyMinutes"]
                           }
                         }
                       },
@@ -7024,6 +7131,7 @@
                         "id",
                         "subject",
                         "weeklyMinutes",
+                        "sharesHours",
                         "version",
                         "groups",
                         "teachers"
@@ -7069,6 +7177,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "sharesHours": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "weeklyMinutes": {
                     "anyOf": [
                       {
@@ -7108,6 +7220,17 @@
                         },
                         "startsOn": {
                           "type": "string",
+                          "nullable": true
+                        },
+                        "weeklyMinutes": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
                           "nullable": true
                         },
                         "teacherId": {
@@ -15467,6 +15590,9 @@
                                 "type": "number",
                                 "nullable": true
                               },
+                              "sharesHours": {
+                                "type": "boolean"
+                              },
                               "version": {
                                 "type": "number"
                               },
@@ -15518,9 +15644,19 @@
                                     "endsOn": {
                                       "type": "string",
                                       "nullable": true
+                                    },
+                                    "weeklyMinutes": {
+                                      "type": "number",
+                                      "nullable": true
                                     }
                                   },
-                                  "required": ["id", "teacher", "startsOn", "endsOn"]
+                                  "required": [
+                                    "id",
+                                    "teacher",
+                                    "startsOn",
+                                    "endsOn",
+                                    "weeklyMinutes"
+                                  ]
                                 }
                               }
                             },
@@ -15528,6 +15664,7 @@
                               "id",
                               "subject",
                               "weeklyMinutes",
+                              "sharesHours",
                               "version",
                               "groups",
                               "teachers"
@@ -18994,6 +19131,10 @@
                           "type": "boolean",
                           "nullable": true
                         },
+                        "needsRoom": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
                         "roomTypeId": {
                           "type": "string",
                           "nullable": true
@@ -19176,6 +19317,9 @@
                               "canCrossRecess": {
                                 "type": "boolean"
                               },
+                              "needsRoom": {
+                                "type": "boolean"
+                              },
                               "weekday": {
                                 "type": "number",
                                 "nullable": true
@@ -19228,6 +19372,7 @@
                               "weeks",
                               "roomTypeId",
                               "canCrossRecess",
+                              "needsRoom",
                               "weekday",
                               "startMinute",
                               "endMinute",
@@ -19346,14 +19491,27 @@
                                     "endsOn": {
                                       "type": "string",
                                       "nullable": true
+                                    },
+                                    "weeklyMinutes": {
+                                      "type": "number",
+                                      "nullable": true
                                     }
                                   },
-                                  "required": ["id", "teacher", "startsOn", "endsOn"]
+                                  "required": [
+                                    "id",
+                                    "teacher",
+                                    "startsOn",
+                                    "endsOn",
+                                    "weeklyMinutes"
+                                  ]
                                 }
                               },
                               "weeklyMinutes": {
                                 "type": "number",
                                 "nullable": true
+                              },
+                              "sharesHours": {
+                                "type": "boolean"
                               },
                               "remainingMinutes": {
                                 "type": "number",
@@ -19366,6 +19524,7 @@
                               "groups",
                               "teachers",
                               "weeklyMinutes",
+                              "sharesHours",
                               "remainingMinutes"
                             ]
                           }
@@ -19510,6 +19669,10 @@
                     "nullable": true
                   },
                   "canCrossRecess": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "needsRoom": {
                     "type": "boolean",
                     "nullable": true
                   },
@@ -32124,6 +32287,23 @@
                     "type": "string",
                     "enum": ["locked", "placed", null],
                     "nullable": true
+                  },
+                  "relaxed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "days",
+                        "half_days",
+                        "hours",
+                        "links",
+                        "lunch",
+                        "recess",
+                        "room_size",
+                        "subjects"
+                      ]
+                    },
+                    "nullable": true
                   }
                 }
               }
@@ -32206,6 +32386,12 @@
                             "required": ["code", "count"]
                           }
                         },
+                        "emptyGroupIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "tooMany": {
                           "type": "array",
                           "items": {
@@ -32245,8 +32431,21 @@
                               "isProven": {
                                 "type": "boolean"
                               },
-                              "isAboutRecess": {
-                                "type": "boolean"
+                              "families": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "days",
+                                    "half_days",
+                                    "hours",
+                                    "links",
+                                    "lunch",
+                                    "recess",
+                                    "room_size",
+                                    "subjects"
+                                  ]
+                                }
                               },
                               "lessonIds": {
                                 "type": "array",
@@ -32282,7 +32481,7 @@
                             "required": [
                               "cause",
                               "isProven",
-                              "isAboutRecess",
+                              "families",
                               "lessonIds",
                               "resources",
                               "required",
@@ -32291,7 +32490,7 @@
                           }
                         }
                       },
-                      "required": ["missing", "leftOut", "tooMany", "findings"]
+                      "required": ["missing", "leftOut", "emptyGroupIds", "tooMany", "findings"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

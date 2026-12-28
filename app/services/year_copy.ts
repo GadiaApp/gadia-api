@@ -80,8 +80,15 @@ export default class YearCopy {
       subject.where('isActive', true)
     )
     const missing = former
-      .map(({ subjectId, weeklyMinutes, groups }) => ({
-        row: { id: randomUUID(), schoolYearId: yearId, subjectId, weeklyMinutes, changedBy },
+      .map(({ subjectId, weeklyMinutes, sharesHours, groups }) => ({
+        row: {
+          id: randomUUID(),
+          schoolYearId: yearId,
+          subjectId,
+          weeklyMinutes,
+          sharesHours,
+          changedBy,
+        },
         groupIds: groups.map(({ id }) => groupIds.get(id)!),
       }))
       .filter((course) => !known.has(courseKey(course.row.subjectId, course.groupIds)))
