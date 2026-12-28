@@ -675,6 +675,29 @@ export class EnrolmentSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class ExemptionSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'endsOn', 'id', 'mustAttend', 'pupilId', 'startsOn', 'subjectId', 'updatedAt'] as const
+  $columns = ExemptionSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @dayColumn()
+  declare endsOn: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare mustAttend: boolean
+  @column()
+  declare pupilId: string
+  @dayColumn()
+  declare startsOn: string
+  @column()
+  declare subjectId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class FormerOccurrenceSchema extends BaseModel {
   static $columns = ['endMinute', 'groupIds', 'hasOwnRooms', 'hasOwnTeachers', 'heldOn', 'isCancelled', 'isMoved', 'occurrenceId', 'plannedEndMinute', 'plannedOn', 'plannedStartMinute', 'replacedTeacherIds', 'roomIds', 'schoolYearId', 'shownAt', 'startMinute', 'subjectId', 'teacherIds'] as const
   $columns = FormerOccurrenceSchema.$columns
@@ -1214,10 +1237,16 @@ export class RoomSchema extends UuidModel {
 }
 
 export class SchoolSettingSchema extends UuidModel {
-  static $columns = ['createdAt', 'id', 'isOnly', 'logoId', 'name', 'officialCode', 'rollCallDelay', 'updatedAt'] as const
+  static $columns = ['countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'logoId', 'name', 'officialCode', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
   $columns = SchoolSettingSchema.$columns
+  @column()
+  declare countsPartHalfDays: boolean
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare firstThreshold: number
+  @column()
+  declare halfDayCut: number
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -1230,6 +1259,8 @@ export class SchoolSettingSchema extends UuidModel {
   declare officialCode: string | null
   @column()
   declare rollCallDelay: number
+  @column()
+  declare secondThreshold: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -1512,6 +1543,25 @@ export class TermSchema extends UuidModel {
   declare startsOn: string
   @column()
   declare termPlanId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ThresholdFollowUpSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'id', 'month', 'pupilId', 'threshold', 'updatedAt'] as const
+  $columns = ThresholdFollowUpSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @dayColumn()
+  declare month: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare threshold: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

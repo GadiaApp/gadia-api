@@ -1,5 +1,6 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { AttendanceState, ExitPlace } from '#contracts/attendance'
+import { isExempted } from '#services/absences/exempted'
 import type { LessonOfPupil } from '#services/absences/periods'
 
 export interface Days {
@@ -37,6 +38,7 @@ const NOTED = `
   where o.held_on between :from and :to and not o.is_cancelled
     and (:pupils::uuid[] is null or a.pupil_id = any(:pupils))
     and (a.state <> 'present' or a.exit_to is not null)
+    and not (a.state = 'absent' and ${isExempted('a.pupil_id')})
   order by o.held_on, o.start_minute, a.pupil_id`
 
 interface MissedHours {
@@ -106,7 +108,7 @@ const EXPECTED = `
     left join roll_calls r on r.occurrence_id = o.id
     left join attendances a on a.roll_call_id = r.id and a.pupil_id = e.pupil_id
   where o.held_on = :day and not o.is_cancelled and o.start_minute <= :minute
-    and e.pupil_id = any(:pupils)
+    and e.pupil_id = any(:pupils) and not ${isExempted('e.pupil_id')}
     and exists (select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
       where cg.course_id = o.course_id and ce.pupil_id = e.pupil_id and ${ACTIVE('ce')})`
 

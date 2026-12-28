@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Absence from '#models/absence'
 import AbsenceNotice from '#models/absence_notice'
+import { isExempted } from '#services/absences/exempted'
 import { periodsOf, type LessonOfPupil } from '#services/absences/periods'
 import { reconcile, type KnownAbsence } from '#services/absences/reconcile'
 import { groupBy } from '#services/group_by'
@@ -12,7 +13,8 @@ const NOTED = `
   from attendances a
     join roll_calls r on r.id = a.roll_call_id
     join occurrences o on o.id = r.occurrence_id
-  where a.pupil_id = any(:pupils) and o.held_on = :day and not o.is_cancelled`
+  where a.pupil_id = any(:pupils) and o.held_on = :day and not o.is_cancelled
+    and not (a.state = 'absent' and ${isExempted('a.pupil_id')})`
 
 const describe = (row: Absence, isWarned: boolean): KnownAbsence => {
   const { id, startMinute, endMinute, isOver, isToReview, voidedAt } = row

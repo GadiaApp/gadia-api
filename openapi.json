@@ -2850,9 +2850,48 @@
                         "type": "string"
                       }
                     ]
+                  },
+                  "halfDayCut": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "firstThreshold": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "secondThreshold": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "countsPartHalfDays": {
+                    "type": "boolean"
                   }
                 },
-                "required": ["rollCallDelay"]
+                "required": [
+                  "rollCallDelay",
+                  "halfDayCut",
+                  "firstThreshold",
+                  "secondThreshold",
+                  "countsPartHalfDays"
+                ]
               }
             }
           }
@@ -2920,9 +2959,27 @@
                       "properties": {
                         "rollCallDelay": {
                           "type": "number"
+                        },
+                        "halfDayCut": {
+                          "type": "number"
+                        },
+                        "firstThreshold": {
+                          "type": "number"
+                        },
+                        "secondThreshold": {
+                          "type": "number"
+                        },
+                        "countsPartHalfDays": {
+                          "type": "boolean"
                         }
                       },
-                      "required": ["rollCallDelay"]
+                      "required": [
+                        "rollCallDelay",
+                        "halfDayCut",
+                        "firstThreshold",
+                        "secondThreshold",
+                        "countsPartHalfDays"
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -3959,6 +4016,125 @@
                             "required": ["lesson", "minutes"]
                           }
                         },
+                        "halfDays": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "part": {
+                                "type": "string",
+                                "enum": ["afternoon", "morning"]
+                              },
+                              "missed": {
+                                "type": "string",
+                                "enum": ["part", "whole"]
+                              },
+                              "unexcused": {
+                                "type": "string",
+                                "enum": ["part", "whole", null],
+                                "nullable": true
+                              },
+                              "isToCheck": {
+                                "type": "boolean"
+                              },
+                              "date": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["part", "missed", "unexcused", "isToCheck", "date"]
+                          }
+                        },
+                        "months": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "month": {
+                                "type": "string"
+                              },
+                              "missed": {
+                                "type": "object",
+                                "properties": {
+                                  "whole": {
+                                    "type": "number"
+                                  },
+                                  "part": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["whole", "part"]
+                              },
+                              "unexcused": {
+                                "type": "object",
+                                "properties": {
+                                  "whole": {
+                                    "type": "number"
+                                  },
+                                  "part": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["whole", "part"]
+                              },
+                              "toCheck": {
+                                "type": "number"
+                              },
+                              "reached": {
+                                "type": "number",
+                                "enum": [0, 1, 2]
+                              }
+                            },
+                            "required": ["month", "missed", "unexcused", "toCheck", "reached"]
+                          }
+                        },
+                        "exemptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "name"]
+                              },
+                              "startsOn": {
+                                "type": "string"
+                              },
+                              "endsOn": {
+                                "type": "string"
+                              },
+                              "mustAttend": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["id", "subject", "startsOn", "endsOn", "mustAttend"]
+                          }
+                        },
+                        "subjects": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"]
+                          }
+                        },
                         "from": {
                           "type": "string"
                         },
@@ -3985,7 +4161,18 @@
                           "required": ["className", "id", "firstName", "lastName"]
                         }
                       },
-                      "required": ["absences", "statements", "lates", "from", "to", "pupil"]
+                      "required": [
+                        "absences",
+                        "statements",
+                        "lates",
+                        "halfDays",
+                        "months",
+                        "exemptions",
+                        "subjects",
+                        "from",
+                        "to",
+                        "pupil"
+                      ]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -13212,6 +13399,76 @@
         }
       }
     },
+    "/api/absences/export": {
+      "get": {
+        "operationId": "exports.absences",
+        "summary": "exports.absences",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["exports"],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["fileName", "content"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/years/{id}/courses/export": {
       "get": {
         "operationId": "exports.courses",
@@ -13222,6 +13479,76 @@
           {
             "name": "id",
             "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["fileName", "content"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/half-days/export": {
+      "get": {
+        "operationId": "exports.half_days",
+        "summary": "exports.half_days",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["exports"],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -22681,6 +23008,449 @@
         }
       }
     },
+    "/api/exemptions/{id}": {
+      "put": {
+        "operationId": "pupil_follow_up.change_exemption",
+        "summary": "pupil_follow_up.change_exemption",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_follow_up"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endsOn": {
+                    "type": "string"
+                  },
+                  "startsOn": {
+                    "type": "string"
+                  },
+                  "mustAttend": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["endsOn", "startsOn", "mustAttend"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "pupil_follow_up.remove_exemption",
+        "summary": "pupil_follow_up.remove_exemption",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_follow_up"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exemptions": {
+      "post": {
+        "operationId": "pupil_follow_up.exempt",
+        "summary": "pupil_follow_up.exempt",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_follow_up"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pupilId": {
+                    "type": "string"
+                  },
+                  "endsOn": {
+                    "type": "string"
+                  },
+                  "startsOn": {
+                    "type": "string"
+                  },
+                  "subjectId": {
+                    "type": "string"
+                  },
+                  "mustAttend": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["pupilId", "endsOn", "startsOn", "subjectId", "mustAttend"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/attendance/thresholds/{month}": {
+      "put": {
+        "operationId": "pupil_follow_up.handle_threshold",
+        "summary": "pupil_follow_up.handle_threshold",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_follow_up"],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pupilId": {
+                    "type": "string"
+                  },
+                  "threshold": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "isHandled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["pupilId", "threshold", "isHandled"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "pupil_follow_up.thresholds",
+        "summary": "pupil_follow_up.thresholds",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_follow_up"],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "month": {
+                          "type": "string"
+                        },
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "waiting": {
+                                "type": "number"
+                              },
+                              "handled": {
+                                "type": "object",
+                                "properties": {
+                                  "by": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  },
+                                  "at": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["by", "at"],
+                                "nullable": true
+                              },
+                              "missed": {
+                                "type": "object",
+                                "properties": {
+                                  "whole": {
+                                    "type": "number"
+                                  },
+                                  "part": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["whole", "part"]
+                              },
+                              "unexcused": {
+                                "type": "object",
+                                "properties": {
+                                  "whole": {
+                                    "type": "number"
+                                  },
+                                  "part": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["whole", "part"]
+                              },
+                              "toCheck": {
+                                "type": "number"
+                              },
+                              "reached": {
+                                "type": "number",
+                                "enum": [0, 1, 2]
+                              },
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              }
+                            },
+                            "required": [
+                              "waiting",
+                              "handled",
+                              "missed",
+                              "unexcused",
+                              "toCheck",
+                              "reached",
+                              "pupil"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["month", "pupils"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pupils/{id}": {
       "get": {
         "operationId": "pupils.show",
@@ -24252,6 +25022,16 @@
                               "isAnnounced": {
                                 "type": "boolean"
                               },
+                              "exemption": {
+                                "type": "object",
+                                "properties": {
+                                  "mustAttend": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["mustAttend"],
+                                "nullable": true
+                              },
                               "absentSince": {
                                 "type": "number",
                                 "nullable": true
@@ -24317,6 +25097,7 @@
                             "required": [
                               "joinedOn",
                               "isAnnounced",
+                              "exemption",
                               "absentSince",
                               "isRelative",
                               "attendance",

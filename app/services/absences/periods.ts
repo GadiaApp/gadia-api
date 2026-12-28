@@ -42,7 +42,7 @@ const byHour = (one: LessonOfPupil, other: LessonOfPupil) =>
 /**
  * A pupil can be expected in two lessons at once: being seen in one of them is enough
  */
-const isSeenElsewhere = (lesson: LessonOfPupil, lessons: LessonOfPupil[]) =>
+export const isSeenElsewhere = (lesson: LessonOfPupil, lessons: LessonOfPupil[]) =>
   lessons.some(
     ({ mark, startMinute, endMinute }) =>
       mark === 'there' && startMinute < lesson.endMinute && lesson.startMinute < endMinute
