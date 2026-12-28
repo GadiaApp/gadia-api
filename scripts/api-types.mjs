@@ -36,6 +36,8 @@ const FILE_ROUTES = new Set([
   '/api/import-templates/:kind',
   '/api/absence-statements/:id/file',
   '/api/family/statements/:id/file',
+  '/api/letters/:id/file',
+  '/api/letter-batches/:id/file',
 ])
 
 class Refused extends Error {}

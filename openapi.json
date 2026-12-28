@@ -2851,6 +2851,16 @@
                       }
                     ]
                   },
+                  "reminderDays": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
                   "halfDayCut": {
                     "anyOf": [
                       {
@@ -2887,6 +2897,7 @@
                 },
                 "required": [
                   "rollCallDelay",
+                  "reminderDays",
                   "halfDayCut",
                   "firstThreshold",
                   "secondThreshold",
@@ -2960,6 +2971,9 @@
                         "rollCallDelay": {
                           "type": "number"
                         },
+                        "reminderDays": {
+                          "type": "number"
+                        },
                         "halfDayCut": {
                           "type": "number"
                         },
@@ -2975,6 +2989,7 @@
                       },
                       "required": [
                         "rollCallDelay",
+                        "reminderDays",
                         "halfDayCut",
                         "firstThreshold",
                         "secondThreshold",
@@ -4167,6 +4182,45 @@
                             "required": ["id", "name"]
                           }
                         },
+                        "letters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "recipients": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "by": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "at": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["recipients", "by", "at", "id", "name"]
+                          }
+                        },
                         "from": {
                           "type": "string"
                         },
@@ -4201,6 +4255,7 @@
                         "months",
                         "exemptions",
                         "subjects",
+                        "letters",
                         "from",
                         "to",
                         "pupil"
@@ -19131,6 +19186,951 @@
         }
       }
     },
+    "/api/letterhead": {
+      "put": {
+        "operationId": "letter_templates.change_letterhead",
+        "summary": "letter_templates.change_letterhead",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["letter_templates"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "letterhead": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": ["letterhead"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/letter-templates": {
+      "post": {
+        "operationId": "letter_templates.create",
+        "summary": "letter_templates.create",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["letter_templates"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["absences", "summons", "threshold"]
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "kind", "subject", "body"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "letter_templates.index",
+        "summary": "letter_templates.index",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["letter_templates"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "letterhead": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "templates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["absences", "summons", "threshold"]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "kind", "name", "subject", "body"]
+                          }
+                        },
+                        "variables": {
+                          "type": "object",
+                          "properties": {
+                            "absences": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": ["élève"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["classe"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["établissement"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["absences"]
+                                  }
+                                ]
+                              },
+                              "minItems": 4,
+                              "maxItems": 4
+                            },
+                            "threshold": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": ["élève"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["classe"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["établissement"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["demi-journées"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["mois"]
+                                  }
+                                ]
+                              },
+                              "minItems": 5,
+                              "maxItems": 5
+                            },
+                            "summons": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": ["élève"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["classe"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["établissement"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["jour"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["heure"]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": ["lieu"]
+                                  }
+                                ]
+                              },
+                              "minItems": 6,
+                              "maxItems": 6
+                            }
+                          },
+                          "required": ["absences", "threshold", "summons"]
+                        }
+                      },
+                      "required": ["letterhead", "templates", "variables"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/letter-templates/{id}": {
+      "delete": {
+        "operationId": "letter_templates.remove",
+        "summary": "letter_templates.remove",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["letter_templates"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "letter_templates.update",
+        "summary": "letter_templates.update",
+        "description": "Needs the right \"attendance.settings\".",
+        "tags": ["letter_templates"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["absences", "summons", "threshold"]
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "kind", "subject", "body"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/letters": {
+      "post": {
+        "operationId": "letters.create",
+        "summary": "letters.create",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["letters"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "absences": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["id", "version"]
+                    },
+                    "nullable": true
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
+                  "meeting": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "minute": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "place": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["day", "minute", "place"],
+                    "nullable": true
+                  },
+                  "recipients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "templateId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["recipients", "templateId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "batchId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["batchId"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/letters/preview": {
+      "post": {
+        "operationId": "letters.preview",
+        "summary": "letters.preview",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["letters"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "absences": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["id", "version"]
+                    },
+                    "nullable": true
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
+                  "meeting": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "minute": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "place": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["day", "minute", "place"],
+                    "nullable": true
+                  },
+                  "templateId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["templateId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "letters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              },
+                              "recipients": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "name"]
+                                }
+                              },
+                              "missingAddress": {
+                                "type": "string",
+                                "enum": ["hidden", "unknown", null],
+                                "nullable": true
+                              },
+                              "subject": {
+                                "type": "string"
+                              },
+                              "blocks": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": ["items"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["text"]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "pupil",
+                              "recipients",
+                              "missingAddress",
+                              "subject",
+                              "blocks"
+                            ]
+                          }
+                        },
+                        "withoutRecipient": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "className": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["className", "id", "firstName", "lastName"]
+                          }
+                        }
+                      },
+                      "required": ["letters", "withoutRecipient"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/absences/to-remind": {
+      "get": {
+        "operationId": "letters.to_remind",
+        "summary": "letters.to_remind",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["letters"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "absences": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              },
+                              "handling": {
+                                "type": "object",
+                                "properties": {
+                                  "version": {
+                                    "type": "number"
+                                  },
+                                  "reasonId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "familyState": {
+                                    "type": "string",
+                                    "enum": ["asked", "justified", "none"]
+                                  },
+                                  "familyMessage": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "schoolState": {
+                                    "type": "string",
+                                    "enum": ["accepted", "open", "refused"]
+                                  },
+                                  "comment": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "isToReview": {
+                                    "type": "boolean"
+                                  },
+                                  "warnedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "handledAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "reasonId",
+                                  "familyState",
+                                  "familyMessage",
+                                  "schoolState",
+                                  "comment",
+                                  "isToReview",
+                                  "warnedAt",
+                                  "handledAt"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "isOver": {
+                                "type": "boolean"
+                              },
+                              "isJustified": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "pupil",
+                              "handling",
+                              "id",
+                              "date",
+                              "startMinute",
+                              "endMinute",
+                              "isOver",
+                              "isJustified"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["total", "absences"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/levels": {
       "post": {
         "operationId": "levels.create",
@@ -22967,6 +23967,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "recipients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "absences": {
                     "type": "array",
                     "items": {
@@ -22988,15 +23994,9 @@
                       },
                       "required": ["id", "version"]
                     }
-                  },
-                  "recipients": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
                   }
                 },
-                "required": ["absences", "recipients"]
+                "required": ["recipients", "absences"]
               }
             }
           }

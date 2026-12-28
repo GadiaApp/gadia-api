@@ -992,6 +992,55 @@ export class LessonSchema extends UuidModel {
   declare weeks: string
 }
 
+export class LetterAbsenceSchema extends UuidModel {
+  static $columns = ['absenceId', 'letterId'] as const
+  $columns = LetterAbsenceSchema.$columns
+  @column()
+  declare absenceId: string
+  @column({ isPrimary: true })
+  declare letterId: string
+}
+
+export class LetterTemplateSchema extends UuidModel {
+  static $columns = ['body', 'createdAt', 'id', 'kind', 'name', 'subject', 'updatedAt'] as const
+  $columns = LetterTemplateSchema.$columns
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare name: string
+  @column()
+  declare subject: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class LetterSchema extends UuidModel {
+  static $columns = ['authorId', 'batchId', 'content', 'createdAt', 'id', 'name', 'pupilId', 'updatedAt'] as const
+  $columns = LetterSchema.$columns
+  @column()
+  declare authorId: string
+  @column()
+  declare batchId: string
+  @column()
+  declare content: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
+  @column()
+  declare pupilId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class LevelSchema extends UuidModel {
   static $columns = ['createdAt', 'id', 'name', 'position', 'updatedAt'] as const
   $columns = LevelSchema.$columns
@@ -1237,7 +1286,7 @@ export class RoomSchema extends UuidModel {
 }
 
 export class SchoolSettingSchema extends UuidModel {
-  static $columns = ['countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'logoId', 'name', 'officialCode', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
+  static $columns = ['countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'officialCode', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
   $columns = SchoolSettingSchema.$columns
   @column()
   declare countsPartHalfDays: boolean
@@ -1252,11 +1301,15 @@ export class SchoolSettingSchema extends UuidModel {
   @column()
   declare isOnly: boolean
   @column()
+  declare letterhead: string | null
+  @column()
   declare logoId: string | null
   @column()
   declare name: string | null
   @column()
   declare officialCode: string | null
+  @column()
+  declare reminderDays: number
   @column()
   declare rollCallDelay: number
   @column()

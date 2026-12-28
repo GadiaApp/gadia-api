@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { RecipientsChanged } from '#exceptions/attendance_exceptions'
 import SendFamilyNoticeJob from '#jobs/send_family_notice_job'
@@ -37,13 +38,26 @@ async function findAddresses(personIds: string[], client: QueryClientContract) {
 }
 
 /**
- * Finds the last time that somebody was warned of each absence
+ * Finds the last time that somebody was warned of each absence, in Gadia or with a letter
  */
 export async function lastNoticesOf(absenceIds: string[], client: QueryClientContract) {
   const rows = await AbsenceNotice.query({ client })
     .whereIn('absenceId', absenceIds)
     .orderBy('createdAt')
-  return new Map(rows.map(({ absenceId, createdAt }) => [absenceId, createdAt]))
+  const letters = await client
+    .from('letter_absences')
+    .join('letters', 'letters.id', 'letter_absences.letter_id')
+    .whereIn('absence_id', absenceIds)
+    .select('absence_id', 'letters.created_at')
+  const written = letters.map((row) => ({
+    absenceId: row.absence_id as string,
+    createdAt: DateTime.fromJSDate(row.created_at),
+  }))
+  return new Map(
+    [...rows, ...written]
+      .toSorted((one, other) => one.createdAt.toMillis() - other.createdAt.toMillis())
+      .map(({ absenceId, createdAt }) => [absenceId, createdAt])
+  )
 }
 
 /**
