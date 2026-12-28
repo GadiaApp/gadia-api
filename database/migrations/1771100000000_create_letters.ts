@@ -5,10 +5,10 @@ const TEMPLATES = [
   {
     kind: 'absences',
     name: 'Absence sans réponse',
-    subject: 'Absence de {élève}, {classe}',
+    subject: 'Absence : {élève}, {classe}',
     body: `Madame, Monsieur,
 
-Sauf erreur de notre part, nous n’avons reçu aucune explication pour l’absence de {élève} :
+{élève} n’était pas en cours aux moments suivants. Sauf erreur de notre part, nous n’avons reçu aucune explication.
 
 {absences}
 
@@ -19,7 +19,7 @@ La vie scolaire`,
   {
     kind: 'threshold',
     name: 'Demi-journées manquées',
-    subject: 'Assiduité de {élève}, {classe}',
+    subject: 'Assiduité : {élève}, {classe}',
     body: `Madame, Monsieur,
 
 {élève} a manqué {demi-journées} sans motif valable en {mois}.
@@ -31,10 +31,10 @@ La vie scolaire`,
   {
     kind: 'summons',
     name: 'Rendez-vous',
-    subject: 'Rendez-vous au sujet de {élève}, {classe}',
+    subject: 'Rendez-vous : {élève}, {classe}',
     body: `Madame, Monsieur,
 
-Nous vous invitons à un rendez-vous au sujet de {élève}, le {jour} à {heure}, {lieu}.
+Nous vous invitons à un rendez-vous pour parler de la scolarité de votre enfant, {élève}. Il aura lieu le {jour} à {heure}, {lieu}.
 
 Si ce moment ne vous convient pas, merci de prévenir la vie scolaire.
 
