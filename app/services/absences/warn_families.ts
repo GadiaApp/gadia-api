@@ -1,5 +1,4 @@
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { DateTime } from 'luxon'
 import { RecipientsChanged } from '#exceptions/attendance_exceptions'
 import SendFamilyNoticeJob from '#jobs/send_family_notice_job'
 import type Absence from '#models/absence'
@@ -74,17 +73,21 @@ export async function previewNotices(rows: Absence[], client: QueryClientContrac
 }
 
 /**
- * Warns the guardians of these pupils. The number of people is the one that was read before: it
- * can change when somebody gains or loses their access.
+ * Warns the guardians of these pupils. They are the people who were read before: somebody can
+ * have gained or lost their access since. A second identical request finds other versions, and
+ * warns nobody twice.
  */
 export async function warnFamilies(
   rows: Absence[],
-  recipients: number,
+  recipients: string[],
   senderId: string,
   trx: TransactionClientContract
 ) {
   const shown = await previewNotices(rows, trx)
-  if (shown.recipients.length !== recipients) throw new RecipientsChanged()
+  const isSame =
+    shown.recipients.length === recipients.length &&
+    shown.recipients.every(({ id }) => recipients.includes(id))
+  if (!isSame) throw new RecipientsChanged()
   const mailed = new Map(shown.recipients.map(({ id, isMailed }) => [id, isMailed]))
   const links = await findGuardians(
     rows.map(({ pupilId }) => pupilId),
@@ -99,15 +102,14 @@ export async function warnFamilies(
       }))
   )
   await AbsenceNotice.createMany(notices, { client: trx })
+  for (const row of rows) await row.merge({ version: row.version + 1 }).save()
 
-  const wait = shown.sentAt ? DateTime.fromISO(shown.sentAt).diffNow('seconds').seconds : 0
   for (const [recipientId, isMailed] of mailed) {
     if (!isMailed) continue
     const absenceIds = notices
       .filter((notice) => notice.recipientId === recipientId)
       .map(({ absenceId }) => absenceId)
-    const job = SendFamilyNoticeJob.dispatch({ recipientId, absenceIds })
-    await (wait > 0 ? job.in(`${Math.ceil(wait)}s`) : job).with(inTransaction(trx))
+    await SendFamilyNoticeJob.plan({ recipientId, absenceIds }).with(inTransaction(trx))
   }
 }
 

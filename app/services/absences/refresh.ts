@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Absence from '#models/absence'
+import AbsenceNotice from '#models/absence_notice'
 import { periodsOf, type LessonOfPupil } from '#services/absences/periods'
 import { reconcile, type KnownAbsence } from '#services/absences/reconcile'
 import { groupBy } from '#services/group_by'
@@ -13,11 +14,20 @@ const NOTED = `
     join occurrences o on o.id = r.occurrence_id
   where a.pupil_id = any(:pupils) and o.held_on = :day and not o.is_cancelled`
 
-const describe = (row: Absence): KnownAbsence => {
+const describe = (row: Absence, isWarned: boolean): KnownAbsence => {
   const { id, startMinute, endMinute, isOver, isToReview, voidedAt } = row
-  const { reasonId, familyState, schoolState, comment } = row
-  const decision = { reasonId, familyState, schoolState, comment }
-  return { id, startMinute, endMinute, isOver, isToReview, isVoided: voidedAt !== null, decision }
+  const { reasonId, familyState, schoolState, comment, familyMessage, askedAt } = row
+  const decision = { reasonId, familyState, schoolState, comment, familyMessage, askedAt }
+  return {
+    id,
+    startMinute,
+    endMinute,
+    isOver,
+    isToReview,
+    isVoided: voidedAt !== null,
+    isWarned,
+    decision,
+  }
 }
 
 /**
@@ -63,16 +73,24 @@ async function write(
   periods: ReturnType<typeof periodsOf>,
   trx: TransactionClientContract
 ) {
-  const { created, updated, removed } = reconcile(known.map(describe), periods)
+  const notices = await AbsenceNotice.query({ client: trx }).whereIn(
+    'absenceId',
+    known.map(({ id }) => id)
+  )
+  const warned = new Set(notices.map(({ absenceId }) => absenceId))
+  const { created, updated, removed } = reconcile(
+    known.map((row) => describe(row, warned.has(row.id))),
+    periods
+  )
   const rows = new Map(known.map((row) => [row.id, row]))
   for (const id of removed) await rows.get(id)!.delete()
-  for (const { id, isVoided, decision: _decision, ...values } of updated) {
+  for (const { id, isVoided, isWarned: _isWarned, decision: _decision, ...values } of updated) {
     const row = rows.get(id)!
     const voidedAt = isVoided ? (row.voidedAt ?? DateTime.now()) : null
     await row.merge({ ...values, voidedAt, version: row.version + 1 }).save()
   }
   await Absence.createMany(
-    created.map(({ isVoided: _isVoided, decision, ...values }) => ({
+    created.map(({ isVoided: _isVoided, isWarned: _isWarned, decision, ...values }) => ({
       ...{ pupilId, heldOn, version: 1 },
       ...values,
       ...decision,
@@ -83,16 +101,9 @@ async function write(
 }
 
 /**
- * The second part of an absence that was cut keeps who had handled it, and what the family was
- * asked
+ * The second part of an absence that was cut keeps who had handled it
  */
 function authorOf(known: Absence[], isCopy: boolean) {
   const handled = isCopy ? known.find(({ handledBy }) => handledBy !== null) : undefined
-  const asked = isCopy ? known.find(({ familyState }) => familyState === 'asked') : undefined
-  return {
-    handledBy: handled?.handledBy ?? null,
-    handledAt: handled?.handledAt ?? null,
-    familyMessage: asked?.familyMessage ?? null,
-    askedAt: asked?.askedAt ?? null,
-  }
+  return { handledBy: handled?.handledBy ?? null, handledAt: handled?.handledAt ?? null }
 }

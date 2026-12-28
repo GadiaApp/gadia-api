@@ -3151,29 +3151,23 @@
                                 },
                                 "required": ["className", "id", "firstName", "lastName"]
                               },
-                              "periods": {
+                              "hours": {
                                 "type": "array",
                                 "items": {
                                   "type": "object",
                                   "properties": {
-                                    "startsOn": {
-                                      "type": "string"
-                                    },
                                     "startMinute": {
                                       "type": "number"
-                                    },
-                                    "endsOn": {
-                                      "type": "string"
                                     },
                                     "endMinute": {
                                       "type": "number"
                                     }
                                   },
-                                  "required": ["startsOn", "startMinute", "endsOn", "endMinute"]
+                                  "required": ["startMinute", "endMinute"]
                                 }
                               }
                             },
-                            "required": ["pupil", "periods"]
+                            "required": ["pupil", "hours"]
                           }
                         },
                         "lates": {
@@ -19329,9 +19323,11 @@
                                   "log",
                                   "person",
                                   "pupil",
+                                  "pupil_document",
                                   "setting",
                                   "structure",
                                   "timetable",
+                                  "withdrawn_message",
                                   null
                                 ],
                                 "nullable": true
@@ -22635,14 +22631,10 @@
                     }
                   },
                   "recipients": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "required": ["absences", "recipients"]

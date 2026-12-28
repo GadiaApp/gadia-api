@@ -14,7 +14,7 @@ import type { Rights } from '#services/rights_service'
  */
 export async function decideAbsences(
   seen: AbsenceSeen[],
-  { familyMessage, ...decision }: Partial<Decision> & { familyMessage?: string | null },
+  { familyMessage, ...decision }: Omit<Partial<Decision>, 'askedAt'>,
   rights: Rights,
   trx: TransactionClientContract
 ): Promise<Map<string, Grant>> {
@@ -47,7 +47,7 @@ function questionOf(
   const isAsked = familyState === 'asked'
   return {
     ...(familyState && { askedAt: isAsked ? DateTime.now() : null }),
-    ...(isAsked && { schoolState: schoolState ?? ('open' as const) }),
+    ...(isAsked && { schoolState: 'open' as const }),
     familyMessage: familyMessage ?? null,
   }
 }

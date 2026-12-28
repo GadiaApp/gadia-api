@@ -54,8 +54,10 @@ export class AbsenceReasonSchema extends UuidModel {
 }
 
 export class AbsenceStatementSchema extends UuidModel {
-  static $columns = ['authorId', 'createdAt', 'endMinute', 'endsOn', 'fileId', 'id', 'pupilId', 'reasonId', 'startMinute', 'startsOn', 'text', 'updatedAt'] as const
+  static $columns = ['answeredAt', 'authorId', 'createdAt', 'endMinute', 'endsOn', 'fileId', 'id', 'pupilId', 'reasonId', 'startMinute', 'startsOn', 'text', 'updatedAt'] as const
   $columns = AbsenceStatementSchema.$columns
+  @column.dateTime()
+  declare answeredAt: DateTime
   @column()
   declare authorId: string
   @column.dateTime({ autoCreate: true })

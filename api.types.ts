@@ -601,7 +601,7 @@ export interface Api {
       }>
       announced: Array<{
         pupil: { className: string | null; id: string; firstName: string; lastName: string }
-        periods: Array<{ startsOn: string; startMinute: number; endsOn: string; endMinute: number }>
+        hours: Array<{ startMinute: number; endMinute: number }>
       }>
       lates: Array<{
         pupil: { className: string | null; id: string; firstName: string; lastName: string }
@@ -3774,9 +3774,11 @@ export interface Api {
           | 'log'
           | 'person'
           | 'pupil'
+          | 'pupil_document'
           | 'setting'
           | 'structure'
           | 'timetable'
+          | 'withdrawn_message'
           | null
         targetPerson:
           | { id: string; firstName: null; lastName: null }
@@ -4475,7 +4477,7 @@ export interface Api {
     url: '/api/absences/notices'
     params: {}
     query: {}
-    body: { absences: Array<{ id: string; version: number | string }>; recipients: number | string }
+    body: { absences: Array<{ id: string; version: number | string }>; recipients: Array<string> }
     response: null
   }
   'pupils.show': {

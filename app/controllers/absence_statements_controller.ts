@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
+import type { Target } from '#contracts/logs'
 import type { Grant } from '#contracts/rights'
 import { StatementNotFound } from '#exceptions/attendance_exceptions'
 import { AbsenceNotFound } from '#exceptions/day_exceptions'
@@ -30,21 +31,26 @@ export default class AbsenceStatementsController {
   async document(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(idValidator)
     const row = await AbsenceStatement.find(params.id)
-    if (!(await this.open(ctx, row?.pupilId)) || !row) throw new StatementNotFound()
+    if (!(await this.open(ctx, row?.pupilId, 'pupil_document')) || !row)
+      throw new StatementNotFound()
     ctx.response.stream(await openDocument(ctx, row))
   }
 
   /**
    * Nobody reads what their own family has written to the school
    */
-  private async open(ctx: HttpContext, pupilId: string | undefined) {
+  private async open(
+    ctx: HttpContext,
+    pupilId: string | undefined,
+    kind: Target['kind'] = 'pupil'
+  ) {
     const { rights } = ctx.signedIn
     const grant: Grant | null = pupilId ? await rights.explain('attendance.handle', pupilId) : null
-    ctx.accessed({ kind: 'pupil', id: pupilId ?? null }, [])
+    ctx.accessed({ kind, id: pupilId ?? null }, [])
     if (!grant || !pupilId) return false
     const family = await new FamilyService().relativesOf(rights.personId)
     if (pupilId === rights.personId || family.has(pupilId)) throw new OwnFamily(pupilId)
-    ctx.accessed({ kind: 'pupil', id: pupilId }, [grant])
+    ctx.accessed({ kind, id: pupilId }, [grant])
     return true
   }
 }

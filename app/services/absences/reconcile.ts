@@ -1,3 +1,4 @@
+import type { DateTime } from 'luxon'
 import type { FamilyState, SchoolState } from '#contracts/absences'
 import type { AbsencePeriod } from '#services/absences/periods'
 
@@ -9,6 +10,12 @@ export interface Decision {
   familyState: FamilyState
   schoolState: SchoolState
   comment: string | null
+
+  /**
+   * What the family is asked, or why the school refuses, and since when
+   */
+  familyMessage: string | null
+  askedAt: DateTime | null
 }
 
 export interface KnownAbsence {
@@ -26,6 +33,11 @@ export interface KnownAbsence {
    * The pupil was there after all: only what was decided is remembered
    */
   isVoided: boolean
+
+  /**
+   * Somebody was already told: this must not be forgotten either
+   */
+  isWarned: boolean
   decision: Decision
 }
 
@@ -36,15 +48,20 @@ const NOT_DECIDED: Decision = {
   familyState: 'none',
   schoolState: 'open',
   comment: null,
+  familyMessage: null,
+  askedAt: null,
 }
 
 const isSameDecision = (one: Decision, other: Decision) =>
   one.reasonId === other.reasonId &&
   one.familyState === other.familyState &&
   one.schoolState === other.schoolState &&
-  one.comment === other.comment
+  one.comment === other.comment &&
+  one.familyMessage === other.familyMessage
 
 const isHandled = ({ decision }: KnownAbsence) => !isSameDecision(decision, NOT_DECIDED)
+
+const isKept = (row: KnownAbsence) => isHandled(row) || row.isWarned
 
 const overlaps = (one: Hours) => (other: Hours) =>
   one.startMinute < other.endMinute && other.startMinute < one.endMinute
@@ -59,7 +76,7 @@ const isSame = (one: KnownAbsence, other: KnownAbsence) =>
 /**
  * Brings the absences of one pupil on one day up to date with the roll calls, which can come in
  * any order. An absence keeps its identifier and what was decided as long as a part of it stays.
- * Once somebody has handled it, it is voided and never removed.
+ * Once somebody has handled it or warned the family, it is voided and never removed.
  */
 export function reconcile(known: KnownAbsence[], periods: AbsencePeriod[]) {
   const live = known.filter(({ isVoided }) => !isVoided)
@@ -89,21 +106,22 @@ export function reconcile(known: KnownAbsence[], periods: AbsencePeriod[]) {
       endMinute,
       isOver,
       isVoided: false,
+      isWarned: false,
       isToReview: !!source?.isToReview || !!source?.isVoided || isShared || isDoubtful,
       decision: source?.decision ?? NOT_DECIDED,
     }
-    if (keeper) taken.set(keeper.id, { ...next, id: keeper.id })
+    if (keeper) taken.set(keeper.id, { ...next, id: keeper.id, isWarned: keeper.isWarned })
     else created.push(next)
   }
 
   const left = live.filter(({ id }) => !taken.has(id))
-  for (const row of left.filter(isHandled)) taken.set(row.id, { ...row, isVoided: true })
+  for (const row of left.filter(isKept)) taken.set(row.id, { ...row, isVoided: true })
   return {
     created,
     updated: known.flatMap((row) => {
       const next = taken.get(row.id)
       return next && !isSame(row, next) ? [next] : []
     }),
-    removed: left.filter((row) => !isHandled(row)).map(({ id }) => id),
+    removed: left.filter((row) => !isKept(row)).map(({ id }) => id),
   }
 }

@@ -7,6 +7,8 @@ const NOTHING: Decision = {
   familyState: 'none',
   schoolState: 'open',
   comment: null,
+  familyMessage: null,
+  askedAt: null,
 }
 const ILL: Decision = { ...NOTHING, reasonId: 'ill', schoolState: 'accepted' }
 const STRIKE: Decision = { ...NOTHING, reasonId: 'strike', schoolState: 'accepted' }
@@ -32,6 +34,7 @@ const rowOf = (
   isOver: true,
   isToReview: false,
   isVoided: false,
+  isWarned: false,
   decision,
   ...values,
 })
@@ -135,5 +138,12 @@ test.group('Absence reconciliation', () => {
         })
       }
     }
+  })
+
+  test('keep a warned absence that a roll call takes back', ({ assert }) => {
+    const warned = rowOf('a', 480, 540, NOTHING, { isWarned: true })
+    const { removed, updated } = reconcile([warned], [])
+    assert.deepEqual(removed, [])
+    assert.isTrue(updated[0].isVoided)
   })
 })

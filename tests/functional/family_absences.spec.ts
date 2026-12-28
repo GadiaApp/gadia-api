@@ -14,6 +14,7 @@ import StaffRole from '#models/staff_role'
 import { codeOf, dataOf, pick } from '#tests/helpers/requests'
 import { at } from '#tests/helpers/roll_calls'
 import { onSchoolDay } from '#tests/helpers/school_day'
+import { withUploadSlot } from '#services/upload_slots'
 import { signInAs } from '#tests/helpers/signed_in'
 
 const DAY_AFTER = DateTime.fromISO(MONDAY).plus({ days: 2 }).toISODate()!
@@ -181,6 +182,7 @@ test.group('Family | absences', (group) => {
   test('refuse what makes no sense', async ({ client, assert }) => {
     const { mother, say, hidden } = await openFamily(client)
     assert.equal(await say(mother, { endMinute: 1 }), 'E_ABSENCE_PERIOD')
+    assert.equal(await say(mother, { reasonId: null, text: null }), 'VALIDATION_ERROR')
     assert.equal(await say(mother, { endsOn: '2027-06-30' }), 'E_ABSENCE_PERIOD')
     assert.equal(await say(mother, { startsOn: '2020-03-08' }), 'E_ABSENCE_PERIOD')
     assert.equal(await say(mother, { reasonId: hidden.id }), 'E_ABSENCE_REASON_REFUSED')
@@ -190,6 +192,40 @@ test.group('Family | absences', (group) => {
       reasons.map(({ name }: any) => name),
       ['Maladie']
     )
+  })
+})
+
+test.group('Family | side channels', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('do not tell a manager who is a parent that the other one has written', async ({
+    client,
+    assert,
+  }) => {
+    const { mother, bruno, anna, nina, say, browser } = await openFamily(client)
+    assert.isNull(await say(mother))
+    await StaffRole.create({ personId: bruno.id, role: 'management', startsOn: '2026-09-01' })
+    const manager = await signInAs(client, bruno.id)
+    const url = `/api/logs/accesses?personId=${nina.id}&action=absence.justify`
+    assert.isEmpty(await pick(dataOf(manager, 'GET', url), ({ accesses }) => accesses))
+    const { accesses } = await dataOf(browser, 'GET', url)
+    assert.equal(accesses[0].person.id, anna.id)
+  })
+
+  test('hide the announced hours of their own family from the staff, and the other days', async ({
+    client,
+    assert,
+  }) => {
+    const { mother, bruno, say, school } = await openFamily(client)
+    const long = { startMinute: 600, endsOn: DAY_AFTER, endMinute: 700 }
+    assert.isNull(await say(mother, long))
+    const read = (browser: TestBrowser) =>
+      pick(dataOf(browser, 'GET', `/api/attendance/days/${MONDAY}`), (board) => board.announced)
+    const [shown] = await read(school.browser)
+    assert.deepEqual(shown.hours, [{ startMinute: 600, endMinute: 1440 }])
+    await StaffRole.create({ personId: bruno.id, role: 'school_life', startsOn: '2026-09-01' })
+    assert.isEmpty(await read(await signInAs(client, bruno.id)))
   })
 })
 
@@ -235,6 +271,39 @@ test.group('Family | documents', (group) => {
         assert.equal(await codeOf(browser, 'GET', url), 'E_RIGHT_MISSING')
     const lines = await DataAccess.query().where({ action: 'attendance.handle', isChange: false })
     assert.isAtLeast(lines.length, 2)
+  })
+
+  test('answer a question by themselves', async ({ client, assert }) => {
+    const { mother, say, stateOf, ownOf, decide } = await openFamily(client)
+    assert.isNull(await say(mother))
+    at('08:20')
+    assert.isNull(await decide({ familyState: 'asked', familyMessage: 'Un justificatif ?' }))
+    at('08:30')
+    const { id } = await ownOf(mother)
+    await mother.upload('PUT', `/api/family/statements/${id}/file`, 'file', PDF, 'mot.pdf')
+    assert.equal(await pick(stateOf(mother), ({ state }) => state), 'justified')
+  })
+
+  test('are received a few at a time, and only for a message of the person', async ({
+    client,
+    assert,
+  }) => {
+    const { mother, father, say, ownOf } = await openFamily(client)
+    assert.isNull(await say(mother))
+    const { id } = await ownOf(mother)
+    const url = `/api/family/statements/${id}/file`
+    const refused = await father.upload('PUT', url, 'file', PDF, 'mot.pdf')
+    refused.assertStatus(404)
+    const release = Promise.withResolvers<void>()
+    const others = ['a', 'b', 'c', 'd'].map((name) => withUploadSlot(name, () => release.promise))
+    const busy = await mother.upload('PUT', url, 'file', PDF, 'mot.pdf')
+    busy.assertStatus(429)
+    release.resolve()
+    await Promise.all(others)
+    const accepted = await mother.upload('PUT', url, 'file', PDF, 'mot.pdf')
+    accepted.assertStatus(200)
+    const file = await StoredFile.firstOrFail()
+    assert.isNull(file.deletedAt)
   })
 
   test('go away with their message', async ({ client, assert }) => {

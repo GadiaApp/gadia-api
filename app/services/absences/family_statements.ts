@@ -4,8 +4,8 @@ import { DateTime } from 'luxon'
 import {
   AbsenceDecided,
   AbsenceReasonRefused,
-  DocumentKindRefused,
   DocumentKnown,
+  DocumentsFull,
   StatementNotFound,
 } from '#exceptions/attendance_exceptions'
 import { AbsenceTooLong } from '#exceptions/day_exceptions'
@@ -16,13 +16,18 @@ import AbsenceStatement from '#models/absence_statement'
 import Enrolment from '#models/enrolment'
 import SchoolYear from '#models/school_year'
 import { lockPupils } from '#services/absences/refresh'
-import { isDecided, type Period, touches } from '#services/absences/statements'
+import { isDecided, isWithin, type Period, touches } from '#services/absences/statements'
 import { activeOn } from '#services/calendar'
-import { documentTypeOf } from '#services/document_kind'
 import FileService from '#services/file_service'
 import type { Rights } from '#services/rights_service'
 
 const MOST_DAYS = 60
+const MOST_KEPT_BYTES = 60 * 1024 * 1024
+
+const KEPT_BYTES = `
+  select coalesce(sum(f.size), 0) as total
+  from absence_statements s join stored_files f on f.id = s.file_id
+  where s.author_id = ?`
 
 interface Said extends Period {
   reasonId?: string | null
@@ -41,16 +46,17 @@ export default class FamilyStatements {
   ) {}
 
   async add(pupilId: string, said: Said) {
+    if (!(await this.justifying(pupilId))) throw new PupilNotFound()
+    await this.lock(pupilId)
     const grant = await this.justifying(pupilId)
     if (!grant) throw new PupilNotFound()
-    await lockPupils([pupilId], this.trx)
     await this.checkPeriod(said)
-    await this.checkIsHere(pupilId, said.startsOn)
+    for (const day of [said.startsOn, said.endsOn]) await this.checkIsHere(pupilId, day)
     await this.checkReason(said.reasonId)
     const absences = await this.touched(pupilId, said)
-    if (absences.length > 0 && absences.every(isDecided)) throw new AbsenceDecided()
+    if (absences.some((row) => isDecided(row) && isWithin(said, row))) throw new AbsenceDecided()
     const row = await AbsenceStatement.create(
-      { ...said, pupilId, authorId: this.rights.personId },
+      { ...said, pupilId, authorId: this.rights.personId, answeredAt: DateTime.now() },
       { client: this.trx }
     )
     await this.renew(absences)
@@ -59,6 +65,7 @@ export default class FamilyStatements {
 
   async withdraw(id: string) {
     const { row, grant, absences } = await this.openOwn(id)
+    if (absences.some(isDecided)) throw new AbsenceDecided()
     await row.delete()
     if (row.fileId) await this.files.remove(row.fileId, this.trx)
     await this.renew(absences)
@@ -66,35 +73,52 @@ export default class FamilyStatements {
   }
 
   /**
+   * Refuses a document before it is received, without holding anything back
+   */
+  async checkAttachable(id: string) {
+    const { row } = await this.findOwn(id)
+    if (row.fileId) throw new DocumentKnown()
+    const { rows } = await this.trx.rawQuery(KEPT_BYTES, [this.rights.personId])
+    if (Number(rows[0].total) > MOST_KEPT_BYTES) throw new DocumentsFull()
+  }
+
+  /**
    * A message has one document at most. Another one goes with another message.
    */
-  async attach(id: string, content: Buffer) {
+  async attach(id: string, fileId: string) {
     const { row, grant, absences } = await this.openOwn(id)
     if (row.fileId) throw new DocumentKnown()
-    const contentType = documentTypeOf(content)
-    if (!contentType) throw new DocumentKindRefused()
-    const file = await this.files.store(content, { name: 'statement', contentType }, this.trx)
-    await row.merge({ fileId: file.id }).save()
+    if (absences.length > 0 && absences.every(isDecided)) throw new AbsenceDecided()
+    await this.files.keep(fileId, this.trx)
+    await row.merge({ fileId, answeredAt: DateTime.now() }).save()
     await this.renew(absences)
     return { pupilId: row.pupilId, grant }
   }
 
   /**
-   * Finds a message that its author can still change: they have kept their access, and the school
-   * has decided nothing with it.
+   * Finds a message of the person, as long as they keep their access
    */
-  private async openOwn(id: string) {
-    const find = () =>
-      AbsenceStatement.query({ client: this.trx }).where({ id, authorId: this.rights.personId })
-    const known = await find().first()
-    const grant = known && (await this.justifying(known.pupilId))
+  private async findOwn(id: string) {
+    const row = await AbsenceStatement.query({ client: this.trx })
+      .where({ id, authorId: this.rights.personId })
+      .first()
+    const grant = row && (await this.justifying(row.pupilId))
     if (!grant) throw new StatementNotFound()
-    await lockPupils([known.pupilId], this.trx)
-    const row = await find().first()
-    if (!row) throw new StatementNotFound()
-    const absences = await this.touched(row.pupilId, row)
-    if (absences.some(isDecided)) throw new AbsenceDecided()
-    return { row, grant, absences }
+    return { row, grant }
+  }
+
+  private async openOwn(id: string) {
+    const known = await this.findOwn(id)
+    await this.lock(known.row.pupilId)
+    const { row, grant } = await this.findOwn(id)
+    return { row, grant, absences: await this.touched(row.pupilId, row) }
+  }
+
+  /**
+   * The author is locked too, in the same order as whoever changes an access
+   */
+  private lock(pupilId: string) {
+    return lockPupils([pupilId, this.rights.personId], this.trx)
   }
 
   private justifying(pupilId: string): Promise<Grant | null> {

@@ -45,6 +45,20 @@ export default class FileService {
     }
   }
 
+  /**
+   * Same as "store" before anything uses the file: unless "keep" follows, it is erased like the
+   * removed ones. A slow disk then holds no other change back.
+   */
+  async prepare(content: Uint8Array, info: { name: string; contentType: string }) {
+    const file = await this.store(content, info)
+    await this.remove(file.id)
+    return file
+  }
+
+  async keep(id: string, trx: TransactionClientContract): Promise<void> {
+    await StoredFile.query({ client: trx }).where({ id }).update({ deletedAt: null })
+  }
+
   async read(id: string): Promise<Readable> {
     if (!UUID.test(id)) throw new errors.E_ROW_NOT_FOUND()
 

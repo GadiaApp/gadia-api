@@ -5,7 +5,7 @@ import Absence from '#models/absence'
 import Occurrence from '#models/occurrence'
 import SchoolSettings from '#models/school_settings'
 import { periodsOf } from '#services/absences/periods'
-import { distinctPeriods, findStatements } from '#services/absences/statement_reader'
+import { findStatements, hoursOn } from '#services/absences/statement_reader'
 import { lastNoticesOf } from '#services/absences/warn_families'
 import { listExpected, listNoted } from '#services/attendance/marks'
 import { namePupils } from '#services/attendance/pupils'
@@ -188,8 +188,8 @@ export async function readDayBoard(day: string, rights: Rights, client: QueryCli
       }))
       .sort(byPupil),
     announced: [...new Set(said.map(({ pupilId }) => pupilId))]
-      .filter((id) => seen.has(id))
-      .map((id) => ({ pupil: pupil(id), periods: distinctPeriods(saidOf(id)) }))
+      .filter((id) => seen.has(id) && !isRelative(id))
+      .map((id) => ({ pupil: pupil(id), hours: hoursOn(day, saidOf(id)) }))
       .sort(byPupil),
     lates: noted
       .filter(({ state }) => state === 'late')

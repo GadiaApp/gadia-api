@@ -3,11 +3,7 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import Absence from '#models/absence'
 import AbsenceReason from '#models/absence_reason'
 import type AbsenceStatement from '#models/absence_statement'
-import {
-  describeStatement,
-  distinctPeriods,
-  findStatements,
-} from '#services/absences/statement_reader'
+import { describeStatement, findStatements, joinPeriods } from '#services/absences/statement_reader'
 import { familyStateOf, isDecided, touches } from '#services/absences/statements'
 import { describeLate, isLate, readYearDays } from '#services/attendance/history'
 import { listNoted, missedDuring, type NotedPupil } from '#services/attendance/marks'
@@ -91,7 +87,7 @@ export async function readFamilyBoard(rights: Rights, client: QueryClientContrac
         describeForFamily(row, { statements: said, noted, reasons, canJustify })
       ),
       lates: latesOf(id).map(describeLate),
-      announced: distinctPeriods(said.filter(isToCome)),
+      announced: joinPeriods(said.filter(isToCome)),
       statements: own.map((row) => ({
         ...describeStatement(row),
         canWithdraw: !away.some((one) => isDecided(one) && touches(row, one)),
