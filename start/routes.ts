@@ -8,6 +8,8 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
 const AbsenceReasonsController = () => import('#controllers/absence_reasons_controller')
+const LetterTemplatesController = () => import('#controllers/letter_templates_controller')
+const LettersController = () => import('#controllers/letters_controller')
 const AbsenceStatementsController = () => import('#controllers/absence_statements_controller')
 const FamilyAttendanceController = () => import('#controllers/family_attendance_controller')
 const AttendanceController = () => import('#controllers/attendance_controller')
@@ -353,6 +355,12 @@ router
     router.delete('/api/exemptions/:id', [PupilFollowUpController, 'removeExemption'])
     router.get('/api/absences/export', [ExportsController, 'absences'])
     router.get('/api/half-days/export', [ExportsController, 'halfDays'])
+    router.get('/api/absences/to-remind', [LettersController, 'toRemind'])
+    router.get('/api/letter-templates', [LetterTemplatesController, 'index'])
+    router.post('/api/letters/preview', [LettersController, 'preview'])
+    router.post('/api/letters', [LettersController, 'create'])
+    router.get('/api/letters/:id/file', [LettersController, 'print'])
+    router.get('/api/letter-batches/:id/file', [LettersController, 'printBatch'])
     router.get('/api/absences/to-handle', [PupilAbsencesController, 'toHandle'])
     router.post('/api/absences/decisions', [PupilAbsencesController, 'decide'])
     router.post('/api/absences/notices/preview', [PupilAbsencesController, 'previewNotices'])
@@ -380,6 +388,10 @@ router
   .group(() => {
     router.get('/api/attendance/settings', [AttendanceController, 'settings'])
     router.put('/api/attendance/settings', [AttendanceController, 'configure'])
+    router.post('/api/letter-templates', [LetterTemplatesController, 'create'])
+    router.put('/api/letter-templates/:id', [LetterTemplatesController, 'update'])
+    router.delete('/api/letter-templates/:id', [LetterTemplatesController, 'remove'])
+    router.put('/api/letterhead', [LetterTemplatesController, 'changeLetterhead'])
     router.post('/api/absence-reasons', [AbsenceReasonsController, 'create'])
     router.patch('/api/absence-reasons/:id', [AbsenceReasonsController, 'update'])
     router.delete('/api/absence-reasons/:id', [AbsenceReasonsController, 'remove'])

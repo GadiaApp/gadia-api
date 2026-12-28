@@ -189,10 +189,16 @@ test.group('Attendance | day', (group) => {
     assert.deepEqual(lessonsOf(before.uncalled), ['EPS'])
     const url = '/api/attendance/settings'
     const usual = {
-      ...{ rollCallDelay: 15, halfDayCut: 780, firstThreshold: 4, secondThreshold: 10 },
+      ...{
+        rollCallDelay: 15,
+        reminderDays: 8,
+        halfDayCut: 780,
+        firstThreshold: 4,
+        secondThreshold: 10,
+      },
       countsPartHalfDays: false,
     }
-    const body = { ...usual, rollCallDelay: 5 }
+    const body = { ...usual, rollCallDelay: 5, reminderDays: 8 }
     assert.deepEqual(await dataOf(day.browser, 'GET', url), usual)
     assert.equal(await codeOf(day.school.browser, 'GET', url), 'E_RIGHT_MISSING')
     assert.equal(await codeOf(day.school.browser, 'PUT', url, body), 'E_RIGHT_MISSING')
@@ -202,7 +208,7 @@ test.group('Attendance | day', (group) => {
     assert.deepEqual(await dataOf(day.browser, 'GET', url), body)
     assert.sameMembers(lessonsOf(after.uncalled), ['EPS', 'Anglais'])
     assert.equal(
-      await codeOf(day.browser, 'PUT', url, { ...usual, rollCallDelay: 0 }),
+      await codeOf(day.browser, 'PUT', url, { ...usual, rollCallDelay: 0, reminderDays: 8 }),
       'VALIDATION_ERROR'
     )
   })

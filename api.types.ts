@@ -563,6 +563,7 @@ export interface Api {
     query: {}
     body: {
       rollCallDelay: number | string
+      reminderDays: number | string
       halfDayCut: number | string
       firstThreshold: number | string
       secondThreshold: number | string
@@ -757,6 +758,13 @@ export interface Api {
         mustAttend: boolean
       }>
       subjects: Array<{ id: string; name: string }>
+      letters: Array<{
+        recipients: Array<string>
+        by: { id: string; firstName: string; lastName: string }
+        at: string
+        id: string
+        name: string
+      }>
       from: string
       to: string
       pupil: { className: string | null; id: string; firstName: string; lastName: string }
@@ -770,6 +778,7 @@ export interface Api {
     body: {}
     response: {
       rollCallDelay: number
+      reminderDays: number
       halfDayCut: number
       firstThreshold: number
       secondThreshold: number
@@ -3682,6 +3691,143 @@ export interface Api {
     }
     response: { isUnplaced: boolean }
   }
+  'letter_templates.change_letterhead': {
+    method: 'PUT'
+    url: '/api/letterhead'
+    params: {}
+    query: {}
+    body: { letterhead: string | null }
+    response: null
+  }
+  'letter_templates.create': {
+    method: 'POST'
+    url: '/api/letter-templates'
+    params: {}
+    query: {}
+    body: {
+      name: string
+      kind: 'absences' | 'summons' | 'threshold'
+      subject: string
+      body: string
+    }
+    response: { id: string }
+  }
+  'letter_templates.index': {
+    method: 'GET'
+    url: '/api/letter-templates'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      letterhead: string | null
+      templates: Array<{
+        id: string
+        kind: 'absences' | 'summons' | 'threshold'
+        name: string
+        subject: string
+        body: string
+      }>
+      variables: {
+        absences: ['élève', 'classe', 'établissement', 'absences']
+        threshold: ['élève', 'classe', 'établissement', 'demi-journées', 'mois']
+        summons: ['élève', 'classe', 'établissement', 'jour', 'heure', 'lieu']
+      }
+    }
+  }
+  'letter_templates.remove': {
+    method: 'DELETE'
+    url: '/api/letter-templates/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'letter_templates.update': {
+    method: 'PUT'
+    url: '/api/letter-templates/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name: string
+      kind: 'absences' | 'summons' | 'threshold'
+      subject: string
+      body: string
+    }
+    response: null
+  }
+  'letters.create': {
+    method: 'POST'
+    url: '/api/letters'
+    params: {}
+    query: {}
+    body: {
+      month?: string | null
+      absences?: Array<{ id: string; version: number | string }> | null
+      pupilIds?: Array<string> | null
+      meeting?: { day: string; minute: number | string; place: string } | null
+      recipients: Array<string>
+      templateId: string
+    }
+    response: { batchId: string }
+  }
+  'letters.preview': {
+    method: 'POST'
+    url: '/api/letters/preview'
+    params: {}
+    query: {}
+    body: {
+      month?: string | null
+      absences?: Array<{ id: string; version: number | string }> | null
+      pupilIds?: Array<string> | null
+      meeting?: { day: string; minute: number | string; place: string } | null
+      templateId: string
+    }
+    response: {
+      letters: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        recipients: Array<{ id: string; name: string }>
+        missingAddress: 'hidden' | 'unknown' | null
+        subject: string
+        blocks: Array<{ items: Array<string> } | { text: string }>
+      }>
+      withoutRecipient: Array<{
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+    }
+  }
+  'letters.to_remind': {
+    method: 'GET'
+    url: '/api/absences/to-remind'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      total: number
+      absences: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        handling: {
+          version: number
+          reasonId: string | null
+          familyState: 'asked' | 'justified' | 'none'
+          familyMessage: string | null
+          schoolState: 'accepted' | 'open' | 'refused'
+          comment: string | null
+          isToReview: boolean
+          warnedAt: string | null
+          handledAt: string | null
+        }
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isOver: boolean
+        isJustified: boolean
+      }>
+    }
+  }
   'levels.create': {
     method: 'POST'
     url: '/api/levels'
@@ -4528,7 +4674,7 @@ export interface Api {
     url: '/api/absences/notices'
     params: {}
     query: {}
-    body: { absences: Array<{ id: string; version: number | string }>; recipients: Array<string> }
+    body: { recipients: Array<string>; absences: Array<{ id: string; version: number | string }> }
     response: null
   }
   'pupil_follow_up.change_exemption': {

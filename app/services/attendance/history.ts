@@ -12,6 +12,7 @@ import { readAttendanceSettings } from '#services/attendance/settings'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
 import { schoolTime } from '#services/calendar'
+import { listLetters } from '#services/letters/letter_list'
 import FamilyService from '#services/family_service'
 import type { Rights } from '#services/rights_service'
 
@@ -83,6 +84,7 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
       })),
       exemptions: await listExemptions(pupilId, days.from, client),
       subjects: await listSubjectsOf(pupilId, days.to, client),
+      letters: await listLetters(pupilId, days.from, client),
     },
   }
 }

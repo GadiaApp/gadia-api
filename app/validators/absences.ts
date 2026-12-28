@@ -40,13 +40,13 @@ const flag = () => vine.boolean({ strict: true })
 /**
  * Absences as they were read
  */
-const seen = () =>
+export const seen = (most = MOST_ABSENCES) =>
   vine
     .array(
       vine.object({ id: id(), version: vine.number({ strict: true }).withoutDecimals().min(1) })
     )
     .minLength(1)
-    .maxLength(MOST_ABSENCES)
+    .maxLength(most)
     .distinct('id')
 
 export const noticePreviewValidator = vine.create({ absences: seen() })
@@ -110,6 +110,7 @@ const isAboveFirst = vine.createRule((value: unknown, _options: undefined, field
 
 export const attendanceSettingsValidator = vine.create({
   rollCallDelay: whole(1, 60),
+  reminderDays: whole(1, 60),
   halfDayCut: whole(660, 900),
   firstThreshold: whole(1, 60),
   secondThreshold: whole(2, 62).use(isAboveFirst()),

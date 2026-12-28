@@ -19,6 +19,7 @@ const THRESHOLDS = `/api/attendance/thresholds/${MONTH}`
 const SETTINGS = '/api/attendance/settings'
 const USUAL = {
   rollCallDelay: 15,
+  reminderDays: 8,
   halfDayCut: 780,
   firstThreshold: 4,
   secondThreshold: 10,
