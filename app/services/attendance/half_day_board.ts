@@ -126,6 +126,27 @@ export function countMonths(halfDays: DatedHalfDay[], rules: HalfDayRules): Mont
 }
 
 /**
+ * Tells who has looked after a threshold, or null. Looking after the second one is enough for
+ * the first.
+ */
+export async function readFollowUps(
+  pupilIds: string[],
+  { from, to }: Days,
+  client: QueryClientContract
+) {
+  const rows = await ThresholdFollowUp.query({ client })
+    .whereBetween('month', [`${monthOf(from)}-01`, to])
+    .whereIn('pupilId', pupilIds)
+    .preload('author')
+  return (pupilId: string, month: string, threshold: number) => {
+    const row = rows.find(
+      (one) => one.pupilId === pupilId && monthOf(one.month) === month && one.threshold >= threshold
+    )
+    return row ? { by: describeName(row.author), at: row.createdAt.toUTC().toISO()! } : null
+  }
+}
+
+/**
  * Lists the pupils who have reached a threshold of the school in a month. It is a task for the
  * school life: nothing is ever sent to anybody.
  */
@@ -151,32 +172,19 @@ export async function readThresholds(month: string, rights: Rights, client: Quer
   const absencesOf = groupBy(away, ({ pupilId }) => pupilId)
   const isWaiting = (row: Absence) =>
     row.schoolState === 'open' && familyStateOf(row, statementsOf(row.pupilId)) === 'justified'
-  const followed = await ThresholdFollowUp.query({ client })
-    .where('month', days.from)
-    .whereIn('pupilId', ids)
-    .preload('author')
-  const followUpOf = (pupilId: string, threshold: number) =>
-    followed.find((one) => one.pupilId === pupilId && one.threshold >= threshold)
+  const handledOf = await readFollowUps(ids, days, client)
   const used: Grant[] = await rights.explainAll('attendance.handle', ids, client)
   return {
     grants: used.length > 0 ? used : rights.of('attendance.handle').slice(0, 1),
     content: {
       month,
       pupils: reached
-        .map(({ pupilId, month: _month, ...counts }) => {
-          const followUp = followUpOf(pupilId, counts.reached)
-          return {
-            pupil: people.get(pupilId)!,
-            ...counts,
-            waiting: absencesOf(pupilId).filter(isWaiting).length,
-            handled: followUp
-              ? {
-                  by: describeName(followUp.author),
-                  at: followUp.createdAt.toUTC().toISO()!,
-                }
-              : null,
-          }
-        })
+        .map(({ pupilId, month: _month, ...counts }) => ({
+          pupil: people.get(pupilId)!,
+          ...counts,
+          waiting: absencesOf(pupilId).filter(isWaiting).length,
+          handled: handledOf(pupilId, month, counts.reached),
+        }))
         .sort((one, other) => other.reached - one.reached || byName(one.pupil, other.pupil)),
     },
   }

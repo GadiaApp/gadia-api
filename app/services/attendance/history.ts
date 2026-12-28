@@ -7,7 +7,7 @@ import { describeForSchool, findStatements } from '#services/absences/statement_
 import { listExemptions, listSubjectsOf } from '#services/absences/exemptions'
 import { lastNoticesOf } from '#services/absences/warn_families'
 import { type Days, listNoted, missedDuring, type NotedPupil } from '#services/attendance/marks'
-import { countMonths, listHalfDays } from '#services/attendance/half_day_board'
+import { countMonths, listHalfDays, readFollowUps } from '#services/attendance/half_day_board'
 import { readAttendanceSettings } from '#services/attendance/settings'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
@@ -56,7 +56,9 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
     .preload('reason')
   const people = await namePupils([pupilId], days.to, client)
   const rules = await readAttendanceSettings(client)
-  const halfDays = await listHalfDays([pupilId], days, rules, client)
+  const halvesOf = await listHalfDays([pupilId], days, rules, client)
+  const halfDays = halvesOf(pupilId)
+  const handledOf = await readFollowUps([pupilId], days, client)
   const warned = await lastNoticesOf(
     rows.map(({ id }) => id),
     client
@@ -74,8 +76,11 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
       })),
       statements: statements.map(describeForSchool),
       lates: noted.filter(isLate).map(describeLate).reverse(),
-      halfDays: halfDays(pupilId),
-      months: countMonths(halfDays(pupilId), rules),
+      halfDays,
+      months: countMonths(halfDays, rules).map((one) => ({
+        ...one,
+        handled: handledOf(pupilId, one.month, one.reached),
+      })),
       exemptions: await listExemptions(pupilId, days.from, client),
       subjects: await listSubjectsOf(pupilId, days.to, client),
     },

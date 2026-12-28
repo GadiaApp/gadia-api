@@ -742,6 +742,7 @@ export interface Api {
         date: string
       }>
       months: Array<{
+        handled: { by: { id: string; firstName: string; lastName: string }; at: string } | null
         month: string
         missed: { whole: number; part: number }
         unexcused: { whole: number; part: number }

@@ -4049,6 +4049,31 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "handled": {
+                                "type": "object",
+                                "properties": {
+                                  "by": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "firstName": {
+                                        "type": "string"
+                                      },
+                                      "lastName": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "firstName", "lastName"]
+                                  },
+                                  "at": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["by", "at"],
+                                "nullable": true
+                              },
                               "month": {
                                 "type": "string"
                               },
@@ -4084,7 +4109,14 @@
                                 "enum": [0, 1, 2]
                               }
                             },
-                            "required": ["month", "missed", "unexcused", "toCheck", "reached"]
+                            "required": [
+                              "handled",
+                              "month",
+                              "missed",
+                              "unexcused",
+                              "toCheck",
+                              "reached"
+                            ]
                           }
                         },
                         "exemptions": {

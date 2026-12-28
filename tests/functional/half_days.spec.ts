@@ -90,6 +90,7 @@ test.group('Half-days | pupil', (group) => {
         unexcused: { whole: 1, part: 1 },
         toCheck: 0,
         reached: 0,
+        handled: null,
       },
     ])
   })
@@ -154,6 +155,8 @@ test.group('Half-days | thresholds', (group) => {
     assert.isNull(await handle(browser, day.nina))
     const [after] = await read()
     assert.equal(after.handled.by.lastName, day.school.person.lastName)
+    const { months } = await day.history()
+    assert.deepEqual([months[0].reached, months[0].handled], [1, after.handled])
     assert.isNull(await handle(browser, day.nina))
     assert.isNull(await handle(browser, day.nina, { isHandled: false }))
     const [undone] = await read()
