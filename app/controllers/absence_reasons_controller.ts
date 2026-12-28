@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import Absence from '#models/absence'
 import AbsenceReason from '#models/absence_reason'
+import AbsenceStatement from '#models/absence_statement'
 import { changeStructure, lockRow } from '#services/structure_change'
 import { absenceReasonChangeValidator, newAbsenceReasonValidator } from '#validators/absences'
 import { idValidator } from '#validators/id'
@@ -60,7 +61,7 @@ export default class AbsenceReasonsController {
   }
 
   /**
-   * One that an absence has is only withdrawn
+   * One that an absence or a family has is only withdrawn
    */
   async remove(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(idValidator)
@@ -68,7 +69,9 @@ export default class AbsenceReasonsController {
       ctx,
       async (trx) => {
         const row = await lockRow(AbsenceReason, params.id, trx)
-        const used = await Absence.query({ client: trx }).where('reasonId', row.id).first()
+        const used =
+          (await Absence.query({ client: trx }).where('reasonId', row.id).first()) ??
+          (await AbsenceStatement.query({ client: trx }).where('reasonId', row.id).first())
         if (used) await row.merge({ withdrawnAt: row.withdrawnAt ?? DateTime.now() }).save()
         else await row.delete()
         return { id: row.id }

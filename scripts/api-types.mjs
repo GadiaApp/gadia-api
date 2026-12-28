@@ -34,6 +34,8 @@ const FILE_ROUTES = new Set([
   '/api/calendars/:token',
   '/api/display-images/:id',
   '/api/import-templates/:kind',
+  '/api/absence-statements/:id/file',
+  '/api/family/statements/:id/file',
 ])
 
 class Refused extends Error {}
@@ -318,7 +320,7 @@ async function formatAs(file, content) {
 
 async function build() {
   const routes = readRoutes()
-    .filter(({ pattern }) => !FILE_ROUTES.has(pattern))
+    .filter(({ pattern, methods }) => !(methods.includes('GET') && FILE_ROUTES.has(pattern)))
     .sort((a, b) => (a.name < b.name ? -1 : 1))
   const handler = sourceFile(join(root, 'app/exceptions/handler.ts'))
   const apiError = checker.getDeclaredTypeOfSymbol(exportOf(handler, 'ErrorResponse'))

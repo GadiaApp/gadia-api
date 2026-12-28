@@ -34,15 +34,48 @@ export class AbsenceReasonSchema extends UuidModel {
   declare withdrawnAt: DateTime | null
 }
 
+export class AbsenceStatementSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'endMinute', 'endsOn', 'fileId', 'id', 'pupilId', 'reasonId', 'startMinute', 'startsOn', 'text', 'updatedAt'] as const
+  $columns = AbsenceStatementSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endMinute: number
+  @dayColumn()
+  declare endsOn: string
+  @column()
+  declare fileId: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare reasonId: string | null
+  @column()
+  declare startMinute: number
+  @dayColumn()
+  declare startsOn: string
+  @column()
+  declare text: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class AbsenceSchema extends UuidModel {
-  static $columns = ['comment', 'createdAt', 'endMinute', 'familyState', 'handledAt', 'handledBy', 'heldOn', 'id', 'isOver', 'isToReview', 'pupilId', 'reasonId', 'schoolState', 'startMinute', 'updatedAt', 'version', 'voidedAt'] as const
+  static $columns = ['askedAt', 'comment', 'createdAt', 'endMinute', 'familyMessage', 'familyState', 'handledAt', 'handledBy', 'heldOn', 'id', 'isOver', 'isToReview', 'pupilId', 'reasonId', 'schoolState', 'startMinute', 'updatedAt', 'version', 'voidedAt'] as const
   $columns = AbsenceSchema.$columns
+  @column.dateTime()
+  declare askedAt: DateTime | null
   @column()
   declare comment: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare endMinute: number
+  @column()
+  declare familyMessage: string | null
   @column()
   declare familyState: string
   @column.dateTime()

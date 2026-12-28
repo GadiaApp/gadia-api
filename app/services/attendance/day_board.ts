@@ -5,6 +5,7 @@ import Absence from '#models/absence'
 import Occurrence from '#models/occurrence'
 import SchoolSettings from '#models/school_settings'
 import { periodsOf } from '#services/absences/periods'
+import { distinctPeriods, findStatements } from '#services/absences/statement_reader'
 import { listExpected, listNoted } from '#services/attendance/marks'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
@@ -145,7 +146,9 @@ export async function readDayBoard(day: string, rights: Rights, client: QueryCli
     .where(rights.pupils('attendance.day', 'pupil_id') as any)
     .orderBy('startMinute')
   const everyNoted = await listNoted({ from: day, to: day }, null, client)
-  const ids = [...new Set([...every, ...everyNoted].map(({ pupilId }) => pupilId))]
+  const said = await findStatements(null, { from: day, to: day }, client)
+  const saidOf = groupBy(said, ({ pupilId }) => pupilId)
+  const ids = [...new Set([...every, ...everyNoted, ...said].map(({ pupilId }) => pupilId))]
   const seen = await rights.explainEach('attendance.day', ids, client)
   const noted = everyNoted.filter(({ pupilId }) => seen.has(pupilId))
   const people = await namePupils(seen.keys(), day, client)
@@ -174,8 +177,14 @@ export async function readDayBoard(day: string, rights: Rights, client: QueryCli
         isRelative: isRelative(row.pupilId),
         toCheck: toCheck(row),
         handling:
-          handled.has(row.pupilId) && !isRelative(row.pupilId) ? describeHandling(row) : null,
+          handled.has(row.pupilId) && !isRelative(row.pupilId)
+            ? describeHandling(row, saidOf(row.pupilId))
+            : null,
       }))
+      .sort(byPupil),
+    announced: [...new Set(said.map(({ pupilId }) => pupilId))]
+      .filter((id) => seen.has(id))
+      .map((id) => ({ pupil: pupil(id), periods: distinctPeriods(saidOf(id)) }))
       .sort(byPupil),
     lates: noted
       .filter(({ state }) => state === 'late')

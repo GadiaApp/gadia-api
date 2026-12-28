@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import type { FieldContext } from '@vinejs/vine/types'
 import { FAMILY_STATES, SCHOOL_STATES } from '#contracts/absences'
+import { day } from '#validators/day'
 import { line, paragraph } from '#validators/people'
 
 const MOST_ABSENCES = 1000
@@ -10,6 +11,16 @@ const DECISIONS = ['reasonId', 'familyState', 'schoolState', 'comment']
 const isDecided = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {
   const isEmpty = DECISIONS.every((name) => field.parent[name] === undefined)
   if (isEmpty) field.report('Nothing was decided', 'decided', field)
+})
+
+const isQuestion = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
+  if (value && field.parent.familyState !== 'asked')
+    field.report('This message goes with a question', 'question', field)
+})
+
+const isExplained = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {
+  if (!field.data.reasonId && !field.data.text)
+    field.report('A reason or a text is required', 'explained', field)
 })
 
 const id = () => vine.string().uuid().toLowerCase()
@@ -31,6 +42,23 @@ export const absenceDecisionValidator = vine.create({
   familyState: vine.enum(FAMILY_STATES).optional(),
   schoolState: vine.enum(SCHOOL_STATES).optional(),
   comment: paragraph(1000).nullable().optional(),
+  familyMessage: paragraph(500).use(isQuestion()).nullable().optional(),
+})
+
+const minute = (least: number, most: number) =>
+  vine.number({ strict: true }).withoutDecimals().range([least, most])
+
+/**
+ * What a guardian says about a period
+ */
+export const statementValidator = vine.create({
+  params: vine.object({ id: id() }),
+  startsOn: day().use(isExplained()),
+  startMinute: minute(0, 1439),
+  endsOn: day(),
+  endMinute: minute(1, 1440),
+  reasonId: id().nullable().optional(),
+  text: paragraph(1000).nullable().optional(),
 })
 
 export const newAbsenceReasonValidator = vine.create({

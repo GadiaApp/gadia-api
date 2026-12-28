@@ -21,6 +21,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - attendance.day: who is away on a day, and the lessons that nobody has called
  * - attendance.class: absences of a class, for its head teachers
  * - attendance.handle: say why pupils were away, and accept or refuse it
+ * - absence.follow: absences of one's children, or one's own
+ * - absence.justify: announce and explain the absences of a child
  * - attendance.settings: reasons of the absences
  * - display.manage: link the information displays, and choose what they show
  * - display.write: messages of the displays, urgent ones too
@@ -54,6 +56,8 @@ export const ACTIONS = [
   'attendance.class',
   'attendance.handle',
   'attendance.settings',
+  'absence.follow',
+  'absence.justify',
   'display.manage',
   'display.write',
   'alert.start',
@@ -104,8 +108,8 @@ export const isAdjustable = (key: string): key is RightSetting =>
   (ADJUSTABLE as readonly string[]).includes(key)
 
 const RIGHTS: Record<Role, readonly Action[]> = {
-  pupil: ['pupil.identity', 'pupil.record', 'pupil.timetable'],
-  guardian: ['pupil.identity', 'pupil.record', 'pupil.timetable'],
+  pupil: ['pupil.identity', 'pupil.record', 'pupil.timetable', 'absence.follow'],
+  guardian: ['pupil.identity', 'pupil.record', 'pupil.timetable', 'absence.follow'],
   teacher: [
     'pupil.identity',
     'structure.view',
@@ -251,6 +255,17 @@ export const headTeacherGrant = (personId: string): Grant => ({
   action: 'attendance.class',
   scope: { kind: 'headed' },
   role: 'teacher',
+  personId,
+  lentBy: null,
+})
+
+/**
+ * Only the guardians with a full access explain the absences: those who follow read them.
+ */
+export const justifyingGrant = (personId: string): Grant => ({
+  action: 'absence.justify',
+  scope: { kind: 'children', access: ['full'] },
+  role: 'guardian',
   personId,
   lentBy: null,
 })

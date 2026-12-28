@@ -9,6 +9,7 @@ import {
   headTeacherGrant,
   isLendable,
   isWork,
+  justifyingGrant,
 } from '#contracts/rights'
 import type { Role } from '#contracts/session'
 import { type Fragment, groupsOf, pupilsOf } from '#services/pupil_scope'
@@ -199,6 +200,15 @@ async function isHeadTeacher(personId: string, day: string, client: QueryClientC
   return rows.length > 0
 }
 
+/**
+ * A person has a full access to a child on the day
+ */
+async function hasChild(personId: string, day: string, client: QueryClientContract) {
+  const { sql, bindings } = pupilsOf(justifyingGrant(personId), day)
+  const { rows } = await client.rawQuery(`${sql} limit 1`, bindings as any)
+  return rows.length > 0
+}
+
 export default class RightsService {
   async load(
     personId: string,
@@ -211,6 +221,8 @@ export default class RightsService {
     const own = grantsOf(personId, held, enabled)
     if (roles.includes('teacher') && (await isHeadTeacher(personId, day, client)))
       own.push(headTeacherGrant(personId))
+    if (roles.includes('guardian') && (await hasChild(personId, day, client)))
+      own.push(justifyingGrant(personId))
     const lent = held.some(isWork) ? await this.loansTo(personId, day, enabled, client) : []
 
     const strictestRoles = [...roles, ...lent.flatMap((loan) => loan.roles)]

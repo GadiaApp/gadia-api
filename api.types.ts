@@ -83,16 +83,38 @@ export interface Api {
     }
     response: null
   }
+  'absence_statements.index': {
+    method: 'GET'
+    url: '/api/absences/:id/statements'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      statements: Array<{
+        author: { id: string; firstName: string; lastName: string }
+        reasonId: string | null
+        reason: string | null
+        text: string | null
+        hasFile: boolean
+        sentAt: string
+        startsOn: string
+        startMinute: number
+        endsOn: string
+        endMinute: number
+        id: string
+      }>
+    }
+  }
   'absences.change_teacher': {
     method: 'PATCH'
     url: '/api/teacher-absences/:id'
     params: { id: string | number }
     query: {}
     body: {
-      startsOn: string
+      endMinute: number | string
       startMinute: number | string
       endsOn: string
-      endMinute: number | string
+      startsOn: string
     }
     response: null
   }
@@ -103,10 +125,10 @@ export interface Api {
     query: {}
     body: {
       isUrgent?: boolean | number | string | null
-      startsOn: string
+      endMinute: number | string
       startMinute: number | string
       endsOn: string
-      endMinute: number | string
+      startsOn: string
       groupId: string
     }
     response: { id: string }
@@ -118,10 +140,10 @@ export interface Api {
     query: {}
     body: {
       reason?: string | null
-      startsOn: string
+      endMinute: number | string
       startMinute: number | string
       endsOn: string
-      endMinute: number | string
+      startsOn: string
       teacherId: string
     }
     response: { id: string }
@@ -133,10 +155,10 @@ export interface Api {
     query: {}
     body: {
       isUrgent?: boolean | number | string | null
-      startsOn: string
+      endMinute: number | string
       startMinute: number | string
       endsOn: string
-      endMinute: number | string
+      startsOn: string
       groupId: string
     }
     response: {
@@ -243,6 +265,8 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.follow'
+            | 'absence.justify'
             | 'absence.reason'
             | 'alert.end'
             | 'alert.manage'
@@ -293,9 +317,9 @@ export interface Api {
     query: {}
     body: {
       name: string
+      text: string | null
       minutes: number | string | null
       heading: string
-      text: string | null
       icon:
         | 'check-circle'
         | 'cloud-warning'
@@ -480,10 +504,10 @@ export interface Api {
     query: {}
     body: {
       name: string
-      minutes: number | string | null
       version: number | string
-      heading: string
       text: string | null
+      minutes: number | string | null
+      heading: string
       icon:
         | 'check-circle'
         | 'cloud-warning'
@@ -561,6 +585,7 @@ export interface Api {
           version: number
           reasonId: string | null
           familyState: 'asked' | 'justified' | 'none'
+          familyMessage: string | null
           schoolState: 'accepted' | 'open' | 'refused'
           comment: string | null
           isToReview: boolean
@@ -572,6 +597,10 @@ export interface Api {
         endMinute: number
         isOver: boolean
         isJustified: boolean
+      }>
+      announced: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        periods: Array<{ startsOn: string; startMinute: number; endsOn: string; endMinute: number }>
       }>
       lates: Array<{
         pupil: { className: string | null; id: string; firstName: string; lastName: string }
@@ -661,6 +690,7 @@ export interface Api {
           version: number
           reasonId: string | null
           familyState: 'asked' | 'justified' | 'none'
+          familyMessage: string | null
           schoolState: 'accepted' | 'open' | 'refused'
           comment: string | null
           isToReview: boolean
@@ -672,6 +702,19 @@ export interface Api {
         endMinute: number
         isOver: boolean
         isJustified: boolean
+      }>
+      statements: Array<{
+        author: { id: string; firstName: string; lastName: string }
+        reasonId: string | null
+        reason: string | null
+        text: string | null
+        hasFile: boolean
+        sentAt: string
+        startsOn: string
+        startMinute: number
+        endsOn: string
+        endMinute: number
+        id: string
       }>
       lates: Array<{
         lesson: {
@@ -1085,8 +1128,8 @@ export interface Api {
     body: {
       name: string
       kind: 'bridge' | 'holidays' | 'public_holiday'
-      startsOn: string
       endsOn: string
+      startsOn: string
     }
     response: { id: string }
   }
@@ -1099,8 +1142,8 @@ export interface Api {
       closures: Array<{
         name: string
         kind: 'bridge' | 'holidays' | 'public_holiday'
-        startsOn: string
         endsOn: string
+        startsOn: string
       }>
     }
     response: { added: number }
@@ -1171,8 +1214,8 @@ export interface Api {
     body: {
       name?: string | null
       kind?: 'bridge' | 'holidays' | 'public_holiday' | null
-      startsOn?: string | null
       endsOn?: string | null
+      startsOn?: string | null
     }
     response: null
   }
@@ -1186,8 +1229,8 @@ export interface Api {
       subjectId: string
       teachers: Array<{
         id?: string | null
-        startsOn?: string | null
         endsOn?: string | null
+        startsOn?: string | null
         teacherId: string
       }>
       groupIds: Array<string>
@@ -1260,14 +1303,14 @@ export interface Api {
     query: {}
     body: {
       weeklyMinutes?: number | string | null
+      version: number | string
       subjectId: string
       teachers: Array<{
         id?: string | null
-        startsOn?: string | null
         endsOn?: string | null
+        startsOn?: string | null
         teacherId: string
       }>
-      version: number | string
       groupIds: Array<string>
     }
     response: null
@@ -1277,7 +1320,7 @@ export interface Api {
     url: '/api/occurrences/:id/cancellation'
     params: { id: string | number }
     query: {}
-    body: { isUrgent: boolean | number | string; version: number | string }
+    body: { version: number | string; isUrgent: boolean | number | string }
     response: null
   }
   'day_changes.change_rooms': {
@@ -1285,7 +1328,7 @@ export interface Api {
     url: '/api/occurrences/:id/rooms'
     params: { id: string | number }
     query: {}
-    body: { isUrgent: boolean | number | string; version: number | string; roomIds: Array<string> }
+    body: { version: number | string; isUrgent: boolean | number | string; roomIds: Array<string> }
     response: null
   }
   'day_changes.exchange': {
@@ -1294,8 +1337,8 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      isUrgent: boolean | number | string
       version: number | string
+      isUrgent: boolean | number | string
       other: { id: string; version: number | string }
     }
     response: null
@@ -1309,8 +1352,8 @@ export interface Api {
       roomIds?: Array<string> | null
       day: string
       startMinute: number | string
-      isUrgent: boolean | number | string
       version: number | string
+      isUrgent: boolean | number | string
     }
     response: null
   }
@@ -1336,7 +1379,7 @@ export interface Api {
     url: '/api/occurrences/:id/restore'
     params: { id: string | number }
     query: {}
-    body: { isUrgent: boolean | number | string; version: number | string }
+    body: { version: number | string; isUrgent: boolean | number | string }
     response: null
   }
   'day_changes.substitute': {
@@ -1345,9 +1388,9 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      version: number | string
       isUrgent: boolean | number | string
       teacherId: string
-      version: number | string
       absentId: string | null
     }
     response: null
@@ -1496,6 +1539,8 @@ export interface Api {
     body: {}
     response: {
       lendable: Array<
+        | 'absence.follow'
+        | 'absence.justify'
         | 'absence.reason'
         | 'alert.end'
         | 'alert.manage'
@@ -1531,6 +1576,8 @@ export interface Api {
         id: string
         person: { id: string; firstName: string; lastName: string }
         actions: Array<
+          | 'absence.follow'
+          | 'absence.justify'
           | 'absence.reason'
           | 'alert.end'
           | 'alert.manage'
@@ -1569,6 +1616,8 @@ export interface Api {
         id: string
         person: { id: string; firstName: string; lastName: string }
         actions: Array<
+          | 'absence.follow'
+          | 'absence.justify'
           | 'absence.reason'
           | 'alert.end'
           | 'alert.manage'
@@ -1615,6 +1664,8 @@ export interface Api {
       from: string
       borrowerId: string
       actions: Array<
+        | 'absence.follow'
+        | 'absence.justify'
         | 'absence.reason'
         | 'alert.end'
         | 'alert.manage'
@@ -1908,10 +1959,10 @@ export interface Api {
     params: {}
     query: {}
     body: {
-      startsOn: string | null
+      endMinute: number | string | null
       startMinute: number | string | null
       endsOn: string | null
-      endMinute: number | string | null
+      startsOn: string | null
       text: string
       displayIds: Array<string>
       place: 'header' | 'page' | 'urgent'
@@ -2126,10 +2177,10 @@ export interface Api {
             | 'room_lessons'
           settings: {
             until?: string | null
+            text?: string | null
             hours?: number | string | null
             siteId?: string | null
             heading?: string | null
-            text?: string | null
             showsTeachers?: boolean | number | string | null
             roomIds?: Array<string> | null
             span?: 'today' | 'week' | null
@@ -2414,10 +2465,10 @@ export interface Api {
             | 'room_lessons'
           settings: {
             until?: string | null
+            text?: string | null
             hours?: number | string | null
             siteId?: string | null
             heading?: string | null
-            text?: string | null
             showsTeachers?: boolean | number | string | null
             roomIds?: Array<string> | null
             span?: 'today' | 'week' | null
@@ -2554,8 +2605,8 @@ export interface Api {
     query: {
       kind?: 'guardian' | 'pupil' | 'staff' | null
       search?: string | null
-      groupId?: string | null
       nationalNumber?: boolean | number | string | null
+      groupId?: string | null
       status?: 'active' | 'disabled' | 'none' | 'pending' | null
       contacts?: boolean | number | string | null
       toActivateFor?: string | null
@@ -2574,6 +2625,100 @@ export interface Api {
     }
     body: {}
     response: { fileName: string; content: string }
+  }
+  'family_attendance.attach': {
+    method: 'PUT'
+    url: '/api/family/statements/:id/file'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'family_attendance.create': {
+    method: 'POST'
+    url: '/api/family/pupils/:id/statements'
+    params: { id: string | number }
+    query: {}
+    body: {
+      reasonId?: string | null
+      text?: string | null
+      endMinute: number | string
+      startMinute: number | string
+      endsOn: string
+      startsOn: string
+    }
+    response: { id: string }
+  }
+  'family_attendance.index': {
+    method: 'GET'
+    url: '/api/family/attendance'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      readAt: string
+      children: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        canJustify: boolean
+        absences: Array<{
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          isOver: boolean
+          state: 'accepted' | 'asked' | 'justified' | 'none' | 'open' | 'refused'
+          reason: string | null
+          message: string | null
+        }>
+        lates: Array<{
+          lesson: {
+            id: string
+            date: string
+            startMinute: number
+            endMinute: number
+            subject: { id: string; name: string; shortName: string; colour: number }
+          }
+          minutes: number
+        }>
+        announced: Array<{
+          startsOn: string
+          startMinute: number
+          endsOn: string
+          endMinute: number
+        }>
+        statements: Array<{
+          canWithdraw: boolean
+          reasonId: string | null
+          reason: string | null
+          text: string | null
+          hasFile: boolean
+          sentAt: string
+          startsOn: string
+          startMinute: number
+          endsOn: string
+          endMinute: number
+          id: string
+        }>
+      }>
+      from: string
+      to: string
+    }
+  }
+  'family_attendance.reasons': {
+    method: 'GET'
+    url: '/api/family/absence-reasons'
+    params: {}
+    query: {}
+    body: {}
+    response: { reasons: Array<{ id: string; name: string }> }
+  }
+  'family_attendance.withdraw': {
+    method: 'DELETE'
+    url: '/api/family/statements/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
   }
   'groups.choose_head_teachers': {
     method: 'PUT'
@@ -3527,6 +3672,8 @@ export interface Api {
       before?: string | null
       personId?: string | null
       action?:
+        | 'absence.follow'
+        | 'absence.justify'
         | 'absence.reason'
         | 'alert.end'
         | 'alert.manage'
@@ -3564,6 +3711,8 @@ export interface Api {
       accesses: Array<{
         id: string
         action:
+          | 'absence.follow'
+          | 'absence.justify'
           | 'absence.reason'
           | 'alert.end'
           | 'alert.manage'
@@ -3966,6 +4115,8 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.follow'
+            | 'absence.justify'
             | 'absence.reason'
             | 'alert.end'
             | 'alert.manage'
@@ -4256,6 +4407,7 @@ export interface Api {
       comment?: string | null
       familyState?: 'asked' | 'justified' | 'none' | null
       schoolState?: 'accepted' | 'open' | 'refused' | null
+      familyMessage?: string | null
       reasonId?: string | null
       absences: Array<{ id: string; version: number | string }>
     }
@@ -4527,6 +4679,7 @@ export interface Api {
       isWhole: boolean
       pupils: Array<{
         joinedOn: string | null
+        isAnnounced: boolean
         absentSince: number | null
         isRelative: boolean
         attendance: {
@@ -5051,8 +5204,8 @@ export interface Api {
       version: number
       slots: Array<{
         weekday: number
-        startMinute: number
         endMinute: number
+        startMinute: number
         countedMinutes: number
         hasBreakAfter: boolean
       }>
@@ -5068,8 +5221,8 @@ export interface Api {
       version: number | string
       slots: Array<{
         weekday: number | string
-        startMinute: number | string
         endMinute: number | string
+        startMinute: number | string
         countedMinutes: number | string
         hasBreakAfter: boolean | number | string
       }>
@@ -5081,7 +5234,7 @@ export interface Api {
     url: '/api/years/:id/weeks'
     params: { id: string | number }
     query: {}
-    body: { weeks: Array<{ kind: 'a' | 'b'; monday: string }>; version: number | string }
+    body: { version: number | string; weeks: Array<{ kind: 'a' | 'b'; monday: string }> }
     response: null
   }
   'school_hours.weeks': {
@@ -5100,7 +5253,7 @@ export interface Api {
     url: '/api/years'
     params: {}
     query: {}
-    body: { name: string; startsOn: string; endsOn: string }
+    body: { name: string; endsOn: string; startsOn: string }
     response: { id: string }
   }
   'school_years.index': {
@@ -5158,7 +5311,7 @@ export interface Api {
     url: '/api/years/:id'
     params: { id: string | number }
     query: {}
-    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
+    body: { name?: string | null; endsOn?: string | null; startsOn?: string | null }
     response: null
   }
   'second_step.enter': {
@@ -5178,6 +5331,8 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.follow'
+            | 'absence.justify'
             | 'absence.reason'
             | 'alert.end'
             | 'alert.manage'
@@ -5230,6 +5385,8 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.follow'
+            | 'absence.justify'
             | 'absence.reason'
             | 'alert.end'
             | 'alert.manage'
@@ -5282,6 +5439,8 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.follow'
+            | 'absence.justify'
             | 'absence.reason'
             | 'alert.end'
             | 'alert.manage'
@@ -5600,7 +5759,7 @@ export interface Api {
     query: {}
     body: {
       name: string
-      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
+      terms: Array<{ id?: string | null; name: string; endsOn: string; startsOn: string }>
       levelIds: Array<string>
     }
     response: { id: string }
@@ -5621,7 +5780,7 @@ export interface Api {
     body: {
       name: string
       version: number | string
-      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
+      terms: Array<{ id?: string | null; name: string; endsOn: string; startsOn: string }>
       levelIds: Array<string>
     }
     response: null
@@ -5704,14 +5863,14 @@ export interface Api {
     query: {}
     body: {
       kind: 'group' | 'room' | 'teacher'
+      version: number | string
       hours: Array<{
         weekday: number | string
-        startMinute: number | string
         endMinute: number | string
+        startMinute: number | string
         weeks: 'a' | 'all' | 'b'
         isRequired: boolean | number | string
       }>
-      version: number | string
       targetIds: Array<string>
     }
     response: { version: number }
@@ -5748,8 +5907,8 @@ export interface Api {
     body: {
       version: number | string
       lunch: {
-        startMinute: number | string
         endMinute: number | string
+        startMinute: number | string
         isRequired: boolean | number | string
         freeMinutes: number | string
       } | null
@@ -5785,7 +5944,7 @@ export interface Api {
     url: '/api/years/:id/timetables'
     params: { id: string | number }
     query: {}
-    body: { startsOn?: string | null; endsOn?: string | null; fromId?: string | null; name: string }
+    body: { endsOn?: string | null; startsOn?: string | null; fromId?: string | null; name: string }
     response: { id: string }
   }
   'timetables.index': {
@@ -5822,8 +5981,8 @@ export interface Api {
     query: {}
     body: {
       name?: string | null
-      startsOn?: string | null
       endsOn?: string | null
+      startsOn?: string | null
       version: number | string
     }
     response: null

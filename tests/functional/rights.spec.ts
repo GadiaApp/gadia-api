@@ -47,16 +47,20 @@ test.group('Rights | table', (group) => {
   const ALL = ['Léa', 'Nina', 'Oscar', 'Paul']
   const TABLE: Record<string, Partial<Record<Action, string[] | true>>> = {
     'pupil': {
+      'absence.follow': ['Oscar'],
       'pupil.identity': ['Oscar'],
       'pupil.record': ['Oscar'],
       'pupil.timetable': ['Oscar'],
     },
     'guardian (full)': {
+      'absence.follow': ['Oscar'],
+      'absence.justify': ['Oscar'],
       'pupil.identity': ['Oscar'],
       'pupil.record': ['Oscar'],
       'pupil.timetable': ['Oscar'],
     },
     'guardian (follow)': {
+      'absence.follow': ['Oscar'],
       'pupil.identity': ['Oscar'],
       'pupil.record': ['Oscar'],
       'pupil.timetable': ['Oscar'],

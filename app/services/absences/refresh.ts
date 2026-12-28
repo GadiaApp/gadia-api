@@ -83,9 +83,16 @@ async function write(
 }
 
 /**
- * The second part of an absence that was cut keeps who had handled it
+ * The second part of an absence that was cut keeps who had handled it, and what the family was
+ * asked
  */
 function authorOf(known: Absence[], isCopy: boolean) {
   const handled = isCopy ? known.find(({ handledBy }) => handledBy !== null) : undefined
-  return { handledBy: handled?.handledBy ?? null, handledAt: handled?.handledAt ?? null }
+  const asked = isCopy ? known.find(({ familyState }) => familyState === 'asked') : undefined
+  return {
+    handledBy: handled?.handledBy ?? null,
+    handledAt: handled?.handledAt ?? null,
+    familyMessage: asked?.familyMessage ?? null,
+    askedAt: asked?.askedAt ?? null,
+  }
 }

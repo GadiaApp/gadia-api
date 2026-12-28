@@ -57,9 +57,9 @@ const SUBSTITUTED_GROUPS = `select og.group_id from ${SUBSTITUTE}
 
 /**
  * Lists the pupils that a right applies to. This is the only definition of the
- * scopes: it filters the lists, and decides on each pupil. A family only reads:
- * after a departure, no right to write may use its scopes. Somebody who gives one
- * lesson has no use for the addresses of the guardians.
+ * scopes: it filters the lists, and decides on each pupil. A family still reads after
+ * a departure: a right to write that uses its scopes has to check the enrolment too, as
+ * "absence.justify" does. Somebody who gives one lesson has no use for the addresses of the guardians.
  */
 export function pupilsOf({ action, scope, personId }: Grant, day: string): Fragment {
   switch (scope.kind) {
