@@ -15,6 +15,7 @@ import { schoolTime } from '#services/calendar'
 import { listLetters } from '#services/letters/letter_list'
 import FamilyService from '#services/family_service'
 import type { Rights } from '#services/rights_service'
+import { readLeaveRules } from '#services/study/leave_rules'
 
 export const describeLate = ({ lesson, lateMinutes }: NotedPupil) => ({
   lesson,
@@ -84,6 +85,7 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
       })),
       exemptions: await listExemptions(pupilId, days.from, client),
       subjects: await listSubjectsOf(pupilId, days.to, client),
+      leave: (await readLeaveRules([pupilId], days.to, client))(pupilId),
       letters: await listLetters(pupilId, days.from, client),
     },
   }

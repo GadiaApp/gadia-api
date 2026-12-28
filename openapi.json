@@ -1529,6 +1529,7 @@
                                   "attendance.day",
                                   "attendance.handle",
                                   "attendance.settings",
+                                  "attendance.study",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -4182,6 +4183,22 @@
                             "required": ["id", "name"]
                           }
                         },
+                        "leave": {
+                          "type": "object",
+                          "properties": {
+                            "regime": {
+                              "type": "string",
+                              "enum": ["boarder", "external", "half_board", null],
+                              "nullable": true
+                            },
+                            "permission": {
+                              "type": "string",
+                              "enum": ["actual", "never", "usual", null],
+                              "nullable": true
+                            }
+                          },
+                          "required": ["regime", "permission"]
+                        },
                         "letters": {
                           "type": "array",
                           "items": {
@@ -4255,6 +4272,7 @@
                         "months",
                         "exemptions",
                         "subjects",
+                        "leave",
                         "letters",
                         "from",
                         "to",
@@ -8888,6 +8906,7 @@
                               "attendance.day",
                               "attendance.handle",
                               "attendance.settings",
+                              "attendance.study",
                               "class.manage",
                               "display.manage",
                               "display.write",
@@ -8951,6 +8970,7 @@
                                     "attendance.day",
                                     "attendance.handle",
                                     "attendance.settings",
+                                    "attendance.study",
                                     "class.manage",
                                     "display.manage",
                                     "display.write",
@@ -9024,6 +9044,7 @@
                                     "attendance.day",
                                     "attendance.handle",
                                     "attendance.settings",
+                                    "attendance.study",
                                     "class.manage",
                                     "display.manage",
                                     "display.write",
@@ -9116,6 +9137,7 @@
                         "attendance.day",
                         "attendance.handle",
                         "attendance.settings",
+                        "attendance.study",
                         "class.manage",
                         "display.manage",
                         "display.write",
@@ -14111,6 +14133,22 @@
                               "canJustify": {
                                 "type": "boolean"
                               },
+                              "leave": {
+                                "type": "object",
+                                "properties": {
+                                  "regime": {
+                                    "type": "string",
+                                    "enum": ["boarder", "external", "half_board", null],
+                                    "nullable": true
+                                  },
+                                  "permission": {
+                                    "type": "string",
+                                    "enum": ["actual", "never", "usual", null],
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["regime", "permission"]
+                              },
                               "absences": {
                                 "type": "array",
                                 "items": {
@@ -14345,6 +14383,7 @@
                             "required": [
                               "pupil",
                               "canJustify",
+                              "leave",
                               "absences",
                               "lates",
                               "announced",
@@ -20499,6 +20538,7 @@
                 "attendance.day",
                 "attendance.handle",
                 "attendance.settings",
+                "attendance.study",
                 "class.manage",
                 "display.manage",
                 "display.write",
@@ -20566,6 +20606,7 @@
                                   "attendance.day",
                                   "attendance.handle",
                                   "attendance.settings",
+                                  "attendance.study",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -22238,6 +22279,7 @@
                                   "attendance.day",
                                   "attendance.handle",
                                   "attendance.settings",
+                                  "attendance.study",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -30917,6 +30959,7 @@
                                   "attendance.day",
                                   "attendance.handle",
                                   "attendance.settings",
+                                  "attendance.study",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -31069,6 +31112,7 @@
                                   "attendance.day",
                                   "attendance.handle",
                                   "attendance.settings",
+                                  "attendance.study",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -31245,6 +31289,7 @@
                                   "attendance.day",
                                   "attendance.handle",
                                   "attendance.settings",
+                                  "attendance.study",
                                   "class.manage",
                                   "display.manage",
                                   "display.write",
@@ -32186,6 +32231,650 @@
                         },
                         "required": ["id", "role", "startsOn", "endsOn", "levels", "person"]
                       }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/leave-rules": {
+      "put": {
+        "operationId": "study.change_rules",
+        "summary": "study.change_rules",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["study"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "regime": {
+                    "type": "string",
+                    "enum": ["boarder", "external", "half_board", null],
+                    "nullable": true
+                  },
+                  "permission": {
+                    "type": "string",
+                    "enum": ["actual", "never", "usual", null],
+                    "nullable": true
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["pupilIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/study/{day}": {
+      "get": {
+        "operationId": "study.day",
+        "summary": "study.day",
+        "description": "Needs the right \"attendance.study,attendance.correct\".",
+        "tags": ["study"],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "day": {
+                          "type": "string"
+                        },
+                        "minute": {
+                          "type": "number"
+                        },
+                        "slots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "expected": {
+                                "type": "number"
+                              },
+                              "calls": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "place": {
+                                      "type": "string",
+                                      "enum": ["library", "study"]
+                                    },
+                                    "present": {
+                                      "type": "number"
+                                    },
+                                    "absent": {
+                                      "type": "number"
+                                    },
+                                    "updatedAt": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["place", "present", "absent", "updatedAt"]
+                                }
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["expected", "calls", "startMinute", "endMinute"]
+                          }
+                        }
+                      },
+                      "required": ["day", "minute", "slots"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gate": {
+      "get": {
+        "operationId": "study.gate",
+        "summary": "study.gate",
+        "description": "Needs the right \"attendance.study\".",
+        "tags": ["study"],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "day": {
+                          "type": "string"
+                        },
+                        "minute": {
+                          "type": "number"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        },
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              },
+                              "answer": {
+                                "type": "string",
+                                "enum": ["ask", "leave", "stay"]
+                              }
+                            },
+                            "required": ["pupil", "answer"]
+                          }
+                        }
+                      },
+                      "required": ["day", "minute", "hasMore", "pupils"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/leave-rules": {
+      "get": {
+        "operationId": "study.rules",
+        "summary": "study.rules",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["study"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "isRelative": {
+                                "type": "boolean"
+                              },
+                              "regime": {
+                                "type": "string",
+                                "enum": ["boarder", "external", "half_board", null],
+                                "nullable": true
+                              },
+                              "permission": {
+                                "type": "string",
+                                "enum": ["actual", "never", "usual", null],
+                                "nullable": true
+                              },
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              }
+                            },
+                            "required": ["isRelative", "regime", "permission", "pupil"]
+                          }
+                        }
+                      },
+                      "required": ["pupils"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/study/{day}/{startMinute}/{endMinute}/{place}": {
+      "get": {
+        "operationId": "study.show",
+        "summary": "study.show",
+        "description": "Needs the right \"attendance.study,attendance.correct\".",
+        "tags": ["study"],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startMinute",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endMinute",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "place",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        },
+                        "canWrite": {
+                          "type": "boolean"
+                        },
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              },
+                              "isPresent": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "isExpected": {
+                                "type": "boolean"
+                              },
+                              "isAnnounced": {
+                                "type": "boolean"
+                              },
+                              "isElsewhere": {
+                                "type": "boolean"
+                              },
+                              "isAway": {
+                                "type": "boolean"
+                              },
+                              "isRelative": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "pupil",
+                              "isPresent",
+                              "isExpected",
+                              "isAnnounced",
+                              "isElsewhere",
+                              "isAway",
+                              "isRelative"
+                            ]
+                          }
+                        },
+                        "day": {
+                          "type": "string"
+                        },
+                        "place": {
+                          "type": "string",
+                          "enum": ["library", "study"]
+                        },
+                        "startMinute": {
+                          "type": "number"
+                        },
+                        "endMinute": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "canWrite",
+                        "pupils",
+                        "day",
+                        "place",
+                        "startMinute",
+                        "endMinute"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "study.write",
+        "summary": "study.write",
+        "description": "Needs the right \"attendance.study,attendance.correct\".",
+        "tags": ["study"],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startMinute",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endMinute",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "place",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "present": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "absent": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["version", "present", "absent"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]

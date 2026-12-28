@@ -277,6 +277,7 @@ export interface Api {
             | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
+            | 'attendance.study'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -758,6 +759,10 @@ export interface Api {
         mustAttend: boolean
       }>
       subjects: Array<{ id: string; name: string }>
+      leave: {
+        regime: 'boarder' | 'external' | 'half_board' | null
+        permission: 'actual' | 'never' | 'usual' | null
+      }
       letters: Array<{
         recipients: Array<string>
         by: { id: string; firstName: string; lastName: string }
@@ -1597,6 +1602,7 @@ export interface Api {
         | 'attendance.day'
         | 'attendance.handle'
         | 'attendance.settings'
+        | 'attendance.study'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -1634,6 +1640,7 @@ export interface Api {
           | 'attendance.day'
           | 'attendance.handle'
           | 'attendance.settings'
+          | 'attendance.study'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -1674,6 +1681,7 @@ export interface Api {
           | 'attendance.day'
           | 'attendance.handle'
           | 'attendance.settings'
+          | 'attendance.study'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -1722,6 +1730,7 @@ export interface Api {
         | 'attendance.day'
         | 'attendance.handle'
         | 'attendance.settings'
+        | 'attendance.study'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -2722,6 +2731,10 @@ export interface Api {
       children: Array<{
         pupil: { className: string | null; id: string; firstName: string; lastName: string }
         canJustify: boolean
+        leave: {
+          regime: 'boarder' | 'external' | 'half_board' | null
+          permission: 'actual' | 'never' | 'usual' | null
+        }
         absences: Array<{
           id: string
           date: string
@@ -3890,6 +3903,7 @@ export interface Api {
         | 'attendance.day'
         | 'attendance.handle'
         | 'attendance.settings'
+        | 'attendance.study'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -3929,6 +3943,7 @@ export interface Api {
           | 'attendance.day'
           | 'attendance.handle'
           | 'attendance.settings'
+          | 'attendance.study'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -4335,6 +4350,7 @@ export interface Api {
             | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
+            | 'attendance.study'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -5665,6 +5681,7 @@ export interface Api {
             | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
+            | 'attendance.study'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -5719,6 +5736,7 @@ export interface Api {
             | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
+            | 'attendance.study'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -5773,6 +5791,7 @@ export interface Api {
             | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
+            | 'attendance.study'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -5968,6 +5987,113 @@ export interface Api {
         lastName: string
       }
     }>
+  }
+  'study.change_rules': {
+    method: 'PUT'
+    url: '/api/leave-rules'
+    params: {}
+    query: {}
+    body: {
+      regime?: 'boarder' | 'external' | 'half_board' | null
+      permission?: 'actual' | 'never' | 'usual' | null
+      pupilIds: Array<string>
+    }
+    response: null
+  }
+  'study.day': {
+    method: 'GET'
+    url: '/api/study/:day'
+    params: { day: string | number }
+    query: {}
+    body: {}
+    response: {
+      day: string
+      minute: number
+      slots: Array<{
+        expected: number
+        calls: Array<{
+          place: 'library' | 'study'
+          present: number
+          absent: number
+          updatedAt: string
+        }>
+        startMinute: number
+        endMinute: number
+      }>
+    }
+  }
+  'study.gate': {
+    method: 'GET'
+    url: '/api/gate'
+    params: {}
+    query: { name: string }
+    body: {}
+    response: {
+      day: string
+      minute: number
+      hasMore: boolean
+      pupils: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        answer: 'ask' | 'leave' | 'stay'
+      }>
+    }
+  }
+  'study.rules': {
+    method: 'GET'
+    url: '/api/groups/:id/leave-rules'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      pupils: Array<{
+        isRelative: boolean
+        regime: 'boarder' | 'external' | 'half_board' | null
+        permission: 'actual' | 'never' | 'usual' | null
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+      }>
+    }
+  }
+  'study.show': {
+    method: 'GET'
+    url: '/api/study/:day/:startMinute/:endMinute/:place'
+    params: {
+      day: string | number
+      startMinute: string | number
+      endMinute: string | number
+      place: string | number
+    }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      canWrite: boolean
+      pupils: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        isPresent: boolean | null
+        isExpected: boolean
+        isAnnounced: boolean
+        isElsewhere: boolean
+        isAway: boolean
+        isRelative: boolean
+      }>
+      day: string
+      place: 'library' | 'study'
+      startMinute: number
+      endMinute: number
+    }
+  }
+  'study.write': {
+    method: 'PUT'
+    url: '/api/study/:day/:startMinute/:endMinute/:place'
+    params: {
+      day: string | number
+      startMinute: string | number
+      endMinute: string | number
+      place: string | number
+    }
+    query: {}
+    body: { version: number | string; present: Array<string>; absent: Array<string> }
+    response: null
   }
   'subject_teachers.index': {
     method: 'GET'

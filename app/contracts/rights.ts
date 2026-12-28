@@ -23,6 +23,7 @@ import type { GuardianAccess } from '#models/guardianship'
  * - attendance.handle: say why pupils were away, and accept or refuse it
  * - absence.follow: absences of one's children, or one's own
  * - absence.justify: announce and explain the absences of a child
+ * - attendance.study: call the pupils without a lesson, and tell who can go out
  * - attendance.settings: reasons of the absences
  * - display.manage: link the information displays, and choose what they show
  * - display.write: messages of the displays, urgent ones too
@@ -55,6 +56,7 @@ export const ACTIONS = [
   'attendance.day',
   'attendance.class',
   'attendance.handle',
+  'attendance.study',
   'attendance.settings',
   'absence.follow',
   'absence.justify',
@@ -124,6 +126,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.view',
     'pupil.timetable',
     'attendance.day',
+    'attendance.study',
   ],
   school_life: [
     'pupil.identity',
@@ -140,6 +143,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'attendance.correct',
     'attendance.day',
     'attendance.handle',
+    'attendance.study',
     'display.write',
     'alert.start',
   ],
@@ -165,6 +169,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'attendance.correct',
     'attendance.day',
     'attendance.handle',
+    'attendance.study',
     'attendance.settings',
     'display.manage',
     'display.write',
@@ -226,6 +231,11 @@ export const isLendable = (action: Action) => !NEVER_LENT.includes(action)
 export const isReadingLogged = (action: Action) =>
   action !== 'structure.view' && action !== 'timetable.view'
 
+/**
+ * A study period has pupils of all the levels
+ */
+const EVERYBODY: Scope = { kind: 'school', levelIds: null }
+
 function scopeOf({ role, levelIds }: HeldRole): Scope {
   if (role === 'pupil') return { kind: 'self' }
   if (role === 'guardian') return { kind: 'children', access: ['full', 'follow'] }
@@ -243,7 +253,11 @@ export function grantsOf(personId: string, roles: HeldRole[], enabled: Set<Right
       actions.push('pupil.guardians')
     }
     const scope = scopeOf(held)
-    return actions.map((action) => ({ action, scope, role: held.role, personId, lentBy: null }))
+    return actions.map((action) => ({
+      action,
+      scope: action === 'attendance.study' ? EVERYBODY : scope,
+      ...{ role: held.role, personId, lentBy: null },
+    }))
   })
 }
 

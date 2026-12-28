@@ -12,6 +12,7 @@ import { schoolTime } from '#services/calendar'
 import { groupBy } from '#services/group_by'
 import { byName } from '#services/names'
 import type { Rights } from '#services/rights_service'
+import { readLeaveRules } from '#services/study/leave_rules'
 
 interface Seen {
   statements: AbsenceStatement[]
@@ -68,6 +69,7 @@ export async function readFamilyBoard(rights: Rights, client: QueryClientContrac
   const noted = await listNoted(days, ids, client)
   const lates = noted.filter(isLate).reverse()
   const names = await namePupils(ids, day, client)
+  const leaveOf = await readLeaveRules(ids, day, client)
 
   const absencesOf = groupBy(absences, ({ pupilId }) => pupilId)
   const statementsOf = groupBy(statements, ({ pupilId }) => pupilId)
@@ -83,6 +85,7 @@ export async function readFamilyBoard(rights: Rights, client: QueryClientContrac
     return {
       pupil: names.get(id)!,
       canJustify,
+      leave: leaveOf(id),
       absences: away.map((row) =>
         describeForFamily(row, { statements: said, noted, reasons, canJustify })
       ),

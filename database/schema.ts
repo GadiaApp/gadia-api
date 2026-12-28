@@ -932,6 +932,29 @@ export class ImportSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class LeaveRuleSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'endsOn', 'id', 'permission', 'pupilId', 'regime', 'startsOn', 'updatedAt'] as const
+  $columns = LeaveRuleSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @dayColumn()
+  declare endsOn: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare permission: string | null
+  @column()
+  declare pupilId: string
+  @column()
+  declare regime: string | null
+  @dayColumn()
+  declare startsOn: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class LessonLinkSchema extends UuidModel {
   static $columns = ['createdAt', 'id', 'isRequired', 'kind', 'timetableId', 'updatedAt'] as const
   $columns = LessonLinkSchema.$columns
@@ -1453,6 +1476,48 @@ export class StoredFileSchema extends BaseModel {
   declare sha256: string
   @column()
   declare size: bigint | number
+}
+
+export class StudyAttendanceSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'isPresent', 'notedBy', 'pupilId', 'studyCallId', 'updatedAt'] as const
+  $columns = StudyAttendanceSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isPresent: boolean
+  @column()
+  declare notedBy: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare studyCallId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class StudyCallSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'endMinute', 'heldOn', 'id', 'place', 'startMinute', 'updatedAt', 'version'] as const
+  $columns = StudyCallSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endMinute: number
+  @dayColumn()
+  declare heldOn: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare place: string
+  @column()
+  declare startMinute: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
 }
 
 export class SubjectGapSchema extends UuidModel {

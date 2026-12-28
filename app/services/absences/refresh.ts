@@ -14,7 +14,12 @@ const NOTED = `
     join roll_calls r on r.id = a.roll_call_id
     join occurrences o on o.id = r.occurrence_id
   where a.pupil_id = any(:pupils) and o.held_on = :day and not o.is_cancelled
-    and not (a.state = 'absent' and ${isExempted('a.pupil_id')})`
+    and not (a.state = 'absent' and ${isExempted('a.pupil_id')})
+  union all
+  select a.pupil_id, c.id, c.start_minute, c.end_minute,
+    case when a.is_present then 'there' else 'absent' end
+  from study_attendances a join study_calls c on c.id = a.study_call_id
+  where a.pupil_id = any(:pupils) and c.held_on = :day`
 
 const describe = (row: Absence, isWarned: boolean): KnownAbsence => {
   const { id, startMinute, endMinute, isOver, isToReview, voidedAt } = row
