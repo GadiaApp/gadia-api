@@ -114,9 +114,10 @@ function readMoves(week: Week, lessonIds: string[], placed: FoundPlace[]) {
  */
 export const repairDay = oneAtATime(
   async (client, { day, lessonIds, scope }: DayRepair, rights: Rights) => {
+    const read = (isOld: boolean) => readWeek(day, lessonIds, rights, db.connection(), isOld)
+    const known = await read(false)
     const capabilities = await client.readCapabilities()
-    const isOld = isOldSolver(capabilities)
-    const week = await readWeek(day, lessonIds, rights, db.connection(), isOld)
+    const week = isOldSolver(capabilities) ? await read(true) : known
     const { problem, names, currentTimetable, pastSlots } = week
     const question = { problem, names, currentTimetable, pastSlots, scope }
     const found = await search(client, capabilities, question)
