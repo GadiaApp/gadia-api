@@ -126,3 +126,15 @@ export class DocumentsFull extends Exception {
   static code = 'E_DOCUMENTS_FULL'
   static message = 'This person has already sent too many documents'
 }
+
+export class ExemptionOverlap extends Exception {
+  static status = 409
+  static code = 'E_EXEMPTION_OVERLAP'
+  static message = 'This pupil is already exempted from this subject on some of these days'
+}
+
+export class ExemptionNotFound extends Exception {
+  static status = 404
+  static code = 'E_PUPIL_NOT_FOUND'
+  static message = 'This exemption does not exist'
+}

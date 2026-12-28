@@ -561,7 +561,13 @@ export interface Api {
     url: '/api/attendance/settings'
     params: {}
     query: {}
-    body: { rollCallDelay: number | string }
+    body: {
+      rollCallDelay: number | string
+      halfDayCut: number | string
+      firstThreshold: number | string
+      secondThreshold: number | string
+      countsPartHalfDays: boolean | number | string
+    }
     response: null
   }
   'attendance.day': {
@@ -728,6 +734,29 @@ export interface Api {
         }
         minutes: number
       }>
+      halfDays: Array<{
+        part: 'afternoon' | 'morning'
+        missed: 'part' | 'whole'
+        unexcused: 'part' | 'whole' | null
+        isToCheck: boolean
+        date: string
+      }>
+      months: Array<{
+        handled: { by: { id: string; firstName: string; lastName: string }; at: string } | null
+        month: string
+        missed: { whole: number; part: number }
+        unexcused: { whole: number; part: number }
+        toCheck: number
+        reached: 0 | 1 | 2
+      }>
+      exemptions: Array<{
+        id: string
+        subject: { id: string; name: string }
+        startsOn: string
+        endsOn: string
+        mustAttend: boolean
+      }>
+      subjects: Array<{ id: string; name: string }>
       from: string
       to: string
       pupil: { className: string | null; id: string; firstName: string; lastName: string }
@@ -739,7 +768,13 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: { rollCallDelay: number }
+    response: {
+      rollCallDelay: number
+      halfDayCut: number
+      firstThreshold: number
+      secondThreshold: number
+      countsPartHalfDays: boolean
+    }
   }
   'calculations.accept': {
     method: 'POST'
@@ -2592,11 +2627,27 @@ export interface Api {
       lastName: string
     }>
   }
+  'exports.absences': {
+    method: 'GET'
+    url: '/api/absences/export'
+    params: {}
+    query: { from: string; to: string }
+    body: {}
+    response: { fileName: string; content: string }
+  }
   'exports.courses': {
     method: 'GET'
     url: '/api/years/:id/courses/export'
     params: { id: string | number }
     query: {}
+    body: {}
+    response: { fileName: string; content: string }
+  }
+  'exports.half_days': {
+    method: 'GET'
+    url: '/api/half-days/export'
+    params: {}
+    query: { from: string; to: string }
     body: {}
     response: { fileName: string; content: string }
   }
@@ -4480,6 +4531,63 @@ export interface Api {
     body: { absences: Array<{ id: string; version: number | string }>; recipients: Array<string> }
     response: null
   }
+  'pupil_follow_up.change_exemption': {
+    method: 'PUT'
+    url: '/api/exemptions/:id'
+    params: { id: string | number }
+    query: {}
+    body: { endsOn: string; startsOn: string; mustAttend: boolean | number | string }
+    response: null
+  }
+  'pupil_follow_up.exempt': {
+    method: 'POST'
+    url: '/api/exemptions'
+    params: {}
+    query: {}
+    body: {
+      pupilId: string
+      endsOn: string
+      startsOn: string
+      subjectId: string
+      mustAttend: boolean | number | string
+    }
+    response: { id: string }
+  }
+  'pupil_follow_up.handle_threshold': {
+    method: 'PUT'
+    url: '/api/attendance/thresholds/:month'
+    params: { month: string | number }
+    query: {}
+    body: { pupilId: string; threshold: number | string; isHandled: boolean | number | string }
+    response: null
+  }
+  'pupil_follow_up.remove_exemption': {
+    method: 'DELETE'
+    url: '/api/exemptions/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'pupil_follow_up.thresholds': {
+    method: 'GET'
+    url: '/api/attendance/thresholds/:month'
+    params: { month: string | number }
+    query: {}
+    body: {}
+    response: {
+      month: string
+      pupils: Array<{
+        waiting: number
+        handled: { by: { id: string; firstName: string; lastName: string }; at: string } | null
+        missed: { whole: number; part: number }
+        unexcused: { whole: number; part: number }
+        toCheck: number
+        reached: 0 | 1 | 2
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+      }>
+    }
+  }
   'pupils.show': {
     method: 'GET'
     url: '/api/pupils/:id'
@@ -4747,6 +4855,7 @@ export interface Api {
       pupils: Array<{
         joinedOn: string | null
         isAnnounced: boolean
+        exemption: { mustAttend: boolean } | null
         absentSince: number | null
         isRelative: boolean
         attendance: {

@@ -186,6 +186,8 @@ test.group('Family | absences', (group) => {
     assert.equal(await say(mother, { endsOn: '2027-06-30' }), 'E_ABSENCE_PERIOD')
     assert.equal(await say(mother, { startsOn: '2020-03-08' }), 'E_ABSENCE_PERIOD')
     assert.equal(await say(mother, { reasonId: hidden.id }), 'E_ABSENCE_REASON_REFUSED')
+    await hidden.merge({ isShownToFamily: true, isValid: false }).save()
+    assert.equal(await say(mother, { reasonId: hidden.id }), 'E_ABSENCE_REASON_REFUSED')
     assert.equal(await say(mother, { reasonId: null, text: null }), 'VALIDATION_ERROR')
     const { reasons } = await dataOf(mother, 'GET', '/api/family/absence-reasons')
     assert.deepEqual(

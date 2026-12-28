@@ -1,10 +1,16 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import type { ExtraColumns } from '#contracts/exports'
 import { GroupNotFound } from '#exceptions/rights_exceptions'
+import AbsenceExports from '#services/attendance/absence_exports'
 import ListExports from '#services/list_exports'
 import { explainSearch } from '#services/people_directory'
 import { refuseOldProof } from '#services/recent_proof'
-import { peopleExportValidator, pupilExportValidator } from '#validators/exports'
+import {
+  absenceExportValidator,
+  peopleExportValidator,
+  pupilExportValidator,
+} from '#validators/exports'
 import { idValidator } from '#validators/id'
 
 /**
@@ -40,6 +46,20 @@ export default class ExportsController {
     const { params } = await request.validateUsing(idValidator)
     const list = await new ListExports(rights).courses(params.id)
     accessed({ kind: 'list', id: null }, rights.of('class.manage'), list.rowCount)
+    return list.file
+  }
+
+  async absences({ request, signedIn, accessed }: HttpContext) {
+    const days = await request.validateUsing(absenceExportValidator)
+    const list = await new AbsenceExports(signedIn.rights, days, db.connection()).absences()
+    accessed({ kind: 'list', id: null }, list.grants, list.rowCount)
+    return list.file
+  }
+
+  async halfDays({ request, signedIn, accessed }: HttpContext) {
+    const days = await request.validateUsing(absenceExportValidator)
+    const list = await new AbsenceExports(signedIn.rights, days, db.connection()).halfDays()
+    accessed({ kind: 'list', id: null }, list.grants, list.rowCount)
     return list.file
   }
 

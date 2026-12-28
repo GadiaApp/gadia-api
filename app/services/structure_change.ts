@@ -5,7 +5,12 @@ import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
 import type { Target } from '#contracts/logs'
 import type { Action, Grant } from '#contracts/rights'
 import { AbsenceNotFound, LessonNotFound } from '#exceptions/day_exceptions'
-import { RollCallPartial, SendingKnown, StatementNotFound } from '#exceptions/attendance_exceptions'
+import {
+  ExemptionOverlap,
+  RollCallPartial,
+  SendingKnown,
+  StatementNotFound,
+} from '#exceptions/attendance_exceptions'
 import { ImportOpen } from '#exceptions/import_exceptions'
 import { CalculationOpen } from '#exceptions/solver_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
@@ -32,6 +37,7 @@ const REFUSALS: Record<string, new () => Error> = {
   subjects_code_unique: CodeTaken,
   school_years_overlap: YearsOverlap,
   terms_overlap: TermsOverlap,
+  exemptions_overlap: ExemptionOverlap,
   teachings_teacher_id_course_id_overlap: TeachingOverlap,
 }
 

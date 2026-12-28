@@ -42,12 +42,12 @@ export default class FamilyAttendanceController {
   }
 
   /**
-   * The reasons that a guardian can choose
+   * The reasons that a guardian can choose. Nobody would choose one that is not valid.
    */
   async reasons({ showsNobody }: HttpContext) {
     showsNobody()
     const rows = await AbsenceReason.query()
-      .where('isShownToFamily', true)
+      .where({ isShownToFamily: true, isValid: true })
       .whereNull('withdrawnAt')
       .orderBy('position')
       .orderBy('name')

@@ -1,7 +1,7 @@
 import vine from '@vinejs/vine'
 import type { FieldContext } from '@vinejs/vine/types'
 import { FAMILY_STATES, SCHOOL_STATES } from '#contracts/absences'
-import { day } from '#validators/day'
+import { day, isWithinYear } from '#validators/day'
 import { line, paragraph } from '#validators/people'
 
 const MOST_ABSENCES = 1000
@@ -68,7 +68,7 @@ export const absenceDecisionValidator = vine.create({
   familyMessage: paragraph(500).use(isQuestion()).nullable().optional(),
 })
 
-const minute = (least: number, most: number) =>
+const whole = (least: number, most: number) =>
   vine.number({ strict: true }).withoutDecimals().range([least, most])
 
 /**
@@ -77,9 +77,9 @@ const minute = (least: number, most: number) =>
 export const statementValidator = vine.create({
   params: vine.object({ id: id() }),
   startsOn: day().use(isExplained()),
-  startMinute: minute(0, 1439),
+  startMinute: whole(0, 1439),
   endsOn: day(),
-  endMinute: minute(1, 1440),
+  endMinute: whole(1, 1440),
   reasonId: id().nullable().optional(),
   text: paragraph(1000).nullable().optional(),
 })
@@ -102,6 +102,47 @@ export const absenceReasonChangeValidator = vine.create({
   isWithdrawn: flag().optional(),
 })
 
+const isAboveFirst = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
+  const { firstThreshold } = field.parent
+  if (typeof value === 'number' && typeof firstThreshold === 'number' && value <= firstThreshold)
+    field.report('The second threshold comes after the first one', 'thresholds', field)
+})
+
 export const attendanceSettingsValidator = vine.create({
-  rollCallDelay: vine.number({ strict: true }).withoutDecimals().range([1, 60]),
+  rollCallDelay: whole(1, 60),
+  halfDayCut: whole(660, 900),
+  firstThreshold: whole(1, 60),
+  secondThreshold: whole(2, 62).use(isAboveFirst()),
+  countsPartHalfDays: flag(),
+})
+
+const exemption = () => ({
+  startsOn: day(),
+  endsOn: day().use(isWithinYear('startsOn')),
+  mustAttend: flag(),
+})
+
+export const newExemptionValidator = vine.create({
+  pupilId: id(),
+  subjectId: id(),
+  ...exemption(),
+})
+
+export const exemptionChangeValidator = vine.create({
+  params: vine.object({ id: id() }),
+  ...exemption(),
+})
+
+/**
+ * Month such as "2026-10"
+ */
+const monthParams = () => vine.object({ month: vine.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/) })
+
+export const monthValidator = vine.create({ params: monthParams() })
+
+export const thresholdValidator = vine.create({
+  params: monthParams(),
+  pupilId: id(),
+  threshold: whole(1, 2),
+  isHandled: flag(),
 })

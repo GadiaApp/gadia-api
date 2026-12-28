@@ -171,7 +171,7 @@ export default class FamilyStatements {
   private async checkReason(id: string | null | undefined) {
     if (!id) return
     const reason = await AbsenceReason.query({ client: this.trx })
-      .where({ id, isShownToFamily: true })
+      .where({ id, isShownToFamily: true, isValid: true })
       .whereNull('withdrawnAt')
       .forShare()
       .first()

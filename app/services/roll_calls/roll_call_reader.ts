@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { Action } from '#contracts/rights'
 import AttendanceChange from '#models/attendance_change'
+import Exemption from '#models/exemption'
 import Occurrence from '#models/occurrence'
 import Person from '#models/person'
 import RollCall from '#models/roll_call'
@@ -56,7 +57,8 @@ async function openLesson(
  * Reads the list to call, by name. "attendance" is null for a pupil whom nobody has noted: once
  * the roll call is finished, this one has to be checked. "isAnnounced" tells that
  * the family has warned the school, without saying why. "joinedOn" is only given to somebody
- * new, and "absentSince" to who missed the lesson just before.
+ * new, and "absentSince" to who missed the lesson just before. "exemption" tells whether the pupil
+ * has to come all the same.
  */
 export async function readRollCall(id: string, rights: Rights, client: QueryClientContract) {
   const found = await openLesson(id, rights, client)
@@ -84,6 +86,12 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
   const announced = new Set(
     said.filter((one) => touches(one, lesson)).map(({ pupilId }) => pupilId)
   )
+  const exempted = await Exemption.query({ client })
+    .whereIn('pupilId', ids)
+    .where('subjectId', lesson.subjectId)
+    .where('startsOn', '<=', lesson.heldOn)
+    .where('endsOn', '>=', lesson.heldOn)
+  const exemptions = new Map(exempted.map((one) => [one.pupilId, { mustAttend: one.mustAttend }]))
   const year = await SchoolYear.findOrFail(lesson.schoolYearId, { client })
   const since = DateTime.fromISO(lesson.heldOn).minus({ days: NEW_FOR_DAYS }).toISODate()!
   const isNew = (joinedOn: string) => joinedOn > since && joinedOn > year.startsOn
@@ -102,6 +110,7 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
             ...describeName(person),
             joinedOn: joinedOn && isNew(joinedOn) ? joinedOn : null,
             isAnnounced: announced.has(person.id),
+            exemption: exemptions.get(person.id) ?? null,
             absentSince: absences.get(person.id) ?? null,
             isRelative: reach.relatives.has(person.id),
             attendance: row

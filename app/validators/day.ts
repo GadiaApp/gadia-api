@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import vine from '@vinejs/vine'
 import type { FieldContext } from '@vinejs/vine/types'
+import { yearAfter } from '#services/calendar'
 
 /**
  * Refuses the days that do not exist, before PostgreSQL does.
@@ -18,3 +19,15 @@ export const day = () =>
     .string()
     .regex(/^(19|20)\d{2}-\d{2}-\d{2}$/)
     .use(isDay())
+
+/**
+ * The end of a period that begins at another field: not before it, and at most one year later
+ */
+export const isWithinYear = vine.createRule(
+  (value: unknown, start: string, field: FieldContext) => {
+    const from = field.parent[start]
+    if (typeof value !== 'string' || typeof from !== 'string') return
+    const isRight = from <= value && value <= yearAfter(from)
+    if (!isRight) field.report('This period is not in order, or is too long', 'period', field)
+  }
+)

@@ -3,11 +3,12 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { Grant } from '#contracts/rights'
 import Absence from '#models/absence'
 import Occurrence from '#models/occurrence'
-import SchoolSettings from '#models/school_settings'
+import { isGroupOut } from '#services/absences/exempted'
 import { periodsOf } from '#services/absences/periods'
 import { findStatements, hoursOn } from '#services/absences/statement_reader'
 import { lastNoticesOf } from '#services/absences/warn_families'
 import { listExpected, listNoted } from '#services/attendance/marks'
+import { readAttendanceSettings } from '#services/attendance/settings'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
 import { schoolTime } from '#services/calendar'
@@ -16,8 +17,6 @@ import { groupBy } from '#services/group_by'
 import { byName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 import { describeLesson, withDetails } from '#services/schedules'
-
-const USUAL_DELAY = 15
 
 /**
  * A list that took longer than this to arrive was kept on a device without a network
@@ -39,13 +38,7 @@ const HAS_PUPIL = `
   og.occurrence_id = occurrences.id
   and e.starts_on <= occurrences.held_on
   and (e.ends_on is null or e.ends_on >= occurrences.held_on)
-  and not exists (
-    select from group_absences ga join enrolments ge on ge.group_id = ga.group_id
-    where ge.pupil_id = e.pupil_id and ga.seen_until is null
-      and ge.starts_on <= occurrences.held_on
-      and (ge.ends_on is null or ge.ends_on >= occurrences.held_on)
-      and (ga.starts_on, ga.start_minute) < (occurrences.held_on, occurrences.end_minute)
-      and (ga.ends_on, ga.end_minute) > (occurrences.held_on, occurrences.start_minute))`
+  and not ${isGroupOut('e.pupil_id', 'occurrences')}`
 
 const toISO = (moment: Date) => DateTime.fromJSDate(moment).toUTC().toISO()!
 
@@ -125,21 +118,13 @@ async function readReach(pupilIds: string[], rights: Rights, client: QueryClient
 }
 
 /**
- * Minutes after which a lesson that nobody has called is shown to the school life
- */
-export async function readRollCallDelay(client: QueryClientContract) {
-  const settings = await SchoolSettings.first({ client })
-  return settings?.rollCallDelay ?? USUAL_DELAY
-}
-
-/**
  * Reads the day as the school life follows it. It tells how many lessons were called: an empty
  * list of absences never means by itself that everybody is there.
  */
 export async function readDayBoard(day: string, rights: Rights, client: QueryClientContract) {
   const now = schoolTime()
   const minute = day < now.day ? 24 * 60 : day > now.day ? -1 : now.minute
-  const rollCallDelay = await readRollCallDelay(client)
+  const { rollCallDelay } = await readAttendanceSettings(client)
 
   const every = await Absence.query({ client })
     .where('heldOn', day)
