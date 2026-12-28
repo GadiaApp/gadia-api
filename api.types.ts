@@ -589,6 +589,7 @@ export interface Api {
           schoolState: 'accepted' | 'open' | 'refused'
           comment: string | null
           isToReview: boolean
+          warnedAt: string | null
           handledAt: string | null
         } | null
         id: string
@@ -694,6 +695,7 @@ export interface Api {
           schoolState: 'accepted' | 'open' | 'refused'
           comment: string | null
           isToReview: boolean
+          warnedAt: string | null
           handledAt: string | null
         }
         id: string
@@ -4411,6 +4413,62 @@ export interface Api {
       reasonId?: string | null
       absences: Array<{ id: string; version: number | string }>
     }
+    response: null
+  }
+  'pupil_absences.preview_notices': {
+    method: 'POST'
+    url: '/api/absences/notices/preview'
+    params: {}
+    query: {}
+    body: { absences: Array<{ id: string; version: number | string }> }
+    response: {
+      recipients: Array<{ isMailed: boolean; id: string; firstName: string; lastName: string }>
+      withoutRecipient: Array<{
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+      alreadyWarned: number
+      sentAt: string | null
+    }
+  }
+  'pupil_absences.to_handle': {
+    method: 'GET'
+    url: '/api/absences/to-handle'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      total: number
+      absences: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        handling: {
+          version: number
+          reasonId: string | null
+          familyState: 'asked' | 'justified' | 'none'
+          familyMessage: string | null
+          schoolState: 'accepted' | 'open' | 'refused'
+          comment: string | null
+          isToReview: boolean
+          warnedAt: string | null
+          handledAt: string | null
+        }
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isOver: boolean
+        isJustified: boolean
+      }>
+    }
+  }
+  'pupil_absences.warn': {
+    method: 'POST'
+    url: '/api/absences/notices'
+    params: {}
+    query: {}
+    body: { absences: Array<{ id: string; version: number | string }>; recipients: number | string }
     response: null
   }
   'pupils.show': {

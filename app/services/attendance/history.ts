@@ -4,6 +4,7 @@ import { OwnFamily } from '#exceptions/management_exceptions'
 import Absence from '#models/absence'
 import SchoolYear from '#models/school_year'
 import { describeForSchool, findStatements } from '#services/absences/statement_reader'
+import { lastNoticesOf } from '#services/absences/warn_families'
 import { type Days, listNoted, type NotedPupil } from '#services/attendance/marks'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
@@ -51,6 +52,10 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
     .preload('author')
     .preload('reason')
   const people = await namePupils([pupilId], days.to, client)
+  const warned = await lastNoticesOf(
+    rows.map(({ id }) => id),
+    client
+  )
   const missedIn = ({ heldOn, startMinute, endMinute }: Absence) =>
     noted
       .filter(
@@ -70,7 +75,7 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
         ...describeAbsence(row),
         isVoided: row.voidedAt !== null,
         missed: missedIn(row),
-        handling: describeHandling(row, statements),
+        handling: describeHandling(row, statements, warned.get(row.id)),
       })),
       statements: statements.map(describeForSchool),
       lates: noted.filter(isLate).map(describeLate).reverse(),

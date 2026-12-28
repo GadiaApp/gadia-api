@@ -3072,6 +3072,10 @@
                                   "isToReview": {
                                     "type": "boolean"
                                   },
+                                  "warnedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
                                   "handledAt": {
                                     "type": "string",
                                     "nullable": true
@@ -3085,6 +3089,7 @@
                                   "schoolState",
                                   "comment",
                                   "isToReview",
+                                  "warnedAt",
                                   "handledAt"
                                 ],
                                 "nullable": true
@@ -3790,6 +3795,10 @@
                                   "isToReview": {
                                     "type": "boolean"
                                   },
+                                  "warnedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
                                   "handledAt": {
                                     "type": "string",
                                     "nullable": true
@@ -3803,6 +3812,7 @@
                                   "schoolState",
                                   "comment",
                                   "isToReview",
+                                  "warnedAt",
                                   "handledAt"
                                 ]
                               },
@@ -22215,6 +22225,381 @@
                   }
                 },
                 "required": ["absences"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/absences/notices/preview": {
+      "post": {
+        "operationId": "pupil_absences.preview_notices",
+        "summary": "pupil_absences.preview_notices",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_absences"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "absences": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["id", "version"]
+                    }
+                  }
+                },
+                "required": ["absences"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "recipients": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "isMailed": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["isMailed", "id", "firstName", "lastName"]
+                          }
+                        },
+                        "withoutRecipient": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "className": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["className", "id", "firstName", "lastName"]
+                          }
+                        },
+                        "alreadyWarned": {
+                          "type": "number"
+                        },
+                        "sentAt": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["recipients", "withoutRecipient", "alreadyWarned", "sentAt"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/absences/to-handle": {
+      "get": {
+        "operationId": "pupil_absences.to_handle",
+        "summary": "pupil_absences.to_handle",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_absences"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number"
+                        },
+                        "absences": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              },
+                              "handling": {
+                                "type": "object",
+                                "properties": {
+                                  "version": {
+                                    "type": "number"
+                                  },
+                                  "reasonId": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "familyState": {
+                                    "type": "string",
+                                    "enum": ["asked", "justified", "none"]
+                                  },
+                                  "familyMessage": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "schoolState": {
+                                    "type": "string",
+                                    "enum": ["accepted", "open", "refused"]
+                                  },
+                                  "comment": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "isToReview": {
+                                    "type": "boolean"
+                                  },
+                                  "warnedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "handledAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "reasonId",
+                                  "familyState",
+                                  "familyMessage",
+                                  "schoolState",
+                                  "comment",
+                                  "isToReview",
+                                  "warnedAt",
+                                  "handledAt"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "isOver": {
+                                "type": "boolean"
+                              },
+                              "isJustified": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "pupil",
+                              "handling",
+                              "id",
+                              "date",
+                              "startMinute",
+                              "endMinute",
+                              "isOver",
+                              "isJustified"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["total", "absences"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/absences/notices": {
+      "post": {
+        "operationId": "pupil_absences.warn",
+        "summary": "pupil_absences.warn",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["pupil_absences"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "absences": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["id", "version"]
+                    }
+                  },
+                  "recipients": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": ["absences", "recipients"]
               }
             }
           }

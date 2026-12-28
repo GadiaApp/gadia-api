@@ -27,17 +27,29 @@ const id = () => vine.string().uuid().toLowerCase()
 const flag = () => vine.boolean({ strict: true })
 
 /**
- * Only what is sent changes: a reason for a whole class leaves the text of each pupil
+ * Absences as they were read
  */
-export const absenceDecisionValidator = vine.create({
-  absences: vine
+const seen = () =>
+  vine
     .array(
       vine.object({ id: id(), version: vine.number({ strict: true }).withoutDecimals().min(1) })
     )
     .minLength(1)
     .maxLength(MOST_ABSENCES)
     .distinct('id')
-    .use(isDecided()),
+
+export const noticePreviewValidator = vine.create({ absences: seen() })
+
+export const noticeValidator = vine.create({
+  absences: seen(),
+  recipients: vine.number({ strict: true }).withoutDecimals().min(1),
+})
+
+/**
+ * Only what is sent changes: a reason for a whole class leaves the text of each pupil
+ */
+export const absenceDecisionValidator = vine.create({
+  absences: seen().use(isDecided()),
   reasonId: id().nullable().optional(),
   familyState: vine.enum(FAMILY_STATES).optional(),
   schoolState: vine.enum(SCHOOL_STATES).optional(),

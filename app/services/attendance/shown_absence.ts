@@ -1,3 +1,4 @@
+import type { DateTime } from 'luxon'
 import type Absence from '#models/absence'
 import { familyStateOf, type Said } from '#services/absences/statements'
 
@@ -16,7 +17,7 @@ export const describeAbsence = (row: Absence) => ({
 /**
  * What was decided, only for those who can decide
  */
-export const describeHandling = (row: Absence, statements: Said[]) => ({
+export const describeHandling = (row: Absence, statements: Said[], warnedAt?: DateTime) => ({
   version: row.version,
   reasonId: row.reasonId,
   familyState: familyStateOf(row, statements),
@@ -24,5 +25,6 @@ export const describeHandling = (row: Absence, statements: Said[]) => ({
   schoolState: row.schoolState,
   comment: row.comment,
   isToReview: row.isToReview,
+  warnedAt: warnedAt?.toUTC().toISO() ?? null,
   handledAt: row.handledAt?.toUTC().toISO() ?? null,
 })

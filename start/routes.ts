@@ -345,7 +345,10 @@ router
   .group(() => {
     router.get('/api/pupils/:id/attendance', [AttendanceController, 'pupil'])
     router.get('/api/absence-reasons', [AbsenceReasonsController, 'index'])
+    router.get('/api/absences/to-handle', [PupilAbsencesController, 'toHandle'])
     router.post('/api/absences/decisions', [PupilAbsencesController, 'decide'])
+    router.post('/api/absences/notices/preview', [PupilAbsencesController, 'previewNotices'])
+    router.post('/api/absences/notices', [PupilAbsencesController, 'warn'])
     router.get('/api/absences/:id/statements', [AbsenceStatementsController, 'index'])
     router.get('/api/absence-statements/:id/file', [AbsenceStatementsController, 'document'])
   })

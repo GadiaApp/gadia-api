@@ -6,6 +6,7 @@ import Occurrence from '#models/occurrence'
 import SchoolSettings from '#models/school_settings'
 import { periodsOf } from '#services/absences/periods'
 import { distinctPeriods, findStatements } from '#services/absences/statement_reader'
+import { lastNoticesOf } from '#services/absences/warn_families'
 import { listExpected, listNoted } from '#services/attendance/marks'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
@@ -156,6 +157,10 @@ export async function readDayBoard(day: string, rights: Rights, client: QueryCli
 
   const awayIds = [...new Set(every.map(({ pupilId }) => pupilId))]
   const { handled, isRelative, grants } = await readReach(awayIds, rights, client)
+  const warned = await lastNoticesOf(
+    every.map(({ id }) => id),
+    client
+  )
   const expected = await listExpected(awayIds, day, minute, client)
   const expectedOf = groupBy(expected, ({ pupilId }) => pupilId)
   const lessons = new Map(expected.map(({ lesson }) => [lesson.id, lesson]))
@@ -178,7 +183,7 @@ export async function readDayBoard(day: string, rights: Rights, client: QueryCli
         toCheck: toCheck(row),
         handling:
           handled.has(row.pupilId) && !isRelative(row.pupilId)
-            ? describeHandling(row, saidOf(row.pupilId))
+            ? describeHandling(row, saidOf(row.pupilId), warned.get(row.id))
             : null,
       }))
       .sort(byPupil),
