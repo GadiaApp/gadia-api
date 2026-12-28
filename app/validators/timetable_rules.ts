@@ -85,6 +85,13 @@ export const rulesCopyValidator = vine.create({
   fromId: id(),
 })
 
+export const recessRuleValidator = vine.create({
+  params: params(),
+  version: version(),
+  protectsRecess: flag(),
+  exemptsLongLessons: flag(),
+})
+
 export const placeRulesValidator = vine.create({
   params: params(),
   version: version(),

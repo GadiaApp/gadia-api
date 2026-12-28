@@ -5,6 +5,7 @@ import Group from '#models/group'
 import Room from '#models/room'
 import DraftProblem, { type ProblemSource } from '#services/solver/draft_problem'
 import { describeFinding, type Finding } from '#services/solver/findings'
+import { withoutUnknown } from '#services/solver/known_by_solver'
 import { oneAtATime } from '#services/solver/one_at_a_time'
 import { loadDraft } from '#services/week_board/load'
 
@@ -71,13 +72,20 @@ export async function prepareDraft(
  * something is missing. Finding nothing does not prove that a timetable exists.
  */
 export const checkDraft = oneAtATime(async (client, timetableId: string, keeps: Keeps) => {
-  const { problem, names, missing, leftOut } = await prepareDraft(timetableId, keeps)
-  const nothing = { missing, leftOut, tooMany: [] as Size[], findings: [] as Finding[] }
+  const built = await prepareDraft(timetableId, keeps)
+  const { names, missing } = built
+  const nothing = {
+    missing,
+    leftOut: built.leftOut,
+    tooMany: [] as Size[],
+    findings: [] as Finding[],
+  }
   if (missing.length > 0) return nothing
 
-  const { limits } = await client.readCapabilities()
-  const tooMany = findTooMany(problem, limits)
-  if (tooMany.length > 0) return { ...nothing, tooMany }
+  const capabilities = await client.readCapabilities()
+  const { problem, leftOut } = withoutUnknown(built, capabilities)
+  const tooMany = findTooMany(problem, capabilities.limits)
+  if (tooMany.length > 0) return { ...nothing, leftOut, tooMany }
   const { explanations } = await client.check(problem)
-  return { ...nothing, findings: explanations.map((one) => describeFinding(names, one)) }
+  return { ...nothing, leftOut, findings: explanations.map((one) => describeFinding(names, one)) }
 })

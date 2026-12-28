@@ -40,6 +40,7 @@ export const solverCapabilitiesValidator = vine.create({
     profiles: count(),
     rooms: count(),
   }),
+  rules: vine.array(code()).maxLength(200).optional(),
   preferences: vine.array(vine.object({ code: code(), weight: count() })).maxLength(100),
 })
 

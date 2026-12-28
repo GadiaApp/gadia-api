@@ -19,6 +19,7 @@ const describeSlot = (slot: DaySlot): Slot => ({
   endMinute: slot.endMinute,
   countedMinutes: slot.countedMinutes,
   hasBreakAfter: slot.hasBreakAfter,
+  hasRecessAfter: slot.hasRecessAfter,
 })
 
 async function findYear(id: string) {

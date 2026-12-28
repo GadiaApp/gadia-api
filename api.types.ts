@@ -812,6 +812,7 @@ export interface Api {
         teacherWishes: number | string
         teacherDays: number | string
         roomStability: number | string
+        roomChanges: number | string
         previousChanges: number | string
       }
       maxSeconds: number | string
@@ -860,6 +861,7 @@ export interface Api {
           | 'no_room'
           | 'off_grid'
           | 'own_limit'
+          | 'recess'
           | 'several_rooms'
           | 'subject_day'
           | 'subject_gap'
@@ -891,6 +893,7 @@ export interface Api {
           | 'students_overloaded'
           | 'teacher_overloaded'
         isProven: boolean
+        isAboutRecess: boolean
         lessonIds: Array<string>
         resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
         required: number | null
@@ -968,6 +971,7 @@ export interface Api {
           | 'lunch'
           | 'no_room_left'
           | 'pupils_busy'
+          | 'recess'
           | 'room_busy'
           | 'subject_day'
           | 'teacher_busy'
@@ -1023,6 +1027,7 @@ export interface Api {
             | 'no_room'
             | 'off_grid'
             | 'own_limit'
+            | 'recess'
             | 'several_rooms'
             | 'subject_day'
             | 'subject_gap'
@@ -1054,6 +1059,7 @@ export interface Api {
             | 'students_overloaded'
             | 'teacher_overloaded'
           isProven: boolean
+          isAboutRecess: boolean
           lessonIds: Array<string>
           resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
           required: number | null
@@ -1078,27 +1084,7 @@ export interface Api {
             teacherWishes: number
             teacherDays: number
             roomStability: number
-            previousChanges: number
-          }
-          busy: {
-            timetableId: string
-            author: { id: string; firstName: string; lastName: string }
-            startedAt: string
-            maxSeconds: number
-          } | null
-          isSet: boolean
-          problem: null
-          mostSeconds: null
-        }
-      | {
-          levels: {
-            pupilGaps: number
-            teacherGaps: number
-            courseSpread: number
-            dailyBalance: number
-            teacherWishes: number
-            teacherDays: number
-            roomStability: number
+            roomChanges: number
             previousChanges: number
           }
           busy: {
@@ -1110,6 +1096,18 @@ export interface Api {
           isSet: boolean
           problem: null
           mostSeconds: number
+          knowsRecess: boolean
+          ignored: Array<
+            | 'courseSpread'
+            | 'dailyBalance'
+            | 'previousChanges'
+            | 'pupilGaps'
+            | 'roomChanges'
+            | 'roomStability'
+            | 'teacherDays'
+            | 'teacherGaps'
+            | 'teacherWishes'
+          >
         }
       | {
           levels: {
@@ -1120,6 +1118,7 @@ export interface Api {
             teacherWishes: number
             teacherDays: number
             roomStability: number
+            roomChanges: number
             previousChanges: number
           }
           busy: {
@@ -1128,9 +1127,55 @@ export interface Api {
             startedAt: string
             maxSeconds: number
           } | null
+          mostSeconds: null
+          knowsRecess: boolean
+          ignored: Array<
+            | 'courseSpread'
+            | 'dailyBalance'
+            | 'previousChanges'
+            | 'pupilGaps'
+            | 'roomChanges'
+            | 'roomStability'
+            | 'teacherDays'
+            | 'teacherGaps'
+            | 'teacherWishes'
+          >
+          isSet: boolean
+          problem: null
+        }
+      | {
+          levels: {
+            pupilGaps: number
+            teacherGaps: number
+            courseSpread: number
+            dailyBalance: number
+            teacherWishes: number
+            teacherDays: number
+            roomStability: number
+            roomChanges: number
+            previousChanges: number
+          }
+          busy: {
+            timetableId: string
+            author: { id: string; firstName: string; lastName: string }
+            startedAt: string
+            maxSeconds: number
+          } | null
+          mostSeconds: null
+          knowsRecess: boolean
+          ignored: Array<
+            | 'courseSpread'
+            | 'dailyBalance'
+            | 'previousChanges'
+            | 'pupilGaps'
+            | 'roomChanges'
+            | 'roomStability'
+            | 'teacherDays'
+            | 'teacherGaps'
+            | 'teacherWishes'
+          >
           isSet: boolean
           problem: string
-          mostSeconds: null
         }
   }
   'calculations.stop': {
@@ -1485,7 +1530,13 @@ export interface Api {
     query: { from: string; to: string }
     body: {}
     response: {
-      places: Array<{ day: string; startMinute: number; endMinute: number; isRoomFree: boolean }>
+      places: Array<{
+        day: string
+        startMinute: number
+        endMinute: number
+        isRoomFree: boolean
+        crossesRecess: boolean
+      }>
       exchanges: Array<{
         version: number
         id: string
@@ -3415,6 +3466,7 @@ export interface Api {
           | 'lunch'
           | 'no_room_left'
           | 'pupils_busy'
+          | 'recess'
           | 'room_busy'
           | 'subject_day'
           | 'teacher_busy'
@@ -3459,6 +3511,7 @@ export interface Api {
           | 'lunch'
           | 'no_room_left'
           | 'pupils_busy'
+          | 'recess'
           | 'room_busy'
           | 'subject_day'
           | 'teacher_busy'
@@ -3500,6 +3553,7 @@ export interface Api {
         | 'lunch'
         | 'no_room_left'
         | 'pupils_busy'
+        | 'recess'
         | 'room_busy'
         | 'subject_day'
         | 'teacher_busy'
@@ -3565,6 +3619,7 @@ export interface Api {
           | 'lunch'
           | 'no_room_left'
           | 'pupils_busy'
+          | 'recess'
           | 'room_busy'
           | 'subject_day'
           | 'teacher_busy'
@@ -3608,6 +3663,7 @@ export interface Api {
           | 'lunch'
           | 'no_room_left'
           | 'pupils_busy'
+          | 'recess'
           | 'room_busy'
           | 'subject_day'
           | 'teacher_busy'
@@ -3649,6 +3705,7 @@ export interface Api {
     body: {
       isReplacing?: boolean | number | string | null
       lessons: Array<{
+        canCrossRecess?: boolean | number | string | null
         roomTypeId?: string | null
         count: number | string
         weeks: 'a' | 'all' | 'b' | 'either'
@@ -3681,6 +3738,7 @@ export interface Api {
         countedMinutes: number
         weeks: 'a' | 'all' | 'b' | 'either'
         roomTypeId: string | null
+        canCrossRecess: boolean
         weekday: number | null
         startMinute: number | null
         endMinute: number | null
@@ -3729,6 +3787,7 @@ export interface Api {
       weeks?: 'a' | 'all' | 'b' | 'either' | null
       countedMinutes?: number | string | null
       isLocked?: boolean | number | string | null
+      canCrossRecess?: boolean | number | string | null
       roomTypeId?: string | null
       slotCount?: number | string | null
       groupIds?: Array<string> | null
@@ -4599,6 +4658,7 @@ export interface Api {
           | 'lunch'
           | 'no_room_left'
           | 'pupils_busy'
+          | 'recess'
           | 'room_busy'
           | 'subject_day'
           | 'teacher_busy'
@@ -5287,6 +5347,7 @@ export interface Api {
         startMinute: number
         endMinute: number
         hasBreakAfter: boolean
+        hasRecessAfter: boolean
       }>
     }
   }
@@ -5358,6 +5419,7 @@ export interface Api {
         startMinute: number
         endMinute: number
         hasBreakAfter: boolean
+        hasRecessAfter: boolean
       }>
     }
   }
@@ -5413,6 +5475,7 @@ export interface Api {
         startMinute: number
         endMinute: number
         hasBreakAfter: boolean
+        hasRecessAfter: boolean
       }>
     }
   }
@@ -5468,6 +5531,7 @@ export interface Api {
         startMinute: number
         endMinute: number
         hasBreakAfter: boolean
+        hasRecessAfter: boolean
       }>
     }
   }
@@ -5523,6 +5587,7 @@ export interface Api {
         startMinute: number
         endMinute: number
         hasBreakAfter: boolean
+        hasRecessAfter: boolean
       }>
     }
   }
@@ -5580,6 +5645,7 @@ export interface Api {
         startMinute: number
         countedMinutes: number
         hasBreakAfter: boolean
+        hasRecessAfter?: boolean
       }>
     }
   }
@@ -5597,6 +5663,7 @@ export interface Api {
         startMinute: number | string
         countedMinutes: number | string
         hasBreakAfter: boolean | number | string
+        hasRecessAfter: boolean | number | string
       }>
     }
     response: { unplaced: number }
@@ -5917,6 +5984,7 @@ export interface Api {
           | 'no_room'
           | 'off_grid'
           | 'own_limit'
+          | 'recess'
           | 'several_rooms'
           | 'subject_day'
           | 'subject_gap'
@@ -5949,6 +6017,7 @@ export interface Api {
           | 'students_overloaded'
           | 'teacher_overloaded'
         isProven: boolean
+        isAboutRecess: boolean
         lessonIds: Array<string>
         resources: Array<{ kind: 'group' | 'room' | 'roomType' | 'teacher'; id: string }>
         required: number | null
@@ -6291,6 +6360,8 @@ export interface Api {
       }>
       groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
       version: number
+      protectsRecess: boolean
+      longLessonCount: number
       unavailabilities: Array<{
         teacherId: string | null
         groupId: string | null
@@ -6395,6 +6466,18 @@ export interface Api {
         freeMinutes: number | string
       } | null
       travels: Array<{ minutes: number | string; siteId: string; otherSiteId: string }>
+    }
+    response: { version: number }
+  }
+  'timetable_rules.update_recess': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/recess'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      protectsRecess: boolean | number | string
+      exemptsLongLessons: boolean | number | string
     }
     response: { version: number }
   }

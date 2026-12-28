@@ -283,6 +283,7 @@ router
     router.post('/api/years/:id/rules/copy', [TimetableRulesController, 'copy'])
     router.put('/api/years/:id/rules/hours', [TimetableRulesController, 'updateHours'])
     router.put('/api/years/:id/rules/limits', [TimetableRulesController, 'updateLimits'])
+    router.put('/api/years/:id/rules/recess', [TimetableRulesController, 'updateRecess'])
     router.put('/api/years/:id/rules/subjects', [TimetableRulesController, 'updateSubjects'])
     router.put('/api/years/:id/rules/places', [TimetableRulesController, 'updatePlaces'])
   })

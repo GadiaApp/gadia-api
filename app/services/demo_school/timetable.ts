@@ -24,6 +24,7 @@ const COUNTED_MINUTES = 60
 const MORNING = [480, 540, 610, 670]
 const AFTERNOON = [810, 870, 940, 1000]
 const LAST_OF_MORNING = 670
+const RECESSES = [540, 870]
 const WEDNESDAY = 3
 
 const once = (slotCount: number, weeks: LessonWeeks = 'all'): Lesson => ({ slotCount, weeks })
@@ -60,6 +61,7 @@ function listSlots(): Slot[] {
       endMinute: startMinute + LESSON_MINUTES,
       countedMinutes: COUNTED_MINUTES,
       hasBreakAfter: startMinute === LAST_OF_MORNING,
+      hasRecessAfter: RECESSES.includes(startMinute),
     }))
   )
 }

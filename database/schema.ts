@@ -433,7 +433,7 @@ export class DataAccessSchema extends BaseModel {
 }
 
 export class DaySlotSchema extends UuidModel {
-  static $columns = ['countedMinutes', 'createdAt', 'endMinute', 'hasBreakAfter', 'id', 'schoolYearId', 'startMinute', 'updatedAt', 'weekday'] as const
+  static $columns = ['countedMinutes', 'createdAt', 'endMinute', 'hasBreakAfter', 'hasRecessAfter', 'id', 'schoolYearId', 'startMinute', 'updatedAt', 'weekday'] as const
   $columns = DaySlotSchema.$columns
   @column()
   declare countedMinutes: number
@@ -443,6 +443,8 @@ export class DaySlotSchema extends UuidModel {
   declare endMinute: number
   @column()
   declare hasBreakAfter: boolean
+  @column()
+  declare hasRecessAfter: boolean
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -973,8 +975,10 @@ export class LessonLinkSchema extends UuidModel {
 }
 
 export class LessonSchema extends UuidModel {
-  static $columns = ['countedMinutes', 'courseId', 'createdAt', 'endMinute', 'hasOwnGroups', 'hasOwnTeachers', 'id', 'isLocked', 'originId', 'placedWeek', 'roomTypeId', 'schoolYearId', 'slotCount', 'startMinute', 'timetableId', 'updatedAt', 'version', 'weekday', 'weeks'] as const
+  static $columns = ['canCrossRecess', 'countedMinutes', 'courseId', 'createdAt', 'endMinute', 'hasOwnGroups', 'hasOwnTeachers', 'id', 'isLocked', 'originId', 'placedWeek', 'roomTypeId', 'schoolYearId', 'slotCount', 'startMinute', 'timetableId', 'updatedAt', 'version', 'weekday', 'weeks'] as const
   $columns = LessonSchema.$columns
+  @column()
+  declare canCrossRecess: boolean
   @column()
   declare countedMinutes: number
   @column()
@@ -1342,7 +1346,7 @@ export class SchoolSettingSchema extends UuidModel {
 }
 
 export class SchoolYearSchema extends UuidModel {
-  static $columns = ['createdAt', 'endsOn', 'id', 'name', 'rulesVersion', 'slotsVersion', 'startsOn', 'updatedAt', 'weeksVersion'] as const
+  static $columns = ['createdAt', 'endsOn', 'id', 'name', 'protectsRecess', 'rulesVersion', 'slotsVersion', 'startsOn', 'updatedAt', 'weeksVersion'] as const
   $columns = SchoolYearSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1352,6 +1356,8 @@ export class SchoolYearSchema extends UuidModel {
   declare id: string
   @column()
   declare name: string
+  @column()
+  declare protectsRecess: boolean
   @column()
   declare rulesVersion: number
   @column()

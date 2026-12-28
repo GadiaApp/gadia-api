@@ -62,6 +62,8 @@ export function readGrid(
     const slots = day.slots.slice(firstSlot, firstSlot + session.slotCount)
     assertValid(slots.length === session.slotCount)
     assertValid(slots.slice(0, -1).every(({ breakAfter }) => !breakAfter))
+    const crosses = slots.slice(0, -1).some(({ recessAfter }) => recessAfter)
+    assertValid(!crosses || session.mayCrossRecess)
     const { frequency } = session
     const isRightWeek =
       frequency.kind === 'everyWeek'

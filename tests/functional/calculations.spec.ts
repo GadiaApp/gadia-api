@@ -18,7 +18,7 @@ import { signInStaff } from '#tests/helpers/family'
 import { listJobs, runJobs } from '#tests/helpers/jobs'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
-import { createDraft, HOUR, placeLesson } from '#tests/helpers/timetables'
+import { createDraft, HOUR, placeLesson, SLOTS } from '#tests/helpers/timetables'
 
 const LEVELS = Object.fromEntries(PREFERENCES.map((code) => [code, 2]))
 const INPUT = { maxSeconds: 60, levels: LEVELS, keeps: 'locked' }
@@ -172,6 +172,24 @@ test.group('Calculations', (group) => {
     const { isSet, problem, mostSeconds, busy } = await dataOf(browser, 'GET', '/api/solver')
     assert.deepEqual([isSet, problem, mostSeconds], [true, null, 600])
     assert.isNotNull(busy)
+  })
+
+  test('tells what an older solver cannot respect', async ({ client, assert, cleanup }) => {
+    const { solver, browser, calculationsUrl, year } = await setup(client, cleanup)
+    const { knowsRecess, ignored } = await dataOf(browser, 'GET', '/api/solver')
+    assert.isFalse(knowsRecess)
+    assert.include(ignored, 'roomChanges')
+    assert.notInclude(ignored, 'pupilGaps')
+
+    const slots = SLOTS.map((slot) => ({ ...slot, hasRecessAfter: slot.startMinute === 540 }))
+    await dataOf(browser, 'PUT', `${year}/slots`, { version: 2, slots })
+    const { version } = await dataOf(browser, 'GET', `${year}/rules`)
+    const rule = { version, protectsRecess: true, exemptsLongLessons: true }
+    await dataOf(browser, 'PUT', `${year}/rules/recess`, rule)
+    const { id } = await dataOf(browser, 'POST', calculationsUrl, INPUT)
+    const { leftOut } = await follow(id)
+    assert.notInclude(JSON.stringify(solver.calculations.get(id)), 'ecess')
+    assert.deepInclude(leftOut, { code: 'recess', count: 1 })
   })
 
   test('sends nothing while something is missing', async ({ client, assert, cleanup }) => {

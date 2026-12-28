@@ -18,6 +18,7 @@ export interface BoardLesson {
   slotCount: number
   countedMinutes: number
   roomTypeId: string | null
+  canCrossRecess: boolean
   roomIds: string[]
 
   /**
@@ -100,6 +101,11 @@ export interface Rules {
   subjectLimits: SubjectDayLimit[]
   gaps: Gap[]
   lunch: Lunch | null
+
+  /**
+   * No lesson crosses a recess, but those that have the right to
+   */
+  protectsRecess: boolean
   travels: { siteId: string; otherSiteId: string; minutes: number }[]
 }
 
@@ -129,6 +135,7 @@ export type IssueCode =
   | 'subject_day'
   | `gap_${GapKind}`
   | 'lunch'
+  | 'recess'
   | 'travel'
   | `link_${LinkKind}`
 

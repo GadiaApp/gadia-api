@@ -75,6 +75,7 @@ export interface Missing {
  * - off_grid: locked lessons outside of the slots
  * - no_room: lessons that ask for no room
  * - long_travel: longer than a lesson
+ * - recess: the solver is too old to know that a lesson must not cross one
  */
 export type LeftOutCode =
   | 'half_days'
@@ -91,6 +92,7 @@ export type LeftOutCode =
   | 'off_grid'
   | 'no_room'
   | 'long_travel'
+  | 'recess'
 
 export interface LeftOut {
   code: LeftOutCode
@@ -311,10 +313,11 @@ export default class DraftProblem {
       id: this.names.of('day', String(weekday)),
       slots: this.grid.slots
         .filter((slot) => slot.weekday === weekday)
-        .map(({ startMinute, endMinute, hasBreakAfter }) => ({
+        .map(({ startMinute, endMinute, hasBreakAfter, hasRecessAfter }) => ({
           startMinute,
           endMinute,
           breakAfter: hasBreakAfter,
+          ...(this.source.data.rules.protectsRecess && hasRecessAfter && { recessAfter: true }),
         })),
     }))
   }
@@ -505,7 +508,20 @@ export default class DraftProblem {
       frequency: this.frequencyOf(lesson),
       equipment: [],
       ...(roomTypeId && { roomTypeId }),
+      ...(this.mayCrossRecess(lesson) && { mayCrossRecess: true }),
     }
+  }
+
+  /**
+   * Somebody wanted the place of a locked lesson: it is not forbidden afterwards.
+   */
+  private mayCrossRecess(lesson: BoardLesson) {
+    const { canCrossRecess, placement } = lesson
+    if (!this.source.data.rules.protectsRecess) return false
+    return (
+      canCrossRecess ||
+      (this.isFixed(lesson) && placement !== null && this.grid.crossesRecess(placement))
+    )
   }
 
   private frequencyOf({ canChooseWeek, weeks }: BoardLesson): SolverFrequency {

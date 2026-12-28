@@ -33,6 +33,8 @@ export function brokenRules(problem: SolverProblem, placements: SolverPlacement[
     const slots = Array.from({ length: session.slotCount }, (_, index) => firstSlot + index)
     expect('grid', day.slots[slots.at(-1)!] !== undefined)
     expect('break', !slots.slice(0, -1).some((slot) => day.slots[slot].breakAfter))
+    const crossed = slots.slice(0, -1).some((slot) => day.slots[slot].recessAfter)
+    expect('recess', !crossed || session.mayCrossRecess === true)
     const { frequency } = session
     const isRightWeek =
       frequency.kind === 'everyWeek'

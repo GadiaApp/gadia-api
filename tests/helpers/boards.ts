@@ -29,6 +29,7 @@ export const NO_RULES: Rules = {
   subjectLimits: [],
   gaps: [],
   lunch: null,
+  protectsRecess: false,
   travels: [],
 }
 
@@ -57,6 +58,7 @@ export function boardLesson(
     slotCount,
     countedMinutes: slotCount * 60,
     roomTypeId: null,
+    canCrossRecess: false,
     roomIds: [],
     goneTeacherIds: [],
     isLocked: false,

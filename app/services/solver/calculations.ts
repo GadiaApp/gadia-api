@@ -13,7 +13,10 @@ import { describeName } from '#services/names'
 import { inTransaction } from '#services/queue_service'
 import { findTooMany, type Keeps, prepareDraft, readProblem } from '#services/solver/draft_check'
 import { type Move, planMoves } from '#services/solver/calculation_result'
+import { knowsRecess, withoutUnknown } from '#services/solver/known_by_solver'
 import {
+  listIgnored,
+  type Preference,
   type PreferenceLevels,
   readPreferences,
   savePreferences,
@@ -41,7 +44,8 @@ function openClient() {
 
 /**
  * What the screens need before a calculation. "problem" is the code of the
- * failure when the solver does not answer.
+ * failure when the solver does not answer, and "ignored" the preferences that it is too
+ * old to know.
  */
 export async function describeSolver() {
   const open = await Calculation.query()
@@ -55,13 +59,21 @@ export async function describeSolver() {
     maxSeconds: open.maxSeconds,
   }
   const shared = { levels: await readPreferences(), busy }
+  const unknown = { mostSeconds: null, knowsRecess: true, ignored: [] as Preference[] }
   const settings = solverSettings()
-  if (!settings) return { isSet: false, problem: null, mostSeconds: null, ...shared }
+  if (!settings) return { isSet: false, problem: null, ...unknown, ...shared }
   try {
-    const { limits } = await new SolverClient(settings).readCapabilities()
-    return { isSet: true, problem: null, mostSeconds: limits.calculationSeconds, ...shared }
+    const capabilities = await new SolverClient(settings).readCapabilities()
+    return {
+      isSet: true,
+      problem: null,
+      mostSeconds: capabilities.limits.calculationSeconds,
+      knowsRecess: knowsRecess(capabilities),
+      ignored: listIgnored(capabilities.preferences),
+      ...shared,
+    }
   } catch (error: any) {
-    return { isSet: true, problem: String(error.code), mostSeconds: null, ...shared }
+    return { isSet: true, problem: String(error.code), ...unknown, ...shared }
   }
 }
 
@@ -71,15 +83,18 @@ export async function describeSolver() {
  */
 export async function planCalculation(authorId: string) {
   const client = openClient()
-  const { limits, preferences } = await client.readCapabilities()
+  const capabilities = await client.readCapabilities()
+  const { limits, preferences } = capabilities
   return async (
     timetableId: string,
     { maxSeconds, levels, keeps }: CalculationInput,
     trx: TransactionClientContract
   ) => {
     await lockDraft(timetableId, trx)
-    const { problem, previousTimetable, names, missing, leftOut, fingerprints } =
-      await prepareDraft(timetableId, keeps, trx)
+    const { problem, previousTimetable, names, missing, leftOut, fingerprints } = withoutUnknown(
+      await prepareDraft(timetableId, keeps, trx),
+      capabilities
+    )
     if (missing.length > 0 || findTooMany(problem, limits).length > 0)
       throw new CalculationBlocked()
     const id = randomUUID()

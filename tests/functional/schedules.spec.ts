@@ -198,6 +198,7 @@ test.group('Schedules', (group) => {
       startMinute: 480,
       endMinute: 535,
       hasBreakAfter: false,
+      hasRecessAfter: false,
     })
     assert.containsSubset(own.next, { date: '2026-10-12', subject: { name: 'Mathématiques' } })
     await Occurrence.query().where('heldOn', '2026-10-12').update({ isCancelled: true })

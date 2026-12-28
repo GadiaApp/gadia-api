@@ -150,6 +150,7 @@ const WITHOUT_PROOF = [
   'POST /api/years/:id/rules/copy',
   'PUT /api/years/:id/rules/hours',
   'PUT /api/years/:id/rules/limits',
+  'PUT /api/years/:id/rules/recess',
   'PUT /api/years/:id/rules/subjects',
   'PUT /api/years/:id/rules/places',
   'DELETE /api/imports/:id',

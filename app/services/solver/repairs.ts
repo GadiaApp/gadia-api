@@ -18,6 +18,7 @@ import { describeLesson, withDetails } from '#services/schedules'
 import { countLevels, tryPlaces } from '#services/solver/calculation_result'
 import { findTooMany, readProblem } from '#services/solver/draft_check'
 import { type FoundPlace, readGrid } from '#services/solver/found_grid'
+import { withoutUnknown } from '#services/solver/known_by_solver'
 import { oneAtATime } from '#services/solver/one_at_a_time'
 import { readPreferences, weigh } from '#services/solver/preferences'
 import type SolverClient from '#services/solver/solver_client'
@@ -41,10 +42,13 @@ interface Question {
  * not prove that there is none.
  */
 async function search(client: SolverClient, { names, scope, ...question }: Question) {
-  const { limits, preferences } = await client.readCapabilities()
-  if (findTooMany(question.problem, limits).length > 0) return []
+  const capabilities = await client.readCapabilities()
+  const { limits, preferences } = capabilities
+  const { problem } = withoutUnknown({ problem: question.problem, leftOut: [] }, capabilities)
+  if (findTooMany(problem, limits).length > 0) return []
   const { proposals } = await client.repair({
     ...question,
+    problem,
     id: randomUUID(),
     preferences: { weights: weigh(await readPreferences(), preferences) },
     settings: {

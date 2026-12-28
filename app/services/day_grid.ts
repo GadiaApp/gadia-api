@@ -5,7 +5,12 @@ import type DaySlot from '#models/day_slot'
 export type Slot = Pick<
   ModelAttributes<DaySlot>,
   'weekday' | 'startMinute' | 'endMinute' | 'countedMinutes' | 'hasBreakAfter'
->
+> & {
+  /**
+   * A recess, that a school can forbid its lessons to cross
+   */
+  hasRecessAfter?: boolean
+}
 
 export interface Place {
   weekday: number
@@ -26,13 +31,14 @@ export default class DayGrid {
   }
 
   /**
-   * Two slots can touch, but not cross.
+   * Two slots can touch, but not cross. A pause is a recess or a lunch.
    */
   check() {
-    const isWrong = this.slots.some(({ weekday, startMinute, endMinute }, index) => {
+    const isWrong = this.slots.some((slot, index) => {
+      const { weekday, startMinute, endMinute, hasBreakAfter, hasRecessAfter } = slot
       const next = this.slots[index + 1]
       const crosses = next?.weekday === weekday && next.startMinute < endMinute
-      return endMinute <= startMinute || crosses
+      return endMinute <= startMinute || crosses || (hasBreakAfter && hasRecessAfter)
     })
     if (isWrong) throw new InvalidSlots()
   }
@@ -55,5 +61,28 @@ export default class DayGrid {
    */
   holds({ weekday, startMinute, endMinute }: Place, slotCount: number) {
     return this.endOf(weekday, startMinute, slotCount) === endMinute
+  }
+
+  /**
+   * Tells whether a recess comes before the end of a place.
+   */
+  crossesRecess({ weekday, startMinute, endMinute }: Place) {
+    return this.slots.some(
+      (slot) =>
+        slot.hasRecessAfter &&
+        slot.weekday === weekday &&
+        startMinute < slot.endMinute &&
+        slot.endMinute < endMinute
+    )
+  }
+
+  /**
+   * Tells whether a lesson has at least one place that no recess cuts.
+   */
+  fitsBetweenRecesses(slotCount: number) {
+    return this.slots.some(({ weekday, startMinute }) => {
+      const endMinute = this.endOf(weekday, startMinute, slotCount)
+      return endMinute !== null && !this.crossesRecess({ weekday, startMinute, endMinute })
+    })
   }
 }

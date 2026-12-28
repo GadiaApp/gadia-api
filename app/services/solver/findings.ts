@@ -1,4 +1,5 @@
 import type { SolverExplanation } from '#contracts/solver'
+import { RECESS_RULE } from '#services/solver/known_by_solver'
 import type SolverNames from '#services/solver/solver_names'
 
 /**
@@ -41,6 +42,11 @@ export interface Finding {
    * False when a timetable may exist in spite of it
    */
   isProven: boolean
+
+  /**
+   * True when the recesses are a part of the cause
+   */
+  isAboutRecess: boolean
   lessonIds: string[]
   resources: { kind: ResourceKind; id: string }[]
 
@@ -56,7 +62,7 @@ export interface Finding {
  * told by these groups.
  */
 export function describeFinding(names: SolverNames, explanation: SolverExplanation): Finding {
-  const { code, proven, sessionIds, resourceIds, values } = explanation
+  const { code, proven, sessionIds, resourceIds, rules, values } = explanation
   const resources = [...new Set(resourceIds)].flatMap((name) => {
     const found = names.find(name)
     if (!found) return []
@@ -70,6 +76,7 @@ export function describeFinding(names: SolverNames, explanation: SolverExplanati
   return {
     cause: CAUSES.find((cause) => cause === code) ?? 'other',
     isProven: proven,
+    isAboutRecess: rules.includes(RECESS_RULE),
     lessonIds: [...new Set(sessionIds)].flatMap((name) => {
       const found = names.find(name)
       return found?.kind === 'lesson' ? [found.id] : []

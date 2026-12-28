@@ -9,6 +9,7 @@ import {
   hoursRuleValidator,
   limitsValidator,
   placeRulesValidator,
+  recessRuleValidator,
   rulesCopyValidator,
   subjectRulesValidator,
 } from '#validators/timetable_rules'
@@ -37,6 +38,14 @@ export default class TimetableRulesController {
       await ctx.request.validateUsing(limitsValidator)
     return this.change(ctx, params.id, version, (rules) =>
       rules.replaceLimits(audience, targetIds, limits)
+    )
+  }
+
+  async updateRecess(ctx: HttpContext) {
+    const { params, version, protectsRecess, exemptsLongLessons } =
+      await ctx.request.validateUsing(recessRuleValidator)
+    return this.change(ctx, params.id, version, (rules) =>
+      rules.protectRecess(protectsRecess, exemptsLongLessons)
     )
   }
 

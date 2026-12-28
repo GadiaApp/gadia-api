@@ -11,6 +11,7 @@ import TimetablePreference from '#models/timetable_preference'
  * - teacherWishes: hours that a teacher prefers to keep free
  * - teacherDays: fewer days at school for a teacher
  * - roomStability: the same room for a course
+ * - roomChanges: the same room for a teacher and pupils who stay together
  * - previousChanges: stay close to the draft
  */
 const SOLVER_CODES = {
@@ -21,6 +22,7 @@ const SOLVER_CODES = {
   teacherWishes: 'teacher_wishes',
   teacherDays: 'teacher_days',
   roomStability: 'room_stability',
+  roomChanges: 'room_changes',
   previousChanges: 'previous_changes',
 } as const
 
@@ -57,6 +59,9 @@ export async function savePreferences(levels: PreferenceLevels, trx: Transaction
   if (saved) await saved.merge({ levels }).save()
   else await TimetablePreference.create({ levels }, { client: trx })
 }
+
+export const listIgnored = (advised: SolverCapabilities['preferences']) =>
+  PREFERENCES.filter((one) => advised.every(({ code }) => code !== SOLVER_CODES[one]))
 
 /**
  * A preference that the solver does not know is not sent.

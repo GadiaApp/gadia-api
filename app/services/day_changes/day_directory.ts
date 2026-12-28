@@ -240,7 +240,8 @@ export async function listDayPlaces(
       const next = { heldOn, startMinute, endMinute, ...people }
       if (snapshot.check({ ...next, roomIds: [] }, [id]).length > 0) continue
       const isRoomFree = snapshot.check({ ...next, roomIds }, [id]).length === 0
-      places.push({ day: heldOn, startMinute, endMinute, isRoomFree })
+      const crossesRecess = snapshot.grid.crossesRecess({ weekday, startMinute, endMinute })
+      places.push({ day: heldOn, startMinute, endMinute, isRoomFree, crossesRecess })
     }
     for (const other of snapshot.lessonsOn(heldOn)) {
       const isShared = snapshot.sharesPupils(other.groupIds, groupIds, heldOn)

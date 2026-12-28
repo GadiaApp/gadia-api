@@ -35,6 +35,7 @@ export interface SolverSession {
   frequency: SolverFrequency
   equipment: { equipmentId: string; quantity: number }[]
   roomTypeId?: string | null
+  mayCrossRecess?: boolean
 }
 
 export interface SolverSessionSet {
@@ -58,7 +59,12 @@ export interface SolverProblem {
   cycle: { id: string }[]
   days: {
     id: string
-    slots: { startMinute: number; endMinute: number; breakAfter?: boolean }[]
+    slots: {
+      startMinute: number
+      endMinute: number
+      breakAfter?: boolean
+      recessAfter?: boolean
+    }[]
   }[]
   sites: { id: string }[]
   travelTimes: { siteIds: [string, string]; minutes: number }[]
@@ -123,6 +129,11 @@ export interface SolverCapabilities {
   engineVersion: string
   protocolVersions: string[]
   limits: SolverServiceLimits
+
+  /**
+   * Every timetable respects them
+   */
+  rules?: string[]
 
   /**
    * What makes a timetable pleasant, with the weight that the solver advises

@@ -21,6 +21,7 @@ export const SLOTS = [1, 2, 3, 4, 5].flatMap((weekday) =>
     endMinute: startMinute + 55,
     countedMinutes: 60,
     hasBreakAfter: startMinute === 670,
+    hasRecessAfter: false,
   }))
 )
 

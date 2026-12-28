@@ -240,11 +240,12 @@ async function readFrame(owner: ScheduleOwner, { from, to }: Days) {
   return {
     isPublished,
     weeks: weeks.map(({ monday: first, kind }) => ({ monday: first, kind })),
-    slots: slots.map(({ weekday, startMinute, endMinute, hasBreakAfter }) => ({
+    slots: slots.map(({ weekday, startMinute, endMinute, hasBreakAfter, hasRecessAfter }) => ({
       weekday,
       startMinute,
       endMinute,
       hasBreakAfter,
+      hasRecessAfter: hasRecessAfter ?? false,
     })),
   }
 }

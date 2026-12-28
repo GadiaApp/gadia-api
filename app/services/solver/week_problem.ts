@@ -47,6 +47,7 @@ function keepRespected(data: BoardData): Rules {
     limits: rules.limits.filter(({ kind }) => !broken.has(kind)),
     subjectLimits: broken.has('subject_day') ? [] : rules.subjectLimits,
     lunch: broken.has('lunch') ? null : rules.lunch,
+    protectsRecess: rules.protectsRecess && !broken.has('recess'),
     travels: broken.has('travel') ? [] : rules.travels,
   }
 }
@@ -118,7 +119,7 @@ export async function readWeek(
   const typical = new Map(models.map((lesson) => [lesson.id, lesson]))
   const isKept = new Set(kept.map(({ id }) => id))
   const boardLessons = lessons.map((lesson): BoardLesson => {
-    const { slotCount, roomTypeId } = typical.get(lesson.lessonId)!
+    const { slotCount, roomTypeId, canCrossRecess } = typical.get(lesson.lessonId)!
     const { startMinute, endMinute, roomIds } = lesson
     const place = { weekday: weekdayOf(lesson.heldOn), startMinute, endMinute }
     const isLocked =
@@ -134,6 +135,7 @@ export async function readWeek(
       slotCount,
       countedMinutes: lesson.countedMinutes,
       roomTypeId: roomIds.length > 0 ? roomTypeId : null,
+      canCrossRecess,
       roomIds,
       goneTeacherIds: [],
       isLocked,

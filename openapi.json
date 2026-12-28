@@ -4469,6 +4469,16 @@
                           }
                         ]
                       },
+                      "roomChanges": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
                       "previousChanges": {
                         "anyOf": [
                           {
@@ -4488,6 +4498,7 @@
                       "teacherWishes",
                       "teacherDays",
                       "roomStability",
+                      "roomChanges",
                       "previousChanges"
                     ]
                   },
@@ -4704,6 +4715,7 @@
                                   "no_room",
                                   "off_grid",
                                   "own_limit",
+                                  "recess",
                                   "several_rooms",
                                   "subject_day",
                                   "subject_gap",
@@ -4752,6 +4764,9 @@
                               "isProven": {
                                 "type": "boolean"
                               },
+                              "isAboutRecess": {
+                                "type": "boolean"
+                              },
                               "lessonIds": {
                                 "type": "array",
                                 "items": {
@@ -4786,6 +4801,7 @@
                             "required": [
                               "cause",
                               "isProven",
+                              "isAboutRecess",
                               "lessonIds",
                               "resources",
                               "required",
@@ -5132,6 +5148,7 @@
                                   "lunch",
                                   "no_room_left",
                                   "pupils_busy",
+                                  "recess",
                                   "room_busy",
                                   "subject_day",
                                   "teacher_busy",
@@ -5326,6 +5343,7 @@
                                       "no_room",
                                       "off_grid",
                                       "own_limit",
+                                      "recess",
                                       "several_rooms",
                                       "subject_day",
                                       "subject_gap",
@@ -5374,6 +5392,9 @@
                                   "isProven": {
                                     "type": "boolean"
                                   },
+                                  "isAboutRecess": {
+                                    "type": "boolean"
+                                  },
                                   "lessonIds": {
                                     "type": "array",
                                     "items": {
@@ -5408,6 +5429,7 @@
                                 "required": [
                                   "cause",
                                   "isProven",
+                                  "isAboutRecess",
                                   "lessonIds",
                                   "resources",
                                   "required",
@@ -5518,93 +5540,7 @@
                                 "roomStability": {
                                   "type": "number"
                                 },
-                                "previousChanges": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": [
-                                "pupilGaps",
-                                "teacherGaps",
-                                "courseSpread",
-                                "dailyBalance",
-                                "teacherWishes",
-                                "teacherDays",
-                                "roomStability",
-                                "previousChanges"
-                              ]
-                            },
-                            "busy": {
-                              "type": "object",
-                              "properties": {
-                                "timetableId": {
-                                  "type": "string"
-                                },
-                                "author": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string"
-                                    },
-                                    "firstName": {
-                                      "type": "string"
-                                    },
-                                    "lastName": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": ["id", "firstName", "lastName"]
-                                },
-                                "startedAt": {
-                                  "type": "string"
-                                },
-                                "maxSeconds": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
-                              "nullable": true
-                            },
-                            "isSet": {
-                              "type": "boolean"
-                            },
-                            "problem": {
-                              "type": "object",
-                              "nullable": true,
-                              "enum": [null]
-                            },
-                            "mostSeconds": {
-                              "type": "object",
-                              "nullable": true,
-                              "enum": [null]
-                            }
-                          },
-                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "levels": {
-                              "type": "object",
-                              "properties": {
-                                "pupilGaps": {
-                                  "type": "number"
-                                },
-                                "teacherGaps": {
-                                  "type": "number"
-                                },
-                                "courseSpread": {
-                                  "type": "number"
-                                },
-                                "dailyBalance": {
-                                  "type": "number"
-                                },
-                                "teacherWishes": {
-                                  "type": "number"
-                                },
-                                "teacherDays": {
-                                  "type": "number"
-                                },
-                                "roomStability": {
+                                "roomChanges": {
                                   "type": "number"
                                 },
                                 "previousChanges": {
@@ -5619,6 +5555,7 @@
                                 "teacherWishes",
                                 "teacherDays",
                                 "roomStability",
+                                "roomChanges",
                                 "previousChanges"
                               ]
                             },
@@ -5663,9 +5600,37 @@
                             },
                             "mostSeconds": {
                               "type": "number"
+                            },
+                            "knowsRecess": {
+                              "type": "boolean"
+                            },
+                            "ignored": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "courseSpread",
+                                  "dailyBalance",
+                                  "previousChanges",
+                                  "pupilGaps",
+                                  "roomChanges",
+                                  "roomStability",
+                                  "teacherDays",
+                                  "teacherGaps",
+                                  "teacherWishes"
+                                ]
+                              }
                             }
                           },
-                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
+                          "required": [
+                            "levels",
+                            "busy",
+                            "isSet",
+                            "problem",
+                            "mostSeconds",
+                            "knowsRecess",
+                            "ignored"
+                          ]
                         },
                         {
                           "type": "object",
@@ -5694,6 +5659,9 @@
                                 "roomStability": {
                                   "type": "number"
                                 },
+                                "roomChanges": {
+                                  "type": "number"
+                                },
                                 "previousChanges": {
                                   "type": "number"
                                 }
@@ -5706,6 +5674,7 @@
                                 "teacherWishes",
                                 "teacherDays",
                                 "roomStability",
+                                "roomChanges",
                                 "previousChanges"
                               ]
                             },
@@ -5740,19 +5709,168 @@
                               "required": ["timetableId", "author", "startedAt", "maxSeconds"],
                               "nullable": true
                             },
+                            "mostSeconds": {
+                              "type": "object",
+                              "nullable": true,
+                              "enum": [null]
+                            },
+                            "knowsRecess": {
+                              "type": "boolean"
+                            },
+                            "ignored": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "courseSpread",
+                                  "dailyBalance",
+                                  "previousChanges",
+                                  "pupilGaps",
+                                  "roomChanges",
+                                  "roomStability",
+                                  "teacherDays",
+                                  "teacherGaps",
+                                  "teacherWishes"
+                                ]
+                              }
+                            },
                             "isSet": {
                               "type": "boolean"
                             },
                             "problem": {
-                              "type": "string"
-                            },
-                            "mostSeconds": {
                               "type": "object",
                               "nullable": true,
                               "enum": [null]
                             }
                           },
-                          "required": ["levels", "busy", "isSet", "problem", "mostSeconds"]
+                          "required": [
+                            "levels",
+                            "busy",
+                            "mostSeconds",
+                            "knowsRecess",
+                            "ignored",
+                            "isSet",
+                            "problem"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "levels": {
+                              "type": "object",
+                              "properties": {
+                                "pupilGaps": {
+                                  "type": "number"
+                                },
+                                "teacherGaps": {
+                                  "type": "number"
+                                },
+                                "courseSpread": {
+                                  "type": "number"
+                                },
+                                "dailyBalance": {
+                                  "type": "number"
+                                },
+                                "teacherWishes": {
+                                  "type": "number"
+                                },
+                                "teacherDays": {
+                                  "type": "number"
+                                },
+                                "roomStability": {
+                                  "type": "number"
+                                },
+                                "roomChanges": {
+                                  "type": "number"
+                                },
+                                "previousChanges": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "pupilGaps",
+                                "teacherGaps",
+                                "courseSpread",
+                                "dailyBalance",
+                                "teacherWishes",
+                                "teacherDays",
+                                "roomStability",
+                                "roomChanges",
+                                "previousChanges"
+                              ]
+                            },
+                            "busy": {
+                              "type": "object",
+                              "properties": {
+                                "timetableId": {
+                                  "type": "string"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                },
+                                "startedAt": {
+                                  "type": "string"
+                                },
+                                "maxSeconds": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["timetableId", "author", "startedAt", "maxSeconds"],
+                              "nullable": true
+                            },
+                            "mostSeconds": {
+                              "type": "object",
+                              "nullable": true,
+                              "enum": [null]
+                            },
+                            "knowsRecess": {
+                              "type": "boolean"
+                            },
+                            "ignored": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "courseSpread",
+                                  "dailyBalance",
+                                  "previousChanges",
+                                  "pupilGaps",
+                                  "roomChanges",
+                                  "roomStability",
+                                  "teacherDays",
+                                  "teacherGaps",
+                                  "teacherWishes"
+                                ]
+                              }
+                            },
+                            "isSet": {
+                              "type": "boolean"
+                            },
+                            "problem": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "levels",
+                            "busy",
+                            "mostSeconds",
+                            "knowsRecess",
+                            "ignored",
+                            "isSet",
+                            "problem"
+                          ]
                         }
                       ]
                     }
@@ -8192,9 +8310,18 @@
                               },
                               "isRoomFree": {
                                 "type": "boolean"
+                              },
+                              "crossesRecess": {
+                                "type": "boolean"
                               }
                             },
-                            "required": ["day", "startMinute", "endMinute", "isRoomFree"]
+                            "required": [
+                              "day",
+                              "startMinute",
+                              "endMinute",
+                              "isRoomFree",
+                              "crossesRecess"
+                            ]
                           }
                         },
                         "exchanges": {
@@ -17922,6 +18049,7 @@
                                     "lunch",
                                     "no_room_left",
                                     "pupils_busy",
+                                    "recess",
                                     "room_busy",
                                     "subject_day",
                                     "teacher_busy",
@@ -18083,6 +18211,7 @@
                                     "lunch",
                                     "no_room_left",
                                     "pupils_busy",
+                                    "recess",
                                     "room_busy",
                                     "subject_day",
                                     "teacher_busy",
@@ -18192,6 +18321,7 @@
                               "lunch",
                               "no_room_left",
                               "pupils_busy",
+                              "recess",
                               "room_busy",
                               "subject_day",
                               "teacher_busy",
@@ -18481,6 +18611,7 @@
                                   "lunch",
                                   "no_room_left",
                                   "pupils_busy",
+                                  "recess",
                                   "room_busy",
                                   "subject_day",
                                   "teacher_busy",
@@ -18598,6 +18729,7 @@
                                     "lunch",
                                     "no_room_left",
                                     "pupils_busy",
+                                    "recess",
                                     "room_busy",
                                     "subject_day",
                                     "teacher_busy",
@@ -18858,6 +18990,10 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "canCrossRecess": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
                         "roomTypeId": {
                           "type": "string",
                           "nullable": true
@@ -19037,6 +19173,9 @@
                                 "type": "string",
                                 "nullable": true
                               },
+                              "canCrossRecess": {
+                                "type": "boolean"
+                              },
                               "weekday": {
                                 "type": "number",
                                 "nullable": true
@@ -19088,6 +19227,7 @@
                               "countedMinutes",
                               "weeks",
                               "roomTypeId",
+                              "canCrossRecess",
                               "weekday",
                               "startMinute",
                               "endMinute",
@@ -19366,6 +19506,10 @@
                     "nullable": true
                   },
                   "isLocked": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "canCrossRecess": {
                     "type": "boolean",
                     "nullable": true
                   },
@@ -23537,6 +23681,7 @@
                                   "lunch",
                                   "no_room_left",
                                   "pupils_busy",
+                                  "recess",
                                   "room_busy",
                                   "subject_day",
                                   "teacher_busy",
@@ -28175,9 +28320,18 @@
                               },
                               "hasBreakAfter": {
                                 "type": "boolean"
+                              },
+                              "hasRecessAfter": {
+                                "type": "boolean"
                               }
                             },
-                            "required": ["weekday", "startMinute", "endMinute", "hasBreakAfter"]
+                            "required": [
+                              "weekday",
+                              "startMinute",
+                              "endMinute",
+                              "hasBreakAfter",
+                              "hasRecessAfter"
+                            ]
                           }
                         }
                       },
@@ -28683,9 +28837,18 @@
                               },
                               "hasBreakAfter": {
                                 "type": "boolean"
+                              },
+                              "hasRecessAfter": {
+                                "type": "boolean"
                               }
                             },
-                            "required": ["weekday", "startMinute", "endMinute", "hasBreakAfter"]
+                            "required": [
+                              "weekday",
+                              "startMinute",
+                              "endMinute",
+                              "hasBreakAfter",
+                              "hasRecessAfter"
+                            ]
                           }
                         }
                       },
@@ -29119,9 +29282,18 @@
                               },
                               "hasBreakAfter": {
                                 "type": "boolean"
+                              },
+                              "hasRecessAfter": {
+                                "type": "boolean"
                               }
                             },
-                            "required": ["weekday", "startMinute", "endMinute", "hasBreakAfter"]
+                            "required": [
+                              "weekday",
+                              "startMinute",
+                              "endMinute",
+                              "hasBreakAfter",
+                              "hasRecessAfter"
+                            ]
                           }
                         }
                       },
@@ -29547,9 +29719,18 @@
                               },
                               "hasBreakAfter": {
                                 "type": "boolean"
+                              },
+                              "hasRecessAfter": {
+                                "type": "boolean"
                               }
                             },
-                            "required": ["weekday", "startMinute", "endMinute", "hasBreakAfter"]
+                            "required": [
+                              "weekday",
+                              "startMinute",
+                              "endMinute",
+                              "hasBreakAfter",
+                              "hasRecessAfter"
+                            ]
                           }
                         }
                       },
@@ -29983,9 +30164,18 @@
                               },
                               "hasBreakAfter": {
                                 "type": "boolean"
+                              },
+                              "hasRecessAfter": {
+                                "type": "boolean"
                               }
                             },
-                            "required": ["weekday", "startMinute", "endMinute", "hasBreakAfter"]
+                            "required": [
+                              "weekday",
+                              "startMinute",
+                              "endMinute",
+                              "hasBreakAfter",
+                              "hasRecessAfter"
+                            ]
                           }
                         }
                       },
@@ -30341,6 +30531,9 @@
                               },
                               "hasBreakAfter": {
                                 "type": "boolean"
+                              },
+                              "hasRecessAfter": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -30456,6 +30649,9 @@
                         },
                         "hasBreakAfter": {
                           "type": "boolean"
+                        },
+                        "hasRecessAfter": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -30463,7 +30659,8 @@
                         "endMinute",
                         "startMinute",
                         "countedMinutes",
-                        "hasBreakAfter"
+                        "hasBreakAfter",
+                        "hasRecessAfter"
                       ]
                     }
                   }
@@ -31992,6 +32189,7 @@
                                   "no_room",
                                   "off_grid",
                                   "own_limit",
+                                  "recess",
                                   "several_rooms",
                                   "subject_day",
                                   "subject_gap",
@@ -32047,6 +32245,9 @@
                               "isProven": {
                                 "type": "boolean"
                               },
+                              "isAboutRecess": {
+                                "type": "boolean"
+                              },
                               "lessonIds": {
                                 "type": "array",
                                 "items": {
@@ -32081,6 +32282,7 @@
                             "required": [
                               "cause",
                               "isProven",
+                              "isAboutRecess",
                               "lessonIds",
                               "resources",
                               "required",
@@ -34197,6 +34399,12 @@
                         "version": {
                           "type": "number"
                         },
+                        "protectsRecess": {
+                          "type": "boolean"
+                        },
+                        "longLessonCount": {
+                          "type": "number"
+                        },
                         "unavailabilities": {
                           "type": "array",
                           "items": {
@@ -34387,6 +34595,8 @@
                         "teachers",
                         "groups",
                         "version",
+                        "protectsRecess",
+                        "longLessonCount",
                         "unavailabilities",
                         "limits",
                         "subjectLimits",
@@ -34779,6 +34989,94 @@
                   }
                 },
                 "required": ["version", "lunch", "travels"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["version"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/rules/recess": {
+      "put": {
+        "operationId": "timetable_rules.update_recess",
+        "summary": "timetable_rules.update_recess",
+        "description": "Needs the right \"timetable.build\".",
+        "tags": ["timetable_rules"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "protectsRecess": {
+                    "type": "boolean"
+                  },
+                  "exemptsLongLessons": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["version", "protectsRecess", "exemptsLongLessons"]
               }
             }
           }

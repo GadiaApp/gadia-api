@@ -25,6 +25,7 @@ export interface LessonPattern {
   countedMinutes: number
   weeks: LessonWeeks
   roomTypeId?: string | null
+  canCrossRecess?: boolean
 }
 
 interface LessonChange {
@@ -34,6 +35,7 @@ interface LessonChange {
   weeks?: LessonWeeks
   isLocked?: boolean
   roomTypeId?: string | null
+  canCrossRecess?: boolean
 
   /**
    * Null to follow the course again

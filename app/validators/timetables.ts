@@ -30,6 +30,7 @@ export const slotsValidator = vine.create({
         endMinute: minutes(0),
         countedMinutes: minutes(1),
         hasBreakAfter: flag(),
+        hasRecessAfter: flag(),
       })
     )
     .maxLength(7 * SLOTS_PER_DAY),
@@ -75,6 +76,7 @@ export const newLessonsValidator = vine.create({
         countedMinutes: minutes(1),
         weeks: vine.enum(LESSON_WEEKS),
         roomTypeId: id().nullable().optional(),
+        canCrossRecess: flag().optional(),
       })
     )
     .minLength(1)
@@ -90,6 +92,7 @@ export const lessonChangeValidator = vine.create({
   weeks: vine.enum(LESSON_WEEKS).optional(),
   isLocked: flag().optional(),
   roomTypeId: id().nullable().optional(),
+  canCrossRecess: flag().optional(),
   teacherIds: vine.array(id()).distinct().maxLength(20).nullable().optional(),
   groupIds: vine.array(id()).distinct().minLength(1).maxLength(50).nullable().optional(),
   roomIds: vine.array(id()).distinct().maxLength(20).optional(),
