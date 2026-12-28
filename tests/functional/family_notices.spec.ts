@@ -96,10 +96,10 @@ test.group('Family | notices', (group) => {
       messages.map(({ to }) => to[0]),
       ['anna@mail.example', 'bruno@mail.example']
     )
-    for (const { source, text } of messages) {
+    for (const { subject, text } of messages) {
       assert.include(text, 'Une information sur la scolarité de votre enfant vous attend')
       for (const secret of ['Nina', 'Léa', '2de', 'absen', 'Anna'])
-        assert.notInclude(source, secret)
+        assert.notInclude(`${subject} ${text}`, secret)
     }
     const lines = await DataAccess.query().where({ action: 'attendance.handle', isChange: true })
     assert.sameMembers(

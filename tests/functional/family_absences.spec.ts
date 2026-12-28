@@ -125,6 +125,25 @@ test.group('Family | absences', (group) => {
     assert.equal(absence.schoolState, 'accepted')
   })
 
+  test('tell what was missed, and why the school refuses', async ({ client, assert }) => {
+    const { mother, aunt, stateOf, decide, maths } = await openFamily(client)
+    const message = 'Le bus est passé à l’heure ce jour-là.'
+    assert.equal(
+      await decide({ schoolState: 'accepted', familyMessage: message }),
+      'VALIDATION_ERROR'
+    )
+    assert.isNull(await decide({ schoolState: 'refused', familyMessage: message }))
+    const seen = await stateOf(mother)
+    assert.deepInclude(seen, { state: 'refused', message })
+    assert.deepEqual(
+      seen.missed.map(({ id }: any) => id),
+      [maths.id]
+    )
+    assert.isNull(await pick(stateOf(aunt), (one) => one.message))
+    assert.isNull(await decide({ schoolState: 'open' }))
+    assert.isNull(await pick(stateOf(mother), (one) => one.message))
+  })
+
   test('make whoever was deciding read the absence again', async ({ client, assert }) => {
     const { mother, say, absence, school, reason, browser, nina } = await openFamily(client)
     const { id, version } = await absence.refresh()

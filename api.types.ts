@@ -2671,6 +2671,13 @@ export interface Api {
           state: 'accepted' | 'asked' | 'justified' | 'none' | 'open' | 'refused'
           reason: string | null
           message: string | null
+          missed: Array<{
+            id: string
+            date: string
+            startMinute: number
+            endMinute: number
+            subject: { id: string; name: string; shortName: string; colour: number }
+          }>
         }>
         lates: Array<{
           lesson: {

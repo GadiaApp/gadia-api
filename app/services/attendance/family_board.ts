@@ -10,7 +10,7 @@ import {
 } from '#services/absences/statement_reader'
 import { familyStateOf, isDecided, touches } from '#services/absences/statements'
 import { describeLate, isLate, readYearDays } from '#services/attendance/history'
-import { listNoted } from '#services/attendance/marks'
+import { listNoted, missedDuring, type NotedPupil } from '#services/attendance/marks'
 import { namePupils } from '#services/attendance/pupils'
 import { schoolTime } from '#services/calendar'
 import { groupBy } from '#services/group_by'
@@ -18,6 +18,8 @@ import { byName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 
 interface Seen {
+  statements: AbsenceStatement[]
+  noted: NotedPupil[]
   reasons: Map<string, string>
   canJustify: boolean
 }
@@ -26,11 +28,7 @@ interface Seen {
  * What a family and the pupil read. The reason only comes once the school has accepted it: until
  * then, it would tell one parent what the other one has written.
  */
-function describeForFamily(
-  row: Absence,
-  statements: AbsenceStatement[],
-  { reasons, canJustify }: Seen
-) {
+function describeForFamily(row: Absence, { statements, noted, reasons, canJustify }: Seen) {
   const state = isDecided(row) ? row.schoolState : familyStateOf(row, statements)
   return {
     id: row.id,
@@ -40,7 +38,8 @@ function describeForFamily(
     isOver: row.isOver,
     state,
     reason: state === 'accepted' && row.reasonId ? (reasons.get(row.reasonId) ?? null) : null,
-    message: state === 'asked' && canJustify ? row.familyMessage : null,
+    message: (state === 'asked' || state === 'refused') && canJustify ? row.familyMessage : null,
+    missed: missedDuring(noted, row),
   }
 }
 
@@ -88,7 +87,9 @@ export async function readFamilyBoard(rights: Rights, client: QueryClientContrac
     return {
       pupil: names.get(id)!,
       canJustify,
-      absences: away.map((row) => describeForFamily(row, said, { reasons, canJustify })),
+      absences: away.map((row) =>
+        describeForFamily(row, { statements: said, noted, reasons, canJustify })
+      ),
       lates: latesOf(id).map(describeLate),
       announced: distinctPeriods(said.filter(isToCome)),
       statements: own.map((row) => ({

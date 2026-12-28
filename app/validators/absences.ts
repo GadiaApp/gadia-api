@@ -14,8 +14,9 @@ const isDecided = vine.createRule((_value: unknown, _options: undefined, field: 
 })
 
 const isQuestion = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
-  if (value && field.parent.familyState !== 'asked')
-    field.report('This message goes with a question', 'question', field)
+  const { familyState, schoolState } = field.parent
+  if (value && familyState !== 'asked' && schoolState !== 'refused')
+    field.report('This message goes with a question or a refusal', 'question', field)
 })
 
 const isExplained = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {

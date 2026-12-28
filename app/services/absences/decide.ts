@@ -36,18 +36,19 @@ export async function decideAbsences(
 }
 
 /**
- * Asking the family for something opens the absence again, and any other state ends the question
+ * Asking the family for something opens the absence again. The message goes with the question or
+ * with the refusal, and any other decision takes it away.
  */
 function questionOf(
   { familyState, schoolState }: Partial<Decision>,
   familyMessage: string | null | undefined
 ) {
-  if (!familyState) return {}
-  if (familyState !== 'asked') return { familyMessage: null, askedAt: null }
+  if (!familyState && !schoolState) return {}
+  const isAsked = familyState === 'asked'
   return {
+    ...(familyState && { askedAt: isAsked ? DateTime.now() : null }),
+    ...(isAsked && { schoolState: schoolState ?? ('open' as const) }),
     familyMessage: familyMessage ?? null,
-    askedAt: DateTime.now(),
-    schoolState: schoolState ?? ('open' as const),
   }
 }
 

@@ -13741,6 +13741,51 @@
                                     "message": {
                                       "type": "string",
                                       "nullable": true
+                                    },
+                                    "missed": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "date": {
+                                            "type": "string"
+                                          },
+                                          "startMinute": {
+                                            "type": "number"
+                                          },
+                                          "endMinute": {
+                                            "type": "number"
+                                          },
+                                          "subject": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "shortName": {
+                                                "type": "string"
+                                              },
+                                              "colour": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": ["id", "name", "shortName", "colour"]
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "date",
+                                          "startMinute",
+                                          "endMinute",
+                                          "subject"
+                                        ]
+                                      }
                                     }
                                   },
                                   "required": [
@@ -13751,7 +13796,8 @@
                                     "isOver",
                                     "state",
                                     "reason",
-                                    "message"
+                                    "message",
+                                    "missed"
                                   ]
                                 }
                               },
