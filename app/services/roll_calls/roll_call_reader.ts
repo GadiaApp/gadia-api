@@ -10,6 +10,8 @@ import { schoolTime } from '#services/calendar'
 import { groupBy } from '#services/group_by'
 import { byName, describeName } from '#services/names'
 import { hasBegun } from '#services/occurrences/plan'
+import { findStatements } from '#services/absences/statement_reader'
+import { touches } from '#services/absences/statements'
 import type { Rights } from '#services/rights_service'
 import { reachOf } from '#services/roll_calls/reach'
 import { describeNoted } from '#services/roll_calls/roll_call_writer'
@@ -52,7 +54,8 @@ async function openLesson(
 
 /**
  * Reads the list to call, by name. "attendance" is null for a pupil whom nobody has noted: once
- * the roll call is finished, this one has to be checked. "joinedOn" is only given to somebody
+ * the roll call is finished, this one has to be checked. "isAnnounced" tells that
+ * the family has warned the school, without saying why. "joinedOn" is only given to somebody
  * new, and "absentSince" to who missed the lesson just before.
  */
 export async function readRollCall(id: string, rights: Rights, client: QueryClientContract) {
@@ -77,6 +80,10 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
       .filter(({ state }: { state: string }) => state === 'absent')
       .map((row: { pupilId: string; startMinute: number }) => [row.pupilId, row.startMinute])
   )
+  const said = await findStatements(ids, { from: lesson.heldOn, to: lesson.heldOn }, client)
+  const announced = new Set(
+    said.filter((one) => touches(one, lesson)).map(({ pupilId }) => pupilId)
+  )
   const year = await SchoolYear.findOrFail(lesson.schoolYearId, { client })
   const since = DateTime.fromISO(lesson.heldOn).minus({ days: NEW_FOR_DAYS }).toISODate()!
   const isNew = (joinedOn: string) => joinedOn > since && joinedOn > year.startsOn
@@ -94,6 +101,7 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
           return {
             ...describeName(person),
             joinedOn: joinedOn && isNew(joinedOn) ? joinedOn : null,
+            isAnnounced: announced.has(person.id),
             absentSince: absences.get(person.id) ?? null,
             isRelative: reach.relatives.has(person.id),
             attendance: row

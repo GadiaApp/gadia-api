@@ -5,7 +5,7 @@ import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
 import type { Target } from '#contracts/logs'
 import type { Action, Grant } from '#contracts/rights'
 import { AbsenceNotFound, LessonNotFound } from '#exceptions/day_exceptions'
-import { RollCallPartial, SendingKnown } from '#exceptions/attendance_exceptions'
+import { RollCallPartial, SendingKnown, StatementNotFound } from '#exceptions/attendance_exceptions'
 import { ImportOpen } from '#exceptions/import_exceptions'
 import { CalculationOpen } from '#exceptions/solver_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
@@ -74,6 +74,7 @@ function logRefusal(ctx: HttpContext, target: Target, error: unknown) {
     PupilNotFound,
     RollCallPartial,
     SendingKnown,
+    StatementNotFound,
   ].some((Refusal) => error instanceof Refusal)
   if (isRefused) ctx.accessed(target, [])
 }

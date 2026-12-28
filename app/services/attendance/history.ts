@@ -3,6 +3,7 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { OwnFamily } from '#exceptions/management_exceptions'
 import Absence from '#models/absence'
 import SchoolYear from '#models/school_year'
+import { describeForSchool, findStatements } from '#services/absences/statement_reader'
 import { type Days, listNoted, type NotedPupil } from '#services/attendance/marks'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
@@ -10,9 +11,24 @@ import { schoolTime } from '#services/calendar'
 import FamilyService from '#services/family_service'
 import type { Rights } from '#services/rights_service'
 
-const describeLate = ({ lesson, lateMinutes }: NotedPupil) => ({ lesson, minutes: lateMinutes! })
+export const describeLate = ({ lesson, lateMinutes }: NotedPupil) => ({
+  lesson,
+  minutes: lateMinutes!,
+})
 
-const isLate = ({ state }: NotedPupil) => state === 'late'
+export const isLate = ({ state }: NotedPupil) => state === 'late'
+
+/**
+ * The current school year until today, or the last one during the summer
+ */
+export async function readYearDays(client: QueryClientContract): Promise<Days> {
+  const { day } = schoolTime()
+  const year = await SchoolYear.query({ client })
+    .where('startsOn', '<=', day)
+    .orderBy('startsOn', 'desc')
+    .first()
+  return { from: year?.startsOn ?? day, to: day }
+}
 
 /**
  * Lists everything noted of a pupil in the current school year, the last first, or null for a
@@ -24,19 +40,17 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
   const family = await new FamilyService(client).relativesOf(rights.personId)
   if (pupilId === rights.personId || family.has(pupilId)) throw new OwnFamily(pupilId)
 
-  const { day } = schoolTime()
-  const year = await SchoolYear.query({ client })
-    .where('startsOn', '<=', day)
-    .orderBy('startsOn', 'desc')
-    .first()
-  const days = { from: year?.startsOn ?? day, to: day }
+  const days = await readYearDays(client)
   const rows = await Absence.query({ client })
     .where({ pupilId })
     .whereBetween('heldOn', [days.from, days.to])
     .orderBy('heldOn', 'desc')
     .orderBy('startMinute', 'desc')
   const noted = await listNoted(days, [pupilId], client)
-  const people = await namePupils([pupilId], day, client)
+  const statements = await findStatements([pupilId], { from: days.from, to: null }, client)
+    .preload('author')
+    .preload('reason')
+  const people = await namePupils([pupilId], days.to, client)
   const missedIn = ({ heldOn, startMinute, endMinute }: Absence) =>
     noted
       .filter(
@@ -56,8 +70,9 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
         ...describeAbsence(row),
         isVoided: row.voidedAt !== null,
         missed: missedIn(row),
-        handling: describeHandling(row),
+        handling: describeHandling(row, statements),
       })),
+      statements: statements.map(describeForSchool),
       lates: noted.filter(isLate).map(describeLate).reverse(),
     },
   }

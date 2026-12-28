@@ -1,4 +1,5 @@
 import type Absence from '#models/absence'
+import { familyStateOf, type Said } from '#services/absences/statements'
 
 /**
  * What anybody who sees an absence knows: never why
@@ -15,10 +16,11 @@ export const describeAbsence = (row: Absence) => ({
 /**
  * What was decided, only for those who can decide
  */
-export const describeHandling = (row: Absence) => ({
+export const describeHandling = (row: Absence, statements: Said[]) => ({
   version: row.version,
   reasonId: row.reasonId,
-  familyState: row.familyState,
+  familyState: familyStateOf(row, statements),
+  familyMessage: row.familyMessage,
   schoolState: row.schoolState,
   comment: row.comment,
   isToReview: row.isToReview,

@@ -8,6 +8,8 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
 const AbsenceReasonsController = () => import('#controllers/absence_reasons_controller')
+const AbsenceStatementsController = () => import('#controllers/absence_statements_controller')
+const FamilyAttendanceController = () => import('#controllers/family_attendance_controller')
 const AttendanceController = () => import('#controllers/attendance_controller')
 const PupilAbsencesController = () => import('#controllers/pupil_absences_controller')
 const InfoController = () => import('#controllers/info_controller')
@@ -344,8 +346,24 @@ router
     router.get('/api/pupils/:id/attendance', [AttendanceController, 'pupil'])
     router.get('/api/absence-reasons', [AbsenceReasonsController, 'index'])
     router.post('/api/absences/decisions', [PupilAbsencesController, 'decide'])
+    router.get('/api/absences/:id/statements', [AbsenceStatementsController, 'index'])
+    router.get('/api/absence-statements/:id/file', [AbsenceStatementsController, 'document'])
   })
   .use(middleware.access('attendance.handle'))
+
+router
+  .get('/api/family/attendance', [FamilyAttendanceController, 'index'])
+  .use(middleware.access('absence.follow'))
+
+router
+  .group(() => {
+    router.get('/api/family/absence-reasons', [FamilyAttendanceController, 'reasons'])
+    router.post('/api/family/pupils/:id/statements', [FamilyAttendanceController, 'create'])
+    router.delete('/api/family/statements/:id', [FamilyAttendanceController, 'withdraw'])
+    router.put('/api/family/statements/:id/file', [FamilyAttendanceController, 'attach'])
+    router.get('/api/family/statements/:id/file', [FamilyAttendanceController, 'document'])
+  })
+  .use(middleware.access('absence.justify'))
 
 router
   .group(() => {

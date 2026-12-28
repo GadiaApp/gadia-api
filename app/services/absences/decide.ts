@@ -26,7 +26,7 @@ export interface AbsenceSeen {
  */
 export async function decideAbsences(
   seen: AbsenceSeen[],
-  decision: Partial<Decision>,
+  { familyMessage, ...decision }: Partial<Decision> & { familyMessage?: string | null },
   rights: Rights,
   trx: TransactionClientContract
 ): Promise<Map<string, Grant>> {
@@ -49,7 +49,7 @@ export async function decideAbsences(
 
   await checkReason(rows, decision.reasonId, trx)
   for (const row of rows) {
-    row.merge(decision)
+    row.merge({ ...decision, ...questionOf(decision, familyMessage) })
     if (row.schoolState === 'accepted' && !row.reasonId) throw new AbsenceReasonMissing()
     await row
       .merge({
@@ -61,6 +61,22 @@ export async function decideAbsences(
       .save()
   }
   return used
+}
+
+/**
+ * Asking the family for something opens the absence again, and any other state ends the question
+ */
+function questionOf(
+  { familyState, schoolState }: Partial<Decision>,
+  familyMessage: string | null | undefined
+) {
+  if (!familyState) return {}
+  if (familyState !== 'asked') return { familyMessage: null, askedAt: null }
+  return {
+    familyMessage: familyMessage ?? null,
+    askedAt: DateTime.now(),
+    schoolState: schoolState ?? ('open' as const),
+  }
 }
 
 /**

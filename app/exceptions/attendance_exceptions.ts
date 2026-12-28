@@ -81,3 +81,33 @@ export class AbsenceReasonRefused extends Exception {
   static code = 'E_ABSENCE_REASON_REFUSED'
   static message = 'The school does not use this reason'
 }
+
+export class AbsenceDecided extends Exception {
+  static status = 409
+  static code = 'E_ABSENCE_DECIDED'
+  static message = 'The school has already decided on this absence'
+}
+
+export class StatementNotFound extends Exception {
+  static status = 404
+  static code = 'E_STATEMENT_NOT_FOUND'
+  static message = 'This message or its document does not exist, or is out of reach'
+}
+
+export class DocumentKindRefused extends Exception {
+  static status = 422
+  static code = 'E_DOCUMENT_KIND'
+  static message = 'The document must be a PDF, or a PNG, JPEG or WebP image'
+}
+
+export class DocumentTooLarge extends Exception {
+  static status = 422
+  static code = 'E_DOCUMENT_SIZE'
+  static message = 'The document must not be larger than 10 MB'
+}
+
+export class DocumentKnown extends Exception {
+  static status = 409
+  static code = 'E_DOCUMENT_KNOWN'
+  static message = 'This message already has a document'
+}
