@@ -349,6 +349,7 @@ router
 
 router
   .group(() => {
+    router.get('/api/attendance/settings', [AttendanceController, 'settings'])
     router.put('/api/attendance/settings', [AttendanceController, 'configure'])
     router.post('/api/absence-reasons', [AbsenceReasonsController, 'create'])
     router.patch('/api/absence-reasons/:id', [AbsenceReasonsController, 'update'])

@@ -688,6 +688,14 @@ export interface Api {
       pupil: { className: string | null; id: string; firstName: string; lastName: string }
     }
   }
+  'attendance.settings': {
+    method: 'GET'
+    url: '/api/attendance/settings'
+    params: {}
+    query: {}
+    body: {}
+    response: { rollCallDelay: number }
+  }
   'calculations.accept': {
     method: 'POST'
     url: '/api/calculations/:id/accept'

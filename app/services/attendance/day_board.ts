@@ -15,7 +15,7 @@ import { byName } from '#services/names'
 import type { Rights } from '#services/rights_service'
 import { describeLesson, withDetails } from '#services/schedules'
 
-export const USUAL_DELAY = 15
+const USUAL_DELAY = 15
 
 /**
  * A list that took longer than this to arrive was kept on a device without a network
@@ -123,14 +123,21 @@ async function readReach(pupilIds: string[], rights: Rights, client: QueryClient
 }
 
 /**
+ * Minutes after which a lesson that nobody has called is shown to the school life
+ */
+export async function readRollCallDelay(client: QueryClientContract) {
+  const settings = await SchoolSettings.first({ client })
+  return settings?.rollCallDelay ?? USUAL_DELAY
+}
+
+/**
  * Reads the day as the school life follows it. It tells how many lessons were called: an empty
  * list of absences never means by itself that everybody is there.
  */
 export async function readDayBoard(day: string, rights: Rights, client: QueryClientContract) {
   const now = schoolTime()
   const minute = day < now.day ? 24 * 60 : day > now.day ? -1 : now.minute
-  const settings = await SchoolSettings.first({ client })
-  const rollCallDelay = settings?.rollCallDelay ?? USUAL_DELAY
+  const rollCallDelay = await readRollCallDelay(client)
 
   const every = await Absence.query({ client })
     .where('heldOn', day)

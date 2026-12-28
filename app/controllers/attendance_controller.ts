@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { RightMissing, PupilNotFound } from '#exceptions/rights_exceptions'
-import { readDayBoard } from '#services/attendance/day_board'
+import { readDayBoard, readRollCallDelay } from '#services/attendance/day_board'
 import { readClasses, readHistory } from '#services/attendance/history'
 import { schoolTime } from '#services/calendar'
 import { lockSchoolSettings } from '#services/school_identity'
@@ -48,6 +48,11 @@ export default class AttendanceController {
     const { content, grants } = await readClasses(params.day, signedIn.rights, db.connection())
     accessed(LIST, grants)
     return content
+  }
+
+  async settings({ showsNobody }: HttpContext) {
+    showsNobody()
+    return { rollCallDelay: await readRollCallDelay(db.connection()) }
   }
 
   async configure(ctx: HttpContext) {
