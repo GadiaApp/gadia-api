@@ -1511,7 +1511,9 @@ export interface Api {
     params: { id: string | number }
     query: { day?: string | null; startMinute?: number | string | null }
     body: {}
-    response: { rooms: Array<{ id: string; name: string; capacity: number | null }> }
+    response: {
+      rooms: Array<{ id: string; name: string; capacity: number | null; hasRightType: boolean }>
+    }
   }
   'days.show': {
     method: 'GET'

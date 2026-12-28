@@ -1,7 +1,9 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import Lesson from '#models/lesson'
+import RoomType from '#models/room_type'
 import type { TestBrowser } from '#tests/helpers/browser'
-import { MONDAY, publishDay } from '#tests/helpers/days'
+import { createRoom, MONDAY, publishDay } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
 import { lendRights } from '#tests/helpers/loans'
 import { codeOf, dataOf, pick } from '#tests/helpers/requests'
@@ -135,5 +137,42 @@ test.group('Any lesson | reach', (group) => {
       const response = await browser.send('GET', `/api/occurrences/${day.maths.id}`)
       assert.equal(response.status(), 403)
     }
+  })
+})
+
+test.group('Any lesson | rooms', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  async function setup(client: Parameters<typeof publishDay>[0]) {
+    const day = await publishDay(client)
+    const maths = await day.lessonOf(day.courses.maths.id)
+    const lab = await createRoom('Labo 1')
+    await createRoom('B204')
+    const type = await RoomType.create({ name: 'Laboratoire' })
+    await lab.related('types').attach([type.id])
+    const list = async () => {
+      const url = `/api/occurrences/${maths.id}/rooms`
+      const { rooms } = await dataOf(day.school.browser, 'GET', url)
+      return rooms.map(({ name, capacity, hasRightType }: any) => [name, capacity, hasRightType])
+    }
+    return { maths, type, list }
+  }
+
+  test('free rooms tell whether they have the type of the lesson', async ({ client, assert }) => {
+    const { maths, type, list } = await setup(client)
+    await Lesson.query().where({ id: maths.lessonId }).update({ roomTypeId: type.id })
+    assert.deepEqual(await list(), [
+      ['B204', null, false],
+      ['Labo 1', null, true],
+    ])
+  })
+
+  test('every room suits a lesson without a type', async ({ client, assert }) => {
+    const { list } = await setup(client)
+    assert.deepEqual(await list(), [
+      ['B204', null, true],
+      ['Labo 1', null, true],
+    ])
   })
 })

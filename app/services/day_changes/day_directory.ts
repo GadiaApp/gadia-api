@@ -271,7 +271,8 @@ export async function listDayPlaces(
 }
 
 /**
- * Lists the rooms that are free at the time of a lesson, or at another one.
+ * Lists the rooms that are free at the time of a lesson, or at another one. Every
+ * room has the right type for a lesson that asks for none.
  */
 export async function listFreeRooms(
   id: string,
@@ -285,12 +286,18 @@ export async function listFreeRooms(
   const startMinute = place?.startMinute ?? lesson.startMinute
   const length = lesson.endMinute - lesson.startMinute
   const moment = { heldOn, startMinute, endMinute: startMinute + length }
-  const rooms = await Room.query({ client }).where('isActive', true)
+  const { roomTypeId } = await Lesson.findOrFail(lesson.lessonId, { client })
+  const rooms = await Room.query({ client }).where('isActive', true).preload('types')
   return rooms
     .filter((room) => {
       const candidate = { ...moment, teacherIds: [], groupIds: [], roomIds: [room.id] }
       return snapshot.check(candidate, [id]).length === 0
     })
-    .map((room) => ({ id: room.id, name: room.name, capacity: room.capacity }))
+    .map(({ id: roomId, name, capacity, types }) => ({
+      id: roomId,
+      name,
+      capacity,
+      hasRightType: roomTypeId === null || types.some((type) => type.id === roomTypeId),
+    }))
     .sort(byLabel)
 }

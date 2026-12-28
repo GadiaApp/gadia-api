@@ -7387,9 +7387,12 @@
                               "capacity": {
                                 "type": "number",
                                 "nullable": true
+                              },
+                              "hasRightType": {
+                                "type": "boolean"
                               }
                             },
-                            "required": ["id", "name", "capacity"]
+                            "required": ["id", "name", "capacity", "hasRightType"]
                           }
                         }
                       },
