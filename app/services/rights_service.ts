@@ -6,6 +6,7 @@ import {
   type Grant,
   type RightSetting,
   grantsOf,
+  headTeacherGrant,
   isLendable,
   isWork,
 } from '#contracts/rights'
@@ -189,6 +190,15 @@ const LOANS = `
   group by d.lender_id
 `
 
+/**
+ * A class of the current year has this head teacher on the day
+ */
+async function isHeadTeacher(personId: string, day: string, client: QueryClientContract) {
+  const { sql, bindings } = groupsOf(headTeacherGrant(personId), day)!
+  const { rows } = await client.rawQuery(`${sql} limit 1`, bindings as any)
+  return rows.length > 0
+}
+
 export default class RightsService {
   async load(
     personId: string,
@@ -199,6 +209,8 @@ export default class RightsService {
     const enabled = await new RightSettings().enabled(client)
     const roles = held.map(({ role }) => role)
     const own = grantsOf(personId, held, enabled)
+    if (roles.includes('teacher') && (await isHeadTeacher(personId, day, client)))
+      own.push(headTeacherGrant(personId))
     const lent = held.some(isWork) ? await this.loansTo(personId, day, enabled, client) : []
 
     const strictestRoles = [...roles, ...lent.flatMap((loan) => loan.roles)]

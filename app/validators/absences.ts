@@ -50,3 +50,7 @@ export const absenceReasonChangeValidator = vine.create({
   isShownToFamily: flag().optional(),
   isWithdrawn: flag().optional(),
 })
+
+export const attendanceSettingsValidator = vine.create({
+  rollCallDelay: vine.number({ strict: true }).withoutDecimals().range([1, 60]),
+})

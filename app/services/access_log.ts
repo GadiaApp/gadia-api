@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Target } from '#contracts/logs'
 import type { Action, Grant } from '#contracts/rights'
@@ -9,6 +10,11 @@ interface Refusal {
   target: Target | null
   targetId: string | null
 }
+
+/**
+ * A page that reads itself again leaves one line for this time
+ */
+const WATCHED_FOR = { hours: 1 }
 
 interface Circumstances {
   change?: TransactionClientContract
@@ -48,6 +54,23 @@ export default class AccessLog {
       })),
       { client: change }
     )
+  }
+
+  /**
+   * Same as "record", for a page that stays open and reads itself again every few seconds. The
+   * line written less than an hour ago already tells it.
+   */
+  async recordWatched(personId: string, target: Target, grants: Grant[]) {
+    const since = DateTime.now().minus(WATCHED_FOR).toJSDate()
+    const query = DataAccess.query()
+      .where({ personId, targetKind: target.kind, isRefused: false, isChange: false })
+      .where('createdAt', '>', since)
+    if (target.id) query.where('targetId', target.id)
+    else query.whereNull('targetId')
+    const lines = await query
+    const isNew = ({ action, lentBy }: Grant) =>
+      !lines.some((line) => line.action === action && line.lentBy === lentBy)
+    await this.record(personId, target, grants.filter(isNew))
   }
 
   async recordRefusal({ personId, action, target, targetId }: Refusal) {

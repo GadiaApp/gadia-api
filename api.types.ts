@@ -248,7 +248,9 @@ export interface Api {
             | 'alert.manage'
             | 'alert.start'
             | 'attendance.call'
+            | 'attendance.class'
             | 'attendance.correct'
+            | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
             | 'class.manage'
@@ -498,6 +500,193 @@ export interface Api {
       displayIds: Array<string>
     }
     response: null
+  }
+  'attendance.classes': {
+    method: 'GET'
+    url: '/api/attendance/classes/:day'
+    params: { day: string | number }
+    query: {}
+    body: {}
+    response: {
+      absences: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isOver: boolean
+        isJustified: boolean
+      }>
+      lates: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        lesson: {
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          subject: { id: string; name: string; shortName: string; colour: number }
+        }
+        minutes: number
+      }>
+      from: string
+      to: string
+    }
+  }
+  'attendance.configure': {
+    method: 'PUT'
+    url: '/api/attendance/settings'
+    params: {}
+    query: {}
+    body: { rollCallDelay: number | string }
+    response: null
+  }
+  'attendance.day': {
+    method: 'GET'
+    url: '/api/attendance/days/:day'
+    params: { day: string | number }
+    query: {}
+    body: {}
+    response: {
+      absences: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        isRelative: boolean
+        toCheck: Array<{
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          subject: { id: string; name: string; shortName: string; colour: number }
+        }>
+        handling: {
+          version: number
+          reasonId: string | null
+          familyState: 'asked' | 'justified' | 'none'
+          schoolState: 'accepted' | 'open' | 'refused'
+          comment: string | null
+          isToReview: boolean
+          handledAt: string | null
+        } | null
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isOver: boolean
+        isJustified: boolean
+      }>
+      lates: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        lesson: {
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          subject: { id: string; name: string; shortName: string; colour: number }
+        }
+        minutes: number
+      }>
+      out: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        lesson: {
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          subject: { id: string; name: string; shortName: string; colour: number }
+        }
+        to: 'excluded' | 'infirmary' | 'school_life'
+        minute: number
+      }>
+      begun: number
+      called: number
+      uncalled: Array<{
+        lesson: {
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          isCancelled: boolean
+          hasOtherTeachers: boolean
+          hasOtherRooms: boolean
+          planned: { date: string; startMinute: number; endMinute: number } | null
+          subject: { id: string; name: string; shortName: string; colour: number }
+          groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+          teachers: Array<{ id: string; firstName: string; lastName: string }>
+          replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+          rooms: Array<{ id: string; name: string }>
+          isAway: boolean
+        }
+      }>
+      lateLists: Array<{
+        lesson: {
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          isCancelled: boolean
+          hasOtherTeachers: boolean
+          hasOtherRooms: boolean
+          planned: { date: string; startMinute: number; endMinute: number } | null
+          subject: { id: string; name: string; shortName: string; colour: number }
+          groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+          teachers: Array<{ id: string; firstName: string; lastName: string }>
+          replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+          rooms: Array<{ id: string; name: string }>
+          isAway: boolean
+        }
+        madeAt: string
+        receivedAt: string
+      }>
+      day: string
+      readAt: string
+      rollCallDelay: number
+    }
+  }
+  'attendance.pupil': {
+    method: 'GET'
+    url: '/api/pupils/:id/attendance'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      absences: Array<{
+        isVoided: boolean
+        missed: Array<{
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          subject: { id: string; name: string; shortName: string; colour: number }
+        }>
+        handling: {
+          version: number
+          reasonId: string | null
+          familyState: 'asked' | 'justified' | 'none'
+          schoolState: 'accepted' | 'open' | 'refused'
+          comment: string | null
+          isToReview: boolean
+          handledAt: string | null
+        }
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isOver: boolean
+        isJustified: boolean
+      }>
+      lates: Array<{
+        lesson: {
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          subject: { id: string; name: string; shortName: string; colour: number }
+        }
+        minutes: number
+      }>
+      from: string
+      to: string
+      pupil: { className: string | null; id: string; firstName: string; lastName: string }
+    }
   }
   'calculations.accept': {
     method: 'POST'
@@ -1304,7 +1493,9 @@ export interface Api {
         | 'alert.manage'
         | 'alert.start'
         | 'attendance.call'
+        | 'attendance.class'
         | 'attendance.correct'
+        | 'attendance.day'
         | 'attendance.handle'
         | 'attendance.settings'
         | 'class.manage'
@@ -1337,7 +1528,9 @@ export interface Api {
           | 'alert.manage'
           | 'alert.start'
           | 'attendance.call'
+          | 'attendance.class'
           | 'attendance.correct'
+          | 'attendance.day'
           | 'attendance.handle'
           | 'attendance.settings'
           | 'class.manage'
@@ -1373,7 +1566,9 @@ export interface Api {
           | 'alert.manage'
           | 'alert.start'
           | 'attendance.call'
+          | 'attendance.class'
           | 'attendance.correct'
+          | 'attendance.day'
           | 'attendance.handle'
           | 'attendance.settings'
           | 'class.manage'
@@ -1417,7 +1612,9 @@ export interface Api {
         | 'alert.manage'
         | 'alert.start'
         | 'attendance.call'
+        | 'attendance.class'
         | 'attendance.correct'
+        | 'attendance.day'
         | 'attendance.handle'
         | 'attendance.settings'
         | 'class.manage'
@@ -3327,7 +3524,9 @@ export interface Api {
         | 'alert.manage'
         | 'alert.start'
         | 'attendance.call'
+        | 'attendance.class'
         | 'attendance.correct'
+        | 'attendance.day'
         | 'attendance.handle'
         | 'attendance.settings'
         | 'class.manage'
@@ -3362,7 +3561,9 @@ export interface Api {
           | 'alert.manage'
           | 'alert.start'
           | 'attendance.call'
+          | 'attendance.class'
           | 'attendance.correct'
+          | 'attendance.day'
           | 'attendance.handle'
           | 'attendance.settings'
           | 'class.manage'
@@ -3762,7 +3963,9 @@ export interface Api {
             | 'alert.manage'
             | 'alert.start'
             | 'attendance.call'
+            | 'attendance.class'
             | 'attendance.correct'
+            | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
             | 'class.manage'
@@ -4043,9 +4246,9 @@ export interface Api {
     query: {}
     body: {
       comment?: string | null
-      reasonId?: string | null
       familyState?: 'asked' | 'justified' | 'none' | null
       schoolState?: 'accepted' | 'open' | 'refused' | null
+      reasonId?: string | null
       absences: Array<{ id: string; version: number | string }>
     }
     response: null
@@ -4972,7 +5175,9 @@ export interface Api {
             | 'alert.manage'
             | 'alert.start'
             | 'attendance.call'
+            | 'attendance.class'
             | 'attendance.correct'
+            | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
             | 'class.manage'
@@ -5022,7 +5227,9 @@ export interface Api {
             | 'alert.manage'
             | 'alert.start'
             | 'attendance.call'
+            | 'attendance.class'
             | 'attendance.correct'
+            | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
             | 'class.manage'
@@ -5072,7 +5279,9 @@ export interface Api {
             | 'alert.manage'
             | 'alert.start'
             | 'attendance.call'
+            | 'attendance.class'
             | 'attendance.correct'
+            | 'attendance.day'
             | 'attendance.handle'
             | 'attendance.settings'
             | 'class.manage'

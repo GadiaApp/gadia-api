@@ -8,6 +8,7 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
 const AbsenceReasonsController = () => import('#controllers/absence_reasons_controller')
+const AttendanceController = () => import('#controllers/attendance_controller')
 const PupilAbsencesController = () => import('#controllers/pupil_absences_controller')
 const InfoController = () => import('#controllers/info_controller')
 const SignInController = () => import('#controllers/sign_in_controller')
@@ -315,13 +316,24 @@ router
   .use(middleware.access('timetable.change'))
 
 router
+  .get('/api/roll-calls/today', [RollCallsController, 'today'])
+  .use(middleware.access('attendance.call'))
+
+router
   .group(() => {
-    router.get('/api/roll-calls/today', [RollCallsController, 'today'])
     router.get('/api/occurrences/:id/roll-call', [RollCallsController, 'show'])
     router.put('/api/occurrences/:id/roll-call', [RollCallsController, 'finish'])
     router.put('/api/occurrences/:id/roll-call/pupils/:pupilId', [RollCallsController, 'note'])
   })
-  .use(middleware.access('attendance.call'))
+  .use(middleware.access(['attendance.call', 'attendance.correct']))
+
+router
+  .get('/api/attendance/days/:day', [AttendanceController, 'day'])
+  .use(middleware.access('attendance.day'))
+
+router
+  .get('/api/attendance/classes/:day', [AttendanceController, 'classes'])
+  .use(middleware.access('attendance.class'))
 
 router
   .get('/api/occurrences/:id/roll-call/changes', [RollCallsController, 'changes'])
@@ -329,6 +341,7 @@ router
 
 router
   .group(() => {
+    router.get('/api/pupils/:id/attendance', [AttendanceController, 'pupil'])
     router.get('/api/absence-reasons', [AbsenceReasonsController, 'index'])
     router.post('/api/absences/decisions', [PupilAbsencesController, 'decide'])
   })
@@ -336,6 +349,7 @@ router
 
 router
   .group(() => {
+    router.put('/api/attendance/settings', [AttendanceController, 'configure'])
     router.post('/api/absence-reasons', [AbsenceReasonsController, 'create'])
     router.patch('/api/absence-reasons/:id', [AbsenceReasonsController, 'update'])
     router.delete('/api/absence-reasons/:id', [AbsenceReasonsController, 'remove'])
