@@ -28,6 +28,61 @@ export interface ApiError {
 }
 
 export interface Api {
+  'absence_reasons.create': {
+    method: 'POST'
+    url: '/api/absence-reasons'
+    params: {}
+    query: {}
+    body: {
+      name: string
+      isValid: boolean | number | string
+      isCounted: boolean | number | string
+      isHealth: boolean | number | string
+      isShownToFamily: boolean | number | string
+    }
+    response: { id: string }
+  }
+  'absence_reasons.index': {
+    method: 'GET'
+    url: '/api/absence-reasons'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      reasons: Array<{
+        isWithdrawn: boolean
+        id: string
+        name: string
+        isValid: boolean
+        isCounted: boolean
+        isHealth: boolean
+        isShownToFamily: boolean
+      }>
+    }
+  }
+  'absence_reasons.remove': {
+    method: 'DELETE'
+    url: '/api/absence-reasons/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'absence_reasons.update': {
+    method: 'PATCH'
+    url: '/api/absence-reasons/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name?: string | null
+      isValid?: boolean | number | string | null
+      isCounted?: boolean | number | string | null
+      isHealth?: boolean | number | string | null
+      isShownToFamily?: boolean | number | string | null
+      isWithdrawn?: boolean | number | string | null
+    }
+    response: null
+  }
   'absences.change_teacher': {
     method: 'PATCH'
     url: '/api/teacher-absences/:id'
@@ -194,6 +249,8 @@ export interface Api {
             | 'alert.start'
             | 'attendance.call'
             | 'attendance.correct'
+            | 'attendance.handle'
+            | 'attendance.settings'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -829,10 +886,10 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      name: string
+      kind: 'bridge' | 'holidays' | 'public_holiday'
       startsOn: string
       endsOn: string
-      kind: 'bridge' | 'holidays' | 'public_holiday'
-      name: string
     }
     response: { id: string }
   }
@@ -843,10 +900,10 @@ export interface Api {
     query: {}
     body: {
       closures: Array<{
+        name: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
         startsOn: string
         endsOn: string
-        kind: 'bridge' | 'holidays' | 'public_holiday'
-        name: string
       }>
     }
     response: { added: number }
@@ -915,10 +972,10 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      name?: string | null
+      kind?: 'bridge' | 'holidays' | 'public_holiday' | null
       startsOn?: string | null
       endsOn?: string | null
-      kind?: 'bridge' | 'holidays' | 'public_holiday' | null
-      name?: string | null
     }
     response: null
   }
@@ -1053,9 +1110,9 @@ export interface Api {
     query: {}
     body: {
       roomIds?: Array<string> | null
+      day: string
       startMinute: number | string
       isUrgent: boolean | number | string
-      day: string
       version: number | string
     }
     response: null
@@ -1070,8 +1127,8 @@ export interface Api {
       moves: Array<{
         roomIds?: Array<string> | null
         id: string
-        startMinute: number | string
         day: string
+        startMinute: number | string
         version: number | string
       }>
     }
@@ -1129,7 +1186,7 @@ export interface Api {
     method: 'GET'
     url: '/api/occurrences/:id/rooms'
     params: { id: string | number }
-    query: { startMinute?: number | string | null; day?: string | null }
+    query: { day?: string | null; startMinute?: number | string | null }
     body: {}
     response: { rooms: Array<{ id: string; name: string; capacity: number | null }> }
   }
@@ -1248,6 +1305,8 @@ export interface Api {
         | 'alert.start'
         | 'attendance.call'
         | 'attendance.correct'
+        | 'attendance.handle'
+        | 'attendance.settings'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -1279,6 +1338,8 @@ export interface Api {
           | 'alert.start'
           | 'attendance.call'
           | 'attendance.correct'
+          | 'attendance.handle'
+          | 'attendance.settings'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -1313,6 +1374,8 @@ export interface Api {
           | 'alert.start'
           | 'attendance.call'
           | 'attendance.correct'
+          | 'attendance.handle'
+          | 'attendance.settings'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -1355,6 +1418,8 @@ export interface Api {
         | 'alert.start'
         | 'attendance.call'
         | 'attendance.correct'
+        | 'attendance.handle'
+        | 'attendance.settings'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -1787,8 +1852,8 @@ export interface Api {
     query: {}
     body: {
       code: string
-      kind: 'door' | 'hall'
       name: string
+      kind: 'door' | 'hall'
       roomId: string | null
       place: string | null
     }
@@ -2282,9 +2347,9 @@ export interface Api {
     url: '/api/people/export'
     params: {}
     query: {
+      kind?: 'guardian' | 'pupil' | 'staff' | null
       search?: string | null
       groupId?: string | null
-      kind?: 'guardian' | 'pupil' | 'staff' | null
       nationalNumber?: boolean | number | string | null
       status?: 'active' | 'disabled' | 'none' | 'pending' | null
       contacts?: boolean | number | string | null
@@ -2318,7 +2383,7 @@ export interface Api {
     url: '/api/years/:id/groups'
     params: { id: string | number }
     query: {}
-    body: { kind: 'class' | 'group'; levelId: string | null; name: string }
+    body: { name: string; kind: 'class' | 'group'; levelId: string | null }
     response: { id: string }
   }
   'groups.index': {
@@ -2409,10 +2474,10 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      name?: string | null
       plannedSize?: number | string | null
       isHiddenOnDisplays?: boolean | number | string | null
       levelId?: string | null
-      name?: string | null
     }
     response: null
   }
@@ -2901,7 +2966,7 @@ export interface Api {
     method: 'GET'
     url: '/api/timetables/:id/fillers'
     params: { id: string | number }
-    query: { week?: 'a' | 'b' | null; startMinute: number | string; weekday: number | string }
+    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
     body: {}
     response: Array<{
       lessonId: string
@@ -3005,8 +3070,8 @@ export interface Api {
         version: number | string
         place: {
           week?: 'a' | 'b' | null
-          startMinute: number | string
           weekday: number | string
+          startMinute: number | string
         } | null
       }>
     }
@@ -3098,7 +3163,7 @@ export interface Api {
     method: 'GET'
     url: '/api/lessons/:id/rooms'
     params: { id: string | number }
-    query: { week?: 'a' | 'b' | null; startMinute: number | string; weekday: number | string }
+    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
     body: {}
     response: { roomIds: Array<string> }
   }
@@ -3263,6 +3328,8 @@ export interface Api {
         | 'alert.start'
         | 'attendance.call'
         | 'attendance.correct'
+        | 'attendance.handle'
+        | 'attendance.settings'
         | 'class.manage'
         | 'display.manage'
         | 'display.write'
@@ -3296,6 +3363,8 @@ export interface Api {
           | 'alert.start'
           | 'attendance.call'
           | 'attendance.correct'
+          | 'attendance.handle'
+          | 'attendance.settings'
           | 'class.manage'
           | 'display.manage'
           | 'display.write'
@@ -3694,6 +3763,8 @@ export interface Api {
             | 'alert.start'
             | 'attendance.call'
             | 'attendance.correct'
+            | 'attendance.handle'
+            | 'attendance.settings'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -3724,9 +3795,9 @@ export interface Api {
     url: '/api/people'
     params: {}
     query: {
+      kind?: 'guardian' | 'pupil' | 'staff' | null
       search?: string | null
       groupId?: string | null
-      kind?: 'guardian' | 'pupil' | 'staff' | null
       status?: 'active' | 'disabled' | 'none' | 'pending' | null
       page?: number | string | null
       toActivateFor?: string | null
@@ -3963,6 +4034,20 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {}
+    response: null
+  }
+  'pupil_absences.decide': {
+    method: 'POST'
+    url: '/api/absences/decisions'
+    params: {}
+    query: {}
+    body: {
+      comment?: string | null
+      reasonId?: string | null
+      familyState?: 'asked' | 'justified' | 'none' | null
+      schoolState?: 'accepted' | 'open' | 'refused' | null
+      absences: Array<{ id: string; version: number | string }>
+    }
     response: null
   }
   'pupils.show': {
@@ -4754,9 +4839,9 @@ export interface Api {
     response: {
       version: number
       slots: Array<{
+        weekday: number
         startMinute: number
         endMinute: number
-        weekday: number
         countedMinutes: number
         hasBreakAfter: boolean
       }>
@@ -4771,9 +4856,9 @@ export interface Api {
       acceptsUnplaced?: boolean | number | string | null
       version: number | string
       slots: Array<{
+        weekday: number | string
         startMinute: number | string
         endMinute: number | string
-        weekday: number | string
         countedMinutes: number | string
         hasBreakAfter: boolean | number | string
       }>
@@ -4804,7 +4889,7 @@ export interface Api {
     url: '/api/years'
     params: {}
     query: {}
-    body: { startsOn: string; endsOn: string; name: string }
+    body: { name: string; startsOn: string; endsOn: string }
     response: { id: string }
   }
   'school_years.index': {
@@ -4862,7 +4947,7 @@ export interface Api {
     url: '/api/years/:id'
     params: { id: string | number }
     query: {}
-    body: { startsOn?: string | null; endsOn?: string | null; name?: string | null }
+    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
     response: null
   }
   'second_step.enter': {
@@ -4888,6 +4973,8 @@ export interface Api {
             | 'alert.start'
             | 'attendance.call'
             | 'attendance.correct'
+            | 'attendance.handle'
+            | 'attendance.settings'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -4936,6 +5023,8 @@ export interface Api {
             | 'alert.start'
             | 'attendance.call'
             | 'attendance.correct'
+            | 'attendance.handle'
+            | 'attendance.settings'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -4984,6 +5073,8 @@ export interface Api {
             | 'alert.start'
             | 'attendance.call'
             | 'attendance.correct'
+            | 'attendance.handle'
+            | 'attendance.settings'
             | 'class.manage'
             | 'display.manage'
             | 'display.write'
@@ -5292,7 +5383,7 @@ export interface Api {
     query: {}
     body: {
       name: string
-      terms: Array<{ id?: string | null; startsOn: string; endsOn: string; name: string }>
+      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
       levelIds: Array<string>
     }
     response: { id: string }
@@ -5313,7 +5404,7 @@ export interface Api {
     body: {
       name: string
       version: number | string
-      terms: Array<{ id?: string | null; startsOn: string; endsOn: string; name: string }>
+      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
       levelIds: Array<string>
     }
     response: null
@@ -5397,9 +5488,9 @@ export interface Api {
     body: {
       kind: 'group' | 'room' | 'teacher'
       hours: Array<{
+        weekday: number | string
         startMinute: number | string
         endMinute: number | string
-        weekday: number | string
         weeks: 'a' | 'all' | 'b'
         isRequired: boolean | number | string
       }>
@@ -5513,9 +5604,9 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      name?: string | null
       startsOn?: string | null
       endsOn?: string | null
-      name?: string | null
       version: number | string
     }
     response: null
