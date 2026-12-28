@@ -18,6 +18,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - absence.reason: why a teacher is away
  * - attendance.call: call the pupils of a lesson, and correct it on the same day
  * - attendance.correct: correct the past days, and read who changed what
+ * - attendance.handle: say why pupils were away, and accept or refuse it
+ * - attendance.settings: reasons of the absences
  * - display.manage: link the information displays, and choose what they show
  * - display.write: messages of the displays, urgent ones too
  * - alert.start: show a security alert or a drill
@@ -46,6 +48,8 @@ export const ACTIONS = [
   'absence.reason',
   'attendance.call',
   'attendance.correct',
+  'attendance.handle',
+  'attendance.settings',
   'display.manage',
   'display.write',
   'alert.start',
@@ -124,6 +128,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.change',
     'attendance.call',
     'attendance.correct',
+    'attendance.handle',
     'display.write',
     'alert.start',
   ],
@@ -147,6 +152,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'absence.reason',
     'attendance.call',
     'attendance.correct',
+    'attendance.handle',
+    'attendance.settings',
     'display.manage',
     'display.write',
     'alert.start',
@@ -189,6 +196,7 @@ const NEVER_LENT: Action[] = [
   'staff.manage',
   'rights.adjust',
   'absence.reason',
+  'attendance.handle',
   'alert.start',
   'alert.end',
   'alert.manage',

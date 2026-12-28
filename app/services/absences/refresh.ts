@@ -21,6 +21,15 @@ const describe = (row: Absence): KnownAbsence => {
 }
 
 /**
+ * Whoever changes the absences of these pupils waits here for the others
+ */
+export async function lockPupils(pupilIds: string[], trx: TransactionClientContract) {
+  await trx.rawQuery('select from people where id = any(?) order by id for no key update', [
+    pupilIds,
+  ] as any)
+}
+
+/**
  * Writes again the absences of these pupils on one day, once their roll calls have changed. Two
  * lessons can be called at the same moment: the second one waits here for the first, and then
  * sees what it has noted.
@@ -31,9 +40,7 @@ export async function refreshAbsences(
   trx: TransactionClientContract
 ) {
   if (pupilIds.length === 0) return
-  await trx.rawQuery('select from people where id = any(:pupils) order by id for no key update', {
-    pupils: pupilIds,
-  } as any)
+  await lockPupils(pupilIds, trx)
   const { rows } = await trx.rawQuery(NOTED, { pupils: pupilIds, day } as any)
   const lessonsOf = groupBy(
     rows as (LessonOfPupil & { pupilId: string })[],

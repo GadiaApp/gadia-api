@@ -60,3 +60,24 @@ export class AttendanceInvalid extends Exception {
   static code = 'E_ATTENDANCE_INVALID'
   static message = 'A delay or an exit does not fit in the lesson'
 }
+
+/**
+ * A roll call or a colleague has changed one of the absences since they were read
+ */
+export class AbsenceChanged extends Exception {
+  static status = 409
+  static code = 'E_ABSENCE_CHANGED'
+  static message = 'One of these absences has changed'
+}
+
+export class AbsenceReasonMissing extends Exception {
+  static status = 422
+  static code = 'E_ABSENCE_REASON_MISSING'
+  static message = 'An absence is only accepted with a reason'
+}
+
+export class AbsenceReasonRefused extends Exception {
+  static status = 422
+  static code = 'E_ABSENCE_REASON_REFUSED'
+  static message = 'The school does not use this reason'
+}
