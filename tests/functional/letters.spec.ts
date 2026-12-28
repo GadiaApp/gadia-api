@@ -82,7 +82,7 @@ test.group('Letters | making', (group) => {
       ['Bruno Petit', 'Anna Roux']
     )
     assert.isNull(letters[0].missingAddress)
-    assert.match(letters[0].blocks[1].items[0], /^lundi 5 octobre 2026, de 8 h 00 à 8 h 55$/)
+    assert.match(letters[0].blocks[1].items[0], /^lundi 5 octobre 2026, de 8\sh\s00 à 8\sh\s55$/)
     assert.notInclude(JSON.stringify(letters), 'Lilas')
     assert.isNull(await Letter.first())
 
