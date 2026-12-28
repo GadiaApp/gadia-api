@@ -76,7 +76,8 @@ export async function readWeek(
   day: string,
   lessonIds: string[],
   rights: Rights,
-  client: QueryClientContract
+  client: QueryClientContract,
+  isOld = false
 ) {
   const now = schoolTime()
   const monday = dateOf(day).startOf('week')
@@ -136,6 +137,7 @@ export async function readWeek(
       countedMinutes: lesson.countedMinutes,
       roomTypeId: roomIds.length > 0 ? roomTypeId : null,
       canCrossRecess,
+      needsRoom: false,
       roomIds,
       goneTeacherIds: [],
       isLocked,
@@ -193,7 +195,7 @@ export async function readWeek(
     groups: [...groups.values()],
     isReal: true,
   }
-  const draft = new DraftProblem(source)
+  const draft = new DraftProblem(source, isOld)
   const built = draft.build()
   return {
     problem: built.problem,

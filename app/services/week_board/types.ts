@@ -19,6 +19,11 @@ export interface BoardLesson {
   countedMinutes: number
   roomTypeId: string | null
   canCrossRecess: boolean
+
+  /**
+   * Without a type, any room suits it
+   */
+  needsRoom: boolean
   roomIds: string[]
 
   /**

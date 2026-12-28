@@ -271,7 +271,7 @@ export class AttendanceSchema extends UuidModel {
 }
 
 export class CalculationSchema extends UuidModel {
-  static $columns = ['authorId', 'bests', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
+  static $columns = ['authorId', 'bests', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'relaxed', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
   $columns = CalculationSchema.$columns
   @column()
   declare authorId: string
@@ -299,6 +299,8 @@ export class CalculationSchema extends UuidModel {
   declare outcome: string | null
   @column()
   declare places: any | null
+  @column()
+  declare relaxed: any
   @column()
   declare request: Buffer | null
   @column.dateTime()
@@ -387,7 +389,7 @@ export class ConflictAgreementSchema extends UuidModel {
 }
 
 export class CourseSchema extends UuidModel {
-  static $columns = ['changedBy', 'createdAt', 'id', 'schoolYearId', 'subjectId', 'updatedAt', 'version', 'weeklyMinutes'] as const
+  static $columns = ['changedBy', 'createdAt', 'id', 'schoolYearId', 'sharesHours', 'subjectId', 'updatedAt', 'version', 'weeklyMinutes'] as const
   $columns = CourseSchema.$columns
   @column()
   declare changedBy: string | null
@@ -397,6 +399,8 @@ export class CourseSchema extends UuidModel {
   declare id: string
   @column()
   declare schoolYearId: string
+  @column()
+  declare sharesHours: boolean
   @column()
   declare subjectId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -975,7 +979,7 @@ export class LessonLinkSchema extends UuidModel {
 }
 
 export class LessonSchema extends UuidModel {
-  static $columns = ['canCrossRecess', 'countedMinutes', 'courseId', 'createdAt', 'endMinute', 'hasOwnGroups', 'hasOwnTeachers', 'id', 'isLocked', 'originId', 'placedWeek', 'roomTypeId', 'schoolYearId', 'slotCount', 'startMinute', 'timetableId', 'updatedAt', 'version', 'weekday', 'weeks'] as const
+  static $columns = ['canCrossRecess', 'countedMinutes', 'courseId', 'createdAt', 'endMinute', 'hasOwnGroups', 'hasOwnTeachers', 'id', 'isLocked', 'needsRoom', 'originId', 'placedWeek', 'roomTypeId', 'schoolYearId', 'slotCount', 'startMinute', 'timetableId', 'updatedAt', 'version', 'weekday', 'weeks'] as const
   $columns = LessonSchema.$columns
   @column()
   declare canCrossRecess: boolean
@@ -995,6 +999,8 @@ export class LessonSchema extends UuidModel {
   declare id: string
   @column()
   declare isLocked: boolean
+  @column()
+  declare needsRoom: boolean
   @column()
   declare originId: string
   @column()
@@ -1617,7 +1623,7 @@ export class TeacherAbsenceSchema extends UuidModel {
 }
 
 export class TeachingSchema extends UuidModel {
-  static $columns = ['courseId', 'createdAt', 'endsOn', 'id', 'startsOn', 'teacherId', 'updatedAt'] as const
+  static $columns = ['courseId', 'createdAt', 'endsOn', 'id', 'startsOn', 'teacherId', 'updatedAt', 'weeklyMinutes'] as const
   $columns = TeachingSchema.$columns
   @column()
   declare courseId: string
@@ -1633,6 +1639,8 @@ export class TeachingSchema extends UuidModel {
   declare teacherId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare weeklyMinutes: number | null
 }
 
 export class TermPlanSchema extends UuidModel {

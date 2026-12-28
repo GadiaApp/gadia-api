@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
 import type {
   RepairScope,
+  SolverCapabilities,
   SolverPlacement,
   SolverProblem,
   SolverRepairRequest,
@@ -18,7 +19,8 @@ import { describeLesson, withDetails } from '#services/schedules'
 import { countLevels, tryPlaces } from '#services/solver/calculation_result'
 import { findTooMany, readProblem } from '#services/solver/draft_check'
 import { type FoundPlace, readGrid } from '#services/solver/found_grid'
-import { withoutUnknown } from '#services/solver/known_by_solver'
+import DraftProblem from '#services/solver/draft_problem'
+import { isOldSolver, withoutUnknown } from '#services/solver/known_by_solver'
 import { oneAtATime } from '#services/solver/one_at_a_time'
 import { readPreferences, weigh } from '#services/solver/preferences'
 import type SolverClient from '#services/solver/solver_client'
@@ -41,8 +43,11 @@ interface Question {
  * Asks for a repair, and keeps the proposals that make sense. Finding none does
  * not prove that there is none.
  */
-async function search(client: SolverClient, { names, scope, ...question }: Question) {
-  const capabilities = await client.readCapabilities()
+async function search(
+  client: SolverClient,
+  capabilities: SolverCapabilities,
+  { names, scope, ...question }: Question
+) {
   const { limits, preferences } = capabilities
   const { problem } = withoutUnknown({ problem: question.problem, leftOut: [] }, capabilities)
   if (findTooMany(problem, limits).length > 0) return []
@@ -109,9 +114,12 @@ function readMoves(week: Week, lessonIds: string[], placed: FoundPlace[]) {
  */
 export const repairDay = oneAtATime(
   async (client, { day, lessonIds, scope }: DayRepair, rights: Rights) => {
-    const week = await readWeek(day, lessonIds, rights, db.connection())
+    const capabilities = await client.readCapabilities()
+    const isOld = isOldSolver(capabilities)
+    const week = await readWeek(day, lessonIds, rights, db.connection(), isOld)
     const { problem, names, currentTimetable, pastSlots } = week
-    const found = await search(client, { problem, names, currentTimetable, pastSlots, scope })
+    const question = { problem, names, currentTimetable, pastSlots, scope }
+    const found = await search(client, capabilities, question)
     const proposals = found.flatMap((placed) => {
       const moves = readMoves(week, lessonIds, placed)
       return moves ? [moves] : []
@@ -142,12 +150,15 @@ export const repairDay = oneAtATime(
 export const repairDraft = oneAtATime(async (client, timetableId: string, scope: RepairScope) => {
   const { timetable, source, draft } = await readProblem(timetableId)
   if (timetable.state !== 'draft') throw new NotDraft()
-  const { problem, names, missing, previousTimetable } = draft.build()
+  const built = draft.build()
+  const { missing } = built
   if (missing.length > 0) return { missing, proposals: [] }
-  const found = await search(client, {
-    problem,
-    names,
-    currentTimetable: previousTimetable,
+  const capabilities = await client.readCapabilities()
+  const known = isOldSolver(capabilities) ? new DraftProblem(source, true).build() : built
+  const found = await search(client, capabilities, {
+    problem: known.problem,
+    names: known.names,
+    currentTimetable: known.previousTimetable,
     pastSlots: [],
     scope,
   })

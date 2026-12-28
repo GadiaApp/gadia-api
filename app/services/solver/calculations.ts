@@ -13,7 +13,7 @@ import { describeName } from '#services/names'
 import { inTransaction } from '#services/queue_service'
 import { findTooMany, type Keeps, prepareDraft, readProblem } from '#services/solver/draft_check'
 import { type Move, planMoves } from '#services/solver/calculation_result'
-import { knowsRecess, withoutUnknown } from '#services/solver/known_by_solver'
+import { isOldSolver, knowsRecess, withoutUnknown } from '#services/solver/known_by_solver'
 import {
   listIgnored,
   type Preference,
@@ -22,6 +22,7 @@ import {
   savePreferences,
   weigh,
 } from '#services/solver/preferences'
+import type { RuleFamily } from '#services/solver/relaxing'
 import SolverClient, { packCalculation } from '#services/solver/solver_client'
 import { solverSettings } from '#services/solver/solver_settings'
 import { lockRow } from '#services/structure_change'
@@ -31,6 +32,7 @@ interface CalculationInput {
   maxSeconds: number
   levels: PreferenceLevels
   keeps: Keeps
+  relaxed?: RuleFamily[]
 }
 
 const KEPT_DAYS = 30
@@ -85,14 +87,15 @@ export async function planCalculation(authorId: string) {
   const client = openClient()
   const capabilities = await client.readCapabilities()
   const { limits, preferences } = capabilities
+  const isOld = isOldSolver(capabilities)
   return async (
     timetableId: string,
-    { maxSeconds, levels, keeps }: CalculationInput,
+    { maxSeconds, levels, keeps, relaxed = [] }: CalculationInput,
     trx: TransactionClientContract
   ) => {
     await lockDraft(timetableId, trx)
     const { problem, previousTimetable, names, missing, leftOut, fingerprints } = withoutUnknown(
-      await prepareDraft(timetableId, keeps, trx),
+      await prepareDraft(timetableId, { keeps, relaxed }, { isOld, client: trx }),
       capabilities
     )
     if (missing.length > 0 || findTooMany(problem, limits).length > 0)
@@ -114,6 +117,7 @@ export async function planCalculation(authorId: string) {
       maxSeconds: seconds,
       request,
       leftOut,
+      relaxed,
       fingerprints,
     }
     await Calculation.create({ ...values, state: 'waiting', names: names.list() }, { client: trx })
@@ -132,7 +136,7 @@ export async function findCalculation(id: string) {
 export async function describeCalculation(calculation: Calculation) {
   await calculation.load('author')
   const { id, timetableId, state, stage, unplacedCount, maxSeconds, outcome, failure } = calculation
-  const { createdAt, endedAt, leftOut, findings, silentSince, places, bests } = calculation
+  const { createdAt, endedAt, leftOut, relaxed, findings, silentSince, places, bests } = calculation
   return {
     id,
     timetableId,
@@ -149,6 +153,7 @@ export async function describeCalculation(calculation: Calculation) {
     isSilent: silentSince !== null,
     canBeAccepted: state === 'finished' && (places?.placed.length ?? 0) > 0,
     leftOut,
+    relaxed,
     findings: findings ?? [],
   }
 }

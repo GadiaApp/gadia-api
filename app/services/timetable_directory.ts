@@ -29,6 +29,7 @@ const describeLesson = (lesson: Lesson) => ({
   weeks: lesson.weeks,
   roomTypeId: lesson.roomTypeId,
   canCrossRecess: lesson.canCrossRecess,
+  needsRoom: lesson.needsRoom,
   weekday: lesson.weekday,
   startMinute: lesson.startMinute,
   endMinute: lesson.endMinute,

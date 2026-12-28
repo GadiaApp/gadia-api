@@ -9,11 +9,49 @@
 export const SOLVER_PROTOCOL = '1.0'
 
 /**
- * Slots of a day, by their rank from 0, in every week
+ * Slots of a day, by their rank from 0, in some weeks or in every one
  */
 export interface SolverDaySlots {
   dayId: string
   slots: number[]
+  weekIds?: string[]
+}
+
+/**
+ * Limits of a single person, in minutes that count
+ */
+export interface SolverPersonLimits {
+  minutesPerDay?: number
+  minutesPerHalfDay?: number
+  spanMinutes?: number
+  workedHalfDays?: number
+}
+
+export type SolverRelationKind =
+  | 'different_half_days'
+  | 'different_days'
+  | 'two_days_apart'
+  | 'same_day'
+  | 'ordered'
+  | 'not_consecutive'
+
+/**
+ * What two sessions owe each other, in the weeks when both take place
+ */
+export interface SolverRelation {
+  id: string
+  kind: SolverRelationKind
+  sessionIds: [string, string]
+}
+
+/**
+ * The most sessions or minutes of a list in one day
+ */
+export interface SolverDayLimit {
+  id: string
+  sessionIds: string[]
+  sessions?: number
+  minutes?: number
 }
 
 export type SolverFrequency = { kind: 'everyWeek' } | { kind: 'oneWeek'; weekIds: string[] }
@@ -36,6 +74,7 @@ export interface SolverSession {
   equipment: { equipmentId: string; quantity: number }[]
   roomTypeId?: string | null
   mayCrossRecess?: boolean
+  countedMinutes?: number
 }
 
 export interface SolverSessionSet {
@@ -59,11 +98,13 @@ export interface SolverProblem {
   cycle: { id: string }[]
   days: {
     id: string
+    position?: number
     slots: {
       startMinute: number
       endMinute: number
       breakAfter?: boolean
       recessAfter?: boolean
+      opensHalfDay?: boolean
     }[]
   }[]
   sites: { id: string }[]
@@ -77,15 +118,22 @@ export interface SolverProblem {
     unavailable: SolverDaySlots[]
   }[]
   equipment: { id: string; quantity: number }[]
-  teachers: { id: string; unavailable: SolverDaySlots[]; avoid: SolverDaySlots[] }[]
+  teachers: {
+    id: string
+    unavailable: SolverDaySlots[]
+    avoid: SolverDaySlots[]
+    limits?: SolverPersonLimits
+  }[]
   groups: { id: string; unavailable: SolverDaySlots[] }[]
-  profiles: { id: string; size: number; groupIds: string[] }[]
+  profiles: { id: string; size: number; groupIds: string[]; limits?: SolverPersonLimits }[]
   courses: { id: string; subjectId: string }[]
   sessions: SolverSession[]
   alignments: SolverSessionSet[]
   sequences: SolverSessionSet[]
   locks: SolverPlacement[]
   limits: SolverLimits
+  relations?: SolverRelation[]
+  dayLimits?: SolverDayLimit[]
 }
 
 export interface SolverCheckRequest {

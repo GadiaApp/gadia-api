@@ -1,5 +1,5 @@
 import type { SolverExplanation } from '#contracts/solver'
-import { RECESS_RULE } from '#services/solver/known_by_solver'
+import { familiesOf, type RuleFamily } from '#services/solver/relaxing'
 import type SolverNames from '#services/solver/solver_names'
 
 /**
@@ -44,9 +44,9 @@ export interface Finding {
   isProven: boolean
 
   /**
-   * True when the recesses are a part of the cause
+   * Families of rules to set aside for this cause to disappear, when there are
    */
-  isAboutRecess: boolean
+  families: RuleFamily[]
   lessonIds: string[]
   resources: { kind: ResourceKind; id: string }[]
 
@@ -76,7 +76,7 @@ export function describeFinding(names: SolverNames, explanation: SolverExplanati
   return {
     cause: CAUSES.find((cause) => cause === code) ?? 'other',
     isProven: proven,
-    isAboutRecess: rules.includes(RECESS_RULE),
+    families: familiesOf(rules),
     lessonIds: [...new Set(sessionIds)].flatMap((name) => {
       const found = names.find(name)
       return found?.kind === 'lesson' ? [found.id] : []

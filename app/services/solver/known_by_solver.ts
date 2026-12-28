@@ -1,7 +1,13 @@
 import type { SolverCapabilities } from '#contracts/solver'
 import type DraftProblem from '#services/solver/draft_problem'
 
-export const RECESS_RULE = 'crosses_recess'
+const RECESS_RULE = 'crosses_recess'
+
+/**
+ * All the rules of each person came with this one.
+ */
+export const isOldSolver = ({ rules = [] }: Pick<SolverCapabilities, 'rules'>) =>
+  !rules.includes('too_many_half_days')
 
 type Built = Pick<ReturnType<DraftProblem['build']>, 'problem' | 'leftOut'>
 

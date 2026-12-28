@@ -26,6 +26,7 @@ export interface LessonPattern {
   weeks: LessonWeeks
   roomTypeId?: string | null
   canCrossRecess?: boolean
+  needsRoom?: boolean
 }
 
 interface LessonChange {
@@ -36,6 +37,7 @@ interface LessonChange {
   isLocked?: boolean
   roomTypeId?: string | null
   canCrossRecess?: boolean
+  needsRoom?: boolean
 
   /**
    * Null to follow the course again
@@ -51,6 +53,18 @@ interface LessonChange {
 function chooseWeek({ weeks, placedWeek }: Lesson, next = weeks) {
   if (next !== 'either') return null
   return weeks === 'a' || weeks === 'b' ? weeks : placedWeek
+}
+
+/**
+ * Asking for a type of room is asking for a room, and the other way round.
+ */
+function chooseRoom({ roomTypeId, needsRoom }: Pick<LessonChange, 'roomTypeId' | 'needsRoom'>) {
+  if (roomTypeId) return { roomTypeId, needsRoom: true }
+  if (needsRoom === false) return { roomTypeId: null, needsRoom }
+  return {
+    ...(roomTypeId !== undefined && { roomTypeId }),
+    ...(needsRoom !== undefined && { needsRoom }),
+  }
 }
 
 /**
@@ -77,7 +91,8 @@ export default class LessonManager {
       patterns.flatMap(({ count, ...values }) =>
         Array.from({ length: count }, () => {
           const id = randomUUID()
-          return { id, originId: id, timetableId, schoolYearId, courseId, ...values }
+          const room = chooseRoom(values)
+          return { id, originId: id, timetableId, schoolYearId, courseId, ...values, ...room }
         })
       )
     )
@@ -106,7 +121,12 @@ export default class LessonManager {
     if (isUnplaced && lesson.isLocked && values.isLocked !== false) throw new LessonLocked()
     await dropAgreements([id], this.trx)
     if (isPlaced) lesson.placedWeek = chooseWeek(lesson, values.weeks)
-    lesson.merge({ ...values, ...(isUnplaced ? NO_PLACE : {}), version: version + 1 })
+    lesson.merge({
+      ...values,
+      ...chooseRoom(values),
+      ...(isUnplaced ? NO_PLACE : {}),
+      version: version + 1,
+    })
 
     if (teacherIds !== undefined) {
       await this.checkTeachers(lesson.courseId, teacherIds ?? [])

@@ -59,6 +59,7 @@ export function boardLesson(
     countedMinutes: slotCount * 60,
     roomTypeId: null,
     canCrossRecess: false,
+    needsRoom: false,
     roomIds: [],
     goneTeacherIds: [],
     isLocked: false,

@@ -173,6 +173,7 @@ export async function loadDraft(
     countedMinutes: lesson.countedMinutes,
     roomTypeId: lesson.roomTypeId,
     canCrossRecess: lesson.canCrossRecess,
+    needsRoom: lesson.needsRoom,
     roomIds: people[index].roomIds,
     goneTeacherIds: (people[index].teacherIds ?? []).filter(
       (teacherId) => !taught.has(`${lesson.courseId} ${teacherId}`)
