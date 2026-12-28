@@ -111,3 +111,18 @@ export class DocumentKnown extends Exception {
   static code = 'E_DOCUMENT_KNOWN'
   static message = 'This message already has a document'
 }
+
+/**
+ * Somebody has gained or lost their access since the list was read
+ */
+export class RecipientsChanged extends Exception {
+  static status = 409
+  static code = 'E_RECIPIENTS_CHANGED'
+  static message = 'The people to warn are not the same any more'
+}
+
+export class DocumentsFull extends Exception {
+  static status = 409
+  static code = 'E_DOCUMENTS_FULL'
+  static message = 'This person has already sent too many documents'
+}

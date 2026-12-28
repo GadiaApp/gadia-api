@@ -8,6 +8,7 @@ import Group from '#models/group'
 import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
 import Timetable from '#models/timetable'
+import FamilyService from '#services/family_service'
 import { describeName } from '#services/names'
 import env from '#start/env'
 
@@ -124,9 +125,22 @@ export default class LogReader {
     return { events, next }
   }
 
-  async accesses({ action, ...filters }: Filters & { action?: Action }) {
+  /**
+   * Whoever reads the log can be a parent too: it does not tell them who else has written to the
+   * school about their own family.
+   */
+  async accesses(
+    { action, ...filters }: Filters & { action?: Action },
+    { personId: readerId }: { personId: string }
+  ) {
     const { personId, before } = filters
-    const query = DataAccess.query()
+    const family = await new FamilyService().relativesOf(readerId)
+    const query = DataAccess.query().whereNot((line) =>
+      line
+        .where('action', 'absence.justify')
+        .whereIn('targetId', [...family, readerId])
+        .whereNot('personId', readerId)
+    )
     between(query, filters)
     if (action) query.where({ action })
     if (personId) {

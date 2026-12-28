@@ -39,6 +39,13 @@ const NOTED = `
     and (a.state <> 'present' or a.exit_to is not null)
   order by o.held_on, o.start_minute, a.pupil_id`
 
+interface MissedHours {
+  pupilId: string
+  heldOn: string
+  startMinute: number
+  endMinute: number
+}
+
 export interface NotedPupil {
   pupilId: string
   state: AttendanceState
@@ -53,6 +60,24 @@ export interface NotedPupil {
    */
   isOut: boolean
 }
+
+/**
+ * Finds the lessons missed during an absence, among everything noted of the pupils
+ */
+export const missedDuring = (
+  noted: NotedPupil[],
+  { pupilId, heldOn, startMinute, endMinute }: MissedHours
+): BriefLesson[] =>
+  noted
+    .filter(
+      ({ state, lesson, ...one }) =>
+        one.pupilId === pupilId &&
+        state === 'absent' &&
+        lesson.date === heldOn &&
+        lesson.startMinute < endMinute &&
+        startMinute < lesson.endMinute
+    )
+    .map(({ lesson }) => lesson)
 
 /**
  * Lists what the roll calls have noted, but for those who were simply there. Without pupils,

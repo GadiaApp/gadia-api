@@ -1,80 +1,24 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
-import type { ApiClient } from '@japa/api-client'
 import Absence from '#models/absence'
-import AbsenceReason from '#models/absence_reason'
 import AbsenceStatement from '#models/absence_statement'
 import DataAccess from '#models/data_access'
 import Enrolment from '#models/enrolment'
 import Guardianship from '#models/guardianship'
 import StoredFile from '#models/stored_file'
+import { openFamily, SECRET } from '#tests/helpers/absent_pupil'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { MONDAY } from '#tests/helpers/days'
-import { addGuardian } from '#tests/helpers/family'
 import StaffRole from '#models/staff_role'
-import { createPerson } from '#tests/helpers/people'
 import { codeOf, dataOf, pick } from '#tests/helpers/requests'
-import { at, entry, finish, openRollCall, sending } from '#tests/helpers/roll_calls'
+import { at } from '#tests/helpers/roll_calls'
 import { onSchoolDay } from '#tests/helpers/school_day'
+import { withUploadSlot } from '#services/upload_slots'
 import { signInAs } from '#tests/helpers/signed_in'
 
-const SECRET = 'Rendez-vous chez le cardiologue'
-const REASON = { isValid: true, isCounted: false, isHealth: false, isShownToFamily: true }
 const DAY_AFTER = DateTime.fromISO(MONDAY).plus({ days: 2 }).toISODate()!
 const PDF = Buffer.from('%PDF-1.7\nfictional')
-const FAMILY = '/api/family/attendance'
-
-/**
- * Nina is away from maths. Her parents live apart, and an aunt only follows.
- */
-async function openFamily(client: ApiClient) {
-  const day = await openRollCall(client)
-  await AbsenceReason.query().delete()
-  const nina = day.pupilOfMartin
-  const [anna, bruno, carla] = [
-    await createPerson('Anna', 'Roux'),
-    await createPerson('Bruno', 'Petit'),
-    await createPerson('Carla', 'Roux'),
-  ]
-  await addGuardian(anna, nina)
-  await addGuardian(bruno, nina)
-  await addGuardian(carla, nina, 'follow')
-  const reason = await AbsenceReason.create({ name: 'Maladie', ...REASON, position: 0 })
-  const hidden = await AbsenceReason.create({
-    ...{ ...REASON, name: 'Interne', isShownToFamily: false },
-    position: 1,
-  })
-  await finish(day.teacher, day.maths.id, sending([entry(nina.id, 'absent'), entry(day.lea.id)]))
-  const absence = await Absence.findByOrFail('pupilId', nina.id)
-  const mother = await signInAs(client, anna.id)
-  const father = await signInAs(client, bruno.id)
-  const aunt = await signInAs(client, carla.id)
-  const { startMinute, endMinute } = absence
-  const period = { startsOn: MONDAY, startMinute, endsOn: MONDAY, endMinute }
-  const say = (browser: TestBrowser, values: object = {}, pupilId = nina.id) =>
-    codeOf(browser, 'POST', `/api/family/pupils/${pupilId}/statements`, {
-      ...period,
-      reasonId: reason.id,
-      text: SECRET,
-      ...values,
-    })
-  const childOf = (browser: TestBrowser) =>
-    pick(dataOf(browser, 'GET', FAMILY), ({ children }) =>
-      children.find((one: any) => one.pupil.id === nina.id)
-    )
-  const stateOf = (browser: TestBrowser) => pick(childOf(browser), (one) => one.absences[0])
-  const ownOf = (browser: TestBrowser) => pick(childOf(browser), (one) => one.statements[0])
-  const decide = async (values: object) => {
-    const { version } = await absence.refresh()
-    const body = { absences: [{ id: absence.id, version }], ...values }
-    return codeOf(day.school.browser, 'POST', '/api/absences/decisions', body)
-  }
-  return {
-    ...{ ...day, nina, anna, bruno, mother, father, aunt, reason, hidden, absence, period },
-    ...{ say, childOf, stateOf, ownOf, decide },
-  }
-}
 
 test.group('Family | absences', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -182,6 +126,25 @@ test.group('Family | absences', (group) => {
     assert.equal(absence.schoolState, 'accepted')
   })
 
+  test('tell what was missed, and why the school refuses', async ({ client, assert }) => {
+    const { mother, aunt, stateOf, decide, maths } = await openFamily(client)
+    const message = 'Le bus est passé à l’heure ce jour-là.'
+    assert.equal(
+      await decide({ schoolState: 'accepted', familyMessage: message }),
+      'VALIDATION_ERROR'
+    )
+    assert.isNull(await decide({ schoolState: 'refused', familyMessage: message }))
+    const seen = await stateOf(mother)
+    assert.deepInclude(seen, { state: 'refused', message })
+    assert.deepEqual(
+      seen.missed.map(({ id }: any) => id),
+      [maths.id]
+    )
+    assert.isNull(await pick(stateOf(aunt), (one) => one.message))
+    assert.isNull(await decide({ schoolState: 'open' }))
+    assert.isNull(await pick(stateOf(mother), (one) => one.message))
+  })
+
   test('make whoever was deciding read the absence again', async ({ client, assert }) => {
     const { mother, say, absence, school, reason, browser, nina } = await openFamily(client)
     const { id, version } = await absence.refresh()
@@ -219,6 +182,7 @@ test.group('Family | absences', (group) => {
   test('refuse what makes no sense', async ({ client, assert }) => {
     const { mother, say, hidden } = await openFamily(client)
     assert.equal(await say(mother, { endMinute: 1 }), 'E_ABSENCE_PERIOD')
+    assert.equal(await say(mother, { reasonId: null, text: null }), 'VALIDATION_ERROR')
     assert.equal(await say(mother, { endsOn: '2027-06-30' }), 'E_ABSENCE_PERIOD')
     assert.equal(await say(mother, { startsOn: '2020-03-08' }), 'E_ABSENCE_PERIOD')
     assert.equal(await say(mother, { reasonId: hidden.id }), 'E_ABSENCE_REASON_REFUSED')
@@ -228,6 +192,40 @@ test.group('Family | absences', (group) => {
       reasons.map(({ name }: any) => name),
       ['Maladie']
     )
+  })
+})
+
+test.group('Family | side channels', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('do not tell a manager who is a parent that the other one has written', async ({
+    client,
+    assert,
+  }) => {
+    const { mother, bruno, anna, nina, say, browser } = await openFamily(client)
+    assert.isNull(await say(mother))
+    await StaffRole.create({ personId: bruno.id, role: 'management', startsOn: '2026-09-01' })
+    const manager = await signInAs(client, bruno.id)
+    const url = `/api/logs/accesses?personId=${nina.id}&action=absence.justify`
+    assert.isEmpty(await pick(dataOf(manager, 'GET', url), ({ accesses }) => accesses))
+    const { accesses } = await dataOf(browser, 'GET', url)
+    assert.equal(accesses[0].person.id, anna.id)
+  })
+
+  test('hide the announced hours of their own family from the staff, and the other days', async ({
+    client,
+    assert,
+  }) => {
+    const { mother, bruno, say, school } = await openFamily(client)
+    const long = { startMinute: 600, endsOn: DAY_AFTER, endMinute: 700 }
+    assert.isNull(await say(mother, long))
+    const read = (browser: TestBrowser) =>
+      pick(dataOf(browser, 'GET', `/api/attendance/days/${MONDAY}`), (board) => board.announced)
+    const [shown] = await read(school.browser)
+    assert.deepEqual(shown.hours, [{ startMinute: 600, endMinute: 1440 }])
+    await StaffRole.create({ personId: bruno.id, role: 'school_life', startsOn: '2026-09-01' })
+    assert.isEmpty(await read(await signInAs(client, bruno.id)))
   })
 })
 
@@ -273,6 +271,39 @@ test.group('Family | documents', (group) => {
         assert.equal(await codeOf(browser, 'GET', url), 'E_RIGHT_MISSING')
     const lines = await DataAccess.query().where({ action: 'attendance.handle', isChange: false })
     assert.isAtLeast(lines.length, 2)
+  })
+
+  test('answer a question by themselves', async ({ client, assert }) => {
+    const { mother, say, stateOf, ownOf, decide } = await openFamily(client)
+    assert.isNull(await say(mother))
+    at('08:20')
+    assert.isNull(await decide({ familyState: 'asked', familyMessage: 'Un justificatif ?' }))
+    at('08:30')
+    const { id } = await ownOf(mother)
+    await mother.upload('PUT', `/api/family/statements/${id}/file`, 'file', PDF, 'mot.pdf')
+    assert.equal(await pick(stateOf(mother), ({ state }) => state), 'justified')
+  })
+
+  test('are received a few at a time, and only for a message of the person', async ({
+    client,
+    assert,
+  }) => {
+    const { mother, father, say, ownOf } = await openFamily(client)
+    assert.isNull(await say(mother))
+    const { id } = await ownOf(mother)
+    const url = `/api/family/statements/${id}/file`
+    const refused = await father.upload('PUT', url, 'file', PDF, 'mot.pdf')
+    refused.assertStatus(404)
+    const release = Promise.withResolvers<void>()
+    const others = ['a', 'b', 'c', 'd'].map((name) => withUploadSlot(name, () => release.promise))
+    const busy = await mother.upload('PUT', url, 'file', PDF, 'mot.pdf')
+    busy.assertStatus(429)
+    release.resolve()
+    await Promise.all(others)
+    const accepted = await mother.upload('PUT', url, 'file', PDF, 'mot.pdf')
+    accepted.assertStatus(200)
+    const file = await StoredFile.firstOrFail()
+    assert.isNull(file.deletedAt)
   })
 
   test('go away with their message', async ({ client, assert }) => {

@@ -9,7 +9,10 @@ export interface Period {
 }
 
 export interface Said extends Period {
-  createdAt: DateTime
+  /**
+   * Last time that the family has added something, a document included
+   */
+  answeredAt: DateTime
 }
 
 export interface Justifiable {
@@ -40,6 +43,15 @@ export const covers = (
   !isBefore(absence.heldOn, absence.startMinute, startsOn, startMinute) &&
   !isBefore(endsOn, endMinute, absence.heldOn, absence.endMinute)
 
+/**
+ * Nothing of the period is left out of the absence
+ */
+export const isWithin = (period: Period, absence: Hours): boolean =>
+  period.startsOn === absence.heldOn &&
+  period.endsOn === absence.heldOn &&
+  period.startMinute >= absence.startMinute &&
+  period.endMinute <= absence.endMinute
+
 export const touches = (
   { startsOn, startMinute, endsOn, endMinute }: Period,
   absence: Hours
@@ -57,7 +69,7 @@ export function familyStateOf(absence: Justifiable, said: Said[]): FamilyState {
   const isAnswered = said.some(
     (one) =>
       covers(one, absence) &&
-      (absence.familyState === 'none' || !absence.askedAt || one.createdAt > absence.askedAt)
+      (absence.familyState === 'none' || !absence.askedAt || one.answeredAt > absence.askedAt)
   )
   return isAnswered ? 'justified' : absence.familyState
 }

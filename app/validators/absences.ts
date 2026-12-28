@@ -5,6 +5,7 @@ import { day } from '#validators/day'
 import { line, paragraph } from '#validators/people'
 
 const MOST_ABSENCES = 1000
+const MOST_RECIPIENTS = 5000
 
 const DECISIONS = ['reasonId', 'familyState', 'schoolState', 'comment']
 
@@ -14,8 +15,18 @@ const isDecided = vine.createRule((_value: unknown, _options: undefined, field: 
 })
 
 const isQuestion = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
-  if (value && field.parent.familyState !== 'asked')
-    field.report('This message goes with a question', 'question', field)
+  const { familyState, schoolState } = field.parent
+  if (value && familyState !== 'asked' && schoolState !== 'refused')
+    field.report('This message goes with a question or a refusal', 'question', field)
+})
+
+/**
+ * A question to the family cannot come with an answer of the school
+ */
+const isStillOpen = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
+  const { schoolState } = field.parent
+  if (value === 'asked' && schoolState && schoolState !== 'open')
+    field.report('A question leaves the absence open', 'open', field)
 })
 
 const isExplained = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {
@@ -27,19 +38,31 @@ const id = () => vine.string().uuid().toLowerCase()
 const flag = () => vine.boolean({ strict: true })
 
 /**
- * Only what is sent changes: a reason for a whole class leaves the text of each pupil
+ * Absences as they were read
  */
-export const absenceDecisionValidator = vine.create({
-  absences: vine
+const seen = () =>
+  vine
     .array(
       vine.object({ id: id(), version: vine.number({ strict: true }).withoutDecimals().min(1) })
     )
     .minLength(1)
     .maxLength(MOST_ABSENCES)
     .distinct('id')
-    .use(isDecided()),
+
+export const noticePreviewValidator = vine.create({ absences: seen() })
+
+export const noticeValidator = vine.create({
+  absences: seen(),
+  recipients: vine.array(id()).minLength(1).maxLength(MOST_RECIPIENTS).distinct(),
+})
+
+/**
+ * Only what is sent changes: a reason for a whole class leaves the text of each pupil
+ */
+export const absenceDecisionValidator = vine.create({
+  absences: seen().use(isDecided()),
   reasonId: id().nullable().optional(),
-  familyState: vine.enum(FAMILY_STATES).optional(),
+  familyState: vine.enum(FAMILY_STATES).use(isStillOpen()).optional(),
   schoolState: vine.enum(SCHOOL_STATES).optional(),
   comment: paragraph(1000).nullable().optional(),
   familyMessage: paragraph(500).use(isQuestion()).nullable().optional(),

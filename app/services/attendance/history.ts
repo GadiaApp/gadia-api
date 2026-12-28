@@ -4,7 +4,8 @@ import { OwnFamily } from '#exceptions/management_exceptions'
 import Absence from '#models/absence'
 import SchoolYear from '#models/school_year'
 import { describeForSchool, findStatements } from '#services/absences/statement_reader'
-import { type Days, listNoted, type NotedPupil } from '#services/attendance/marks'
+import { lastNoticesOf } from '#services/absences/warn_families'
+import { type Days, listNoted, missedDuring, type NotedPupil } from '#services/attendance/marks'
 import { namePupils } from '#services/attendance/pupils'
 import { describeAbsence, describeHandling } from '#services/attendance/shown_absence'
 import { schoolTime } from '#services/calendar'
@@ -51,16 +52,10 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
     .preload('author')
     .preload('reason')
   const people = await namePupils([pupilId], days.to, client)
-  const missedIn = ({ heldOn, startMinute, endMinute }: Absence) =>
-    noted
-      .filter(
-        ({ state, lesson }) =>
-          state === 'absent' &&
-          lesson.date === heldOn &&
-          lesson.startMinute < endMinute &&
-          startMinute < lesson.endMinute
-      )
-      .map(({ lesson }) => lesson)
+  const warned = await lastNoticesOf(
+    rows.map(({ id }) => id),
+    client
+  )
   return {
     grants: [grant],
     content: {
@@ -69,8 +64,8 @@ export async function readHistory(pupilId: string, rights: Rights, client: Query
       absences: rows.map((row) => ({
         ...describeAbsence(row),
         isVoided: row.voidedAt !== null,
-        missed: missedIn(row),
-        handling: describeHandling(row, statements),
+        missed: missedDuring(noted, row),
+        handling: describeHandling(row, statements, warned.get(row.id)),
       })),
       statements: statements.map(describeForSchool),
       lates: noted.filter(isLate).map(describeLate).reverse(),

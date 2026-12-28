@@ -15,7 +15,7 @@ const said = (values: Partial<Said> = {}): Said => ({
   startMinute: 480,
   endsOn: '2027-03-09',
   endMinute: 720,
-  createdAt: NOON,
+  answeredAt: NOON,
   ...values,
 })
 
@@ -42,7 +42,7 @@ test.group('Absence statements', () => {
   test('answer a question only when they come after it', ({ assert }) => {
     const asked = absence({ familyState: 'asked', askedAt: NOON.plus({ hours: 1 }) })
     assert.equal(familyStateOf(asked, [said()]), 'asked')
-    const later = said({ createdAt: NOON.plus({ hours: 2 }) })
+    const later = said({ answeredAt: NOON.plus({ hours: 2 }) })
     assert.equal(familyStateOf(asked, [said(), later]), 'justified')
   })
 

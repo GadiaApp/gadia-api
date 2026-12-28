@@ -91,3 +91,13 @@ export const roleGivenText = (role: StaffRoleName) =>
     `Le rôle « ${ROLE_NAMES[role]} » vient d’être donné à une personne.`,
     'Votre accueil dans Gadia montre à qui, et par qui.'
   )
+
+/**
+ * The address can be read by somebody else: nothing tells which child it is, nor why.
+ */
+export const familyNoticeText = () =>
+  write(
+    'Une information vous attend dans Gadia',
+    'Une information sur la scolarité de votre enfant vous attend dans Gadia.',
+    'Connectez-vous pour la lire.'
+  )

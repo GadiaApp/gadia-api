@@ -1,5 +1,6 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import AbsenceStatement from '#models/absence_statement'
+import type { Period } from '#services/absences/statements'
 import { describeName } from '#services/names'
 
 /**
@@ -50,10 +51,33 @@ export const describeForSchool = (row: AbsenceStatement) => ({
   author: describeName(row.author),
 })
 
+const after = (day: string, minute: number, otherDay: string, otherMinute: number) =>
+  day > otherDay || (day === otherDay && minute > otherMinute)
+
 /**
- * Keeps each period once: two parents can announce the same day, and nobody has to know it
+ * Joins the periods that touch each other: two parents can announce the same day, and nobody has
+ * to know it.
  */
-export function distinctPeriods(rows: AbsenceStatement[]) {
-  const periods = new Map(rows.map((row) => [JSON.stringify(describePeriod(row)), row]))
-  return [...periods.values()].map(describePeriod)
+export function joinPeriods(periods: Period[]): Period[] {
+  const joined: Period[] = []
+  for (const { startsOn, startMinute, endsOn, endMinute } of periods.toSorted(
+    (one, other) =>
+      one.startsOn.localeCompare(other.startsOn) || one.startMinute - other.startMinute
+  )) {
+    const last = joined.at(-1)
+    if (!last || after(startsOn, startMinute, last.endsOn, last.endMinute))
+      joined.push({ startsOn, startMinute, endsOn, endMinute })
+    else if (after(endsOn, endMinute, last.endsOn, last.endMinute))
+      Object.assign(last, { endsOn, endMinute })
+  }
+  return joined
 }
+
+/**
+ * Keeps the hours of one day, without telling how long the rest lasts
+ */
+export const hoursOn = (day: string, periods: Period[]) =>
+  joinPeriods(periods).map(({ startsOn, startMinute, endsOn, endMinute }) => ({
+    startMinute: startsOn < day ? 0 : startMinute,
+    endMinute: endsOn > day ? 1440 : endMinute,
+  }))

@@ -15,6 +15,6 @@ export default class LogsController {
   async accesses({ request, signedIn, accessed }: HttpContext) {
     const filters = await request.validateUsing(accessLogValidator)
     accessed({ kind: 'log', id: filters.personId ?? null }, signedIn.rights.of('log.read'))
-    return new LogReader().accesses(filters)
+    return new LogReader().accesses(filters, signedIn.rights)
   }
 }
