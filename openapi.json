@@ -26765,7 +26765,12 @@
                                 "type": "string"
                               },
                               "courseId": {
-                                "type": "string"
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "title": {
+                                "type": "string",
+                                "nullable": true
                               },
                               "heldOn": {
                                 "type": "string"
@@ -26786,6 +26791,7 @@
                             "required": [
                               "occurrenceId",
                               "courseId",
+                              "title",
                               "heldOn",
                               "startMinute",
                               "endMinute",
@@ -26803,7 +26809,12 @@
                                 "type": "string"
                               },
                               "courseId": {
-                                "type": "string"
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "title": {
+                                "type": "string",
+                                "nullable": true
                               },
                               "heldOn": {
                                 "type": "string"
@@ -26824,6 +26835,7 @@
                             "required": [
                               "occurrenceId",
                               "courseId",
+                              "title",
                               "heldOn",
                               "startMinute",
                               "endMinute",
@@ -26848,7 +26860,12 @@
                                 "type": "string"
                               },
                               "courseId": {
-                                "type": "string"
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "title": {
+                                "type": "string",
+                                "nullable": true
                               },
                               "heldOn": {
                                 "type": "string"
@@ -26870,6 +26887,7 @@
                               "codes",
                               "occurrenceId",
                               "courseId",
+                              "title",
                               "heldOn",
                               "startMinute",
                               "endMinute",

@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import FormerOccurrence from '#models/former_occurrence'
 import Group from '#models/group'
-import type Occurrence from '#models/occurrence'
+import Occurrence from '#models/occurrence'
 import Person from '#models/person'
 import Room from '#models/room'
 import Subject from '#models/subject'
@@ -36,6 +36,11 @@ export async function readFormer({ id }: { id: string }, keep: (query: Former) =
   if (rows.length === 0) return []
   const all = (name: 'groupIds' | 'roomIds' | 'teacherIds' | 'replacedTeacherIds') =>
     rows.flatMap((row) => row[name])
+  const current = await Occurrence.query().whereIn(
+    'id',
+    rows.map(({ occurrenceId }) => occurrenceId)
+  )
+  const notes = new Map(current.map(({ id: lessonId, note }) => [lessonId, note]))
   const people = await Person.query().whereIn('id', [
     ...all('teacherIds'),
     ...all('replacedTeacherIds'),
@@ -85,7 +90,11 @@ export async function readFormer({ id }: { id: string }, keep: (query: Former) =
         isRoomPending: row.isRoomPending,
         isExtra: row.isExtra,
         title: row.title,
-        note: null,
+
+        /**
+         * A word shows at once, whatever else waits for the next morning
+         */
+        note: notes.get(row.occurrenceId) ?? null,
         isReplaced: false,
         isAway: false,
       },

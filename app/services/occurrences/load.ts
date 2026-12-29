@@ -95,7 +95,7 @@ const COLUMNS = `
     o.is_cancelled as "isCancelled", o.is_moved as "isMoved",
     o.has_own_teachers as "hasOwnTeachers", o.has_own_groups as "hasOwnGroups",
     o.has_own_rooms as "hasOwnRooms", o.is_room_pending as "isRoomPending",
-    o.replaced_by_id as "replacedById",
+    o.replaced_by_id as "replacedById", o.is_extra as "isExtra",
     array(select teacher_id::text from occurrence_teachers t where t.occurrence_id = o.id) as "teacherIds",
     array(select teacher_id::text from occurrence_replaced_teachers t
       where t.occurrence_id = o.id) as "replacedTeacherIds",
@@ -126,6 +126,32 @@ export async function loadStored(
     every: courseIds === undefined,
     courses,
   })
+  return rows
+}
+
+export interface ExtraOccurrence extends HeldOccurrence {
+  /**
+   * Its title, or its subject
+   */
+  name: string
+}
+
+const EXTRAS = `
+  select e.*, coalesce(x.title, s.name) as name
+  from (${COLUMNS}
+    where o.school_year_id = :year and o.is_extra and not o.is_cancelled and o.held_on >= :day) e
+    join occurrences x on x.id = e.id join subjects s on s.id = x.subject_id
+  order by e."heldOn", e."startMinute", e.id`
+
+/**
+ * Reads the extra lessons from a day: no timetable has them.
+ */
+export async function loadExtras(
+  schoolYearId: string,
+  day: string,
+  client: QueryClientContract
+): Promise<ExtraOccurrence[]> {
+  const { rows } = await client.rawQuery(EXTRAS, { year: schoolYearId, day })
   return rows
 }
 

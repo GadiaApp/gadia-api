@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import type { Grant } from '#contracts/rights'
 import { LessonClash, NothingToRestore } from '#exceptions/day_exceptions'
-import { ReferenceNotFound, TeacherRefused } from '#exceptions/structure_exceptions'
+import { LastingGain, ReferenceNotFound, TeacherRefused } from '#exceptions/structure_exceptions'
 import { InvalidPlace } from '#exceptions/timetable_exceptions'
 import Lesson from '#models/lesson'
 import Occurrence from '#models/occurrence'
@@ -13,7 +13,7 @@ import LessonWriter, {
   ROOMS,
   TEACHERS,
 } from '#services/day_changes/lesson_writer'
-import { grantsOver } from '#services/day_changes/reach'
+import { grantsOver, usedGrants } from '#services/day_changes/reach'
 import DaySnapshot from '#services/day_changes/snapshot'
 import { findEnd } from '#services/day_changes/usual_length'
 import { findClashes } from '#services/occurrences/clashes'
@@ -105,20 +105,21 @@ export default class LessonChanges extends LessonWriter {
     await this.checkFree(lesson, { teacherIds }, TEACHERS)
     const typical = await findTypical(lesson, this.trx)
     await this.writeTeachers(lesson, teacherIds, typical, choice)
-    return this.repeat(lesson, until, async (one, snapshot) => {
-      if (one.hasOwnTeachers) return 'changed'
+    return this.repeat(lesson, until, async (one, snapshot, own) => {
       const present = idsOf(one.teachers)
+      if (one.hasOwnTeachers || left.some((id) => !present.includes(id))) return 'changed'
       const arriving = added.filter((id) => !present.includes(id))
       const next = [...present.filter((id) => !left.includes(id)), ...arriving]
       const moment = { ...momentOf(one), teacherIds: arriving, groupIds: [], roomIds: [] }
       if (snapshot.check(moment, [one.id]).length > 0) return 'taken'
       try {
-        for (const id of arriving) await this.checkSubstitute(id, one.heldOn, grants)
+        for (const id of arriving) await this.checkSubstitute(id, one.heldOn, own)
       } catch (error) {
-        if (error instanceof TeacherRefused) return 'refused'
+        if (error instanceof TeacherRefused || error instanceof LastingGain) return 'refused'
         throw error
       }
-      await this.writeTeachers(one, next, typical, { ...choice, id: one.id })
+      const expected = await findTypical(one, this.trx)
+      await this.writeTeachers(one, next, expected, { ...choice, id: one.id })
       return null
     })
   }
@@ -145,27 +146,24 @@ export default class LessonChanges extends LessonWriter {
     for (const id of teacherIds) if (!former.includes(id)) await this.note(id, lesson)
   }
 
-  async cancel(choice: Choice) {
+  async cancel(choice: Choice, isAlone = true) {
     const { lesson } = await this.open(choice)
     await this.refuseCalled(lesson)
     this.refuseCancelled(lesson)
     await this.hold(choice)
     lesson.isCancelled = true
-    if (lesson.hasOwnGroups) await this.leaveOthers(lesson)
+    if (lesson.hasOwnGroups && isAlone) await this.leaveOthers(lesson)
     await this.save(lesson, choice)
-    return { keptCancelled: await this.giveBack(lesson, choice) }
+    return { keptCancelled: isAlone ? await this.giveBack(lesson, choice) : [] }
   }
 
   /**
-   * Cancels many lessons at once, or none of them.
+   * Cancels many lessons at once, or none of them. The lessons that these ones replaced stay
+   * cancelled: nobody wants them back on a day that is cancelled as a whole.
    */
   async cancelAll(choices: Choice[]) {
-    const kept = []
-    for (const choice of choices) {
-      const { keptCancelled } = await this.cancel(choice)
-      kept.push(...keptCancelled)
-    }
-    return { keptCancelled: kept }
+    for (const choice of choices) await this.cancel(choice, false)
+    return { keptCancelled: [] as string[] }
   }
 
   /**
@@ -173,17 +171,30 @@ export default class LessonChanges extends LessonWriter {
    * are told, and stay as they are.
    */
   async restoreAll(choices: Choice[]) {
-    const kept = []
+    const kept = new Set<string>()
     for (const choice of choices) {
+      if (this.changed.has(choice.id)) continue
       try {
         const { keptCancelled } = await this.restore(choice)
-        kept.push(...keptCancelled)
+        for (const id of keptCancelled) kept.add(id)
       } catch (error) {
         if (!(error instanceof LessonClash || error instanceof NothingToRestore)) throw error
-        kept.push(choice.id)
+        kept.add(choice.id)
       }
     }
-    return { keptCancelled: kept }
+    return { keptCancelled: await this.withoutGivenBack([...kept]) }
+  }
+
+  /**
+   * A lesson that could not come back by itself may have come back with the one that replaced it.
+   */
+  private async withoutGivenBack(ids: string[]) {
+    const seen = ids.filter((id) => this.changed.has(id))
+    const back = await Occurrence.query({ client: this.trx })
+      .whereIn('id', seen)
+      .where('isCancelled', false)
+    const given = new Set(idsOf(back))
+    return ids.filter((id) => !given.has(id))
   }
 
   async changeRooms(
@@ -204,7 +215,7 @@ export default class LessonChanges extends LessonWriter {
     }
     await write(lesson)
     return this.repeat(lesson, until, async (one, snapshot) => {
-      if (one.hasOwnRooms) return 'changed'
+      if (one.hasOwnRooms && !one.isRoomPending) return 'changed'
       const moment = { ...momentOf(one), teacherIds: [], groupIds: [], roomIds }
       if (snapshot.check(moment, [one.id]).length > 0) return 'taken'
       await write(one)
@@ -219,7 +230,11 @@ export default class LessonChanges extends LessonWriter {
   private async repeat(
     { id, originId, isExtra, plannedOn, schoolYearId }: Occurrence,
     until: string | undefined,
-    change: (one: Occurrence, snapshot: DaySnapshot) => Promise<SkippedReason | null>
+    change: (
+      one: Occurrence,
+      snapshot: DaySnapshot,
+      grants: Grant[]
+    ) => Promise<SkippedReason | null>
   ): Promise<Repeated> {
     const result: Repeated = { changed: 1, skipped: [] }
     if (!until || isExtra) return result
@@ -242,8 +257,9 @@ export default class LessonChanges extends LessonWriter {
     const period = { from: days[0], to: days.at(-1)! }
     const snapshot = await DaySnapshot.load(schoolYearId, period, this.trx)
     for (const one of coming) {
-      const isReached = grantsOver(this.rights, one.groups).length > 0
-      const reason = isReached ? await change(one, snapshot) : 'refused'
+      const grants = grantsOver(this.rights, one.groups)
+      const reason = grants.length > 0 ? await change(one, snapshot, grants) : 'refused'
+      if (!reason) for (const grant of usedGrants(grants)) this.grants.add(grant)
       if (reason) result.skipped.push({ day: one.heldOn, reason })
       else result.changed += 1
     }

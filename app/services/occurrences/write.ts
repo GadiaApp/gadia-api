@@ -76,6 +76,7 @@ export async function writePlan(
   const shownAt = whenShown(isUrgent)
   const seen = [...removed, ...updated].map(({ id }) => id)
   await holdBack(seen, shownAt, trx)
+  const freed = await freeReplaced({ updated, lost }, shownAt, trx)
   const erase = (table: string, column: string, rows: StoredOccurrence[]) =>
     trx
       .from(table)
@@ -102,9 +103,8 @@ export async function writePlan(
       .map(({ occurrenceId, id }) => ({ occurrence_id: occurrenceId, [column]: id, ...year }))
     for (const part of inParts(rows)) await trx.table(table).multiInsert(part)
   }
-  await freeReplaced(lost, trx)
   await followOutings(
-    [...fresh, ...next].map(({ id }) => id),
+    [...freed, ...[...fresh, ...next].map(({ id }) => id)],
     lost.map(({ id }) => id),
     trx
   )
@@ -112,16 +112,37 @@ export async function writePlan(
 }
 
 /**
- * The pupils of a lesson that somebody added to one that no longer takes place have their own
- * lesson again, unless it has gone too.
+ * Same as "planOccurrences" for the lessons of other courses, that the plan does not hold: their
+ * pupils were sent to a lesson that no longer takes place. It runs before this one is erased, and
+ * returns those that come back.
  */
-async function freeReplaced(lost: StoredOccurrence[], trx: TransactionClientContract) {
-  const ids = lost.map(({ id }) => id)
+async function freeReplaced(
+  { updated, lost }: Pick<OccurrencePlan, 'updated' | 'lost'>,
+  shownAt: DateTime | null,
+  trx: TransactionClientContract
+) {
+  const lostIds = lost.map(({ id }) => id)
+  if (lostIds.length === 0) return []
+  const known = [...lostIds, ...updated.map(({ id }) => id)]
+  const { day, minute } = schoolTime()
+  const rows = await trx
+    .from('occurrences')
+    .select('id')
+    .whereRaw('replaced_by_id = any(?)', [lostIds])
+    .whereRaw('not id = any(?)', [known])
+    .whereRaw('(held_on, start_minute) > (?, ?)', [day, minute])
+  const ids: string[] = rows.map(({ id }) => id)
+  await holdBack(ids, shownAt, trx)
   await trx
     .from('occurrences')
-    .whereRaw('replaced_by_id = any(?)', [ids])
-    .whereRaw('not id = any(?)', [ids])
-    .update({ is_cancelled: false, replaced_by_id: null })
+    .whereRaw('id = any(?)', [ids])
+    .update({
+      is_cancelled: false,
+      replaced_by_id: null,
+      shown_at: shownAt?.toJSDate() ?? null,
+      version: trx.raw('version + 1'),
+    })
+  return ids
 }
 
 /**

@@ -31,7 +31,10 @@ test.group('Recesses | school', (group) => {
   test('are written with the hours, and never at lunch', async ({ client, assert }) => {
     const { browser, year } = await setup(client)
     const { slots } = await dataOf(browser, 'GET', `${year}/slots`)
-    assert.deepEqual(slots, RECESSES)
+    assert.deepEqual(
+      slots,
+      RECESSES.map((slot) => ({ ...slot, canStartInside: false }))
+    )
     const both = [{ ...SLOTS[0], hasBreakAfter: true, hasRecessAfter: true }]
     const refusal = await codeOf(browser, 'PUT', `${year}/slots`, { version: 3, slots: both })
     assert.equal(refusal, 'E_INVALID_SLOTS')

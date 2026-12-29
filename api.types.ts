@@ -5121,7 +5121,8 @@ export interface Api {
       }>
       keptChanges: Array<{
         occurrenceId: string
-        courseId: string
+        courseId: string | null
+        title: string | null
         heldOn: string
         startMinute: number
         endMinute: number
@@ -5130,7 +5131,8 @@ export interface Api {
       }>
       lostChanges: Array<{
         occurrenceId: string
-        courseId: string
+        courseId: string | null
+        title: string | null
         heldOn: string
         startMinute: number
         endMinute: number
@@ -5140,7 +5142,8 @@ export interface Api {
       troubledChanges: Array<{
         codes: Array<'pupils_busy' | 'room_busy' | 'teacher_busy'>
         occurrenceId: string
-        courseId: string
+        courseId: string | null
+        title: string | null
         heldOn: string
         startMinute: number
         endMinute: number

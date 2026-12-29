@@ -80,10 +80,11 @@ export function relax(source: ProblemSource, families: RuleFamily[]): ProblemSou
   return {
     ...source,
     rooms: has('room_size')
-      ? rooms.map((room) => ({
-          ...room,
-          capacity: room.capacity && HUGE_ROOM,
-          seats: room.capacity,
+      ? rooms.map(({ id, isActive, capacity }) => ({
+          id,
+          isActive,
+          capacity: capacity && HUGE_ROOM,
+          seats: capacity,
         }))
       : rooms,
     data: {

@@ -168,7 +168,8 @@ export default class DaySnapshot {
    */
   checkReturn(candidate: Candidate, id: string, isUsual = true): DayClash[] {
     const untouched = this.lessonsOn(candidate.heldOn).filter(
-      (one) => !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
+      (one) =>
+        !one.isExtra && !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
     )
     const ignored = isUsual ? untouched.map((one) => one.id) : []
     return this.check(candidate, [id, ...ignored]).filter((code) => code.endsWith('_busy'))

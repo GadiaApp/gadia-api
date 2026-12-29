@@ -115,7 +115,7 @@ export default class LessonExtras extends LessonWriter {
   async join(first: Choice, second: Choice) {
     if (first.id === second.id) throw new InvalidPlace()
     const { lesson, grants } = await this.open(first)
-    const { lesson: other } = await this.open(second)
+    const { lesson: other, grants: otherGrants } = await this.open(second)
     await this.refuseCalled(lesson)
     this.refuseCancelled(lesson)
     await this.refuseReplacing(other)
@@ -131,7 +131,10 @@ export default class LessonExtras extends LessonWriter {
     const clashes = snapshot.check({ ...moment, ...pupils }, [lesson.id, other.id])
     if (clashes.length > 0) throw new LessonClash(clashes)
     const teacherIds = idsOf(lesson.teachers)
-    for (const id of teacherIds) await this.checkSubstitute(id, heldOn, grants)
+    for (const id of teacherIds) {
+      await this.checkSubstitute(id, heldOn, grants)
+      await this.checkSubstitute(id, heldOn, otherGrants)
+    }
 
     await this.hold(first)
     lesson.hasOwnGroups = true

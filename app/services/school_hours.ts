@@ -76,7 +76,10 @@ async function convertLengths(
     .whereRaw('(slot_count * ?) % ? <> 0', [to, from])
     .count('* as total')
   if (Number(total) > 0) throw new LessonsTooFine(Number(total))
-  await lessons().update({ slot_count: trx.raw('slot_count * ? / ?', [to, from]) })
+  await lessons().update({
+    slot_count: trx.raw('slot_count * ? / ?', [to, from]),
+    version: trx.raw('version + 1'),
+  })
 }
 
 /**

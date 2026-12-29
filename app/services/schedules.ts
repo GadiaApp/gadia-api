@@ -105,7 +105,7 @@ function keepOwn(query: OccurrenceQuery, owner: ScheduleOwner) {
     case 'teacher':
       return query.whereRaw(OF_TEACHER, [owner.id])
     case 'room':
-      return query.whereRaw(OF_ROOM, [owner.id])
+      return query.where('isRoomPending', false).whereRaw(OF_ROOM, [owner.id])
     case 'school':
       return query
   }

@@ -29,21 +29,32 @@ export interface LessonHour {
 const share = (total: number, count: number) =>
   Array.from({ length: count }, (_, index) => Math.ceil((total - index) / count))
 
-/**
- * Where each step ends. Each lasts what it counts for, and the last one takes what is left: half of
- * 55 minutes that count for 60 are 30 minutes, then 25. An hour too short for this is cut evenly.
- */
-function cutLength({ startMinute, endMinute, countedMinutes }: LessonHour, steps: StepsPerHour) {
-  const length = endMinute - startMinute
-  const usual = Math.floor(countedMinutes / steps)
-  const isLongEnough = usual > 0 && usual * (steps - 1) < length
-  const lengths = isLongEnough
-    ? [...Array<number>(steps - 1).fill(usual), length - usual * (steps - 1)]
-    : share(length, steps)
-  return lengths.map(
-    (_, index) => startMinute + lengths.slice(0, index + 1).reduce((sum, one) => sum + one, 0)
-  )
+interface Step {
+  startMinute: number
+  endMinute: number
+  countedMinutes: number
 }
+
+/**
+ * Cuts a step in two. The first half lasts what it counts for, and the other one takes what is
+ * left: half of 55 minutes that count for 60 are 30 minutes, then 25. A step too short for this is
+ * cut evenly.
+ */
+function halve({ startMinute, endMinute, countedMinutes }: Step): Step[] {
+  const length = endMinute - startMinute
+  const [first, second] = share(countedMinutes, 2)
+  const middle = startMinute + (first < length ? first : Math.ceil(length / 2))
+  return [
+    { startMinute, endMinute: middle, countedMinutes: first },
+    { startMinute: middle, endMinute, countedMinutes: second },
+  ]
+}
+
+/**
+ * Quarters are cut inside the halves: a lesson that ends with a half still ends with a step.
+ */
+const cutStep = (step: Step, steps: number): Step[] =>
+  steps === 1 ? [step] : halve(step).flatMap((half) => cutStep(half, steps / 2))
 
 /**
  * Cuts the hours of a school in steps. What follows an hour follows its last step.
@@ -52,15 +63,12 @@ export function cutHours(hours: LessonHour[], steps: StepsPerHour): Required<Slo
   return hours.flatMap((hour) => {
     const { weekday, startMinute, endMinute, countedMinutes, canStartInside } = hour
     if (endMinute - startMinute < steps || countedMinutes < steps) throw new InvalidSlots()
-    const ends = cutLength(hour, steps)
-    const counted = share(countedMinutes, steps)
-    return ends.map((end, index) => {
+    const cut = cutStep({ startMinute, endMinute, countedMinutes }, steps)
+    return cut.map((step, index) => {
       const isLast = index === steps - 1
       return {
         weekday,
-        startMinute: index === 0 ? startMinute : ends[index - 1],
-        endMinute: end,
-        countedMinutes: counted[index],
+        ...step,
         hasBreakAfter: isLast && hour.hasBreakAfter,
         hasRecessAfter: isLast && hour.hasRecessAfter,
         continuesHour: index > 0,

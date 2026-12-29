@@ -195,6 +195,26 @@ test.group('Calculations', (group) => {
     assert.isTrue(kept.lunch.isRequired)
   })
 
+  test('rooms that are too small stay known once their size is set aside', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, browser, calculationsUrl } = await setup(client, cleanup)
+    const type = await RoomType.create({ name: 'Laboratoire' })
+    const room = await createRoom('Labo 1')
+    await room.merge({ capacity: 1 }).save()
+    await room.related('types').attach([type.id])
+    await Lesson.query().update({ roomTypeId: type.id })
+    const body = { ...INPUT, relaxed: ['room_size'] }
+    const { id } = await dataOf(browser, 'POST', calculationsUrl, body)
+    await follow(id)
+    const { problem } = solver.calculations.get(id)!
+    assert.lengthOf(problem.rooms, 1)
+    assert.isAbove(problem.rooms[0].capacity, 1000)
+    assert.isTrue(problem.sessions.every(({ roomTypeId }: any) => roomTypeId))
+  })
+
   test('tells what an older solver cannot respect', async ({ client, assert, cleanup }) => {
     const { solver, browser, calculationsUrl, year } = await setup(client, cleanup)
     const { knowsRecess, ignored } = await dataOf(browser, 'GET', '/api/solver')

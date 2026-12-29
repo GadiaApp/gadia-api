@@ -7,7 +7,7 @@ import type {
   SolverSession,
   SolverSessionSet,
 } from '#contracts/solver'
-import DayGrid from '#services/day_grid'
+import DayGrid, { type Slot } from '#services/day_grid'
 import HourTable from '#services/solver/hour_table'
 import PersonalRules from '#services/solver/personal_rules'
 import {
@@ -29,6 +29,8 @@ import type {
   WeekBits,
   Wished,
 } from '#services/week_board/types'
+
+const lengthOf = ({ startMinute, endMinute }: Slot) => endMinute - startMinute
 
 export interface ProblemSource {
   /**
@@ -666,6 +668,19 @@ export default class DraftProblem {
   }
 
   /**
+   * The least time that a lesson of this school takes, wherever it is
+   */
+  private shortestLesson() {
+    const { slots } = this.grid
+    const count = Math.min(...this.entries.map(({ lesson }) => lesson.slotCount))
+    const lengths = slots.flatMap(({ weekday, startMinute }) => {
+      const endMinute = this.grid.endOf(weekday, startMinute, count)
+      return endMinute === null ? [] : [endMinute - startMinute]
+    })
+    return Math.min(...lengths, ...(lengths.length > 0 ? [] : slots.map(lengthOf)))
+  }
+
+  /**
    * Every pair of sites has a time. The solver also counts it between two lessons
    * that have another one between them: it cannot be longer than a lesson.
    */
@@ -673,9 +688,7 @@ export default class DraftProblem {
     const siteIds = ownIds.toSorted((a, b) =>
       byId({ id: this.names.of('site', a) }, { id: this.names.of('site', b) })
     )
-    const shortest = Math.min(
-      ...this.grid.slots.map(({ startMinute, endMinute }) => endMinute - startMinute)
-    )
+    const shortest = this.shortestLesson()
     return siteIds.flatMap((from, index) =>
       siteIds.slice(index + 1).map((to) => {
         const minutes = this.source.data.rules.travels

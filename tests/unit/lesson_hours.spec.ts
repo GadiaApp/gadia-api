@@ -30,15 +30,30 @@ test.group('Hours of lesson', () => {
     ])
   })
 
-  test('that are too short for it are cut evenly', ({ assert }) => {
+  test('that are too short for it share what is left', ({ assert }) => {
     const [first, ...others] = cutHours([hour(480, 45)], 4)
     assert.deepEqual(timesOf([first, ...others]), [
-      [480, 492],
-      [492, 503],
-      [503, 514],
-      [514, 525],
+      [480, 495],
+      [495, 510],
+      [510, 518],
+      [518, 525],
     ])
     assert.throws(() => cutHours([hour(480, 3)], 4))
+  })
+
+  test('cut in quarters are also cut where the halves were', ({ assert }) => {
+    for (const [length, countedMinutes] of [
+      [50, 50],
+      [55, 55],
+      [45, 60],
+      [90, 90],
+      [55, 60],
+    ]) {
+      const one = hour(480, length, { countedMinutes })
+      const [half] = cutHours([one], 2)
+      const quarters = cutHours([one], 4).map(({ endMinute }) => endMinute)
+      assert.equal(quarters[1], half.endMinute, `${length} minutes`)
+    }
   })
 
   test('come back as they were, whatever the steps', ({ assert }) => {
