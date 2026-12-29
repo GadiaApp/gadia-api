@@ -5361,6 +5361,7 @@
                                   "own_limit",
                                   "recess",
                                   "several_rooms",
+                                  "start",
                                   "subject_day",
                                   "subject_gap",
                                   "weekly_hours",
@@ -5824,6 +5825,7 @@
                                   "pupils_busy",
                                   "recess",
                                   "room_busy",
+                                  "start",
                                   "subject_day",
                                   "teacher_busy",
                                   "teacher_gone",
@@ -6019,6 +6021,7 @@
                                       "own_limit",
                                       "recess",
                                       "several_rooms",
+                                      "start",
                                       "subject_day",
                                       "subject_gap",
                                       "weekly_hours",
@@ -21044,6 +21047,7 @@
                                     "pupils_busy",
                                     "recess",
                                     "room_busy",
+                                    "start",
                                     "subject_day",
                                     "teacher_busy",
                                     "teacher_gone",
@@ -21206,6 +21210,7 @@
                                     "pupils_busy",
                                     "recess",
                                     "room_busy",
+                                    "start",
                                     "subject_day",
                                     "teacher_busy",
                                     "teacher_gone",
@@ -21316,6 +21321,7 @@
                               "pupils_busy",
                               "recess",
                               "room_busy",
+                              "start",
                               "subject_day",
                               "teacher_busy",
                               "teacher_gone",
@@ -21606,6 +21612,7 @@
                                   "pupils_busy",
                                   "recess",
                                   "room_busy",
+                                  "start",
                                   "subject_day",
                                   "teacher_busy",
                                   "teacher_gone",
@@ -21724,6 +21731,7 @@
                                     "pupils_busy",
                                     "recess",
                                     "room_busy",
+                                    "start",
                                     "subject_day",
                                     "teacher_busy",
                                     "teacher_gone",
@@ -26721,6 +26729,7 @@
                                   "pupils_busy",
                                   "recess",
                                   "room_busy",
+                                  "start",
                                   "subject_day",
                                   "teacher_busy",
                                   "teacher_gone",
@@ -34018,6 +34027,10 @@
                         "version": {
                           "type": "number"
                         },
+                        "stepsPerHour": {
+                          "type": "number",
+                          "enum": [1, 2, 4]
+                        },
                         "slots": {
                           "type": "array",
                           "items": {
@@ -34026,10 +34039,10 @@
                               "weekday": {
                                 "type": "number"
                               },
-                              "endMinute": {
+                              "startMinute": {
                                 "type": "number"
                               },
-                              "startMinute": {
+                              "endMinute": {
                                 "type": "number"
                               },
                               "countedMinutes": {
@@ -34040,19 +34053,66 @@
                               },
                               "hasRecessAfter": {
                                 "type": "boolean"
+                              },
+                              "canStartInside": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
                               "weekday",
-                              "endMinute",
                               "startMinute",
+                              "endMinute",
                               "countedMinutes",
-                              "hasBreakAfter"
+                              "hasBreakAfter",
+                              "hasRecessAfter",
+                              "canStartInside"
+                            ]
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "weekday": {
+                                "type": "number"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "countedMinutes": {
+                                "type": "number"
+                              },
+                              "hasBreakAfter": {
+                                "type": "boolean"
+                              },
+                              "hasRecessAfter": {
+                                "type": "boolean"
+                              },
+                              "continuesHour": {
+                                "type": "boolean"
+                              },
+                              "isStartForbidden": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "weekday",
+                              "startMinute",
+                              "endMinute",
+                              "countedMinutes",
+                              "hasBreakAfter",
+                              "hasRecessAfter",
+                              "continuesHour",
+                              "isStartForbidden"
                             ]
                           }
                         }
                       },
-                      "required": ["version", "slots"]
+                      "required": ["version", "stepsPerHour", "slots", "steps"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -34094,6 +34154,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "stepsPerHour": {
+                    "type": "number",
+                    "enum": [1, 2, 4, null],
+                    "nullable": true
+                  },
                   "acceptsUnplaced": {
                     "type": "boolean",
                     "nullable": true
@@ -34113,6 +34178,10 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "canStartInside": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
                         "weekday": {
                           "anyOf": [
                             {
@@ -35720,6 +35789,7 @@
                                   "own_limit",
                                   "recess",
                                   "several_rooms",
+                                  "start",
                                   "subject_day",
                                   "subject_gap",
                                   "weekly_hours",

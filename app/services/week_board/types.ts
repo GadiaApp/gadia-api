@@ -152,6 +152,7 @@ export type IssueCode =
   | `gap_${GapKind}`
   | 'lunch'
   | 'recess'
+  | 'start'
   | 'travel'
   | `link_${LinkKind}`
 

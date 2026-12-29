@@ -1,26 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { ChangedMeanwhile, OutOfYear, StructureNotFound } from '#exceptions/structure_exceptions'
-import { HoursUsed, LessonsOffGrid } from '#exceptions/timetable_exceptions'
+import { HoursUsed, LessonsOffGrid, LessonsTooFine } from '#exceptions/timetable_exceptions'
 import DaySlot from '#models/day_slot'
 import Lesson from '#models/lesson'
 import SchoolYear from '#models/school_year'
 import WeekKind, { type WeekLetter } from '#models/week_kind'
 import { bulkInsert } from '#services/bulk_insert'
-import DayGrid, { type Slot } from '#services/day_grid'
+import DayGrid from '#services/day_grid'
+import { cutHours, joinSteps, type LessonHour, type StepsPerHour } from '#services/lesson_hours'
 import { unplace } from '#services/lesson_place'
 import { syncOccurrences } from '#services/occurrences/sync'
 import { lockOpenYear } from '#services/school_calendar'
 import { listWeeks } from '#services/year_weeks'
-
-const describeSlot = (slot: DaySlot): Slot => ({
-  weekday: slot.weekday,
-  startMinute: slot.startMinute,
-  endMinute: slot.endMinute,
-  countedMinutes: slot.countedMinutes,
-  hasBreakAfter: slot.hasBreakAfter,
-  hasRecessAfter: slot.hasRecessAfter,
-})
 
 async function findYear(id: string) {
   const year = await SchoolYear.query().where({ id }).preload('closures').first()
@@ -28,11 +20,28 @@ async function findYear(id: string) {
   return year
 }
 
+/**
+ * Reads the hours of lesson of a year, and the steps that they are cut in.
+ */
 export async function readSlots(yearId: string) {
-  const { slotsVersion } = await findYear(yearId)
-  const slots = await DaySlot.query().where('schoolYearId', yearId)
-  const grid = new DayGrid(slots.map(describeSlot))
-  return { version: slotsVersion, slots: grid.slots }
+  const { slotsVersion, stepsPerHour } = await findYear(yearId)
+  const rows = await DaySlot.query().where('schoolYearId', yearId)
+  const { slots } = new DayGrid(rows)
+  return {
+    version: slotsVersion,
+    stepsPerHour: stepsPerHour as StepsPerHour,
+    slots: joinSteps(slots),
+    steps: slots.map((step) => ({
+      weekday: step.weekday,
+      startMinute: step.startMinute,
+      endMinute: step.endMinute,
+      countedMinutes: step.countedMinutes,
+      hasBreakAfter: step.hasBreakAfter,
+      hasRecessAfter: step.hasRecessAfter ?? false,
+      continuesHour: step.continuesHour ?? false,
+      isStartForbidden: step.isStartForbidden ?? false,
+    })),
+  }
 }
 
 /**
@@ -51,7 +60,27 @@ export async function readWeeks(yearId: string) {
 }
 
 /**
- * Replaces the slots of a year. The lessons of the drafts that no longer fit are
+ * Gives every lesson of a year its length in the new steps: all the timetables share the same
+ * hours. A lesson of an hour and a half has no length in whole hours.
+ */
+async function convertLengths(
+  schoolYearId: string,
+  { from, to, canBuild }: { from: number; to: number; canBuild: boolean },
+  trx: TransactionClientContract
+) {
+  if (from === to) return
+  const lessons = () => trx.from('lessons').where('school_year_id', schoolYearId)
+  const known = await lessons().first()
+  if (known && !canBuild) throw new HoursUsed()
+  const [{ total }] = await lessons()
+    .whereRaw('(slot_count * ?) % ? <> 0', [to, from])
+    .count('* as total')
+  if (Number(total) > 0) throw new LessonsTooFine(Number(total))
+  await lessons().update({ slot_count: trx.raw('slot_count * ? / ?', [to, from]) })
+}
+
+/**
+ * Replaces the hours of a year. The lessons of the drafts that no longer fit are
  * counted, and only leave their place when a person who builds the timetables
  * accepts it. Returns how many did, and in which timetables.
  */
@@ -60,15 +89,24 @@ export async function saveSlots(
   {
     version,
     slots,
+    stepsPerHour,
     acceptsUnplaced,
     canBuild,
-  }: { version: number; slots: Slot[]; acceptsUnplaced: boolean; canBuild: boolean },
+  }: {
+    version: number
+    slots: LessonHour[]
+    stepsPerHour: StepsPerHour
+    acceptsUnplaced: boolean
+    canBuild: boolean
+  },
   trx: TransactionClientContract
 ) {
   const year = await lockOpenYear(yearId, trx)
   if (year.slotsVersion !== version) throw new ChangedMeanwhile()
-  const grid = new DayGrid(slots)
+  new DayGrid(slots).check()
+  const grid = new DayGrid(cutHours(slots, stepsPerHour))
   grid.check()
+  await convertLengths(yearId, { from: year.stepsPerHour, to: stepsPerHour, canBuild }, trx)
 
   const placed = await Lesson.query({ client: trx })
     .where('schoolYearId', yearId)
@@ -88,7 +126,7 @@ export async function saveSlots(
   await DaySlot.query({ client: trx }).where('schoolYearId', yearId).delete()
   const rows = grid.slots.map((slot) => ({ id: randomUUID(), schoolYearId: yearId, ...slot }))
   await bulkInsert(DaySlot, rows, trx)
-  await year.merge({ slotsVersion: version + 1 }).save()
+  await year.merge({ slotsVersion: version + 1, stepsPerHour }).save()
   return {
     unplaced: lost.length,
     timetableIds: [...new Set(lost.map(({ timetableId }) => timetableId))],

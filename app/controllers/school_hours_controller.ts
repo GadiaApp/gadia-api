@@ -18,12 +18,19 @@ export default class SchoolHoursController {
     const {
       params,
       acceptsUnplaced = false,
+      stepsPerHour = 1,
+      version,
       ...input
     } = await ctx.request.validateUsing(slotsValidator)
     const builders = ctx.signedIn.rights.of('timetable.build')
     const canBuild = builders.length > 0
     const { unplaced } = await changeStructure(ctx, async (trx) => {
-      const saved = await saveSlots(params.id, { ...input, acceptsUnplaced, canBuild }, trx)
+      const slots = input.slots.map(({ canStartInside = false, ...hour }) => ({
+        ...hour,
+        canStartInside,
+      }))
+      const change = { version, slots, stepsPerHour, acceptsUnplaced, canBuild }
+      const saved = await saveSlots(params.id, change, trx)
       for (const id of saved.timetableIds)
         await ctx.changed(trx, { kind: 'timetable', id }, builders)
       return { id: params.id, unplaced: saved.unplaced }

@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import DayGrid from '#services/day_grid'
 import { withoutUnknown } from '#services/solver/known_by_solver'
 import DraftProblem from '#services/solver/draft_problem'
+import { PREFERENCES, type PreferenceLevels, weigh } from '#services/solver/preferences'
 import WeekBoard from '#services/week_board/board'
 import type { BoardLesson } from '#services/week_board/types'
 import { BOARD_SLOTS, boardData, boardLesson, placeAt } from '#tests/helpers/boards'
@@ -33,6 +34,20 @@ const build = (lesson: BoardLesson, protectsRecess = true) =>
 const recessesOf = ({ problem }: ReturnType<typeof build>) =>
   problem.days[0].slots.map(({ recessAfter }) => recessAfter ?? false)
 
+test.group('Weights of the preferences', () => {
+  test('an hour without a lesson costs the same once the hours are cut', ({ assert }) => {
+    const levels = Object.fromEntries(PREFERENCES.map((code) => [code, 2])) as PreferenceLevels
+    const advised = [
+      { code: 'profile_gaps', weight: 1 },
+      { code: 'course_spread', weight: 10 },
+    ]
+    assert.deepEqual(weigh(levels, advised), { profile_gaps: 1, course_spread: 10 })
+    assert.deepEqual(weigh(levels, advised, 2), { profile_gaps: 1, course_spread: 20 })
+    const ignored = { ...levels, courseSpread: 0 }
+    assert.equal(weigh(ignored, advised, 4).course_spread, 0)
+  })
+})
+
 test.group('Recesses', () => {
   test('only a lesson of several slots crosses one', ({ assert }) => {
     const grid = new DayGrid(slots)
@@ -52,6 +67,29 @@ test.group('Recesses', () => {
     const lesson = boardLesson('l', null, DOUBLE)
     assert.deepEqual(recessesOf(build(lesson)), [false, true, false, false, false, false])
     assert.notInclude(JSON.stringify(build(lesson, false).problem), 'ecess')
+  })
+
+  test('an hour cut in two tells the solver where nothing starts', ({ assert }) => {
+    const cut = slots.map((slot, index) => ({
+      ...slot,
+      hasRecessAfter: false,
+      continuesHour: index % 2 === 1,
+      isStartForbidden: index % 2 === 1,
+    }))
+    const data = boardData({ slots: cut, lessons: [boardLesson('l', null, DOUBLE)] })
+    const people = [{ id: 'l', courseId: 'c', groupIds: ['6A'], roomIds: [], teacherIds: null }]
+    const others = { enrolments: [], teachings: [], rooms: [] }
+    const groups = [{ id: '6A', plannedSize: 20 }]
+    const built = new DraftProblem({ day: '2027-09-01', data, people, groups, ...others }).build()
+    const startsOf = ({ problem }: Pick<typeof built, 'problem'>) =>
+      problem.days[0].slots.map(({ noStart }) => noStart ?? false)
+    assert.equal(built.stepsPerHour, 2)
+    assert.deepEqual(startsOf(built), [false, true, false, true, false, true])
+    const known = withoutUnknown(built, { rules: ['crosses_recess', 'forbidden_start'] })
+    assert.deepEqual(startsOf(known), startsOf(built))
+    const old = withoutUnknown(built, { rules: ['crosses_recess'] })
+    assert.notInclude(startsOf(old), true)
+    assert.deepInclude(old.leftOut, { code: 'start', count: 1 })
   })
 
   test('do not stop a lesson that has the right to cross, or is locked across', ({ assert }) => {

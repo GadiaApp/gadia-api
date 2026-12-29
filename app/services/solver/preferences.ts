@@ -66,14 +66,25 @@ export const listIgnored = (advised: SolverCapabilities['preferences']) =>
   PREFERENCES.filter((one) => advised.every(({ code }) => code !== SOLVER_CODES[one]))
 
 /**
- * A preference that the solver does not know is not sent.
+ * The solver counts these in slots
  */
-export function weigh(levels: PreferenceLevels, advised: SolverCapabilities['preferences']) {
+const COUNTED_IN_SLOTS: Preference[] = ['pupilGaps', 'teacherGaps', 'dailyBalance', 'teacherWishes']
+
+/**
+ * A preference that the solver does not know is not sent. An hour cut in steps counts for several
+ * slots: the other preferences then weigh as many times more, so that nothing changes.
+ */
+export function weigh(
+  levels: PreferenceLevels,
+  advised: SolverCapabilities['preferences'],
+  stepsPerHour = 1
+) {
   const weights = advised.flatMap(({ code, weight }) => {
     const known = PREFERENCES.find((one) => SOLVER_CODES[one] === code)
     if (!known) return []
     const level = levels[known]
-    return [[code, level === 0 ? 0 : Math.max(1, Math.round(weight * FACTORS[level]))]]
+    const factor = COUNTED_IN_SLOTS.includes(known) ? 1 : stepsPerHour
+    return [[code, level === 0 ? 0 : Math.max(1, Math.round(weight * FACTORS[level])) * factor]]
   })
   return Object.fromEntries(weights) as Record<string, number>
 }

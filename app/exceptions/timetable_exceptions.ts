@@ -7,6 +7,19 @@ export class InvalidSlots extends Exception {
 }
 
 /**
+ * Lessons of an hour and a half, for instance, when the hours are no longer cut
+ */
+export class LessonsTooFine extends Exception {
+  static status = 409
+  static code = 'E_LESSONS_TOO_FINE'
+  static message = 'Some lessons last a part of an hour of lesson'
+
+  constructor(readonly count: number) {
+    super()
+  }
+}
+
+/**
  * New hours would leave lessons where there is no slot any more
  */
 export class LessonsOffGrid extends Exception {

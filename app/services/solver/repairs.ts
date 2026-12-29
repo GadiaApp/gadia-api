@@ -37,6 +37,7 @@ interface Question {
   currentTimetable: SolverPlacement[]
   pastSlots: SolverRepairRequest['pastSlots']
   scope: RepairScope
+  stepsPerHour: number
 }
 
 /**
@@ -46,7 +47,7 @@ interface Question {
 async function search(
   client: SolverClient,
   capabilities: SolverCapabilities,
-  { names, scope, ...question }: Question
+  { names, scope, stepsPerHour, ...question }: Question
 ) {
   const { limits, preferences } = capabilities
   const { problem } = withoutUnknown({ problem: question.problem, leftOut: [] }, capabilities)
@@ -55,7 +56,7 @@ async function search(
     ...question,
     problem,
     id: randomUUID(),
-    preferences: { weights: weigh(await readPreferences(), preferences) },
+    preferences: { weights: weigh(await readPreferences(), preferences, stepsPerHour) },
     settings: {
       scope,
       maxMovedSessions: MOST_MOVED,
@@ -118,8 +119,8 @@ export const repairDay = oneAtATime(
     const known = await read(false)
     const capabilities = await client.readCapabilities()
     const week = isOldSolver(capabilities) ? await read(true) : known
-    const { problem, names, currentTimetable, pastSlots } = week
-    const question = { problem, names, currentTimetable, pastSlots, scope }
+    const { problem, names, currentTimetable, pastSlots, stepsPerHour } = week
+    const question = { problem, names, currentTimetable, pastSlots, scope, stepsPerHour }
     const found = await search(client, capabilities, question)
     const proposals = found.flatMap((placed) => {
       const moves = readMoves(week, lessonIds, placed)
@@ -162,6 +163,7 @@ export const repairDraft = oneAtATime(async (client, timetableId: string, scope:
     currentTimetable: known.previousTimetable,
     pastSlots: [],
     scope,
+    stepsPerHour: known.stepsPerHour,
   })
   const ids = found.flat().map(({ lessonId }) => lessonId)
   const rows = await Lesson.query().whereIn('id', ids)

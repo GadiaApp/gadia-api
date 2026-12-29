@@ -94,10 +94,11 @@ export async function planCalculation(authorId: string) {
     trx: TransactionClientContract
   ) => {
     await lockDraft(timetableId, trx)
-    const { problem, previousTimetable, names, missing, leftOut, fingerprints } = withoutUnknown(
-      await prepareDraft(timetableId, { keeps, relaxed }, { isOld, client: trx }),
-      capabilities
-    )
+    const { problem, previousTimetable, names, missing, leftOut, fingerprints, stepsPerHour } =
+      withoutUnknown(
+        await prepareDraft(timetableId, { keeps, relaxed }, { isOld, client: trx }),
+        capabilities
+      )
     if (missing.length > 0 || findTooMany(problem, limits).length > 0)
       throw new CalculationBlocked()
     const id = randomUUID()
@@ -106,7 +107,7 @@ export async function planCalculation(authorId: string) {
       id,
       kind: 'timetable',
       problem,
-      preferences: { weights: weigh(levels, preferences) },
+      preferences: { weights: weigh(levels, preferences, stepsPerHour) },
       settings: { maxSeconds: seconds, seed: Math.floor(Math.random() * MOST_SEEDS) },
       previousTimetable,
     })

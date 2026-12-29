@@ -10,6 +10,16 @@ export type Slot = Pick<
    * A recess, that a school can forbid its lessons to cross
    */
   hasRecessAfter?: boolean
+
+  /**
+   * Another step of the hour of lesson that began before it
+   */
+  continuesHour?: boolean
+
+  /**
+   * Nothing starts here, unless somebody wants it
+   */
+  isStartForbidden?: boolean
 }
 
 export interface Place {
@@ -64,6 +74,25 @@ export default class DayGrid {
   }
 
   /**
+   * How many slots make an hour of lesson
+   */
+  get stepsPerHour() {
+    const sizes = [...this.slots.keys()].filter((index) => !this.slots[index].continuesHour)
+    const ends = [...sizes.slice(1), this.slots.length]
+    return Math.max(1, ...sizes.map((first, index) => ends[index] - first))
+  }
+
+  /**
+   * Tells whether a lesson would start inside an hour where the school does not want it.
+   */
+  hasForbiddenStart({ weekday, startMinute }: Pick<Place, 'weekday' | 'startMinute'>) {
+    return this.slots.some(
+      (slot) =>
+        slot.isStartForbidden && slot.weekday === weekday && slot.startMinute === startMinute
+    )
+  }
+
+  /**
    * Tells whether a recess comes before the end of a place.
    */
   crossesRecess({ weekday, startMinute, endMinute }: Place) {
@@ -82,7 +111,9 @@ export default class DayGrid {
   fitsBetweenRecesses(slotCount: number) {
     return this.slots.some(({ weekday, startMinute }) => {
       const endMinute = this.endOf(weekday, startMinute, slotCount)
-      return endMinute !== null && !this.crossesRecess({ weekday, startMinute, endMinute })
+      const place = { weekday, startMinute }
+      if (endMinute === null || this.hasForbiddenStart(place)) return false
+      return !this.crossesRecess({ ...place, endMinute })
     })
   }
 }

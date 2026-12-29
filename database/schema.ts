@@ -474,8 +474,10 @@ export class DataAccessSchema extends BaseModel {
 }
 
 export class DaySlotSchema extends UuidModel {
-  static $columns = ['countedMinutes', 'createdAt', 'endMinute', 'hasBreakAfter', 'hasRecessAfter', 'id', 'schoolYearId', 'startMinute', 'updatedAt', 'weekday'] as const
+  static $columns = ['continuesHour', 'countedMinutes', 'createdAt', 'endMinute', 'hasBreakAfter', 'hasRecessAfter', 'id', 'isStartForbidden', 'schoolYearId', 'startMinute', 'updatedAt', 'weekday'] as const
   $columns = DaySlotSchema.$columns
+  @column()
+  declare continuesHour: boolean
   @column()
   declare countedMinutes: number
   @column.dateTime({ autoCreate: true })
@@ -488,6 +490,8 @@ export class DaySlotSchema extends UuidModel {
   declare hasRecessAfter: boolean
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare isStartForbidden: boolean
   @column()
   declare schoolYearId: string
   @column()
@@ -1422,7 +1426,7 @@ export class SchoolSettingSchema extends UuidModel {
 }
 
 export class SchoolYearSchema extends UuidModel {
-  static $columns = ['createdAt', 'endsOn', 'id', 'name', 'protectsRecess', 'rulesVersion', 'slotsVersion', 'startsOn', 'updatedAt', 'weeksVersion'] as const
+  static $columns = ['createdAt', 'endsOn', 'id', 'name', 'protectsRecess', 'rulesVersion', 'slotsVersion', 'startsOn', 'stepsPerHour', 'updatedAt', 'weeksVersion'] as const
   $columns = SchoolYearSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1440,6 +1444,8 @@ export class SchoolYearSchema extends UuidModel {
   declare slotsVersion: number
   @dayColumn()
   declare startsOn: string
+  @column()
+  declare stepsPerHour: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()

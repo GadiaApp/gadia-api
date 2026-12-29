@@ -2,6 +2,7 @@ import type { SolverCapabilities } from '#contracts/solver'
 import type DraftProblem from '#services/solver/draft_problem'
 
 const RECESS_RULE = 'crosses_recess'
+const START_RULE = 'forbidden_start'
 
 /**
  * The wishes came after all the rules of each person: a solver knows both, or neither.
@@ -14,6 +15,9 @@ type Built = Pick<ReturnType<DraftProblem['build']>, 'problem' | 'leftOut'>
 export const knowsRecess = ({ rules = [] }: Pick<SolverCapabilities, 'rules'>) =>
   rules.includes(RECESS_RULE)
 
+export const knowsStarts = ({ rules = [] }: Pick<SolverCapabilities, 'rules'>) =>
+  rules.includes(START_RULE)
+
 /**
  * An older solver refuses the fields that it does not know. What it cannot respect
  * is told before the calculation, and checked in the timetable that comes back.
@@ -23,18 +27,30 @@ export function withoutUnknown<Draft extends Built>(
   capabilities: Pick<SolverCapabilities, 'rules'>
 ): Draft {
   const { problem, leftOut } = built
-  const recesses = problem.days.flatMap(({ slots }) => slots.filter((slot) => slot.recessAfter))
-  if (recesses.length === 0 || knowsRecess(capabilities)) return built
+  const slots = problem.days.flatMap((day) => day.slots)
+  const losesRecess = !knowsRecess(capabilities) && slots.some(({ recessAfter }) => recessAfter)
+  const losesStarts = !knowsStarts(capabilities) && slots.some(({ noStart }) => noStart)
+  if (!losesRecess && !losesStarts) return built
   return {
     ...built,
     problem: {
       ...problem,
       days: problem.days.map((day) => ({
         ...day,
-        slots: day.slots.map(({ recessAfter, ...slot }) => slot),
+        slots: day.slots.map(({ recessAfter, noStart, ...slot }) => ({
+          ...slot,
+          ...(!losesRecess && recessAfter && { recessAfter }),
+          ...(!losesStarts && noStart && { noStart }),
+        })),
       })),
-      sessions: problem.sessions.map(({ mayCrossRecess, ...session }) => session),
+      sessions: losesRecess
+        ? problem.sessions.map(({ mayCrossRecess, ...session }) => session)
+        : problem.sessions,
     },
-    leftOut: [...leftOut, { code: 'recess', count: 1 }],
+    leftOut: [
+      ...leftOut,
+      ...(losesRecess ? [{ code: 'recess' as const, count: 1 }] : []),
+      ...(losesStarts ? [{ code: 'start' as const, count: 1 }] : []),
+    ],
   }
 }

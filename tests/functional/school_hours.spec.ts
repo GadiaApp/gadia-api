@@ -7,7 +7,14 @@ import { signInStaff } from '#tests/helpers/family'
 import { listAccesses } from '#tests/helpers/logs'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
-import { createDraft, HOUR, mondayAfter, placeLesson, SLOTS } from '#tests/helpers/timetables'
+import {
+  createDraft,
+  HOUR,
+  mondayAfter,
+  placeLesson,
+  publishDraft,
+  SLOTS,
+} from '#tests/helpers/timetables'
 
 test.group('Slots of the days', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -16,11 +23,16 @@ test.group('Slots of the days', (group) => {
   test('are replaced together, from the version that was read', async ({ client, assert }) => {
     const { browser, year, yearId } = await createDraft(client)
     const url = `${year}/slots`
-    assert.deepEqual(await dataOf(browser, 'GET', url), { version: 2, slots: SLOTS })
+    const read = async () => {
+      const { version, stepsPerHour, slots } = await dataOf(browser, 'GET', url)
+      return { version, stepsPerHour, slots }
+    }
+    const said = SLOTS.map((slot) => ({ ...slot, canStartInside: false }))
+    assert.deepEqual(await read(), { version: 2, stepsPerHour: 1, slots: said })
     const slots = SLOTS.slice(0, 6)
     assert.equal(await codeOf(browser, 'PUT', url, { version: 1, slots }), 'E_CHANGED_MEANWHILE')
     assert.deepEqual(await dataOf(browser, 'PUT', url, { version: 2, slots }), { unplaced: 0 })
-    assert.deepEqual(await dataOf(browser, 'GET', url), { version: 3, slots })
+    assert.deepEqual(await read(), { version: 3, stepsPerHour: 1, slots: said.slice(0, 6) })
     const lines = await listAccesses()
     assert.isTrue(
       lines.some(({ action, targetId }) => action === 'structure.manage' && targetId === yearId)
@@ -81,6 +93,100 @@ test.group('Slots of the days', (group) => {
     const slots = { version: 2, slots: [] }
     assert.equal(await codeOf(browser, 'PUT', `${year}/slots`, slots), 'E_RIGHT_MISSING')
     assert.equal(await codeOf(browser, 'GET', `${year}/week-proposal`), 'E_RIGHT_MISSING')
+  })
+})
+
+test.group('Steps of an hour', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  async function setup(client: Parameters<typeof createDraft>[0]) {
+    const draft = await createDraft(client)
+    const url = `${draft.year}/slots`
+    const cut = async (stepsPerHour: number, values: object = {}) => {
+      const { version } = await dataOf(draft.browser, 'GET', url)
+      const slots = SLOTS.map((slot) => ({ ...slot, canStartInside: slot.startMinute === 540 }))
+      const response = await draft.browser.send('PUT', url, {
+        version,
+        slots,
+        stepsPerHour,
+        ...values,
+      })
+      return response.body().error ?? null
+    }
+    const lengths = async () => {
+      const lessons = await draft.list()
+      return lessons.map((one: any) => [one.slotCount, one.startMinute, one.endMinute])
+    }
+    return { ...draft, cut, lengths }
+  }
+
+  test('keep every lesson in its place, at its length', async ({ client, assert }) => {
+    const { split, list, cut, lengths } = await setup(client)
+    await split([{ ...HOUR, slotCount: 2, countedMinutes: 120 }])
+    const [{ id }] = await list()
+    await placeLesson(id, 480, 595)
+    assert.isNull(await cut(2))
+    assert.deepEqual(await lengths(), [[4, 480, 595]])
+    assert.isNull(await cut(4))
+    assert.deepEqual(await lengths(), [[8, 480, 595]])
+    assert.isNull(await cut(1))
+    assert.deepEqual(await lengths(), [[2, 480, 595]])
+  })
+
+  test('hold a lesson of an hour and a half, which then keeps them', async ({ client, assert }) => {
+    const { browser, url, split, list, cut, lengths } = await setup(client)
+    assert.isNull(await cut(2))
+    await split([{ ...HOUR, slotCount: 3, countedMinutes: 90 }])
+    const [{ id, version }] = await list()
+    const places = await dataOf(browser, 'GET', `/api/lessons/${id}/places`)
+    const stateAt = (startMinute: number) =>
+      places.find((one: any) => one.weekday === 1 && one.startMinute === startMinute)
+    assert.equal(stateAt(480).state, 'free')
+    assert.equal(stateAt(510).state, 'impossible')
+    assert.equal(stateAt(510).issues[0].code, 'start')
+    assert.equal(stateAt(570).state, 'free')
+    const place = { weekday: 1, startMinute: 480 }
+    await dataOf(browser, 'POST', `${url}/moves`, { moves: [{ id, version, place }] })
+    assert.deepEqual(await lengths(), [[3, 480, 570]])
+    assert.containsSubset(await cut(1), { code: 'E_LESSONS_TOO_FINE', count: 1 })
+  })
+
+  test('show whole hours to those who read a timetable', async ({ client, assert }) => {
+    const { browser, classB, split, id, list, cut } = await setup(client)
+    await cut(2)
+    await split([{ ...HOUR, slotCount: 3, countedMinutes: 90 }])
+    const [lesson] = await list()
+    await publishDraft(browser, id, [{ id: lesson.id, weekday: 1, startMinute: 480 }])
+    const week = 'from=2026-10-05&to=2026-10-11'
+    const read = await dataOf(browser, 'GET', `/api/groups/${classB.id}/schedule?${week}`)
+    assert.lengthOf(read.slots, SLOTS.length)
+    assert.containsSubset(read.lessons, [{ startMinute: 480, endMinute: 570 }])
+    const { places } = await dataOf(
+      browser,
+      'GET',
+      `/api/occurrences/${read.lessons[0].id}/places?from=2026-10-05&to=2026-10-05`
+    )
+    const starts = places.map(({ startMinute }: any) => startMinute)
+    assert.include(starts, 570)
+    assert.notInclude(starts, 510)
+  })
+
+  test('are only changed by those who build, once there are lessons', async ({
+    client,
+    assert,
+  }) => {
+    const { year, split } = await setup(client)
+    const { browser } = await signInStaff(client, 'admin')
+    const body = { slots: SLOTS, stepsPerHour: 2 }
+    const send = (version: number) => codeOf(browser, 'PUT', `${year}/slots`, { version, ...body })
+    assert.isNull(await send(2))
+    await split([{ ...HOUR, slotCount: 2 }])
+    assert.equal(
+      await codeOf(browser, 'PUT', `${year}/slots`, { version: 3, ...body, stepsPerHour: 4 }),
+      'E_HOURS_USED_BY_LESSONS'
+    )
+    assert.isNull(await send(3))
   })
 })
 

@@ -284,6 +284,7 @@ export async function listDayPlaces(
       const endMinute = findEnd(snapshot.grid, { weekday, startMinute }, lesson, typical)
       const isSame = heldOn === lesson.heldOn && startMinute === lesson.startMinute
       if (weekday !== date.weekday || endMinute === null || isSame) continue
+      if (snapshot.grid.hasForbiddenStart({ weekday, startMinute })) continue
       if (hasBegun({ heldOn, startMinute }, now)) continue
       const next = { heldOn, startMinute, endMinute, ...people }
       if (snapshot.check({ ...next, roomIds: [] }, [id]).length > 0) continue

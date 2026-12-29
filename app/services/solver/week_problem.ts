@@ -218,6 +218,7 @@ export async function readWeek(
   return {
     problem: built.problem,
     names: built.names,
+    stepsPerHour: built.stepsPerHour,
     currentTimetable: built.previousTimetable,
     pastSlots: listPast(slots, now, dayOf, (weekday) => built.names.of('day', String(weekday))),
     lessons: byId,

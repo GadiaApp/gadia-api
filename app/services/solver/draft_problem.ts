@@ -112,6 +112,7 @@ export type LeftOutCode =
   | 'no_room'
   | 'long_travel'
   | 'recess'
+  | 'start'
 
 export interface LeftOut {
   code: LeftOutCode
@@ -281,6 +282,7 @@ export default class DraftProblem {
     }
     this.countRules()
     return {
+      stepsPerHour: this.grid.stepsPerHour,
       problem,
       previousTimetable: this.describePlaces(this.entries),
       fingerprints: this.takeFingerprints(),
@@ -471,14 +473,16 @@ export default class DraftProblem {
       ...(!this.isOld && { position: weekday }),
       slots: this.grid.slots
         .filter((slot) => slot.weekday === weekday)
-        .map(({ startMinute, endMinute, hasBreakAfter, hasRecessAfter }, index, day) => ({
-          startMinute,
-          endMinute,
-          breakAfter: hasBreakAfter,
-          ...(this.source.data.rules.protectsRecess && hasRecessAfter && { recessAfter: true }),
+        .map((slot, index, day) => ({
+          startMinute: slot.startMinute,
+          endMinute: slot.endMinute,
+          breakAfter: slot.hasBreakAfter,
+          ...(slot.isStartForbidden && { noStart: true }),
+          ...(this.source.data.rules.protectsRecess &&
+            slot.hasRecessAfter && { recessAfter: true }),
           ...(!this.isOld &&
             index > 0 &&
-            this.halfDays.of(weekday, startMinute) !==
+            this.halfDays.of(weekday, slot.startMinute) !==
               this.halfDays.of(weekday, day[index - 1].startMinute) && { opensHalfDay: true }),
         })),
     }))

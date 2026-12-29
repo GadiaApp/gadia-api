@@ -956,6 +956,7 @@ export interface Api {
           | 'own_limit'
           | 'recess'
           | 'several_rooms'
+          | 'start'
           | 'subject_day'
           | 'subject_gap'
           | 'weekly_hours'
@@ -1071,6 +1072,7 @@ export interface Api {
           | 'pupils_busy'
           | 'recess'
           | 'room_busy'
+          | 'start'
           | 'subject_day'
           | 'teacher_busy'
           | 'teacher_gone'
@@ -1127,6 +1129,7 @@ export interface Api {
             | 'own_limit'
             | 'recess'
             | 'several_rooms'
+            | 'start'
             | 'subject_day'
             | 'subject_gap'
             | 'weekly_hours'
@@ -3893,6 +3896,7 @@ export interface Api {
           | 'pupils_busy'
           | 'recess'
           | 'room_busy'
+          | 'start'
           | 'subject_day'
           | 'teacher_busy'
           | 'teacher_gone'
@@ -3938,6 +3942,7 @@ export interface Api {
           | 'pupils_busy'
           | 'recess'
           | 'room_busy'
+          | 'start'
           | 'subject_day'
           | 'teacher_busy'
           | 'teacher_gone'
@@ -3980,6 +3985,7 @@ export interface Api {
         | 'pupils_busy'
         | 'recess'
         | 'room_busy'
+        | 'start'
         | 'subject_day'
         | 'teacher_busy'
         | 'teacher_gone'
@@ -4046,6 +4052,7 @@ export interface Api {
           | 'pupils_busy'
           | 'recess'
           | 'room_busy'
+          | 'start'
           | 'subject_day'
           | 'teacher_busy'
           | 'teacher_gone'
@@ -4090,6 +4097,7 @@ export interface Api {
           | 'pupils_busy'
           | 'recess'
           | 'room_busy'
+          | 'start'
           | 'subject_day'
           | 'teacher_busy'
           | 'teacher_gone'
@@ -5100,6 +5108,7 @@ export interface Api {
           | 'pupils_busy'
           | 'recess'
           | 'room_busy'
+          | 'start'
           | 'subject_day'
           | 'teacher_busy'
           | 'teacher_gone'
@@ -6184,13 +6193,25 @@ export interface Api {
     body: {}
     response: {
       version: number
+      stepsPerHour: 1 | 2 | 4
       slots: Array<{
         weekday: number
-        endMinute: number
         startMinute: number
+        endMinute: number
         countedMinutes: number
         hasBreakAfter: boolean
-        hasRecessAfter?: boolean
+        hasRecessAfter: boolean
+        canStartInside: boolean
+      }>
+      steps: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        countedMinutes: number
+        hasBreakAfter: boolean
+        hasRecessAfter: boolean
+        continuesHour: boolean
+        isStartForbidden: boolean
       }>
     }
   }
@@ -6200,9 +6221,11 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      stepsPerHour?: 1 | 2 | 4 | null
       acceptsUnplaced?: boolean | number | string | null
       version: number | string
       slots: Array<{
+        canStartInside?: boolean | number | string | null
         weekday: number | string
         endMinute: number | string
         startMinute: number | string
@@ -6542,6 +6565,7 @@ export interface Api {
           | 'own_limit'
           | 'recess'
           | 'several_rooms'
+          | 'start'
           | 'subject_day'
           | 'subject_gap'
           | 'weekly_hours'

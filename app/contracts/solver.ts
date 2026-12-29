@@ -106,6 +106,7 @@ export interface SolverProblem {
       endMinute: number
       breakAfter?: boolean
       recessAfter?: boolean
+      noStart?: boolean
       opensHalfDay?: boolean
     }[]
   }[]

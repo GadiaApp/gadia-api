@@ -117,12 +117,13 @@ export async function readSchoolState(
     imported: new Map(
       imported.map(({ row_id: row, field, digest }) => [`${row} ${field}`, digest])
     ),
-    slots: slots.map(({ weekday, startMinute, endMinute, countedMinutes, hasBreakAfter }) => ({
-      weekday,
-      startMinute,
-      endMinute,
-      countedMinutes,
-      hasBreakAfter,
+    slots: slots.map((slot) => ({
+      weekday: slot.weekday,
+      startMinute: slot.startMinute,
+      endMinute: slot.endMinute,
+      countedMinutes: slot.countedMinutes,
+      hasBreakAfter: slot.hasBreakAfter,
+      continuesHour: slot.continuesHour,
     })),
     usesWeeks: week !== null,
     canBuild: rights.can('timetable.build'),
