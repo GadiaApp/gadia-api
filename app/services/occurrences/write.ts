@@ -45,6 +45,8 @@ const describeRow = (
   has_own_teachers: one.hasOwnTeachers,
   has_own_groups: one.hasOwnGroups,
   has_own_rooms: one.hasOwnRooms,
+  is_room_pending: one.isRoomPending,
+  replaced_by_id: one.replacedById,
   version: one.version,
   shown_at: shownAt?.toJSDate() ?? null,
   created_at: now,
@@ -74,6 +76,7 @@ export async function writePlan(
   const shownAt = whenShown(isUrgent)
   const seen = [...removed, ...updated].map(({ id }) => id)
   await holdBack(seen, shownAt, trx)
+  const freed = await freeReplaced({ updated, lost }, shownAt, trx)
   const erase = (table: string, column: string, rows: StoredOccurrence[]) =>
     trx
       .from(table)
@@ -101,11 +104,45 @@ export async function writePlan(
     for (const part of inParts(rows)) await trx.table(table).multiInsert(part)
   }
   await followOutings(
-    [...fresh, ...next].map(({ id }) => id),
+    [...freed, ...[...fresh, ...next].map(({ id }) => id)],
     lost.map(({ id }) => id),
     trx
   )
   if (isUrgent) await showWholeYear(schoolYearId, trx)
+}
+
+/**
+ * Same as "planOccurrences" for the lessons of other courses, that the plan does not hold: their
+ * pupils were sent to a lesson that no longer takes place. It runs before this one is erased, and
+ * returns those that come back.
+ */
+async function freeReplaced(
+  { updated, lost }: Pick<OccurrencePlan, 'updated' | 'lost'>,
+  shownAt: DateTime | null,
+  trx: TransactionClientContract
+) {
+  const lostIds = lost.map(({ id }) => id)
+  if (lostIds.length === 0) return []
+  const known = [...lostIds, ...updated.map(({ id }) => id)]
+  const { day, minute } = schoolTime()
+  const rows = await trx
+    .from('occurrences')
+    .select('id')
+    .whereRaw('replaced_by_id = any(?)', [lostIds])
+    .whereRaw('not id = any(?)', [known])
+    .whereRaw('(held_on, start_minute) > (?, ?)', [day, minute])
+  const ids: string[] = rows.map(({ id }) => id)
+  await holdBack(ids, shownAt, trx)
+  await trx
+    .from('occurrences')
+    .whereRaw('id = any(?)', [ids])
+    .update({
+      is_cancelled: false,
+      replaced_by_id: null,
+      shown_at: shownAt?.toJSDate() ?? null,
+      version: trx.raw('version + 1'),
+    })
+  return ids
 }
 
 /**

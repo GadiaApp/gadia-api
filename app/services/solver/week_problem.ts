@@ -12,7 +12,7 @@ import { grantsOver } from '#services/day_changes/reach'
 import DaySnapshot from '#services/day_changes/snapshot'
 import type { Slot } from '#services/day_grid'
 import { findClashes } from '#services/occurrences/clashes'
-import { hasBegun, type StoredOccurrence } from '#services/occurrences/plan'
+import { hasBegun, type HeldOccurrence } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
 import DraftProblem, { type ProblemSource } from '#services/solver/draft_problem'
 import { listActors } from '#services/week_board/actors'
@@ -24,7 +24,7 @@ const LETTER_BITS = { a: 1, b: 2 } as const
 
 const dateOf = (day: string) => DateTime.fromISO(day, { zone: 'utc' })
 const weekdayOf = (day: string) => dateOf(day).weekday
-const targetsOf = ({ teacherIds, groupIds, roomIds }: StoredOccurrence) => [
+const targetsOf = ({ teacherIds, groupIds, roomIds }: HeldOccurrence) => [
   ...teacherIds,
   ...groupIds,
   ...roomIds,
@@ -47,6 +47,7 @@ function keepRespected(data: BoardData): Rules {
     limits: rules.limits.filter(({ kind }) => !broken.has(kind)),
     subjectLimits: broken.has('subject_day') ? [] : rules.subjectLimits,
     lunch: broken.has('lunch') ? null : rules.lunch,
+    protectsRecess: rules.protectsRecess && !broken.has('recess'),
     travels: broken.has('travel') ? [] : rules.travels,
   }
 }
@@ -55,8 +56,8 @@ function keepRespected(data: BoardData): Rules {
  * Keeps the lessons that can take place together. The others were accepted in
  * spite of a conflict, that the solver would try to solve.
  */
-function withoutClashes(lessons: StoredOccurrence[], snapshot: DaySnapshot) {
-  const kept: StoredOccurrence[] = []
+function withoutClashes(lessons: HeldOccurrence[], snapshot: DaySnapshot) {
+  const kept: HeldOccurrence[] = []
   for (const lesson of lessons) {
     const isAlone = kept.every(
       (other) => findClashes(lesson, other, snapshot.sharesPupils).length === 0
@@ -64,6 +65,13 @@ function withoutClashes(lessons: StoredOccurrence[], snapshot: DaySnapshot) {
     if (isAlone) kept.push(lesson)
   }
   return kept
+}
+
+/**
+ * How many slots of its day an extra lesson takes: it has no typical one to tell it
+ */
+function countSlots({ heldOn, startMinute, endMinute }: HeldOccurrence, { grid }: DaySnapshot) {
+  return Math.max(1, grid.countIn({ weekday: weekdayOf(heldOn), startMinute, endMinute }))
 }
 
 /**
@@ -75,7 +83,8 @@ export async function readWeek(
   day: string,
   lessonIds: string[],
   rights: Rights,
-  client: QueryClientContract
+  client: QueryClientContract,
+  isOld = false
 ) {
   const now = schoolTime()
   const monday = dateOf(day).startOf('week')
@@ -88,7 +97,7 @@ export async function readWeek(
   const snapshot = await DaySnapshot.load(year.id, days, client)
   const groupRows = await Group.query({ client }).where({ schoolYearId: year.id })
   const groups = new Map(groupRows.map((group) => [group.id, group]))
-  const canChange = (lesson: StoredOccurrence) =>
+  const canChange = (lesson: HeldOccurrence) =>
     grantsOver(
       rights,
       lesson.groupIds.map((id) => groups.get(id)!)
@@ -113,12 +122,18 @@ export async function readWeek(
 
   const models = await Lesson.query({ client }).whereIn(
     'id',
-    lessons.map(({ lessonId }) => lessonId)
+    lessons.flatMap(({ lessonId }) => lessonId ?? [])
   )
   const typical = new Map(models.map((lesson) => [lesson.id, lesson]))
+  const patternOf = (lesson: HeldOccurrence) =>
+    typical.get(lesson.lessonId ?? '') ?? {
+      slotCount: countSlots(lesson, snapshot),
+      roomTypeId: null,
+      canCrossRecess: true,
+    }
   const isKept = new Set(kept.map(({ id }) => id))
   const boardLessons = lessons.map((lesson): BoardLesson => {
-    const { slotCount, roomTypeId } = typical.get(lesson.lessonId)!
+    const { slotCount, roomTypeId, canCrossRecess } = patternOf(lesson)
     const { startMinute, endMinute, roomIds } = lesson
     const place = { weekday: weekdayOf(lesson.heldOn), startMinute, endMinute }
     const isLocked =
@@ -134,6 +149,8 @@ export async function readWeek(
       slotCount,
       countedMinutes: lesson.countedMinutes,
       roomTypeId: roomIds.length > 0 ? roomTypeId : null,
+      canCrossRecess,
+      needsRoom: false,
       roomIds,
       goneTeacherIds: [],
       isLocked,
@@ -155,15 +172,15 @@ export async function readWeek(
   const period = { schoolYearId: year.id, startsOn: days.from, endsOn: days.to }
   const people = lessons.map(({ id, courseId, groupIds, roomIds, teacherIds }) => ({
     id,
-    courseId,
+    courseId: courseId ?? id,
     groupIds,
     roomIds,
     teacherIds,
   }))
-  const teachings = lessons.flatMap(({ courseId, teacherIds }) =>
+  const teachings = lessons.flatMap(({ id, courseId, teacherIds }) =>
     teacherIds.map((ownerId) => ({
       ownerId,
-      linkedId: courseId,
+      linkedId: courseId ?? id,
       startsOn: days.from,
       endsOn: days.to,
     }))
@@ -191,11 +208,12 @@ export async function readWeek(
     groups: [...groups.values()],
     isReal: true,
   }
-  const draft = new DraftProblem(source)
+  const draft = new DraftProblem(source, isOld)
   const built = draft.build()
   return {
     problem: built.problem,
     names: built.names,
+    stepsPerHour: built.stepsPerHour,
     currentTimetable: built.previousTimetable,
     pastSlots: listPast(slots, now, dayOf, (weekday) => built.names.of('day', String(weekday))),
     lessons: byId,
@@ -206,13 +224,13 @@ export async function readWeek(
 }
 
 interface Hours {
-  kept: StoredOccurrence[]
+  kept: HeldOccurrence[]
 
   /**
    * They take place, but the solver does not know them
    */
-  hidden: StoredOccurrence[]
-  lessons: StoredOccurrence[]
+  hidden: HeldOccurrence[]
+  lessons: HeldOccurrence[]
   rooms: { id: string }[]
   slots: Slot[]
   snapshot: DaySnapshot
@@ -230,15 +248,14 @@ function listClosed(hours: Hours): TargetedHours[] {
   const targets = new Set([...lessons.flatMap(targetsOf), ...rooms.map(({ id }) => id)])
   return slots.flatMap(({ weekday, startMinute, endMinute }) => {
     const moment = { heldOn: dayOf(weekday), startMinute, endMinute }
-    const isThen = (lesson: StoredOccurrence) =>
+    const isThen = (lesson: HeldOccurrence) =>
       lesson.heldOn === moment.heldOn &&
       lesson.startMinute < endMinute &&
       startMinute < lesson.endMinute
     const keptThen = kept.filter(isThen)
     const hiddenThen = hidden.filter(isThen)
-    const isIn = (targetId: string, lesson: StoredOccurrence) =>
-      targetsOf(lesson).includes(targetId)
-    const isBusy = (targetId: string, lesson: StoredOccurrence) =>
+    const isIn = (targetId: string, lesson: HeldOccurrence) => targetsOf(lesson).includes(targetId)
+    const isBusy = (targetId: string, lesson: HeldOccurrence) =>
       isIn(targetId, lesson) ||
       (groupIds.has(targetId) && snapshot.sharesPupils([targetId], lesson.groupIds, moment.heldOn))
     const isHidden = (targetId: string) =>

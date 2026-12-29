@@ -5,6 +5,7 @@ import type Occurrence from '#models/occurrence'
 import { schoolTime } from '#services/calendar'
 import FamilyService from '#services/family_service'
 import { isLent } from '#services/lasting_gain'
+import { isExpected } from '#services/occurrences/expected'
 import RightsService, { type Rights } from '#services/rights_service'
 
 /**
@@ -16,17 +17,14 @@ const ACTIVE = (table: string) =>
   `${table}.starts_on <= :day and (${table}.ends_on is null or ${table}.ends_on >= :day)`
 
 /**
- * A lesson can have groups of its own, chosen by whoever builds the timetable: they
- * never add pupils to those of the course. A pupil who was noted stays in the lesson,
- * whatever becomes of their class or of the course.
+ * A pupil who was noted stays in the lesson, whatever becomes of their class or of the course.
  */
 const CALLED = `
   select id, min(joined_on)::text as "joinedOn" from (
   select e.pupil_id as id, e.starts_on as joined_on
-  from occurrence_groups og join enrolments e on e.group_id = og.group_id and ${ACTIVE('e')}
-  where og.occurrence_id = :lesson and exists (
-    select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
-    where cg.course_id = :course and ce.pupil_id = e.pupil_id and ${ACTIVE('ce')})
+  from occurrences o join occurrence_groups og on og.occurrence_id = o.id
+    join enrolments e on e.group_id = og.group_id and ${ACTIVE('e')}
+  where o.id = :lesson and ${isExpected('e.pupil_id')}
   union all
   select a.pupil_id, null
   from attendances a join roll_calls r on r.id = a.roll_call_id
@@ -71,12 +69,12 @@ export interface Reach {
  * to see in a cancelled lesson.
  */
 const isGivenOn =
-  ({ teachers, heldOn, isCancelled, hasOwnTeachers }: Occurrence, day: string) =>
+  (lesson: Occurrence, day: string) =>
   ({ scope, personId }: Grant) =>
     scope.kind === 'taught' &&
-    heldOn === day &&
-    !(isCancelled && hasOwnTeachers) &&
-    teachers.some(({ id }) => id === personId)
+    lesson.heldOn === day &&
+    !(lesson.isCancelled && (lesson.hasOwnTeachers || lesson.hasOwnGroups || lesson.isExtra)) &&
+    lesson.teachers.some(({ id }) => id === personId)
 
 /** The same right, of the same person, lent by the same one or by nobody */
 const isLike = (one: Grant) => (other: Grant) =>
@@ -139,7 +137,7 @@ async function reachWith(
   rights: Rights,
   client: QueryClientContract
 ): Promise<Reach | null> {
-  const bindings = { lesson: lesson.id, course: lesson.courseId, day: lesson.heldOn }
+  const bindings = { lesson: lesson.id, day: lesson.heldOn }
   const { rows }: { rows: Called[] } = await client.rawQuery(CALLED, bindings)
   const covering = grants.toSorted(
     (one, other) => Number(isOwnLesson(other)) - Number(isOwnLesson(one))

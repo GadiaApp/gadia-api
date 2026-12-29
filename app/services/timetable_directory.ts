@@ -28,6 +28,9 @@ const describeLesson = (lesson: Lesson) => ({
   countedMinutes: lesson.countedMinutes,
   weeks: lesson.weeks,
   roomTypeId: lesson.roomTypeId,
+  canCrossRecess: lesson.canCrossRecess,
+  needsRoom: lesson.needsRoom,
+  isRoomPending: lesson.isRoomPending,
   weekday: lesson.weekday,
   startMinute: lesson.startMinute,
   endMinute: lesson.endMinute,
@@ -42,7 +45,10 @@ const describeLesson = (lesson: Lesson) => ({
 /**
  * A lesson every other week is worth half of one every week.
  */
-const weeklyMinutesOf = ({ countedMinutes, weeks }: Lesson) =>
+export const weeklyMinutesOf = ({
+  countedMinutes,
+  weeks,
+}: Pick<Lesson, 'countedMinutes' | 'weeks'>) =>
   weeks === 'all' ? countedMinutes : countedMinutes / 2
 
 /**
@@ -101,13 +107,17 @@ export async function readLessons(id: string) {
       isRequired: link.isRequired,
       lessonIds: link.lessons.map((lesson) => lesson.id),
     })),
-    courses: courses.map(({ id: courseId, subject, groups, teachers, weeklyMinutes }) => ({
-      id: courseId,
-      subject,
-      groups,
-      teachers,
-      weeklyMinutes,
-      remainingMinutes: weeklyMinutes === null ? null : weeklyMinutes - (shared.get(courseId) ?? 0),
-    })),
+    courses: courses.map(
+      ({ id: courseId, subject, groups, teachers, weeklyMinutes, sharesHours }) => ({
+        id: courseId,
+        subject,
+        groups,
+        teachers,
+        weeklyMinutes,
+        sharesHours,
+        remainingMinutes:
+          weeklyMinutes === null ? null : weeklyMinutes - (shared.get(courseId) ?? 0),
+      })
+    ),
   }
 }

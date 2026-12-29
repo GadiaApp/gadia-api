@@ -4,6 +4,7 @@ import DaySlot from '#models/day_slot'
 import SchoolYear from '#models/school_year'
 import WeekKind from '#models/week_kind'
 import { schoolTime } from '#services/calendar'
+import { joinSteps } from '#services/lesson_hours'
 import { readRealLessons, type RealLesson } from '#services/schedules'
 
 const MEAL_MINUTES = 45
@@ -158,9 +159,10 @@ export default class SchoolDay {
     const year = this.years.find(covers(day))
     if (!year || this.closureOf(day)) return []
     const { weekday } = readDay(day)
-    return this.week
-      .filter((slot) => slot.schoolYearId === year.id && slot.weekday === weekday)
-      .map(({ startMinute, endMinute }) => ({ startMinute, endMinute }))
+    const steps = this.week.filter(
+      (slot) => slot.schoolYearId === year.id && slot.weekday === weekday
+    )
+    return joinSteps(steps).map(({ startMinute, endMinute }) => ({ startMinute, endMinute }))
   }
 
   /**

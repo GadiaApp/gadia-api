@@ -9,14 +9,15 @@ interface Hours {
 }
 
 /**
- * Slots of the grid that somebody or a room cannot use, or avoids.
+ * Slots of the grid that somebody or a room cannot use, or avoids, in a week or in all.
  */
 export default class HourTable {
   private taken = new Map<string, Set<Slot>>()
 
   constructor(
     private slots: Slot[],
-    private nameOfDay: (weekday: number) => string
+    private nameOfDay: (weekday: number) => string,
+    private weekName?: string
   ) {}
 
   /**
@@ -38,7 +39,12 @@ export default class HourTable {
     return weekdays.flatMap((weekday) => {
       const day = this.slots.filter((slot) => slot.weekday === weekday)
       const ranks = day.flatMap((slot, rank) => (slots.has(slot) ? [rank] : []))
-      return ranks.length > 0 ? [{ dayId: this.nameOfDay(weekday), slots: ranks }] : []
+      return ranks.length > 0 ? [this.describe(weekday, ranks)] : []
     })
+  }
+
+  private describe(weekday: number, slots: number[]): SolverDaySlots {
+    const dayId = this.nameOfDay(weekday)
+    return { dayId, slots, ...(this.weekName && { weekIds: [this.weekName] }) }
   }
 }

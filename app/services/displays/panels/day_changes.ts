@@ -11,6 +11,7 @@ const settings = vine.create({})
  */
 function changeOf(one: RealLesson) {
   if (one.isCancelled) return 'cancelled' as const
+  if (one.isExtra) return 'added' as const
   if (one.planned) return 'moved' as const
   if (one.hasOtherRooms) return 'room' as const
   return 'substitute' as const
@@ -29,8 +30,9 @@ export default definePanel({
       ...describePublicly(one, false),
       change: changeOf(one),
       rooms: one.isCancelled ? [] : one.rooms.map(({ name }) => name),
-      movedOn: one.planned ? one.date : null,
-      usualStartMinute: one.planned?.date === school.day ? one.planned.startMinute : null,
+      movedOn: one.planned && !one.isExtra ? one.date : null,
+      usualStartMinute:
+        one.planned?.date === school.day && !one.isExtra ? one.planned.startMinute : null,
     }))
     const isAhead = ({ movedOn, usualStartMinute, endMinute }: (typeof lines)[number]) =>
       (usualStartMinute !== null && usualStartMinute > school.minute) ||

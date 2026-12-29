@@ -7,8 +7,8 @@ export interface GridFigures {
   placedCount: number
 
   /**
-   * Slots without a lesson between two others, for one pupil and for one teacher,
-   * in an average week. One slot at lunch time does not count.
+   * Hours without a lesson between two others, for one pupil and for one teacher,
+   * in an average week. One hour at lunch time does not count.
    */
   pupilGaps: number
   teacherGaps: number
@@ -44,6 +44,7 @@ export default class GridMeter {
   private readonly weekdays: number[]
   private readonly grid: DayGrid
   private readonly lunch: Lunch | null
+  private readonly stepsPerHour: number
 
   constructor(
     entries: Entry[],
@@ -53,6 +54,7 @@ export default class GridMeter {
   ) {
     this.grid = grid
     this.lunch = lunch
+    this.stepsPerHour = grid.stepsPerHour
     this.weekdays = [...new Set(grid.slots.map(({ weekday }) => weekday))]
     this.placed = entries.flatMap(({ lesson, groupIds, teacherIds }) => {
       const place = places.get(lesson.id)
@@ -124,7 +126,8 @@ export default class GridMeter {
         !lessons.some((place) => crosses(place, slot))
     )
     const { lunch } = this
-    const isLunchFree = lunch !== null && free.some((slot) => crosses(slot, lunch))
-    return free.length - Number(isLunchFree)
+    const atLunch = lunch === null ? [] : free.filter((slot) => crosses(slot, lunch))
+    const { stepsPerHour } = this
+    return (free.length - Math.min(atLunch.length, stepsPerHour)) / stepsPerHour
   }
 }

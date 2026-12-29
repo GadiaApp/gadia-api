@@ -92,7 +92,7 @@ test.group('Day | safety of the pupils', (group) => {
     const url = `/api/teacher-absences/${id}`
     assert.equal(await codeOf(browser, 'DELETE', url), 'E_ABSENCE_NOT_FOUND')
     const { groupId: _groupId, ...period } = morningOf('')
-    const next = { ...period, startsOn: TUESDAY, endsOn: TUESDAY, teacherId: day.ali.id }
+    const next = { ...period, startsOn: TUESDAY, endsOn: TUESDAY, teacherIds: [day.ali.id] }
     assert.equal(await codeOf(browser, 'POST', '/api/teacher-absences', next), 'E_TEACHER_REFUSED')
   })
 })

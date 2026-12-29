@@ -12,7 +12,7 @@ export function describePublicly(one: RealLesson, showsTeachers: boolean) {
     id: one.id,
     startMinute: one.startMinute,
     endMinute: one.endMinute,
-    subject: one.subject.name,
+    subject: one.title ?? one.subject.name,
     subjectCode: one.subject.shortName,
     colour: one.subject.colour,
     groups: one.groups.map(({ id, name }) => (one.hiddenGroupIds.includes(id) ? null : name)),

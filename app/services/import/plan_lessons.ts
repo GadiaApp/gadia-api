@@ -230,7 +230,8 @@ export class LessonPlanner {
     const taught = this.grid.slots.filter((slot) => slot.weekday === weekday)
     const first = taught.findIndex((slot) => slot.startMinute === startMinute)
     if (first < 0) return ['HOUR_OFF_GRID', `${day} ${start}`]
-    for (let slotCount = 1; slotCount <= taught.length - first; slotCount++) {
+    const usual = minutes === null ? this.grid.stepsPerHour : 1
+    for (let slotCount = usual; slotCount <= taught.length - first; slotCount++) {
       const endMinute = this.grid.endOf(weekday, startMinute, slotCount)
       if (endMinute === null) break
       const countedMinutes = sum(taught.slice(first, first + slotCount))

@@ -6,6 +6,7 @@ import LunchRule from '#models/lunch_rule'
 import SchoolYear from '#models/school_year'
 import { readAttendanceSettings } from '#services/attendance/settings'
 import { activeOn } from '#services/calendar'
+import { joinSteps } from '#services/lesson_hours'
 import { readLeaveRules } from '#services/study/leave_rules'
 import { findPupilsOut, readPupilDays } from '#services/study/pupil_days'
 import { isExpectedInStudy, type Hours } from '#services/study/stay'
@@ -35,7 +36,7 @@ export default class StudyDay {
       .where('startsOn', '<=', day)
       .where('endsOn', '>=', day)
       .first()
-    const slots = year
+    const steps = year
       ? await DaySlot.query({ client })
           .where({ schoolYearId: year.id, weekday: DateTime.fromISO(day).weekday })
           .orderBy('startMinute')
@@ -48,7 +49,7 @@ export default class StudyDay {
     const { halfDayCut } = await readAttendanceSettings(client)
     return new StudyDay(
       day,
-      slots.map(({ startMinute, endMinute }) => ({ startMinute, endMinute })),
+      joinSteps(steps).map(({ startMinute, endMinute }) => ({ startMinute, endMinute })),
       new Set(ids),
       (id, period) => isExpectedInStudy(ruleOf(id), dayOf(id), period, { halfDayCut, lunch }),
       client

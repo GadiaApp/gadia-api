@@ -9,11 +9,51 @@
 export const SOLVER_PROTOCOL = '1.0'
 
 /**
- * Slots of a day, by their rank from 0, in every week
+ * Slots of a day, by their rank from 0, in some weeks or in every one
  */
 export interface SolverDaySlots {
   dayId: string
   slots: number[]
+  weekIds?: string[]
+}
+
+/**
+ * Limits of a single person, in minutes that count
+ */
+export interface SolverPersonLimits {
+  minutesPerDay?: number
+  minutesPerHalfDay?: number
+  spanMinutes?: number
+  workedHalfDays?: number
+}
+
+export type SolverRelationKind =
+  | 'different_half_days'
+  | 'different_days'
+  | 'two_days_apart'
+  | 'same_day'
+  | 'ordered'
+  | 'not_consecutive'
+  | 'same_start'
+  | 'consecutive'
+
+/**
+ * What two sessions owe each other, in the weeks when both take place
+ */
+export interface SolverRelation {
+  id: string
+  kind: SolverRelationKind
+  sessionIds: [string, string]
+}
+
+/**
+ * The most sessions or minutes of a list in one day
+ */
+export interface SolverDayLimit {
+  id: string
+  sessionIds: string[]
+  sessions?: number
+  minutes?: number
 }
 
 export type SolverFrequency = { kind: 'everyWeek' } | { kind: 'oneWeek'; weekIds: string[] }
@@ -35,6 +75,9 @@ export interface SolverSession {
   frequency: SolverFrequency
   equipment: { equipmentId: string; quantity: number }[]
   roomTypeId?: string | null
+  mayCrossRecess?: boolean
+  startsAnywhere?: boolean
+  countedMinutes?: number
 }
 
 export interface SolverSessionSet {
@@ -58,7 +101,15 @@ export interface SolverProblem {
   cycle: { id: string }[]
   days: {
     id: string
-    slots: { startMinute: number; endMinute: number; breakAfter?: boolean }[]
+    position?: number
+    slots: {
+      startMinute: number
+      endMinute: number
+      breakAfter?: boolean
+      recessAfter?: boolean
+      noStart?: boolean
+      opensHalfDay?: boolean
+    }[]
   }[]
   sites: { id: string }[]
   travelTimes: { siteIds: [string, string]; minutes: number }[]
@@ -71,15 +122,46 @@ export interface SolverProblem {
     unavailable: SolverDaySlots[]
   }[]
   equipment: { id: string; quantity: number }[]
-  teachers: { id: string; unavailable: SolverDaySlots[]; avoid: SolverDaySlots[] }[]
+  teachers: {
+    id: string
+    unavailable: SolverDaySlots[]
+    avoid: SolverDaySlots[]
+    limits?: SolverPersonLimits
+  }[]
   groups: { id: string; unavailable: SolverDaySlots[] }[]
-  profiles: { id: string; size: number; groupIds: string[] }[]
+  profiles: { id: string; size: number; groupIds: string[]; limits?: SolverPersonLimits }[]
   courses: { id: string; subjectId: string }[]
   sessions: SolverSession[]
   alignments: SolverSessionSet[]
   sequences: SolverSessionSet[]
   locks: SolverPlacement[]
   limits: SolverLimits
+  relations?: SolverRelation[]
+  dayLimits?: SolverDayLimit[]
+  wishes?: SolverWish[]
+}
+
+/**
+ * What a timetable can break, at a cost for each time
+ */
+export type SolverWishRule =
+  | { kind: 'hours' | 'uncut'; sessionIds: string[]; slots: SolverDaySlots[] }
+  | { kind: 'room_hours'; roomId: string; slots: SolverDaySlots[] }
+  | { kind: 'seats'; roomId: string; capacity: number }
+  | { kind: 'limits'; personId: string; limits: SolverPersonLimits }
+  | { kind: 'lunch'; lunch: NonNullable<SolverLimits['lunch']> }
+  | { kind: 'relation'; relation: SolverRelationKind; sessionIds: [string, string] }
+  | { kind: 'day_limit'; sessionIds: string[]; sessions?: number; minutes?: number }
+
+export interface SolverWish {
+  id: string
+
+  /**
+   * True for a rule that the school has set aside: it should be broken as little as
+   * possible
+   */
+  isStrong: boolean
+  rule: SolverWishRule
 }
 
 export interface SolverCheckRequest {
@@ -123,6 +205,11 @@ export interface SolverCapabilities {
   engineVersion: string
   protocolVersions: string[]
   limits: SolverServiceLimits
+
+  /**
+   * Every timetable respects them
+   */
+  rules?: string[]
 
   /**
    * What makes a timetable pleasant, with the weight that the solver advises

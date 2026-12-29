@@ -9,6 +9,7 @@ import Occurrence from '#models/occurrence'
 import TeacherAbsence from '#models/teacher_absence'
 import Teaching from '#models/teaching'
 import { schoolTime } from '#services/calendar'
+import { findBlocked } from '#services/day_changes/coming_back'
 import {
   checkPeriod,
   covers,
@@ -30,6 +31,18 @@ import { lockOpenYear } from '#services/school_calendar'
 const seal = (reason: string | null | undefined) =>
   reason ? sealContent(Buffer.from(reason, 'utf8')) : null
 
+interface Why {
+  /**
+   * Hidden, and only for an absence
+   */
+  reason?: string | null
+
+  /**
+   * What the teacher is asked for elsewhere, for everybody at work to read
+   */
+  duty?: string | null
+}
+
 /**
  * Absences of teachers. Their lessons keep their place, and wait for a decision.
  */
@@ -39,14 +52,41 @@ export class TeacherAbsences {
     private trx: TransactionClientContract
   ) {}
 
-  async declare(teacherId: string, period: Period, reason?: string | null) {
+  /**
+   * Declares several people at once, as for a strike. Those who are already away during a part of
+   * the period keep what they have, and are told.
+   */
+  async declareAll(teacherIds: string[], period: Period, why: Why) {
+    const [first, ...others] = teacherIds
+    if (others.length === 0) {
+      const { id } = await this.declare(first, period, why)
+      return { ids: [id], alreadyAway: [] }
+    }
+    const ids: string[] = []
+    const alreadyAway: string[] = []
+    for (const teacherId of teacherIds.toSorted()) {
+      try {
+        const { id } = await this.declare(teacherId, period, why)
+        ids.push(id)
+      } catch (error) {
+        if (!(error instanceof AbsenceOverlap)) throw error
+        alreadyAway.push(teacherId)
+      }
+    }
+    return { ids, alreadyAway }
+  }
+
+  async declare(teacherId: string, period: Period, { reason, duty }: Why) {
     checkPeriod(period)
     await this.lockTeacher(teacherId)
     const teaching = await Teaching.query({ client: this.trx }).where({ teacherId }).first()
     if (!teaching || !(await this.follows(teacherId))) throw new TeacherRefused()
     await this.checkAlone(teacherId, period)
     const values = { teacherId, ...period, declaredBy: this.rights.personId }
-    return TeacherAbsence.create({ ...values, sealedReason: seal(reason) }, { client: this.trx })
+    const said = duty
+      ? { kind: 'duty' as const, title: duty, sealedReason: null }
+      : { kind: 'absence' as const, title: null, sealedReason: seal(reason) }
+    return TeacherAbsence.create({ ...values, ...said }, { client: this.trx })
   }
 
   /**
@@ -194,17 +234,7 @@ export class GroupAbsences {
     if (lessons.length === 0) return []
     const days = { from: absence.startsOn, to: absence.endsOn }
     const snapshot = await DaySnapshot.load(absence.schoolYearId, days, this.trx)
-    return lessons
-      .filter((one) => {
-        const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id)
-        const { heldOn, startMinute, endMinute } = one
-        const people = { teacherIds: idsOf(one.teachers), groupIds: idsOf(one.groups) }
-        const moment = { heldOn, startMinute, endMinute, roomIds: idsOf(one.rooms) }
-        const isUsual = !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
-        const clashes = snapshot.checkReturn({ ...moment, ...people }, one.id, isUsual)
-        return !snapshot.isOpen(heldOn) || clashes.length > 0
-      })
-      .map(({ id }) => id)
+    return findBlocked(lessons, snapshot).map(({ id }) => id)
   }
 
   private async link(ids: string[], absenceId: string | null) {

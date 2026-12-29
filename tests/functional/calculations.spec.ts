@@ -18,7 +18,7 @@ import { signInStaff } from '#tests/helpers/family'
 import { listJobs, runJobs } from '#tests/helpers/jobs'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
-import { createDraft, HOUR, placeLesson } from '#tests/helpers/timetables'
+import { createDraft, HOUR, placeLesson, SLOTS } from '#tests/helpers/timetables'
 
 const LEVELS = Object.fromEntries(PREFERENCES.map((code) => [code, 2]))
 const INPUT = { maxSeconds: 60, levels: LEVELS, keeps: 'locked' }
@@ -172,6 +172,65 @@ test.group('Calculations', (group) => {
     const { isSet, problem, mostSeconds, busy } = await dataOf(browser, 'GET', '/api/solver')
     assert.deepEqual([isSet, problem, mostSeconds], [true, null, 600])
     assert.isNotNull(busy)
+  })
+
+  test('sets the chosen families aside, for this calculation only', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, browser, calculationsUrl, url, year } = await setup(client, cleanup)
+    const rules = () => dataOf(browser, 'GET', `${year}/rules`)
+    const { version } = await rules()
+    const lunch = { startMinute: 700, endMinute: 800, freeMinutes: 45, isRequired: true }
+    await dataOf(browser, 'PUT', `${year}/rules/places`, { version, lunch, travels: [] })
+    const body = { ...INPUT, relaxed: ['lunch'] }
+    const { id } = await dataOf(browser, 'POST', calculationsUrl, body)
+    await follow(id)
+    assert.isUndefined(solver.calculations.get(id)!.problem.limits.lunch)
+    const { relaxed, leftOut } = await dataOf(browser, 'GET', `${url}/calculation`)
+    assert.deepEqual(relaxed, ['lunch'])
+    assert.deepInclude(leftOut, { code: 'wished_lunch', count: 1 })
+    const kept = await rules()
+    assert.isTrue(kept.lunch.isRequired)
+  })
+
+  test('rooms that are too small stay known once their size is set aside', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, browser, calculationsUrl } = await setup(client, cleanup)
+    const type = await RoomType.create({ name: 'Laboratoire' })
+    const room = await createRoom('Labo 1')
+    await room.merge({ capacity: 1 }).save()
+    await room.related('types').attach([type.id])
+    await Lesson.query().update({ roomTypeId: type.id })
+    const body = { ...INPUT, relaxed: ['room_size'] }
+    const { id } = await dataOf(browser, 'POST', calculationsUrl, body)
+    await follow(id)
+    const { problem } = solver.calculations.get(id)!
+    assert.lengthOf(problem.rooms, 1)
+    assert.isAbove(problem.rooms[0].capacity, 1000)
+    assert.isTrue(problem.sessions.every(({ roomTypeId }: any) => roomTypeId))
+  })
+
+  test('tells what an older solver cannot respect', async ({ client, assert, cleanup }) => {
+    const { solver, browser, calculationsUrl, year } = await setup(client, cleanup)
+    const { knowsRecess, ignored } = await dataOf(browser, 'GET', '/api/solver')
+    assert.isFalse(knowsRecess)
+    assert.include(ignored, 'roomChanges')
+    assert.notInclude(ignored, 'pupilGaps')
+
+    const slots = SLOTS.map((slot) => ({ ...slot, hasRecessAfter: slot.startMinute === 540 }))
+    await dataOf(browser, 'PUT', `${year}/slots`, { version: 2, slots })
+    const { version } = await dataOf(browser, 'GET', `${year}/rules`)
+    const rule = { version, protectsRecess: true, exemptsLongLessons: true }
+    await dataOf(browser, 'PUT', `${year}/rules/recess`, rule)
+    const { id } = await dataOf(browser, 'POST', calculationsUrl, INPUT)
+    const { leftOut } = await follow(id)
+    assert.notInclude(JSON.stringify(solver.calculations.get(id)), 'ecess')
+    assert.deepInclude(leftOut, { code: 'recess', count: 1 })
   })
 
   test('sends nothing while something is missing', async ({ client, assert, cleanup }) => {
@@ -435,6 +494,7 @@ test.group('Calculations', (group) => {
     await room.merge({ capacity: pupils.length }).save()
     await room.related('types').attach([type.id])
     const [lesson] = await list()
+    await Lesson.query().whereNot({ id: lesson.id }).update({ needsRoom: false })
     await Lesson.query().where({ id: lesson.id }).update({ roomTypeId: type.id })
     solver.state.result = (request) => ({
       outcome: 'complete',

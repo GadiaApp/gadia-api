@@ -7,18 +7,30 @@ import type {
   SolverSession,
   SolverSessionSet,
 } from '#contracts/solver'
-import DayGrid from '#services/day_grid'
+import DayGrid, { type Slot } from '#services/day_grid'
 import HourTable from '#services/solver/hour_table'
+import PersonalRules from '#services/solver/personal_rules'
 import {
   loosest,
   requiredDayLessons,
   requiredLimit,
   type SoftLimit,
 } from '#services/solver/soft_limits'
+import DraftWishes, { type DraftWish } from '#services/solver/wishes'
 import SolverNames from '#services/solver/solver_names'
 import { type DatedLink, type LessonPeople, listSituations } from '#services/week_board/actors'
 import WeekBoard from '#services/week_board/board'
-import type { BoardData, BoardLesson, BoardRoom, Link, WeekBits } from '#services/week_board/types'
+import HalfDays from '#services/week_board/half_days'
+import type {
+  BoardData,
+  BoardLesson,
+  BoardRoom,
+  Link,
+  WeekBits,
+  Wished,
+} from '#services/week_board/types'
+
+const lengthOf = ({ startMinute, endMinute }: Slot) => endMinute - startMinute
 
 export interface ProblemSource {
   /**
@@ -29,8 +41,17 @@ export interface ProblemSource {
   people: LessonPeople[]
   enrolments: DatedLink[]
   teachings: DatedLink[]
-  rooms: { id: string; capacity: number | null; isActive: boolean }[]
-  groups: { id: string; plannedSize: number | null }[]
+  rooms: {
+    id: string
+    capacity: number | null
+    isActive: boolean
+
+    /**
+     * The real capacity, when it has been set aside
+     */
+    seats?: number | null
+  }[]
+  groups: { id: string; kind?: string; levelId?: string | null; plannedSize: number | null }[]
 
   /**
    * Real lessons already are in their rooms: these are large enough for them, and
@@ -61,7 +82,7 @@ export interface Missing {
 }
 
 /**
- * What the solver does not know. Gadia sends something looser, or nothing, and
+ * What the solver does not know, or an older one only. Gadia sends something looser, or nothing, and
  * checks it in the timetable that comes back:
  * - half_days: lessons of a half-day, free or worked half-days
  * - own_limit: somebody has a stricter limit than the one that is sent, or
@@ -73,8 +94,9 @@ export interface Missing {
  * - wished_hours, wished_limit, wished_lunch: preferences
  * - several_rooms: only the first room is sent
  * - off_grid: locked lessons outside of the slots
- * - no_room: lessons that ask for no room
+ * - no_room: lessons that need a room, in a school without any that can be chosen
  * - long_travel: longer than a lesson
+ * - recess: the solver is too old to know that a lesson must not cross one
  */
 export type LeftOutCode =
   | 'half_days'
@@ -91,6 +113,8 @@ export type LeftOutCode =
   | 'off_grid'
   | 'no_room'
   | 'long_travel'
+  | 'recess'
+  | 'start'
 
 export interface LeftOut {
   code: LeftOutCode
@@ -107,6 +131,12 @@ export interface Entry {
 export interface Profile {
   groupIds: string[]
   size: number
+
+  /**
+   * Nobody: it only keeps an empty group apart from a class of its level, where its
+   * pupils will come from
+   */
+  isAssumed?: boolean
 }
 
 /**
@@ -159,13 +189,32 @@ export default class DraftProblem {
   readonly offGrid: Entry[]
   private readonly teacherIds: string[]
   private readonly groupIds: string[]
-  private readonly rooms: Map<string, BoardRoom & { capacity: number | null }>
+  private readonly rooms: Map<string, BoardRoom & { capacity: number | null; isActive: boolean }>
   readonly profiles: Profile[]
   private readonly closed: HourTable
+
+  /**
+   * Hours that are only closed in the week A, or B
+   */
+  private readonly closedIn: Map<WeekBits, HourTable>
+  private readonly halfDays: HalfDays
+  private readonly personal: PersonalRules
   private readonly avoided: HourTable
   private readonly missingSizes: string[] = []
 
-  constructor(private source: ProblemSource) {
+  /**
+   * Groups that have lessons, and no pupils yet
+   */
+  readonly emptyGroupIds: string[] = []
+
+  /**
+   * "isOld" is for a solver that only knows the limits of the whole school: it receives
+   * the loosest ones.
+   */
+  constructor(
+    private source: ProblemSource,
+    private isOld = false
+  ) {
     const { data } = source
     this.grid = new DayGrid(data.slots)
     this.weekdays = unique(this.grid.slots.map(({ weekday }) => weekday))
@@ -176,12 +225,23 @@ export default class DraftProblem {
     this.offGrid = entries.filter(({ lesson }) => this.isOffGrid(lesson))
     this.entries = entries.filter(({ lesson }) => !this.isOffGrid(lesson))
     this.teacherIds = unique(this.entries.flatMap(({ teacherIds }) => teacherIds))
-    this.groupIds = unique(this.entries.flatMap(({ groupIds }) => groupIds))
+    this.groupIds = unique([
+      ...this.entries.flatMap(({ groupIds }) => groupIds),
+      ...this.findRuledGroups(),
+    ])
     this.rooms = this.readRooms()
     this.profiles = this.readProfiles()
     const nameOfDay = (weekday: number) => this.names.of('day', String(weekday))
     this.closed = new HourTable(this.grid.slots, nameOfDay)
     this.avoided = new HourTable(this.grid.slots, nameOfDay)
+    this.closedIn = new Map(
+      this.weeks.map((week) => [
+        week,
+        new HourTable(this.grid.slots, nameOfDay, this.nameOfWeek(week)),
+      ])
+    )
+    this.halfDays = new HalfDays(this.grid.slots)
+    this.personal = new PersonalRules(this.entries, this.profiles, data.rules, this.halfDays)
   }
 
   /**
@@ -198,35 +258,111 @@ export default class DraftProblem {
       teachers: this.teacherIds
         .map((id) => ({
           id: this.names.of('teacher', id),
-          unavailable: this.closed.of(id),
+          unavailable: this.closedHours(id),
           avoid: this.avoided.of(id),
+          ...this.describePerson('teacher', [id]),
         }))
         .toSorted(byId),
       groups: this.groupIds
-        .map((id) => ({ id: this.names.of('group', id), unavailable: this.closed.of(id) }))
+        .map((id) => ({ id: this.names.of('group', id), unavailable: this.closedHours(id) }))
         .toSorted(byId),
       profiles: this.profiles
         .map(({ groupIds, size }) => ({
           id: this.names.of('profile', groupIds.join(' ')),
           size,
           groupIds: groupIds.map((id) => this.names.of('group', id)).toSorted(),
+          ...this.describePerson('class', groupIds),
         }))
         .toSorted(byId),
       courses: this.describeCourses(),
       sessions: this.entries.map((entry) => this.describeSession(entry)).toSorted(byId),
       ...this.describeLinks(),
+      ...this.describeDayLimits(),
+      ...this.describeWishes(rooms.described.rooms),
       locks: this.describePlaces(this.entries.filter(({ lesson }) => this.isFixed(lesson))),
       limits: this.describeLimits(),
     }
     this.countRules()
     return {
+      stepsPerHour: this.grid.stepsPerHour,
       problem,
       previousTimetable: this.describePlaces(this.entries),
       fingerprints: this.takeFingerprints(),
       names: this.names,
       missing: this.findMissing(rooms.withoutCapacity),
+      emptyGroupIds: this.emptyGroupIds,
       leftOut: [...this.leftOutCounts].map(([code, count]): LeftOut => ({ code, count })),
     }
+  }
+
+  private closedHours(id: string) {
+    return [this.closed, ...this.closedIn.values()].flatMap((table) => table.of(id))
+  }
+
+  private describePerson(audience: 'teacher' | 'class', ids: string[]) {
+    const limits = this.isOld ? null : this.personal.limitsOf(audience, ids)
+    return limits && { limits }
+  }
+
+  private describeDayLimits() {
+    const limits = this.isOld ? [] : this.personal.listDayLimits()
+    if (limits.length === 0) return {}
+    const dayLimits = limits.map(({ lessonIds, sessions, minutes }, index) => ({
+      id: this.names.of('dayLimit', String(index)),
+      sessionIds: lessonIds.map((id) => this.names.of('lesson', id)).toSorted(),
+      ...(sessions !== null && { sessions }),
+      ...(minutes !== null && { minutes }),
+    }))
+    return { dayLimits: dayLimits.toSorted(byId) }
+  }
+
+  /**
+   * "rooms" are those that leave: the others have no name in the request.
+   */
+  private describeWishes(rooms: { id: string }[]) {
+    if (this.isOld) return {}
+    const { data, rooms: known } = this.source
+    const sent = new Set(rooms.map(({ id }) => id))
+    const profiles = this.profiles.filter(({ isAssumed }) => !isAssumed)
+    const wishes: DraftWish[] = new DraftWishes(
+      {
+        data,
+        entries: this.entries,
+        profiles,
+        teacherIds: this.teacherIds,
+        weeks: this.weeks,
+        halfDayCount: this.halfDays.count,
+        rooms: known.filter(({ id }) => sent.has(this.names.of('room', id))),
+      },
+      {
+        lesson: (id) => this.names.of('lesson', id),
+        room: (id) => this.names.of('room', id),
+        person: (audience, ids) =>
+          audience === 'teacher'
+            ? this.names.of('teacher', ids[0])
+            : this.names.of('profile', ids.join(' ')),
+        day: (weekday) => this.names.of('day', String(weekday)),
+        week: (week) => this.nameOfWeek(week),
+      }
+    ).list()
+    const { gaps } = data.rules
+    for (const isStrong of [true, false]) {
+      const isWanted = (one: Wished) => !one.isRequired && (one.isRelaxed ?? false) === isStrong
+      const pairs = [
+        ...(gaps.some(isWanted) ? this.personal.listPairs(isWanted) : []),
+        ...data.links.filter(isWanted).flatMap((one) => this.personal.listLinkPairs(one) ?? []),
+      ]
+      for (const { kind, lessonIds } of pairs) {
+        const sessionIds = lessonIds.map((id) => this.names.of('lesson', id)) as [string, string]
+        wishes.push({ isStrong, rule: { kind: 'relation', relation: kind, sessionIds } })
+      }
+    }
+    if (wishes.length === 0) return {}
+    const named = wishes.map((wish, index) => ({
+      id: this.names.of('wish', String(index)),
+      ...wish,
+    }))
+    return { wishes: named.toSorted(byId) }
   }
 
   private leaveOut(code: LeftOutCode, count = 1) {
@@ -263,6 +399,22 @@ export default class DraftProblem {
     })
   }
 
+  /**
+   * A group can have rules and no lesson: its pupils respect them in their other groups.
+   */
+  private findRuledGroups() {
+    const { data, enrolments, day } = this.source
+    const { unavailabilities, limits, subjectLimits } = data.rules
+    const targets = new Set([
+      ...unavailabilities.map(({ targetId }) => targetId),
+      ...limits.map(({ targetId }) => targetId),
+      ...subjectLimits.map(({ groupId }) => groupId),
+    ])
+    return enrolments
+      .filter((link) => targets.has(link.linkedId) && isPresent(link, day))
+      .map(({ linkedId }) => linkedId)
+  }
+
   private isOffGrid({ isLocked, placement, slotCount }: BoardLesson) {
     return isLocked && placement !== null && !this.grid.holds(placement, slotCount)
   }
@@ -272,7 +424,7 @@ export default class DraftProblem {
     return new Map(
       this.source.data.rooms.map((room) => {
         const { capacity = null, isActive = true } = known.get(room.id) ?? {}
-        return [room.id, { ...room, capacity, typeIds: isActive ? room.typeIds : [] }]
+        return [room.id, { ...room, capacity, isActive, typeIds: isActive ? room.typeIds : [] }]
       })
     )
   }
@@ -302,6 +454,17 @@ export default class DraftProblem {
       const size = planned.get(id)
       if (!size) this.missingSizes.push(id)
       profiles.set(id, { groupIds: [id], size: size || 1 })
+      this.emptyGroupIds.push(id)
+    }
+    const known = new Map(groups.map((group) => [group.id, group]))
+    const classes = this.groupIds.filter((id) => known.get(id)?.kind === 'class')
+    for (const id of this.emptyGroupIds) {
+      const { kind, levelId } = known.get(id) ?? {}
+      if (kind !== 'group' || !levelId) continue
+      for (const classId of classes.filter((one) => known.get(one)!.levelId === levelId)) {
+        const groupIds = [classId, id].toSorted()
+        profiles.set(groupIds.join(' '), { groupIds, size: 1, isAssumed: true })
+      }
     }
     return [...profiles.values()]
   }
@@ -309,12 +472,20 @@ export default class DraftProblem {
   private describeDays() {
     return this.weekdays.map((weekday) => ({
       id: this.names.of('day', String(weekday)),
+      ...(!this.isOld && { position: weekday }),
       slots: this.grid.slots
         .filter((slot) => slot.weekday === weekday)
-        .map(({ startMinute, endMinute, hasBreakAfter }) => ({
-          startMinute,
-          endMinute,
-          breakAfter: hasBreakAfter,
+        .map((slot, index, day) => ({
+          startMinute: slot.startMinute,
+          endMinute: slot.endMinute,
+          breakAfter: slot.hasBreakAfter,
+          ...(slot.starts && slot.starts !== 'all' && { noStart: true }),
+          ...(this.source.data.rules.protectsRecess &&
+            slot.hasRecessAfter && { recessAfter: true }),
+          ...(!this.isOld &&
+            index > 0 &&
+            this.halfDays.of(weekday, slot.startMinute) !==
+              this.halfDays.of(weekday, day[index - 1].startMinute) && { opensHalfDay: true }),
         })),
     }))
   }
@@ -329,25 +500,29 @@ export default class DraftProblem {
     const known = new Set([...this.teacherIds, ...this.groupIds, ...this.rooms.keys()])
     for (const hours of unavailabilities.filter(({ targetId }) => known.has(targetId))) {
       const { targetId, isRequired, weeks } = hours
-      if (!this.isEveryWeek(weeks)) this.leaveOut('weekly_hours')
-      else if (isRequired) this.closed.add(targetId, hours)
-      else if (teachers.has(targetId)) this.avoided.add(targetId, hours)
-      else this.leaveOut('wished_hours')
+      const isWeekly = !this.isEveryWeek(weeks)
+      if (isWeekly && this.isOld) this.leaveOut('weekly_hours')
+      else if (isWeekly && isRequired)
+        for (const id of this.togetherWith(targetId)) this.closedIn.get(weeks)!.add(id, hours)
+      else if (isWeekly) continue
+      else if (isRequired) for (const id of this.togetherWith(targetId)) this.closed.add(id, hours)
+      else if (teachers.has(targetId) && !hours.isRelaxed) this.avoided.add(targetId, hours)
+      else if (this.isOld) this.leaveOut('wished_hours')
     }
 
-    for (const [audience, ids] of [
-      ['teacher', this.teacherIds],
-      ['class', this.groupIds],
-    ] as const) {
-      for (const id of ids) {
-        const start = requiredLimit(limits, audience, 'first_start', [id])
-        const end = requiredLimit(limits, audience, 'last_end', [id])
+    const people = this.profiles.filter(({ isAssumed }) => !isAssumed)
+    for (const { audience, ids } of [
+      ...this.teacherIds.map((id) => ({ audience: 'teacher' as const, ids: [id] })),
+      ...people.map(({ groupIds }) => ({ audience: 'class' as const, ids: groupIds })),
+    ]) {
+      const start = requiredLimit(limits, audience, 'first_start', ids)
+      const end = requiredLimit(limits, audience, 'last_end', ids)
+      for (const id of ids)
         this.closed.addWhere(
           id,
           ({ startMinute, endMinute }) =>
             (start !== null && startMinute < start) || (end !== null && endMinute > end)
         )
-      }
     }
 
     this.leaveOut('off_grid', this.offGrid.length)
@@ -360,10 +535,22 @@ export default class DraftProblem {
     }
   }
 
+  /**
+   * The pupils of a group who are not there are missing from their class too.
+   */
+  private togetherWith(id: string) {
+    const shared = this.profiles.filter(
+      ({ groupIds, isAssumed }) => !isAssumed && groupIds.includes(id)
+    )
+    return new Set([id, ...shared.flatMap(({ groupIds }) => groupIds)])
+  }
+
   private occupy({ placement }: BoardLesson, ids: string[]) {
     if (!placement) return
-    if (!this.isEveryWeek(placement.weeks)) return this.leaveOut('weekly_hours')
-    for (const id of ids) this.closed.add(id, placement)
+    const isWeekly = !this.isEveryWeek(placement.weeks)
+    if (isWeekly && this.isOld) return this.leaveOut('weekly_hours')
+    const table = isWeekly ? this.closedIn.get(placement.weeks)! : this.closed
+    for (const id of ids) table.add(id, placement)
   }
 
   private isFixed({ isLocked, placement }: BoardLesson) {
@@ -378,6 +565,7 @@ export default class DraftProblem {
     const { roomIds, roomTypeId } = lesson
     const [id] = roomIds
     if (!id) return null
+    if (this.wantsAnyRoom(lesson) && !this.isFixed(lesson)) return null
     const typeIds = this.source.data.rooms.find((room) => room.id === id)?.typeIds ?? []
     const isFree = roomTypeId !== null && typeIds.includes(roomTypeId)
     return this.isFixed(lesson) || !isFree ? id : null
@@ -392,7 +580,24 @@ export default class DraftProblem {
     const kept = this.keptRoom(lesson)
     const isTyped = roomTypeId && (!kept || this.rooms.get(kept)?.typeIds.includes(roomTypeId))
     if (isTyped) return this.names.of('roomType', roomTypeId)
-    return kept && this.names.of('keptRoom', kept)
+    if (kept) return this.names.of('keptRoom', kept)
+    return this.wantsAnyRoom(lesson) ? this.names.of('anyRoom', 'any') : null
+  }
+
+  /**
+   * A lesson that needs a room, whatever its type. A school without a single room of a
+   * known size goes on as before: its lessons take none.
+   */
+  private wantsAnyRoom({ needsRoom, roomTypeId }: BoardLesson) {
+    return (
+      needsRoom &&
+      roomTypeId === null &&
+      [...this.rooms.values()].some((room) => this.isForAnybody(room))
+    )
+  }
+
+  private isForAnybody({ isActive, capacity }: { isActive: boolean; capacity: number | null }) {
+    return isActive && capacity !== null
   }
 
   private get pupilCount() {
@@ -401,8 +606,18 @@ export default class DraftProblem {
 
   attendanceOf(groupIds: string[]) {
     return this.profiles
+      .filter(({ isAssumed }) => !isAssumed)
       .filter((profile) => profile.groupIds.some((id) => groupIds.includes(id)))
       .reduce((sum, { size }) => sum + size, 0)
+  }
+
+  /**
+   * Seats that the solver would keep for nobody.
+   */
+  private assumedFor(groupIds: string[]) {
+    return this.profiles.filter(
+      (profile) => profile.isAssumed && profile.groupIds.some((id) => groupIds.includes(id))
+    ).length
   }
 
   /**
@@ -412,6 +627,11 @@ export default class DraftProblem {
   private describeRooms() {
     const types = new Set(this.entries.flatMap(({ lesson }) => this.typeNameOf(lesson) ?? []))
     const withoutCapacity: string[] = []
+    const mostAssumed = Math.max(
+      0,
+      ...this.entries.map(({ groupIds }) => this.assumedFor(groupIds))
+    )
+    const anyRoom = this.names.of('anyRoom', 'any')
     const rooms = [...this.rooms.values()].flatMap((room) => {
       const { isReal } = this.source
       const guests = this.entries.filter(({ lesson }) =>
@@ -424,9 +644,10 @@ export default class DraftProblem {
       if (room.capacity === null && typeIds.length > 0) withoutCapacity.push(room.id)
       const own = this.names.of('keptRoom', room.id)
       if (types.has(own)) typeIds.push(own)
+      if (types.has(anyRoom) && this.isForAnybody(room)) typeIds.push(anyRoom)
       if (typeIds.length === 0) return []
       const seats = guests.map(({ groupIds }) => this.attendanceOf(groupIds))
-      return [{ room, typeIds, capacity: Math.max(seatsOf, ...seats) }]
+      return [{ room, typeIds, capacity: Math.max(seatsOf, ...seats) + mostAssumed }]
     })
     const siteIds = unique(rooms.map(({ room }) => room.siteId))
     const described = {
@@ -439,11 +660,24 @@ export default class DraftProblem {
           siteId: this.names.of('site', room.siteId),
           capacity,
           typeIds: typeIds.toSorted(),
-          unavailable: this.closed.of(room.id),
+          unavailable: this.closedHours(room.id),
         }))
         .toSorted(byId),
     }
     return { described, withoutCapacity }
+  }
+
+  /**
+   * The least time that a lesson of this school takes, wherever it is
+   */
+  private shortestLesson() {
+    const { slots } = this.grid
+    const count = Math.min(...this.entries.map(({ lesson }) => lesson.slotCount))
+    const lengths = slots.flatMap(({ weekday, startMinute }) => {
+      const endMinute = this.grid.endOf(weekday, startMinute, count)
+      return endMinute === null ? [] : [endMinute - startMinute]
+    })
+    return Math.min(...lengths, ...(lengths.length > 0 ? [] : slots.map(lengthOf)))
   }
 
   /**
@@ -454,9 +688,7 @@ export default class DraftProblem {
     const siteIds = ownIds.toSorted((a, b) =>
       byId({ id: this.names.of('site', a) }, { id: this.names.of('site', b) })
     )
-    const shortest = Math.min(
-      ...this.grid.slots.map(({ startMinute, endMinute }) => endMinute - startMinute)
-    )
+    const shortest = this.shortestLesson()
     return siteIds.flatMap((from, index) =>
       siteIds.slice(index + 1).map((to) => {
         const minutes = this.source.data.rules.travels
@@ -495,7 +727,7 @@ export default class DraftProblem {
   private describeSession(entry: Entry): SolverSession {
     const { lesson, groupIds, teacherIds } = entry
     const roomTypeId = this.typeNameOf(lesson)
-    if (!roomTypeId) this.leaveOut('no_room')
+    if (!roomTypeId && lesson.needsRoom) this.leaveOut('no_room')
     return {
       id: this.names.of('lesson', lesson.id),
       courseId: this.nameOfCourse(entry),
@@ -505,7 +737,22 @@ export default class DraftProblem {
       frequency: this.frequencyOf(lesson),
       equipment: [],
       ...(roomTypeId && { roomTypeId }),
+      ...(this.mayCrossRecess(lesson) && { mayCrossRecess: true }),
+      ...(this.grid.startsAnywhere(lesson.slotCount) && { startsAnywhere: true }),
+      ...(!this.isOld && { countedMinutes: lesson.countedMinutes }),
     }
+  }
+
+  /**
+   * Somebody wanted the place of a locked lesson: it is not forbidden afterwards.
+   */
+  private mayCrossRecess(lesson: BoardLesson) {
+    const { canCrossRecess, placement } = lesson
+    if (!this.source.data.rules.protectsRecess) return false
+    return (
+      canCrossRecess ||
+      (this.isFixed(lesson) && placement !== null && this.grid.crossesRecess(placement))
+    )
   }
 
   private frequencyOf({ canChooseWeek, weeks }: BoardLesson): SolverFrequency {
@@ -541,7 +788,13 @@ export default class DraftProblem {
     const lessons = new Map(this.entries.map(({ lesson }) => [lesson.id, lesson]))
     const alignments: SolverSessionSet[] = []
     const sequences: SolverSessionSet[] = []
+    const pairs = this.isOld ? [] : this.personal.listPairs()
     for (const link of this.source.data.links) {
+      const own = this.isOld ? null : this.personal.listLinkPairs(link)
+      if (own) {
+        if (link.isRequired) pairs.push(...own)
+        continue
+      }
       const isKnown = link.isRequired && (link.kind === 'together' || link.kind === 'follow')
       const parts = isKnown
         ? link.kind === 'together'
@@ -563,6 +816,19 @@ export default class DraftProblem {
         .map(({ id, sessionIds }) => ({ id, sessionIds: sessionIds.toSorted() }))
         .toSorted(byId),
       sequences: sequences.toSorted(byId),
+      ...(pairs.length > 0 && {
+        relations: pairs
+          .map(({ kind, lessonIds: [first, second] }) => ({
+            id: this.names.of('relation', [kind, first, second].join(' ')),
+            kind,
+            sessionIds: [this.names.of('lesson', first), this.names.of('lesson', second)] as [
+              string,
+              string,
+            ],
+          }))
+          .filter(({ id }, index, all) => all.findIndex((other) => other.id === id) === index)
+          .toSorted(byId),
+      }),
     }
   }
 
@@ -602,6 +868,12 @@ export default class DraftProblem {
   private describeLimits(): SolverLimits {
     const { rules } = this.source.data
     const { lunch } = rules
+    const lunchLimit = lunch?.isRequired && {
+      fromMinute: lunch.startMinute,
+      toMinute: lunch.endMinute,
+      freeMinutes: lunch.freeMinutes,
+    }
+    if (!this.isOld) return lunchLimit ? { lunch: lunchLimit } : {}
     const daily = (audience: 'teacher' | 'class', kind: 'day_minutes' | 'day_span') => {
       const ids =
         audience === 'teacher'
@@ -618,13 +890,7 @@ export default class DraftProblem {
         profileSlotsPerDay: this.slotsWithin(daily('class', 'day_minutes')),
         profileSpanMinutes: daily('class', 'day_span'),
         courseSessionsPerDay: this.courseLimit(),
-        lunch: lunch?.isRequired
-          ? {
-              fromMinute: lunch.startMinute,
-              toMinute: lunch.endMinute,
-              freeMinutes: lunch.freeMinutes,
-            }
-          : null,
+        lunch: lunchLimit || null,
       }).filter(([, value]) => value !== null)
     )
   }
@@ -668,15 +934,17 @@ export default class DraftProblem {
   }
 
   /**
-   * Rules that are never sent, whatever the lessons.
+   * Rules that an older solver never receives, whatever the lessons.
    */
   private countRules() {
+    if (!this.isOld) return
     const { limits, gaps, lunch } = this.source.data.rules
     const valued = limits.filter(({ value }) => value !== null)
-    this.leaveOut('half_days', valued.filter(({ kind }) => HALF_DAY_KINDS.has(kind)).length)
+    const isHalfDay = ({ kind }: { kind: string }) => HALF_DAY_KINDS.has(kind)
+    this.leaveOut('half_days', valued.filter(isHalfDay).length)
     this.leaveOut(
       'wished_limit',
-      valued.filter(({ kind, isRequired }) => !isRequired && !HALF_DAY_KINDS.has(kind)).length
+      valued.filter((limit) => !limit.isRequired && !isHalfDay(limit)).length
     )
     this.leaveOut('subject_gap', gaps.length)
     if (lunch && !lunch.isRequired) this.leaveOut('wished_lunch')

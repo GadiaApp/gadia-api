@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
 import type {
   RepairScope,
+  SolverCapabilities,
   SolverPlacement,
   SolverProblem,
   SolverRepairRequest,
@@ -18,6 +19,8 @@ import { describeLesson, withDetails } from '#services/schedules'
 import { countLevels, tryPlaces } from '#services/solver/calculation_result'
 import { findTooMany, readProblem } from '#services/solver/draft_check'
 import { type FoundPlace, readGrid } from '#services/solver/found_grid'
+import DraftProblem from '#services/solver/draft_problem'
+import { isOldSolver, withoutUnknown } from '#services/solver/known_by_solver'
 import { oneAtATime } from '#services/solver/one_at_a_time'
 import { readPreferences, weigh } from '#services/solver/preferences'
 import type SolverClient from '#services/solver/solver_client'
@@ -34,19 +37,26 @@ interface Question {
   currentTimetable: SolverPlacement[]
   pastSlots: SolverRepairRequest['pastSlots']
   scope: RepairScope
+  stepsPerHour: number
 }
 
 /**
  * Asks for a repair, and keeps the proposals that make sense. Finding none does
  * not prove that there is none.
  */
-async function search(client: SolverClient, { names, scope, ...question }: Question) {
-  const { limits, preferences } = await client.readCapabilities()
-  if (findTooMany(question.problem, limits).length > 0) return []
+async function search(
+  client: SolverClient,
+  capabilities: SolverCapabilities,
+  { names, scope, stepsPerHour, ...question }: Question
+) {
+  const { limits, preferences } = capabilities
+  const { problem } = withoutUnknown({ problem: question.problem, leftOut: [] }, capabilities)
+  if (findTooMany(problem, limits).length > 0) return []
   const { proposals } = await client.repair({
     ...question,
+    problem,
     id: randomUUID(),
-    preferences: { weights: weigh(await readPreferences(), preferences) },
+    preferences: { weights: weigh(await readPreferences(), preferences, stepsPerHour) },
     settings: {
       scope,
       maxMovedSessions: MOST_MOVED,
@@ -105,9 +115,13 @@ function readMoves(week: Week, lessonIds: string[], placed: FoundPlace[]) {
  */
 export const repairDay = oneAtATime(
   async (client, { day, lessonIds, scope }: DayRepair, rights: Rights) => {
-    const week = await readWeek(day, lessonIds, rights, db.connection())
-    const { problem, names, currentTimetable, pastSlots } = week
-    const found = await search(client, { problem, names, currentTimetable, pastSlots, scope })
+    const read = (isOld: boolean) => readWeek(day, lessonIds, rights, db.connection(), isOld)
+    const known = await read(false)
+    const capabilities = await client.readCapabilities()
+    const week = isOldSolver(capabilities) ? await read(true) : known
+    const { problem, names, currentTimetable, pastSlots, stepsPerHour } = week
+    const question = { problem, names, currentTimetable, pastSlots, scope, stepsPerHour }
+    const found = await search(client, capabilities, question)
     const proposals = found.flatMap((placed) => {
       const moves = readMoves(week, lessonIds, placed)
       return moves ? [moves] : []
@@ -138,14 +152,18 @@ export const repairDay = oneAtATime(
 export const repairDraft = oneAtATime(async (client, timetableId: string, scope: RepairScope) => {
   const { timetable, source, draft } = await readProblem(timetableId)
   if (timetable.state !== 'draft') throw new NotDraft()
-  const { problem, names, missing, previousTimetable } = draft.build()
+  const built = draft.build()
+  const { missing } = built
   if (missing.length > 0) return { missing, proposals: [] }
-  const found = await search(client, {
-    problem,
-    names,
-    currentTimetable: previousTimetable,
+  const capabilities = await client.readCapabilities()
+  const known = isOldSolver(capabilities) ? new DraftProblem(source, true).build() : built
+  const found = await search(client, capabilities, {
+    problem: known.problem,
+    names: known.names,
+    currentTimetable: known.previousTimetable,
     pastSlots: [],
     scope,
+    stepsPerHour: known.stepsPerHour,
   })
   const ids = found.flat().map(({ lessonId }) => lessonId)
   const rows = await Lesson.query().whereIn('id', ids)

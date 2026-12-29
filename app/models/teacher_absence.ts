@@ -4,6 +4,8 @@ import { TeacherAbsenceSchema } from '#database/schema'
 import Person from '#models/person'
 
 export default class TeacherAbsence extends TeacherAbsenceSchema {
+  declare kind: 'absence' | 'duty'
+
   /**
    * Can tell about the health of somebody: encrypted, and only read by the
    * management

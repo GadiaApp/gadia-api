@@ -30,6 +30,12 @@ export function usedGrants(grants: Grant[]) {
 }
 
 /**
+ * Only the management corrects what has begun, and not with a loan.
+ */
+export const canCorrectPast = (grants: Grant[]) =>
+  grants.some((grant) => grant.role === 'management' && !isLent(grant))
+
+/**
  * Tells which teachers a person can follow. A role limited to some levels
  * follows those who teach at least one class of these levels.
  */

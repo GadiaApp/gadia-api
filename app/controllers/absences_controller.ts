@@ -44,15 +44,19 @@ function changeOuting<Result extends { id: string }>(
  */
 export default class AbsencesController {
   async declareTeacher(ctx: HttpContext) {
-    const { teacherId, reason, ...period } =
+    const { teacherIds, reason, duty, ...period } =
       await ctx.request.validateUsing(teacherAbsenceValidator)
-    const { id } = await changeStructure(
+    const { ids, alreadyAway } = await changeStructure(
       ctx,
-      (trx) => new TeacherAbsences(ctx.signedIn.rights, trx).declare(teacherId, period, reason),
+      async (trx) => {
+        const absences = new TeacherAbsences(ctx.signedIn.rights, trx)
+        const declared = await absences.declareAll(teacherIds, period, { reason, duty })
+        return { id: declared.ids.length === 1 ? declared.ids[0] : null, ...declared }
+      },
       undefined,
       logged()
     )
-    return { id }
+    return { ids, alreadyAway }
   }
 
   async changeTeacher(ctx: HttpContext) {

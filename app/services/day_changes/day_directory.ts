@@ -1,26 +1,33 @@
 import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { LessonNotFound } from '#exceptions/day_exceptions'
+import Booking from '#models/booking'
+import Group from '#models/group'
 import GroupAbsence from '#models/group_absence'
 import Lesson from '#models/lesson'
 import Occurrence from '#models/occurrence'
+import RollCall from '#models/roll_call'
 import Room from '#models/room'
+import SchoolYear from '#models/school_year'
 import TeacherAbsence from '#models/teacher_absence'
 import Teaching from '#models/teaching'
 import { activeOn, schoolTime } from '#services/calendar'
-import { covers } from '#services/day_changes/period'
+import { allowedActions } from '#services/day_changes/allowed_actions'
+import { covers, type Period } from '#services/day_changes/period'
 import { grantsOver, teachersWithin } from '#services/day_changes/reach'
 import DaySnapshot, { type Days } from '#services/day_changes/snapshot'
+import { findEnd } from '#services/day_changes/usual_length'
 import { nextMorning } from '#services/disconnection'
 import { byLabel, byName, describeName } from '#services/names'
-import { hasBegun } from '#services/occurrences/plan'
+import { hasBegun, type HeldOccurrence } from '#services/occurrences/plan'
 import type { Rights } from '#services/rights_service'
+import { stateOf } from '#services/school_calendar'
 import { describeLesson, withDetails } from '#services/schedules'
 import { solverSettings } from '#services/solver/solver_settings'
 
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id)
 
-const periodOf = ({ startsOn, startMinute, endsOn, endMinute }: TeacherAbsence | GroupAbsence) => ({
+const periodOf = ({ startsOn, startMinute, endsOn, endMinute }: Period) => ({
   startsOn,
   startMinute,
   endsOn,
@@ -48,7 +55,15 @@ async function countPupils(ids: string[], client: QueryClientContract) {
 }
 
 const isTouched = (one: Occurrence) =>
-  one.isCancelled || one.isMoved || one.hasOwnTeachers || one.hasOwnRooms
+  one.isExtra || one.isCancelled || one.isMoved || one.hasOwnTeachers || one.hasOwnRooms
+
+export interface ExtraMoment {
+  day: string
+  startMinute: number
+  endMinute: number
+  groupIds: string[]
+  teacherIds: string[]
+}
 
 /**
  * What has to be decided on a day, and what already was. The reason of an
@@ -64,6 +79,13 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
     .where('startsOn', '<=', day)
     .where('endsOn', '>=', day)
     .preload('group')
+  const bookings = await Booking.query({ client })
+    .whereNotNull('roomId')
+    .where('state', 'accepted')
+    .where('startsOn', '<=', day)
+    .where('endsOn', '>=', day)
+    .preload('room')
+  const bookedIds = bookings.flatMap(({ roomId }) => roomId ?? [])
   const absentIds = teacherAbsences.map(({ teacherId }) => teacherId)
   const followed = await teachersWithin(rights, absentIds, client)
   const rows = await withDetails(
@@ -72,6 +94,8 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
       .where((concerned) => {
         concerned.where('isCancelled', true).orWhere('isMoved', true)
         concerned.orWhere('hasOwnTeachers', true).orWhere('hasOwnRooms', true)
+        concerned.orWhere('isExtra', true).orWhere('isRoomPending', true)
+        concerned.orWhereHas('rooms', (room) => room.whereIn('rooms.id', bookedIds))
         concerned.orWhereHas('teachers', (teacher) => teacher.whereIn('people.id', absentIds))
       })
   ).preload('author')
@@ -89,6 +113,11 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
         )
       )
       .map(({ id }) => id),
+    closedRoomIds: one.rooms
+      .filter(({ id }) =>
+        bookings.some((booking) => booking.roomId === id && covers(booking, momentOf(one)))
+      )
+      .map(({ id }) => id),
     isOuting: one.groupAbsenceId !== null,
     changedBy: one.author ? describeName(one.author) : null,
     changedAt: one.changedAt?.toISO() ?? null,
@@ -96,14 +125,22 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
   })
   const lessons = reached.map((one) => ({ row: one, lesson: describe(one) }))
   const isLeft = ({ row, lesson }: (typeof lessons)[number]) =>
-    row.heldOn === day && !row.isCancelled && lesson.absentTeacherIds.length > 0
+    row.heldOn === day &&
+    !row.isCancelled &&
+    (lesson.absentTeacherIds.length > 0 || lesson.closedRoomIds.length > 0 || row.isRoomPending)
   return {
     day,
     canRepair: solverSettings() !== null,
     shownAt: nextMorning()?.toISO() ?? null,
     absences: teacherAbsences
       .filter(({ teacherId }) => followed.has(teacherId))
-      .map((one) => ({ id: one.id, teacher: describeName(one.teacher), ...periodOf(one) }))
+      .map((one) => ({
+        id: one.id,
+        teacher: describeName(one.teacher),
+        kind: one.kind,
+        title: one.title,
+        ...periodOf(one),
+      }))
       .sort((one, other) => byName(one.teacher, other.teacher)),
     outings: groupAbsences
       .filter(({ group }) => grantsOver(rights, [group]).length > 0)
@@ -113,6 +150,16 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
         ...periodOf(one),
       }))
       .sort((one, other) => byLabel(one.group, other.group)),
+    closures: bookings
+      .filter(({ kind }) => kind === 'closure')
+      .map((one) => ({
+        id: one.id,
+        version: one.version,
+        title: one.title,
+        room: { id: one.room.id, name: one.room.name },
+        ...periodOf(one),
+      }))
+      .sort((one, other) => byLabel(one.room, other.room)),
     pending: lessons.filter(isLeft).map(({ lesson }) => lesson),
     settled: lessons
       .filter((one) => !isLeft(one) && isTouched(one.row))
@@ -127,6 +174,41 @@ async function find(id: string, rights: Rights, client: QueryClientContract) {
   const lesson = await withDetails(Occurrence.query({ client }).where({ id })).first()
   if (!lesson || grantsOver(rights, lesson.groups).length === 0) throw new LessonNotFound()
   return lesson
+}
+
+/**
+ * Reads one lesson, with what this person can do to it now. "shownAt" is when the
+ * families would see a change made now, and null for at once.
+ */
+export async function readLesson(id: string, rights: Rights, client: QueryClientContract) {
+  const lesson = await find(id, rights, client)
+  const year = await SchoolYear.findOrFail(lesson.schoolYearId, { client })
+  const rollCall = await RollCall.query({ client }).where('occurrenceId', id).first()
+  const counts = await countPupils([id], client)
+  const now = schoolTime()
+  const isCalled = rollCall !== null
+  return {
+    lesson: {
+      ...describeLesson(lesson),
+      version: lesson.version,
+      pupilCount: counts.get(id) ?? 0,
+      hasBegun: hasBegun(lesson, now),
+      isCalled,
+      isOuting: lesson.groupAbsenceId !== null,
+
+      /**
+       * Kept for the lesson, even when nobody else is told yet
+       */
+      keptRooms: lesson.rooms.map((room) => ({ id: room.id, name: room.name })).sort(byLabel),
+    },
+    actions: allowedActions(lesson, {
+      grants: grantsOver(rights, lesson.groups),
+      isCalled,
+      isYearOver: stateOf(year) === 'over',
+      now,
+    }),
+    shownAt: nextMorning()?.toISO() ?? null,
+  }
 }
 
 /**
@@ -182,7 +264,7 @@ export async function listDayPlaces(
 ) {
   const lesson = await find(id, rights, client)
   const { schoolYearId } = lesson
-  const { slotCount } = await Lesson.findOrFail(lesson.lessonId, { client })
+  const typical = lesson.lessonId ? await Lesson.findOrFail(lesson.lessonId, { client }) : null
   const groupIds = idsOf(lesson.groups)
   const snapshot = await DaySnapshot.load(schoolYearId, { from, to }, client, groupIds)
   const now = schoolTime()
@@ -199,14 +281,18 @@ export async function listDayPlaces(
     const heldOn = date.toISODate()!
     if (!snapshot.isOpen(heldOn)) continue
     for (const { weekday, startMinute } of snapshot.grid.slots) {
-      const endMinute = snapshot.grid.endOf(weekday, startMinute, slotCount)
+      const endMinute = findEnd(snapshot.grid, { weekday, startMinute }, lesson, typical)
       const isSame = heldOn === lesson.heldOn && startMinute === lesson.startMinute
       if (weekday !== date.weekday || endMinute === null || isSame) continue
+      const slotCount =
+        typical?.slotCount ?? snapshot.grid.countIn({ weekday, startMinute, endMinute })
+      if (snapshot.grid.hasForbiddenStart({ weekday, startMinute }, slotCount)) continue
       if (hasBegun({ heldOn, startMinute }, now)) continue
       const next = { heldOn, startMinute, endMinute, ...people }
       if (snapshot.check({ ...next, roomIds: [] }, [id]).length > 0) continue
       const isRoomFree = snapshot.check({ ...next, roomIds }, [id]).length === 0
-      places.push({ day: heldOn, startMinute, endMinute, isRoomFree })
+      const crossesRecess = snapshot.grid.crossesRecess({ weekday, startMinute, endMinute })
+      places.push({ day: heldOn, startMinute, endMinute, isRoomFree, crossesRecess })
     }
     for (const other of snapshot.lessonsOn(heldOn)) {
       const isShared = snapshot.sharesPupils(other.groupIds, groupIds, heldOn)
@@ -237,7 +323,78 @@ export async function listDayPlaces(
 }
 
 /**
- * Lists the rooms that are free at the time of a lesson, or at another one.
+ * Lists every lesson of a day that this person can change, to choose several of them.
+ */
+export async function listDayLessons(day: string, rights: Rights, client: QueryClientContract) {
+  const rows = await withDetails(Occurrence.query({ client }).where('heldOn', day))
+  const reached = rows.filter(({ groups }) => grantsOver(rights, groups).length > 0)
+  const calls = await RollCall.query({ client }).whereIn('occurrenceId', idsOf(reached))
+  const called = new Set(calls.map(({ occurrenceId }) => occurrenceId))
+  const now = schoolTime()
+  return reached.map((one) => ({
+    ...describeLesson(one),
+    version: one.version,
+    hasBegun: hasBegun(one, now),
+    isCalled: called.has(one.id),
+  }))
+}
+
+/**
+ * Lists the lessons at the same time whose pupils could come to this one.
+ */
+export async function listNeighbours(id: string, rights: Rights, client: QueryClientContract) {
+  const lesson = await find(id, rights, client)
+  const others = await listDayLessons(lesson.heldOn, rights, client)
+  return others.filter(
+    (one) =>
+      one.id !== id &&
+      !one.isCancelled &&
+      !one.isCalled &&
+      !one.isExtra &&
+      one.startMinute < lesson.endMinute &&
+      lesson.startMinute < one.endMinute
+  )
+}
+
+/**
+ * Tells what an extra lesson would meet: who or what is taken, the lessons of its pupils that it
+ * could replace, and the free rooms.
+ */
+export async function checkExtra(
+  { day, startMinute, endMinute, groupIds, teacherIds }: ExtraMoment,
+  rights: Rights,
+  client: QueryClientContract
+) {
+  const groups = await Group.query({ client }).whereIn('id', groupIds)
+  if (groups.length < groupIds.length || grantsOver(rights, groups).length === 0)
+    throw new LessonNotFound()
+  const { schoolYearId } = groups[0]
+  const snapshot = await DaySnapshot.load(schoolYearId, { from: day, to: day }, client, groupIds)
+  const moment = { heldOn: day, startMinute, endMinute }
+  const isMet = (one: HeldOccurrence) => one.startMinute < endMinute && startMinute < one.endMinute
+  const met = snapshot
+    .lessonsOn(day)
+    .filter((one) => isMet(one) && snapshot.sharesPupils(groupIds, one.groupIds, day))
+  const reached = await listDayLessons(day, rights, client)
+  const replaceable = reached.filter((one) => !one.isCalled && met.some(({ id }) => id === one.id))
+  const ids = met.map(({ id }) => id)
+  const rooms = await Room.query({ client }).where('isActive', true)
+  const nobody = { teacherIds: [], groupIds: [], roomIds: [] }
+  return {
+    isOpen: snapshot.isOpen(day),
+    clashes: snapshot.check({ ...moment, ...nobody, groupIds, teacherIds }, ids),
+    canReplace: replaceable.length === met.length,
+    lessons: replaceable,
+    rooms: rooms
+      .filter(({ id }) => snapshot.check({ ...moment, ...nobody, roomIds: [id] }, ids).length === 0)
+      .map(({ id, name, capacity }) => ({ id, name, capacity }))
+      .sort(byLabel),
+  }
+}
+
+/**
+ * Lists the rooms that are free at the time of a lesson, or at another one. Every
+ * room has the right type for a lesson that asks for none.
  */
 export async function listFreeRooms(
   id: string,
@@ -251,12 +408,19 @@ export async function listFreeRooms(
   const startMinute = place?.startMinute ?? lesson.startMinute
   const length = lesson.endMinute - lesson.startMinute
   const moment = { heldOn, startMinute, endMinute: startMinute + length }
-  const rooms = await Room.query({ client }).where('isActive', true)
+  const typical = lesson.lessonId ? await Lesson.findOrFail(lesson.lessonId, { client }) : null
+  const roomTypeId = typical?.roomTypeId ?? null
+  const rooms = await Room.query({ client }).where('isActive', true).preload('types')
   return rooms
     .filter((room) => {
       const candidate = { ...moment, teacherIds: [], groupIds: [], roomIds: [room.id] }
       return snapshot.check(candidate, [id]).length === 0
     })
-    .map((room) => ({ id: room.id, name: room.name, capacity: room.capacity }))
+    .map(({ id: roomId, name, capacity, types }) => ({
+      id: roomId,
+      name,
+      capacity,
+      hasRightType: roomTypeId === null || types.some((type) => type.id === roomTypeId),
+    }))
     .sort(byLabel)
 }

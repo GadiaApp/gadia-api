@@ -8,8 +8,9 @@ import type { BoardLesson, Limit, Link, Rules, WeekBits } from '#services/week_b
 import { BOARD_SLOTS, boardLesson, NO_RULES, placeAt } from '#tests/helpers/boards'
 import { createDraws } from '#tests/helpers/draws'
 import { brokenRules } from '#tests/helpers/solver_rules'
+import { missesWishes } from '#tests/helpers/solver_wishes'
 
-const ROUNDS = 400
+const ROUNDS = 800
 const DAY = '2027-09-01'
 const YEAR = { startsOn: DAY, endsOn: '2028-07-05' }
 const GROUPS = ['6A', '6B', 'latin', 'half']
@@ -44,6 +45,17 @@ const ENROLMENTS = [
 const TEACHINGS = COURSES.flatMap(({ id, teacherIds }) =>
   teacherIds.map((teacherId) => link(teacherId, id))
 )
+
+/**
+ * What is still sent in a looser way: a long travel, and a link between different weeks.
+ * The rules between lessons also ignore a locked one that is not on the slots.
+ */
+const LOOSE = new Set<string>(['travel', 'link_together', 'link_follow'])
+
+/**
+ * Nothing is left to decide between two locked lessons: their relation is not sent
+ */
+const isPair = (code: string) => code.startsWith('gap_') || code.startsWith('link_')
 
 type Person = ProblemSource['people'][number]
 
@@ -142,7 +154,7 @@ function drawValidDraft(seed: number): ProblemSource {
   for (let index = 0; index < 60; index++) {
     attempt(() => {
       const isRequired = chance(0.8)
-      switch (below(6)) {
+      switch (below(8)) {
         case 0: {
           const audience = pick(['teacher', 'class'] as const)
           const targetId = chance(0.4) ? pick(audience === 'teacher' ? TEACHERS : GROUPS) : null
@@ -152,6 +164,8 @@ function drawValidDraft(seed: number): ProblemSource {
             'first_start',
             'last_end',
             'half_day_minutes',
+            'free_half_days',
+            'worked_half_days',
           ])
           const value = {
             day_minutes: 50 * (1 + below(6)),
@@ -159,6 +173,8 @@ function drawValidDraft(seed: number): ProblemSource {
             first_start: pick([480, 540, 600]),
             last_end: pick([720, 865, 925]),
             half_day_minutes: 60 * (1 + below(4)),
+            free_half_days: 1 + below(8),
+            worked_half_days: 1 + below(8),
           }[kind as 'day_span']
           const isKnown = rules.limits.some(
             (limit) =>
@@ -201,7 +217,7 @@ function drawValidDraft(seed: number): ProblemSource {
             subjectId,
             groupId,
             dayLessons: 1 + below(2),
-            dayMinutes: null,
+            dayMinutes: chance(0.3) ? 60 * (1 + below(3)) : null,
             isRequired,
           }
           rules = { ...rules, subjectLimits: [...rules.subjectLimits, limit] }
@@ -219,6 +235,26 @@ function drawValidDraft(seed: number): ProblemSource {
             ...rules,
             travels: [{ siteId: 'south', otherSiteId: 'north', minutes: pick([5, 15, 60, 90]) }],
           }
+          return
+        }
+        case 5: {
+          const gap = {
+            subjectId: pick(COURSES).subjectId,
+            otherSubjectId: pick(COURSES).subjectId,
+            kind: pick(['half_day', 'day', 'two_days', 'before', 'no_follow'] as const),
+            isRequired,
+          }
+          rules = { ...rules, gaps: [...rules.gaps, gap] }
+          return
+        }
+        case 6: {
+          const lessonIds = lessons
+            .toSorted(() => below(3) - 1)
+            .slice(0, 2 + below(2))
+            .map(({ id }) => id)
+          if (lessonIds.length < 2) return
+          const kinds = ['same_day', 'different_days', 'ordered', 'no_follow'] as const
+          links = [...links, { id: `k${index}`, kind: pick(kinds), isRequired, lessonIds }]
           return
         }
         default: {
@@ -265,8 +301,9 @@ test.group('Solver problem | random schools', () => {
     const note = (name: string, isThere: boolean) =>
       seen.set(name, (seen.get(name) ?? 0) + Number(isThere))
     for (let seed = 1; seed <= ROUNDS; seed++) {
+      const isOld = seed % 2 === 0
       const source = drawValidDraft(seed)
-      const { problem, names, missing } = new DraftProblem(source).build()
+      const { problem, names, missing } = new DraftProblem(source, isOld).build()
       assert.deepEqual(missing, [], `seed ${seed}`)
       const broken = brokenRules(problem, placementsOf(problem, names, source))
       assert.deepEqual(broken, [], `seed ${seed}`)
@@ -295,7 +332,69 @@ test.group('Solver problem | random schools', () => {
           problem[kind].some(({ unavailable }) => unavailable.length > 0)
         )
       note('two weeks', problem.cycle.length === 2)
+      const people = [...problem.teachers, ...problem.profiles]
+      for (const name of [
+        'minutesPerDay',
+        'minutesPerHalfDay',
+        'spanMinutes',
+        'workedHalfDays',
+      ] as const)
+        note(
+          name,
+          people.some((person) => person.limits?.[name] !== undefined)
+        )
+      for (const { kind } of problem.relations ?? []) note(kind, true)
+      note('day limits', (problem.dayLimits ?? []).length > 0)
+      note(
+        'weekly hours',
+        problem.teachers.some(({ unavailable }) => unavailable.some(({ weekIds }) => weekIds))
+      )
     }
     for (const [name, count] of seen) assert.isAtLeast(count, 5, name)
+  }).timeout(60_000)
+
+  test('leaves neither a rule nor a wish to chance', ({ assert }) => {
+    let refusedCount = 0
+    let acceptedCount = 0
+    let missedCount = 0
+    for (let seed = 1; seed <= ROUNDS; seed++) {
+      const { below, pick } = createDraws(seed + ROUNDS)
+      const valid = drawValidDraft(seed)
+      const movable = valid.data.lessons.filter(({ isLocked }) => !isLocked)
+      if (movable.length === 0) continue
+      const moved = pick(movable)
+      const { slotCount, placement } = moved
+      const slot = pick(slotCount === 2 ? [0, 1, 2, 4] : [0, 1, 2, 3, 4, 5])
+      const next = placeAt(1 + below(5), slot, placement!.weeks, slotCount)
+      const lessons = valid.data.lessons.map((lesson) =>
+        lesson === moved ? { ...lesson, placement: next } : lesson
+      )
+      const source = { ...valid, data: { ...valid.data, lessons } }
+      const draft = new DraftProblem(source)
+      const { problem, names } = draft.build()
+      const locked = new Set(lessons.filter((one) => one.isLocked).map(({ id }) => id))
+      const unknown = new Set(draft.offGrid.map(({ lesson }) => lesson.id))
+      if (brokenRules(problem, placementsOf(problem, names, source)).length > 0) {
+        refusedCount++
+        continue
+      }
+      acceptedCount++
+      const issues = new WeekBoard(source.data)
+        .check()
+        .filter(({ lessonIds }) => !lessonIds.some((id) => unknown.has(id)))
+        .filter(({ code, lessonIds }) => !isPair(code) || !lessonIds.every((id) => locked.has(id)))
+      const required = issues.filter(({ level, code }) => level !== 'wished' && !LOOSE.has(code))
+      assert.deepEqual(required, [], `seed ${seed}`)
+      if (unknown.size > 0) continue
+      const isMissed = missesWishes(problem, placementsOf(problem, names, source))
+      const wished = issues.filter(({ level }) => level === 'wished')
+      if (!isMissed && wished.length > 0 && wished.every(({ code }) => LOOSE.has(code))) continue
+      assert.equal(isMissed, wished.length > 0, `seed ${seed}: ${JSON.stringify(wished)}`)
+      missedCount += Number(isMissed)
+    }
+    assert.isAbove(refusedCount, 50)
+    assert.isAbove(acceptedCount, 50)
+    assert.isAbove(missedCount, 50)
+    assert.isBelow(missedCount, acceptedCount - 20)
   }).timeout(60_000)
 })

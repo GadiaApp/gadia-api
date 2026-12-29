@@ -37,6 +37,7 @@ const OPENED = {
   'timetable.view': ['GET', '/api/schedules/choices'],
   'pupil.timetable': ['GET', `/api/pupils/${randomUUID()}/schedule`],
   'timetable.change': ['GET', '/api/days/2026-10-01'],
+  'room.book': ['GET', '/api/bookings/free'],
   'absence.reason': ['GET', `/api/teacher-absences/${randomUUID()}/reason`],
   'absence.follow': ['GET', '/api/family/attendance'],
   'absence.justify': ['POST', `/api/family/pupils/${randomUUID()}/statements`],

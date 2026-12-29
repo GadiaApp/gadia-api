@@ -1,12 +1,21 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import {
+  checkExtra,
+  listDayLessons,
   listDayPlaces,
   listFreeRooms,
+  listNeighbours,
   listSubstitutes,
   readDay,
+  readLesson,
 } from '#services/day_changes/day_directory'
-import { dayValidator, freeRoomsValidator, placesValidator } from '#validators/days'
+import {
+  dayValidator,
+  extraCheckValidator,
+  freeRoomsValidator,
+  placesValidator,
+} from '#validators/days'
 import { idValidator } from '#validators/id'
 
 /**
@@ -18,6 +27,36 @@ export default class DaysController {
     const { rights } = ctx.signedIn
     ctx.accessed({ kind: 'absence', id: null }, rights.of('timetable.change'))
     return readDay(params.day, rights, db.connection())
+  }
+
+  /**
+   * Every lesson of the day, to choose several of them
+   */
+  async lessons({ request, signedIn, showsNobody }: HttpContext) {
+    const { params } = await request.validateUsing(dayValidator)
+    showsNobody()
+    return { lessons: await listDayLessons(params.day, signedIn.rights, db.connection()) }
+  }
+
+  async neighbours({ request, signedIn, showsNobody }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    showsNobody()
+    return { lessons: await listNeighbours(params.id, signedIn.rights, db.connection()) }
+  }
+
+  /**
+   * What an extra lesson would meet. Nothing is written.
+   */
+  async checkExtra({ request, signedIn, showsNobody }: HttpContext) {
+    const moment = await request.validateUsing(extraCheckValidator)
+    showsNobody()
+    return checkExtra(moment, signedIn.rights, db.connection())
+  }
+
+  async lesson({ request, signedIn, showsNobody }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    showsNobody()
+    return readLesson(params.id, signedIn.rights, db.connection())
   }
 
   async substitutes({ request, signedIn, showsNobody }: HttpContext) {

@@ -7,6 +7,7 @@ import Lesson, { type LessonWeeks } from '#models/lesson'
 import LoadLimit from '#models/load_limit'
 import LunchRule from '#models/lunch_rule'
 import Room from '#models/room'
+import SchoolYear from '#models/school_year'
 import SiteTravel from '#models/site_travel'
 import SubjectGap from '#models/subject_gap'
 import SubjectLimit from '#models/subject_limit'
@@ -45,6 +46,7 @@ export async function loadRules(schoolYearId: string, client: QueryClientContrac
   const gaps = await SubjectGap.query({ client }).where({ schoolYearId })
   const lunch = await LunchRule.query({ client }).where({ schoolYearId }).first()
   const travels = await SiteTravel.query({ client })
+  const { protectsRecess } = await SchoolYear.findOrFail(schoolYearId, { client })
   return {
     unavailabilities: unavailabilities.map((hours) => ({
       targetId: (hours.teacherId ?? hours.groupId ?? hours.roomId)!,
@@ -61,9 +63,28 @@ export async function loadRules(schoolYearId: string, client: QueryClientContrac
       value,
       isRequired,
     })),
-    subjectLimits,
-    gaps,
-    lunch,
+    subjectLimits: subjectLimits.map(
+      ({ subjectId, groupId, dayLessons, dayMinutes, isRequired }) => ({
+        subjectId,
+        groupId,
+        dayLessons,
+        dayMinutes,
+        isRequired,
+      })
+    ),
+    gaps: gaps.map(({ subjectId, otherSubjectId, kind, isRequired }) => ({
+      subjectId,
+      otherSubjectId,
+      kind,
+      isRequired,
+    })),
+    lunch: lunch && {
+      startMinute: lunch.startMinute,
+      endMinute: lunch.endMinute,
+      freeMinutes: lunch.freeMinutes,
+      isRequired: lunch.isRequired,
+    },
+    protectsRecess,
     travels,
   }
 }
@@ -169,6 +190,8 @@ export async function loadDraft(
     slotCount: lesson.slotCount,
     countedMinutes: lesson.countedMinutes,
     roomTypeId: lesson.roomTypeId,
+    canCrossRecess: lesson.canCrossRecess,
+    needsRoom: lesson.needsRoom,
     roomIds: people[index].roomIds,
     goneTeacherIds: (people[index].teacherIds ?? []).filter(
       (teacherId) => !taught.has(`${lesson.courseId} ${teacherId}`)

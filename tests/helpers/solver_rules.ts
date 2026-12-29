@@ -1,4 +1,9 @@
-import type { SolverDaySlots, SolverPlacement, SolverProblem } from '#contracts/solver'
+import type {
+  SolverDaySlots,
+  SolverPersonLimits,
+  SolverPlacement,
+  SolverProblem,
+} from '#contracts/solver'
 
 interface Taken {
   sessionId: string
@@ -10,8 +15,13 @@ interface Taken {
   siteId: string | null
 }
 
-const isIn = (closed: SolverDaySlots[], { dayId, slots }: Taken) =>
-  closed.some((day) => day.dayId === dayId && day.slots.some((slot) => slots.includes(slot)))
+const isIn = (closed: SolverDaySlots[], { dayId, weekId, slots }: Taken) =>
+  closed.some(
+    (day) =>
+      day.dayId === dayId &&
+      (!day.weekIds || day.weekIds.includes(weekId)) &&
+      day.slots.some((slot) => slots.includes(slot))
+  )
 
 /**
  * Says which promises of the exchange a timetable breaks, slot by slot. It is
@@ -33,6 +43,8 @@ export function brokenRules(problem: SolverProblem, placements: SolverPlacement[
     const slots = Array.from({ length: session.slotCount }, (_, index) => firstSlot + index)
     expect('grid', day.slots[slots.at(-1)!] !== undefined)
     expect('break', !slots.slice(0, -1).some((slot) => day.slots[slot].breakAfter))
+    const crossed = slots.slice(0, -1).some((slot) => day.slots[slot].recessAfter)
+    expect('recess', !crossed || session.mayCrossRecess === true)
     const { frequency } = session
     const isRightWeek =
       frequency.kind === 'everyWeek'
@@ -59,13 +71,57 @@ export function brokenRules(problem: SolverProblem, placements: SolverPlacement[
     }))
   })
 
+  const dayOf = ({ weekId, dayId }: Taken) => `${weekId} ${dayId}`
+  const halfIn = ({ dayId, slots }: Taken) => {
+    const day = problem.days.find(({ id }) => id === dayId)!
+    return day.slots.slice(0, slots[0] + 1).filter(({ opensHalfDay }) => opensHalfDay).length
+  }
+  const halfOf = (one: Taken) => `${dayOf(one)} ${halfIn(one)}`
+  const minutesOf = (list: Taken[]) =>
+    list.reduce((sum, { sessionId }) => sum + (sessions.get(sessionId)!.countedMinutes ?? 0), 0)
+  const positionOf = ({ dayId }: Taken) => problem.days.find(({ id }) => id === dayId)!.position!
+
+  for (const { kind, sessionIds } of problem.relations ?? [])
+    for (const first of taken.filter(({ sessionId }) => sessionId === sessionIds[0]))
+      for (const second of taken.filter(({ sessionId }) => sessionId === sessionIds[1])) {
+        if (first.weekId !== second.weekId) continue
+        const days = Math.abs(positionOf(first) - positionOf(second))
+        const isSameHalf = halfOf(first) === halfOf(second)
+        const isKept = {
+          different_half_days: !isSameHalf,
+          different_days: days > 0,
+          two_days_apart: days > 1,
+          same_day: days === 0,
+          ordered:
+            positionOf(first) < positionOf(second) || (days === 0 && first.start < second.start),
+          not_consecutive: !isSameHalf || second.slots[0] !== first.slots.at(-1)! + 1,
+          same_start: days === 0 && first.start === second.start,
+          consecutive: isSameHalf && second.slots[0] === first.slots.at(-1)! + 1,
+        }[kind]
+        expect(kind, isKept)
+      }
+  for (const { sessionIds, sessions: most, minutes } of problem.dayLimits ?? []) {
+    const own = taken.filter(({ sessionId }) => sessionIds.includes(sessionId))
+    for (const day of Map.groupBy(own, dayOf).values()) {
+      expect('day sessions', day.length <= (most ?? Infinity))
+      expect('day limit minutes', minutesOf(day) <= (minutes ?? Infinity))
+    }
+  }
+
   const { limits } = problem
   const checkOwner = (
     owns: (sessionId: string) => boolean,
     closed: SolverDaySlots[],
-    daily: { slots?: number; span?: number; isPerson: boolean }
+    daily: { slots?: number; span?: number; isPerson: boolean; limits?: SolverPersonLimits }
   ) => {
     const own = taken.filter(({ sessionId }) => owns(sessionId))
+    const { minutesPerDay, minutesPerHalfDay, spanMinutes, workedHalfDays } = daily.limits ?? {}
+    const heaviest = (keyOf: (one: Taken) => string) =>
+      Math.max(0, ...[...Map.groupBy(own, keyOf).values()].map(minutesOf))
+    expect('minutes', heaviest(dayOf) <= (minutesPerDay ?? Infinity))
+    expect('half minutes', heaviest(halfOf) <= (minutesPerHalfDay ?? Infinity))
+    for (const week of Map.groupBy(own, ({ weekId }) => weekId).values())
+      expect('halves', new Set(week.map(halfOf)).size <= (workedHalfDays ?? Infinity))
     expect('unavailable', !own.some((one) => isIn(closed, one)))
     const days = Map.groupBy(own, ({ dayId, weekId }) => `${dayId} ${weekId}`)
     for (const day of days.values()) {
@@ -75,7 +131,7 @@ export function brokenRules(problem: SolverProblem, placements: SolverPlacement[
       const start = Math.min(...day.map((one) => one.start))
       const end = Math.max(...day.map((one) => one.end))
       expect('load', slots.length <= (daily.slots ?? Infinity))
-      expect('span', end - start <= (daily.span ?? Infinity))
+      expect('span', end - start <= Math.min(daily.span ?? Infinity, spanMinutes ?? Infinity))
       if (limits.lunch) {
         const { fromMinute, toMinute, freeMinutes } = limits.lunch
         let free = 0
@@ -99,17 +155,23 @@ export function brokenRules(problem: SolverProblem, placements: SolverPlacement[
     }
   }
 
-  for (const { id, unavailable } of problem.teachers)
+  for (const { id, unavailable, limits: own } of problem.teachers)
     checkOwner((sessionId) => sessions.get(sessionId)!.teacherIds.includes(id), unavailable, {
       slots: limits.teacherSlotsPerDay,
       span: limits.teacherSpanMinutes,
+      limits: own,
       isPerson: true,
     })
-  for (const { groupIds } of problem.profiles)
+  for (const { groupIds, limits: own } of problem.profiles)
     checkOwner(
       (sessionId) => sessions.get(sessionId)!.groupIds.some((id) => groupIds.includes(id)),
       [],
-      { slots: limits.profileSlotsPerDay, span: limits.profileSpanMinutes, isPerson: true }
+      {
+        slots: limits.profileSlotsPerDay,
+        span: limits.profileSpanMinutes,
+        limits: own,
+        isPerson: true,
+      }
     )
   for (const { id, unavailable } of problem.groups)
     checkOwner((sessionId) => sessions.get(sessionId)!.groupIds.includes(id), unavailable, {

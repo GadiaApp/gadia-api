@@ -16,6 +16,8 @@ import type { GuardianAccess } from '#models/guardianship'
  * - pupil.timetable: published timetable of a pupil
  * - timetable.change: absences of teachers, outings, and lessons changed on a day
  * - absence.reason: why a teacher is away
+ * - lesson.note: a word for the pupils, on a lesson that one gives
+ * - room.book: see which rooms and equipment are free, and ask for one
  * - attendance.call: call the pupils of a lesson, and correct it on the same day
  * - attendance.correct: correct the past days, and read who changed what
  * - attendance.day: who is away on a day, and the lessons that nobody has called
@@ -50,6 +52,8 @@ export const ACTIONS = [
   'timetable.view',
   'pupil.timetable',
   'timetable.change',
+  'lesson.note',
+  'room.book',
   'absence.reason',
   'attendance.call',
   'attendance.correct',
@@ -117,6 +121,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'structure.view',
     'timetable.view',
     'pupil.timetable',
+    'lesson.note',
+    'room.book',
     'attendance.call',
   ],
   supervisor: [
@@ -139,6 +145,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.view',
     'pupil.timetable',
     'timetable.change',
+    'room.book',
     'attendance.call',
     'attendance.correct',
     'attendance.day',
@@ -164,6 +171,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.view',
     'pupil.timetable',
     'timetable.change',
+    'room.book',
     'absence.reason',
     'attendance.call',
     'attendance.correct',

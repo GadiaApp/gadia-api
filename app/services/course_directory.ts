@@ -5,7 +5,8 @@ import { byLabel, byName, describeName } from '#services/names'
 
 type CourseQuery = ModelQueryBuilderContract<typeof Course, Course>
 
-function describe({ id, subject, weeklyMinutes, version, groups, teachings }: Course) {
+function describe(course: Course) {
+  const { id, subject, weeklyMinutes, sharesHours, version, groups, teachings } = course
   return {
     id,
     subject: {
@@ -15,16 +16,18 @@ function describe({ id, subject, weeklyMinutes, version, groups, teachings }: Co
       colour: subject.colour,
     },
     weeklyMinutes,
+    sharesHours,
     version,
     groups: groups
       .map((group) => ({ id: group.id, kind: group.kind, name: group.name }))
       .sort(byLabel),
     teachers: teachings
-      .map(({ id: teachingId, teacher, startsOn, endsOn }) => ({
+      .map(({ id: teachingId, teacher, startsOn, endsOn, weeklyMinutes: ownMinutes }) => ({
         id: teachingId,
         teacher: describeName(teacher),
         startsOn,
         endsOn,
+        weeklyMinutes: ownMinutes,
       }))
       .sort((a, b) => a.startsOn.localeCompare(b.startsOn) || byName(a.teacher, b.teacher)),
   }

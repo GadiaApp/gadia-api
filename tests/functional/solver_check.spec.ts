@@ -22,7 +22,12 @@ import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
 import { createDraft, HOUR } from '#tests/helpers/timetables'
 
-const WORDS = ['everyWeek', 'oneWeek']
+const WORDS = [
+  ...['everyWeek', 'oneWeek'],
+  ...['hours', 'uncut', 'room_hours', 'seats', 'limits', 'lunch', 'relation', 'day_limit'],
+  ...['different_half_days', 'different_days', 'two_days_apart', 'same_day'],
+  ...['ordered', 'not_consecutive', 'same_start', 'consecutive'],
+]
 const NAME = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 /**

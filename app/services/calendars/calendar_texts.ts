@@ -8,7 +8,9 @@ const listNames = (people: { firstName: string; lastName: string }[]) =>
 
 function titleOf(lesson: ShownLesson, kind: Kind) {
   const groups = lesson.groups.map(({ name }) => name).join(' et ')
-  const title = [kind === 'teacher' ? groups : '', lesson.subject.name].filter(Boolean).join(', ')
+  const title = [kind === 'teacher' ? groups : '', lesson.title ?? lesson.subject.name]
+    .filter(Boolean)
+    .join(', ')
   if (lesson.isCancelled) return `Annulé : ${title}`
   return lesson.isAway ? `En sortie : ${title}` : title
 }
@@ -18,9 +20,14 @@ function notesOf(lesson: ShownLesson, kind: Kind) {
   const isChanged = !lesson.isCancelled && !lesson.isAway
   return [
     names,
+    lesson.note ?? '',
+    lesson.isRoomPending ? 'Salle à confirmer' : '',
+    isChanged && lesson.isExtra ? 'Cours ajouté' : '',
     isChanged && lesson.replacedTeachers.length > 0 ? 'Remplacement' : '',
     isChanged && lesson.planned ? 'Cours déplacé' : '',
-    isChanged && lesson.hasOtherRooms ? 'Salle changée' : '',
+    isChanged && lesson.hasOtherRooms && !lesson.isRoomPending && !lesson.isExtra
+      ? 'Salle changée'
+      : '',
   ].filter(Boolean)
 }
 

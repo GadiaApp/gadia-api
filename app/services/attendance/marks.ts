@@ -2,6 +2,7 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { AttendanceState, ExitPlace } from '#contracts/attendance'
 import { isExempted } from '#services/absences/exempted'
 import type { LessonOfPupil } from '#services/absences/periods'
+import { isExpected } from '#services/occurrences/expected'
 
 export interface Days {
   from: string
@@ -123,8 +124,7 @@ const EXPECTED = `
     left join attendances a on a.roll_call_id = r.id and a.pupil_id = e.pupil_id
   where o.held_on = :day and not o.is_cancelled and o.start_minute <= :minute
     and e.pupil_id = any(:pupils) and not ${isExempted('e.pupil_id')}
-    and exists (select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
-      where cg.course_id = o.course_id and ce.pupil_id = e.pupil_id and ${ACTIVE('ce')}))
+    and ${isExpected('e.pupil_id')})
   union all
   select a.pupil_id, ${STUDY}, case when a.is_present then 'there' else 'absent' end
   from study_calls c join study_attendances a on a.study_call_id = c.id

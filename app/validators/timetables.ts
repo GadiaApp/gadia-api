@@ -2,8 +2,10 @@ import vine from '@vinejs/vine'
 import { CONFLICT_CODES } from '#models/conflict_agreement'
 import { LESSON_WEEKS } from '#models/lesson'
 import { LINK_KINDS } from '#models/lesson_link'
+import { INSIDE_STARTS } from '#models/school_year'
 import { WEEK_LETTERS } from '#models/week_kind'
 import { day } from '#validators/day'
+import { STEPS_PER_HOUR } from '#services/lesson_hours'
 import { line } from '#validators/people'
 
 const MINUTES_PER_DAY = 1440
@@ -14,7 +16,11 @@ const params = () => vine.object({ id: id() })
 const version = () => vine.number().withoutDecimals().min(1)
 const flag = () => vine.boolean({ strict: true })
 const minutes = (least: number) => vine.number().withoutDecimals().range([least, MINUTES_PER_DAY])
-const slotCount = () => vine.number().withoutDecimals().range([1, SLOTS_PER_DAY])
+const slotCount = () =>
+  vine
+    .number()
+    .withoutDecimals()
+    .range([1, SLOTS_PER_DAY * Math.max(...STEPS_PER_HOUR)])
 
 /**
  * "acceptsUnplaced" takes off the grid the lessons that no longer fit.
@@ -30,9 +36,13 @@ export const slotsValidator = vine.create({
         endMinute: minutes(0),
         countedMinutes: minutes(1),
         hasBreakAfter: flag(),
+        hasRecessAfter: flag(),
+        canStartInside: flag().optional(),
       })
     )
     .maxLength(7 * SLOTS_PER_DAY),
+  stepsPerHour: vine.enum(STEPS_PER_HOUR).optional(),
+  insideStarts: vine.enum(INSIDE_STARTS).optional(),
   acceptsUnplaced: flag().optional(),
 })
 
@@ -75,6 +85,9 @@ export const newLessonsValidator = vine.create({
         countedMinutes: minutes(1),
         weeks: vine.enum(LESSON_WEEKS),
         roomTypeId: id().nullable().optional(),
+        canCrossRecess: flag().optional(),
+        needsRoom: flag().optional(),
+        isRoomPending: flag().optional(),
       })
     )
     .minLength(1)
@@ -90,6 +103,9 @@ export const lessonChangeValidator = vine.create({
   weeks: vine.enum(LESSON_WEEKS).optional(),
   isLocked: flag().optional(),
   roomTypeId: id().nullable().optional(),
+  canCrossRecess: flag().optional(),
+  needsRoom: flag().optional(),
+  isRoomPending: flag().optional(),
   teacherIds: vine.array(id()).distinct().maxLength(20).nullable().optional(),
   groupIds: vine.array(id()).distinct().minLength(1).maxLength(50).nullable().optional(),
   roomIds: vine.array(id()).distinct().maxLength(20).optional(),

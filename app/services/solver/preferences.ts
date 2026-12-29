@@ -11,6 +11,8 @@ import TimetablePreference from '#models/timetable_preference'
  * - teacherWishes: hours that a teacher prefers to keep free
  * - teacherDays: fewer days at school for a teacher
  * - roomStability: the same room for a course
+ * - roomChanges: the same room for a teacher and pupils who stay together
+ * - wishes: the constraints that are only wished
  * - previousChanges: stay close to the draft
  */
 const SOLVER_CODES = {
@@ -21,6 +23,8 @@ const SOLVER_CODES = {
   teacherWishes: 'teacher_wishes',
   teacherDays: 'teacher_days',
   roomStability: 'room_stability',
+  roomChanges: 'room_changes',
+  wishes: 'wishes',
   previousChanges: 'previous_changes',
 } as const
 
@@ -58,15 +62,29 @@ export async function savePreferences(levels: PreferenceLevels, trx: Transaction
   else await TimetablePreference.create({ levels }, { client: trx })
 }
 
+export const listIgnored = (advised: SolverCapabilities['preferences']) =>
+  PREFERENCES.filter((one) => advised.every(({ code }) => code !== SOLVER_CODES[one]))
+
 /**
- * A preference that the solver does not know is not sent.
+ * The solver counts these in slots
  */
-export function weigh(levels: PreferenceLevels, advised: SolverCapabilities['preferences']) {
+const COUNTED_IN_SLOTS: Preference[] = ['pupilGaps', 'teacherGaps', 'dailyBalance', 'teacherWishes']
+
+/**
+ * A preference that the solver does not know is not sent. An hour cut in steps counts for several
+ * slots: the other preferences then weigh as many times more, so that nothing changes.
+ */
+export function weigh(
+  levels: PreferenceLevels,
+  advised: SolverCapabilities['preferences'],
+  stepsPerHour = 1
+) {
   const weights = advised.flatMap(({ code, weight }) => {
     const known = PREFERENCES.find((one) => SOLVER_CODES[one] === code)
     if (!known) return []
     const level = levels[known]
-    return [[code, level === 0 ? 0 : Math.max(1, Math.round(weight * FACTORS[level]))]]
+    const factor = COUNTED_IN_SLOTS.includes(known) ? 1 : stepsPerHour
+    return [[code, level === 0 ? 0 : Math.max(1, Math.round(weight * FACTORS[level])) * factor]]
   })
   return Object.fromEntries(weights) as Record<string, number>
 }

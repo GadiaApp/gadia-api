@@ -43,6 +43,7 @@ const course = () => ({
   subjectId: id(),
   groupIds: vine.array(id()).distinct().maxLength(50),
   weeklyMinutes: vine.number().withoutDecimals().range([1, 3000]).nullable().optional(),
+  sharesHours: vine.boolean({ strict: true }).optional(),
   teachers: vine
     .array(
       vine.object({
@@ -50,6 +51,7 @@ const course = () => ({
         teacherId: personId(),
         startsOn: day().optional(),
         endsOn: day().nullable().optional(),
+        weeklyMinutes: vine.number().withoutDecimals().range([1, 3000]).nullable().optional(),
       })
     )
     .distinct('id')

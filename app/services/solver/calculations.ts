@@ -13,12 +13,16 @@ import { describeName } from '#services/names'
 import { inTransaction } from '#services/queue_service'
 import { findTooMany, type Keeps, prepareDraft, readProblem } from '#services/solver/draft_check'
 import { type Move, planMoves } from '#services/solver/calculation_result'
+import { isOldSolver, knowsRecess, withoutUnknown } from '#services/solver/known_by_solver'
 import {
+  listIgnored,
+  type Preference,
   type PreferenceLevels,
   readPreferences,
   savePreferences,
   weigh,
 } from '#services/solver/preferences'
+import type { RuleFamily } from '#services/solver/relaxing'
 import SolverClient, { packCalculation } from '#services/solver/solver_client'
 import { solverSettings } from '#services/solver/solver_settings'
 import { lockRow } from '#services/structure_change'
@@ -28,6 +32,7 @@ interface CalculationInput {
   maxSeconds: number
   levels: PreferenceLevels
   keeps: Keeps
+  relaxed?: RuleFamily[]
 }
 
 const KEPT_DAYS = 30
@@ -41,7 +46,8 @@ function openClient() {
 
 /**
  * What the screens need before a calculation. "problem" is the code of the
- * failure when the solver does not answer.
+ * failure when the solver does not answer, and "ignored" the preferences that it is too
+ * old to know.
  */
 export async function describeSolver() {
   const open = await Calculation.query()
@@ -55,13 +61,21 @@ export async function describeSolver() {
     maxSeconds: open.maxSeconds,
   }
   const shared = { levels: await readPreferences(), busy }
+  const unknown = { mostSeconds: null, knowsRecess: true, ignored: [] as Preference[] }
   const settings = solverSettings()
-  if (!settings) return { isSet: false, problem: null, mostSeconds: null, ...shared }
+  if (!settings) return { isSet: false, problem: null, ...unknown, ...shared }
   try {
-    const { limits } = await new SolverClient(settings).readCapabilities()
-    return { isSet: true, problem: null, mostSeconds: limits.calculationSeconds, ...shared }
+    const capabilities = await new SolverClient(settings).readCapabilities()
+    return {
+      isSet: true,
+      problem: null,
+      mostSeconds: capabilities.limits.calculationSeconds,
+      knowsRecess: knowsRecess(capabilities),
+      ignored: listIgnored(capabilities.preferences),
+      ...shared,
+    }
   } catch (error: any) {
-    return { isSet: true, problem: String(error.code), mostSeconds: null, ...shared }
+    return { isSet: true, problem: String(error.code), ...unknown, ...shared }
   }
 }
 
@@ -71,15 +85,20 @@ export async function describeSolver() {
  */
 export async function planCalculation(authorId: string) {
   const client = openClient()
-  const { limits, preferences } = await client.readCapabilities()
+  const capabilities = await client.readCapabilities()
+  const { limits, preferences } = capabilities
+  const isOld = isOldSolver(capabilities)
   return async (
     timetableId: string,
-    { maxSeconds, levels, keeps }: CalculationInput,
+    { maxSeconds, levels, keeps, relaxed = [] }: CalculationInput,
     trx: TransactionClientContract
   ) => {
     await lockDraft(timetableId, trx)
-    const { problem, previousTimetable, names, missing, leftOut, fingerprints } =
-      await prepareDraft(timetableId, keeps, trx)
+    const { problem, previousTimetable, names, missing, leftOut, fingerprints, stepsPerHour } =
+      withoutUnknown(
+        await prepareDraft(timetableId, { keeps, relaxed }, { isOld, client: trx }),
+        capabilities
+      )
     if (missing.length > 0 || findTooMany(problem, limits).length > 0)
       throw new CalculationBlocked()
     const id = randomUUID()
@@ -88,7 +107,7 @@ export async function planCalculation(authorId: string) {
       id,
       kind: 'timetable',
       problem,
-      preferences: { weights: weigh(levels, preferences) },
+      preferences: { weights: weigh(levels, preferences, stepsPerHour) },
       settings: { maxSeconds: seconds, seed: Math.floor(Math.random() * MOST_SEEDS) },
       previousTimetable,
     })
@@ -99,6 +118,7 @@ export async function planCalculation(authorId: string) {
       maxSeconds: seconds,
       request,
       leftOut,
+      relaxed,
       fingerprints,
     }
     await Calculation.create({ ...values, state: 'waiting', names: names.list() }, { client: trx })
@@ -117,7 +137,7 @@ export async function findCalculation(id: string) {
 export async function describeCalculation(calculation: Calculation) {
   await calculation.load('author')
   const { id, timetableId, state, stage, unplacedCount, maxSeconds, outcome, failure } = calculation
-  const { createdAt, endedAt, leftOut, findings, silentSince, places, bests } = calculation
+  const { createdAt, endedAt, leftOut, relaxed, findings, silentSince, places, bests } = calculation
   return {
     id,
     timetableId,
@@ -134,6 +154,7 @@ export async function describeCalculation(calculation: Calculation) {
     isSilent: silentSince !== null,
     canBeAccepted: state === 'finished' && (places?.placed.length ?? 0) > 0,
     leftOut,
+    relaxed,
     findings: findings ?? [],
   }
 }

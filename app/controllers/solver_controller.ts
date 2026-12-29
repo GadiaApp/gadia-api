@@ -7,8 +7,8 @@ import { solverChecksValidator } from '#validators/calculations'
  */
 export default class SolverController {
   async check({ request, showsNobody }: HttpContext) {
-    const { params, keeps = 'locked' } = await request.validateUsing(solverChecksValidator)
+    const { params, ...choices } = await request.validateUsing(solverChecksValidator)
     showsNobody()
-    return checkDraft(params.id, keeps)
+    return checkDraft(params.id, choices)
   }
 }

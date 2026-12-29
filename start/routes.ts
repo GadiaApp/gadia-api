@@ -53,6 +53,9 @@ const PublicationsController = () => import('#controllers/publications_controlle
 const AbsencesController = () => import('#controllers/absences_controller')
 const RollCallsController = () => import('#controllers/roll_calls_controller')
 const DayChangesController = () => import('#controllers/day_changes_controller')
+const BookingsController = () => import('#controllers/bookings_controller')
+const EquipmentController = () => import('#controllers/equipment_controller')
+const LessonNotesController = () => import('#controllers/lesson_notes_controller')
 const DaysController = () => import('#controllers/days_controller')
 const SchedulesController = () => import('#controllers/schedules_controller')
 const LessonPlacesController = () => import('#controllers/lesson_places_controller')
@@ -206,6 +209,7 @@ router
     router.get('/api/sites', [SitesController, 'index'])
     router.get('/api/room-types', [RoomTypesController, 'index'])
     router.get('/api/rooms', [RoomsController, 'index'])
+    router.get('/api/equipment', [EquipmentController, 'index'])
     router.get('/api/years', [SchoolYearsController, 'index'])
     router.get('/api/years/:id', [SchoolYearsController, 'show'])
     router.get('/api/years/:id/slots', [SchoolHoursController, 'slots'])
@@ -231,6 +235,9 @@ router
     router.post('/api/rooms', [RoomsController, 'create'])
     router.patch('/api/rooms/:id', [RoomsController, 'update'])
     router.delete('/api/rooms/:id', [RoomsController, 'remove'])
+    router.post('/api/equipment', [EquipmentController, 'create'])
+    router.patch('/api/equipment/:id', [EquipmentController, 'update'])
+    router.delete('/api/equipment/:id', [EquipmentController, 'remove'])
     router.post('/api/years', [SchoolYearsController, 'create'])
     router.patch('/api/years/:id', [SchoolYearsController, 'update'])
     router.delete('/api/years/:id', [SchoolYearsController, 'remove'])
@@ -283,6 +290,7 @@ router
     router.post('/api/years/:id/rules/copy', [TimetableRulesController, 'copy'])
     router.put('/api/years/:id/rules/hours', [TimetableRulesController, 'updateHours'])
     router.put('/api/years/:id/rules/limits', [TimetableRulesController, 'updateLimits'])
+    router.put('/api/years/:id/rules/recess', [TimetableRulesController, 'updateRecess'])
     router.put('/api/years/:id/rules/subjects', [TimetableRulesController, 'updateSubjects'])
     router.put('/api/years/:id/rules/places', [TimetableRulesController, 'updatePlaces'])
   })
@@ -301,11 +309,22 @@ router
 router
   .group(() => {
     router.get('/api/days/:day', [DaysController, 'show'])
+    router.get('/api/days/:day/lessons', [DaysController, 'lessons'])
+    router.get('/api/occurrences/:id', [DaysController, 'lesson'])
+    router.get('/api/occurrences/:id/neighbours', [DaysController, 'neighbours'])
     router.get('/api/occurrences/:id/substitutes', [DaysController, 'substitutes'])
     router.get('/api/occurrences/:id/places', [DaysController, 'places'])
     router.get('/api/occurrences/:id/rooms', [DaysController, 'rooms'])
     router.post('/api/days/:day/repairs', [RepairsController, 'day'])
+    router.post('/api/occurrences', [DayChangesController, 'add'])
+    router.post('/api/occurrences/check', [DaysController, 'checkExtra'])
     router.post('/api/occurrences/moves', [DayChangesController, 'moveAll'])
+    router.post('/api/occurrences/cancellations', [DayChangesController, 'cancelAll'])
+    router.post('/api/occurrences/restorations', [DayChangesController, 'restoreAll'])
+    router.put('/api/occurrences/:id/teachers', [DayChangesController, 'changeTeachers'])
+    router.put('/api/occurrences/:id/hours', [DayChangesController, 'changeHours'])
+    router.post('/api/occurrences/:id/join', [DayChangesController, 'join'])
+    router.post('/api/occurrences/:id/remove', [DayChangesController, 'remove'])
     router.put('/api/occurrences/:id/substitute', [DayChangesController, 'substitute'])
     router.put('/api/occurrences/:id/cancellation', [DayChangesController, 'cancel'])
     router.put('/api/occurrences/:id/place', [DayChangesController, 'move'])
@@ -320,6 +339,23 @@ router
     router.post('/api/group-absences/:id/remove', [AbsencesController, 'removeGroup'])
   })
   .use(middleware.access('timetable.change'))
+
+router
+  .group(() => {
+    router.get('/api/occurrences/:id/note', [LessonNotesController, 'show'])
+    router.put('/api/occurrences/:id/note', [LessonNotesController, 'update'])
+  })
+  .use(middleware.access(['lesson.note', 'timetable.change']))
+
+router
+  .group(() => {
+    router.get('/api/bookings', [BookingsController, 'index'])
+    router.get('/api/bookings/free', [BookingsController, 'free'])
+    router.post('/api/bookings', [BookingsController, 'create'])
+    router.put('/api/bookings/:id/decision', [BookingsController, 'decide'])
+    router.delete('/api/bookings/:id', [BookingsController, 'remove'])
+  })
+  .use(middleware.access('room.book'))
 
 router
   .get('/api/roll-calls/today', [RollCallsController, 'today'])

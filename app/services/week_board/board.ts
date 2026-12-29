@@ -93,6 +93,8 @@ export default class WeekBoard {
       ...[...actors].flatMap((actor) => this.checkActor(actor, moves)),
       ...[...links].flatMap((link) => this.checkLink(link, moves)),
       ...ids.flatMap((id) => this.checkRooms(id, moves)),
+      ...ids.flatMap((id) => this.checkRecess(id, moves)),
+      ...ids.flatMap((id) => this.checkStart(id, moves)),
     ]
     return unique(found.filter(({ lessonIds }) => lessonIds.some((id) => wanted.has(id))))
   }
@@ -237,6 +239,20 @@ export default class WeekBoard {
     return (both ? [WEEKS[0]] : WEEKS).flatMap((week) =>
       rules.check(placed.filter(({ place }) => (place.weeks & week) !== 0))
     )
+  }
+
+  private checkRecess(id: string, moves: Moves): Issue[] {
+    const place = this.placeOf(id, moves)
+    const isFree = !this.data.rules.protectsRecess || this.lessons.get(id)!.canCrossRecess
+    if (isFree || !place || !this.grid.crossesRecess(place)) return []
+    return [{ code: 'recess', level: 'required', targetId: null, lessonIds: [id] }]
+  }
+
+  private checkStart(id: string, moves: Moves): Issue[] {
+    const place = this.placeOf(id, moves)
+    const { slotCount } = this.lessons.get(id)!
+    if (!place || !this.grid.hasForbiddenStart(place, slotCount)) return []
+    return [{ code: 'start', level: 'required', targetId: null, lessonIds: [id] }]
   }
 
   /**

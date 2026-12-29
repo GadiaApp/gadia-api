@@ -32,7 +32,11 @@ export function loosest(bounds: (number | null)[]): SoftLimit {
 /**
  * An exception takes the place of the value of the school, even when it lifts it.
  */
-function applying<Rule>(rules: Rule[], targetOf: (rule: Rule) => string | null, ids: string[]) {
+export function applying<Rule>(
+  rules: Rule[],
+  targetOf: (rule: Rule) => string | null,
+  ids: string[]
+) {
   const own = rules.filter((rule) => ids.includes(targetOf(rule) ?? ''))
   return own.length > 0 ? own : rules.filter((rule) => targetOf(rule) === null)
 }

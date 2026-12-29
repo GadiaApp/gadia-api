@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import db from '@adonisjs/lucid/services/db'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   ChangedMeanwhile,
   ReferenceNotFound,
@@ -7,7 +8,9 @@ import {
   TeacherRefused,
 } from '#exceptions/structure_exceptions'
 import { InvalidRule } from '#exceptions/timetable_exceptions'
+import DaySlot from '#models/day_slot'
 import Group from '#models/group'
+import Lesson from '#models/lesson'
 import LoadLimit, { type Audience, type LimitKind } from '#models/load_limit'
 import LunchRule from '#models/lunch_rule'
 import SchoolYear from '#models/school_year'
@@ -18,6 +21,7 @@ import Teaching from '#models/teaching'
 import Unavailability from '#models/unavailability'
 import type { WeekLetter } from '#models/week_kind'
 import { bulkInsert } from '#services/bulk_insert'
+import DayGrid from '#services/day_grid'
 import RulesCopy from '#services/rules_copy'
 import { lockOpenYear } from '#services/school_calendar'
 
@@ -83,8 +87,11 @@ export async function readRules(schoolYearId: string) {
   const gaps = await SubjectGap.query().where({ schoolYearId }).orderBy('id')
   const lunch = await LunchRule.query().where({ schoolYearId }).first()
   const travels = await SiteTravel.query().orderBy('id')
+  const longLessons = await listLongLessons(schoolYearId, db.connection())
   return {
     version: year.rulesVersion,
+    protectsRecess: year.protectsRecess,
+    longLessonCount: longLessons.length,
     unavailabilities: unavailabilities.map((hours) => ({
       teacherId: hours.teacherId,
       groupId: hours.groupId,
@@ -126,6 +133,19 @@ export async function readRules(schoolYearId: string) {
     },
     travels: travels.map(({ siteId, otherSiteId, minutes }) => ({ siteId, otherSiteId, minutes })),
   }
+}
+
+/**
+ * The lessons of the drafts that would have no place at all once the recesses are
+ * protected.
+ */
+async function listLongLessons(schoolYearId: string, client: QueryClientContract) {
+  const grid = new DayGrid(await DaySlot.query({ client }).where({ schoolYearId }))
+  const lessons = await Lesson.query({ client })
+    .where({ schoolYearId, canCrossRecess: false })
+    .where('slotCount', '>', 1)
+    .whereHas('timetable', (timetable) => timetable.where('state', 'draft'))
+  return lessons.filter(({ slotCount }) => !grid.fitsBetweenRecesses(slotCount))
 }
 
 const withId = <Values extends object>(values: Values) => ({ id: randomUUID(), ...values })
@@ -192,6 +212,19 @@ export default class TimetableRules {
       limits.map((values) => withId({ schoolYearId, audience, [column]: targetId, ...values }))
     )
     await bulkInsert(LoadLimit, rows, this.trx)
+  }
+
+  /**
+   * "exemptsLongLessons" lets the lessons that fit nowhere else cross a recess: the
+   * drafts would otherwise have no solution.
+   */
+  async protectRecess(protectsRecess: boolean, exemptsLongLessons: boolean) {
+    await this.year.merge({ protectsRecess }).save()
+    if (!exemptsLongLessons) return
+    const lessons = await listLongLessons(this.year.id, this.trx)
+    const ids = lessons.map(({ id }) => id)
+    await Lesson.query({ client: this.trx }).whereIn('id', ids).increment('version', 1)
+    await Lesson.query({ client: this.trx }).whereIn('id', ids).update({ canCrossRecess: true })
   }
 
   async replaceSubjects(limits: SubjectLimitInput[], gaps: GapInput[]) {

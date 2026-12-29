@@ -6,6 +6,7 @@ import Person from '#models/person'
 import Timetable from '#models/timetable'
 import type { Fingerprints, LeftOut } from '#services/solver/draft_problem'
 import type { Finding } from '#services/solver/findings'
+import type { RuleFamily } from '#services/solver/relaxing'
 import type { FoundPlaces } from '#services/solver/found_grid'
 import type { NameRow } from '#services/solver/solver_names'
 
@@ -104,6 +105,12 @@ export default class Calculation extends CalculationSchema {
 
   @jsonColumn()
   declare leftOut: LeftOut[]
+
+  /**
+   * Families of rules set aside for this calculation
+   */
+  @jsonColumn()
+  declare relaxed: RuleFamily[]
 
   @jsonColumn()
   declare places: FoundPlaces | null

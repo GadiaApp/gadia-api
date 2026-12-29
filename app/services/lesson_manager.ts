@@ -7,13 +7,18 @@ import {
   TeacherRefused,
 } from '#exceptions/structure_exceptions'
 import { LessonLocked, NotPlaced, TooManyLessons } from '#exceptions/timetable_exceptions'
+import Course from '#models/course'
 import Lesson, { type LessonWeeks } from '#models/lesson'
 import Teaching from '#models/teaching'
+import type Timetable from '#models/timetable'
 import { bulkInsert } from '#services/bulk_insert'
+import { activeOn } from '#services/calendar'
 import { dropAgreements } from '#services/conflict_agreements'
 import { MOST_LESSONS } from '#services/lesson_limit'
 import { NO_PLACE } from '#services/lesson_place'
+import { shareLessons } from '#services/shared_hours'
 import { lockRow } from '#services/structure_change'
+import { weeklyMinutesOf } from '#services/timetable_directory'
 import { lockDraft } from '#services/timetable_manager'
 
 export interface LessonPattern {
@@ -25,6 +30,9 @@ export interface LessonPattern {
   countedMinutes: number
   weeks: LessonWeeks
   roomTypeId?: string | null
+  canCrossRecess?: boolean
+  needsRoom?: boolean
+  isRoomPending?: boolean
 }
 
 interface LessonChange {
@@ -34,6 +42,9 @@ interface LessonChange {
   weeks?: LessonWeeks
   isLocked?: boolean
   roomTypeId?: string | null
+  canCrossRecess?: boolean
+  needsRoom?: boolean
+  isRoomPending?: boolean
 
   /**
    * Null to follow the course again
@@ -49,6 +60,23 @@ interface LessonChange {
 function chooseWeek({ weeks, placedWeek }: Lesson, next = weeks) {
   if (next !== 'either') return null
   return weeks === 'a' || weeks === 'b' ? weeks : placedWeek
+}
+
+/**
+ * Asking for a type of room is asking for a room, and the other way round.
+ */
+function chooseRoom({
+  roomTypeId,
+  needsRoom,
+  isRoomPending,
+}: Pick<LessonChange, 'roomTypeId' | 'needsRoom' | 'isRoomPending'>) {
+  if (roomTypeId || isRoomPending)
+    return { ...(roomTypeId !== undefined && { roomTypeId }), needsRoom: true }
+  if (needsRoom === false) return { roomTypeId: null, needsRoom, isRoomPending: false }
+  return {
+    ...(roomTypeId !== undefined && { roomTypeId }),
+    ...(needsRoom !== undefined && { needsRoom }),
+  }
 }
 
 /**
@@ -75,7 +103,8 @@ export default class LessonManager {
       patterns.flatMap(({ count, ...values }) =>
         Array.from({ length: count }, () => {
           const id = randomUUID()
-          return { id, originId: id, timetableId, schoolYearId, courseId, ...values }
+          const room = chooseRoom(values)
+          return { id, originId: id, timetableId, schoolYearId, courseId, ...values, ...room }
         })
       )
     )
@@ -85,7 +114,51 @@ export default class LessonManager {
       .count('* as total')
     if (Number(total) + rows.length > MOST_LESSONS) throw new TooManyLessons()
     await bulkInsert(Lesson, rows, this.trx)
+    await this.shareHours(timetable, courseIds, rows)
     return rows.length
+  }
+
+  /**
+   * Gives one teacher to each new lesson of the courses whose teachers share the hours.
+   */
+  private async shareHours(
+    timetable: Timetable,
+    courseIds: string[],
+    rows: (Pick<Lesson, 'id' | 'countedMinutes' | 'weeks'> & { courseId: string })[]
+  ) {
+    const { id: timetableId, startsOn } = timetable
+    const courses = await Course.query({ client: this.trx })
+      .whereIn('id', courseIds)
+      .where('sharesHours', true)
+      .preload('teachings', (teaching) => activeOn(teaching, startsOn).orderBy('id'))
+    const added = new Set(rows.map(({ id }) => id))
+    for (const { id: courseId, weeklyMinutes, teachings } of courses) {
+      if (teachings.length < 2) continue
+      const lessons = await Lesson.query({ client: this.trx })
+        .where({ timetableId, courseId })
+        .preload('teachers')
+      const given = new Map<string, number>()
+      for (const lesson of lessons.filter(({ hasOwnTeachers }) => hasOwnTeachers))
+        for (const { id } of lesson.teachers)
+          given.set(id, (given.get(id) ?? 0) + weeklyMinutesOf(lesson))
+      const total = lessons.reduce((sum, lesson) => sum + weeklyMinutesOf(lesson), 0)
+      const chosen = shareLessons(
+        lessons
+          .filter(({ id }) => added.has(id))
+          .map((lesson) => ({ id: lesson.id, minutes: weeklyMinutesOf(lesson) })),
+        teachings,
+        weeklyMinutes ?? total,
+        given
+      )
+      const links = [...chosen].map(([lessonId, teacherId]) => ({
+        lesson_id: lessonId,
+        teacher_id: teacherId,
+      }))
+      await this.trx.table('lesson_teachers').multiInsert(links)
+      await Lesson.query({ client: this.trx })
+        .whereIn('id', [...chosen.keys()])
+        .update({ hasOwnTeachers: true })
+    }
   }
 
   /**
@@ -104,7 +177,12 @@ export default class LessonManager {
     if (isUnplaced && lesson.isLocked && values.isLocked !== false) throw new LessonLocked()
     await dropAgreements([id], this.trx)
     if (isPlaced) lesson.placedWeek = chooseWeek(lesson, values.weeks)
-    lesson.merge({ ...values, ...(isUnplaced ? NO_PLACE : {}), version: version + 1 })
+    lesson.merge({
+      ...values,
+      ...chooseRoom(values),
+      ...(isUnplaced ? NO_PLACE : {}),
+      version: version + 1,
+    })
 
     if (teacherIds !== undefined) {
       await this.checkTeachers(lesson.courseId, teacherIds ?? [])

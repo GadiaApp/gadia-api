@@ -5,11 +5,11 @@ const KEEP = `
   insert into former_occurrences (
     occurrence_id, school_year_id, subject_id, planned_on, planned_start_minute,
     planned_end_minute, held_on, start_minute, end_minute, is_cancelled, is_moved,
-    has_own_teachers, has_own_rooms, teacher_ids, replaced_teacher_ids, group_ids, room_ids,
+    has_own_teachers, has_own_rooms, is_extra, is_room_pending, title, teacher_ids, replaced_teacher_ids, group_ids, room_ids,
     shown_at)
   select o.id, o.school_year_id, o.subject_id, o.planned_on, o.planned_start_minute,
     o.planned_end_minute, o.held_on, o.start_minute, o.end_minute, o.is_cancelled, o.is_moved,
-    o.has_own_teachers, o.has_own_rooms,
+    o.has_own_teachers, o.has_own_rooms, o.is_extra, o.is_room_pending, o.title,
     array(select teacher_id from occurrence_teachers t where t.occurrence_id = o.id),
     array(select teacher_id from occurrence_replaced_teachers r where r.occurrence_id = o.id),
     array(select group_id from occurrence_groups g where g.occurrence_id = o.id),

@@ -20,13 +20,8 @@ import Timetable from '#models/timetable'
 import { dayBefore, today } from '#services/calendar'
 import { nextMorning } from '#services/disconnection'
 import { findClashes } from '#services/occurrences/clashes'
-import { loadCalendar } from '#services/occurrences/load'
-import {
-  isChanged,
-  type OccurrencePlan,
-  type PlannedOccurrence,
-  type StoredOccurrence,
-} from '#services/occurrences/plan'
+import { type ExtraOccurrence, loadCalendar, loadExtras } from '#services/occurrences/load'
+import { isChanged, type OccurrencePlan, type StoredOccurrence } from '#services/occurrences/plan'
 import { loadSharing } from '#services/occurrences/sharing'
 import { preparePlan } from '#services/occurrences/sync'
 import { writePlan } from '#services/occurrences/write'
@@ -52,9 +47,14 @@ const describeAgreement = (one: ConflictAgreement): Conflict => ({
   lessonIds: [one.lessonId, one.otherLessonId],
 })
 
-const describeChange = (one: StoredOccurrence) => ({
+const describeChange = (one: StoredOccurrence | ExtraOccurrence) => ({
   occurrenceId: one.id,
   courseId: one.courseId,
+
+  /**
+   * Only an extra lesson has a name of its own: it has no course
+   */
+  title: 'name' in one ? one.name : null,
   heldOn: one.heldOn,
   startMinute: one.startMinute,
   endMinute: one.endMinute,
@@ -94,9 +94,13 @@ const listKept = ({ upcoming }: OccurrencePlan) =>
  * Tells which changes made by hand no longer fit with the other lessons of their
  * day.
  */
-async function findTroubles(plan: OccurrencePlan, client: QueryClientContract) {
-  const { upcoming } = plan
-  const changed = listKept(plan).filter(({ isCancelled }) => !isCancelled)
+async function findTroubles(
+  plan: OccurrencePlan,
+  extras: ExtraOccurrence[],
+  client: QueryClientContract
+) {
+  const upcoming = [...plan.upcoming, ...extras]
+  const changed = [...listKept(plan).filter(({ isCancelled }) => !isCancelled), ...extras]
   if (changed.length === 0) return []
   const days = new Set(changed.map(({ heldOn }) => heldOn))
   const others = upcoming.filter(({ heldOn }) => days.has(heldOn))
@@ -105,7 +109,7 @@ async function findTroubles(plan: OccurrencePlan, client: QueryClientContract) {
     client
   )
   return changed.flatMap((one) => {
-    const codes = others.flatMap((other: PlannedOccurrence) =>
+    const codes = others.flatMap((other) =>
       other === one ? [] : findClashes(one, other, sharesPupils)
     )
     return codes.length > 0 ? [{ ...describeChange(one), codes: [...new Set(codes)] }] : []
@@ -191,7 +195,11 @@ async function prepare(timetable: Timetable, client: QueryClientContract) {
       .map((issue) => ({ ...issue, agreement: accepted.get(keyOf(issue)) ?? null })),
     keptChanges: listKept(plan).map(describeChange),
     lostChanges: plan.lost.map(describeChange),
-    troubledChanges: await findTroubles(plan, client),
+    troubledChanges: await findTroubles(
+      plan,
+      await loadExtras(timetable.schoolYearId, today(), client),
+      client
+    ),
   }
   const seen = [report, await describeSources(timetable, client)]
   const digest = createHash('sha256').update(JSON.stringify(seen)).digest('hex')

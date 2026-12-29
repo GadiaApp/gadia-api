@@ -20,6 +20,7 @@ export interface TypicalLesson {
   startMinute: number
   endMinute: number
   week: WeekLetter | null
+  isRoomPending: boolean
   groupIds: string[]
   roomIds: string[]
   teachersOn: (day: string) => string[]
@@ -54,6 +55,16 @@ export interface PlannedOccurrence {
   hasOwnTeachers: boolean
   hasOwnGroups: boolean
   hasOwnRooms: boolean
+
+  /**
+   * The room is kept, but nobody is told which one yet
+   */
+  isRoomPending: boolean
+
+  /**
+   * The lesson that has its pupils instead
+   */
+  replacedById: string | null
   teacherIds: string[]
 
   /**
@@ -76,6 +87,14 @@ export interface StoredOccurrence extends PlannedOccurrence {
   id: string
   version: number
 }
+
+/**
+ * Any lesson that takes place: an extra one has no timetable
+ */
+export type HeldOccurrence = Omit<StoredOccurrence, 'timetableId' | 'lessonId' | 'courseId'> &
+  Pick<Nullable<StoredOccurrence>, 'timetableId' | 'lessonId' | 'courseId'> & { isExtra: boolean }
+
+type Nullable<Row> = { [Name in keyof Row]: Row[Name] | null }
 
 export interface OccurrencePlan {
   created: PlannedOccurrence[]
@@ -105,8 +124,12 @@ export const hasBegun = (
   now: SchoolTime
 ) => heldOn < now.day || (heldOn === now.day && startMinute <= now.minute)
 
-export const isChanged = (one: PlannedOccurrence) =>
-  one.isCancelled || one.isMoved || one.hasOwnTeachers || one.hasOwnGroups || one.hasOwnRooms
+export const isChanged = (
+  one: Pick<
+    PlannedOccurrence,
+    'isCancelled' | 'isMoved' | 'hasOwnTeachers' | 'hasOwnGroups' | 'hasOwnRooms'
+  >
+) => one.isCancelled || one.isMoved || one.hasOwnTeachers || one.hasOwnGroups || one.hasOwnRooms
 
 /**
  * Lists the lessons of the typical weeks between their days, without the closed
@@ -143,6 +166,7 @@ export function listPlanned(
           hasOwnTeachers: false,
           hasOwnGroups: false,
           hasOwnRooms: false,
+          replacedById: null,
           teacherIds: teachersOn(day),
           replacedTeacherIds: [],
           teachersOn,
@@ -179,6 +203,8 @@ function mergeChanges(
     replacedTeacherIds: stored.replacedTeacherIds,
     groupIds: hasOwnGroups ? stored.groupIds : planned.groupIds,
     roomIds: hasOwnRooms ? stored.roomIds : planned.roomIds,
+    isRoomPending: hasOwnRooms ? stored.isRoomPending : planned.isRoomPending,
+    replacedById: stored.replacedById,
   }
 }
 
@@ -198,6 +224,8 @@ const NAMES = [
   'hasOwnTeachers',
   'hasOwnGroups',
   'hasOwnRooms',
+  'isRoomPending',
+  'replacedById',
 ] as const
 
 const isSameSet = (one: string[], other: string[]) =>
@@ -210,6 +238,14 @@ const isSame = (one: PlannedOccurrence, other: PlannedOccurrence) =>
   isSameSet(one.roomIds, other.roomIds)
 
 /**
+ * The pupils of a lesson who were sent to one that no longer takes place have their own again.
+ */
+const giveBack = (one: StoredOccurrence, lostIds: Set<string>): StoredOccurrence =>
+  one.replacedById !== null && lostIds.has(one.replacedById)
+    ? { ...one, isCancelled: false, replacedById: null }
+    : one
+
+/**
  * Compares what the timetables expect with what is stored, and tells what to
  * write. A row keeps its identifier for as long as its lesson takes place on the
  * same day.
@@ -220,6 +256,7 @@ export function planOccurrences(
   now: SchoolTime
 ): OccurrencePlan {
   const left = new Map(planned.map((one) => [keyOf(one), one]))
+  const kept: { merged: StoredOccurrence; former: StoredOccurrence }[] = []
   const plan: OccurrencePlan = { created: [], updated: [], removed: [], lost: [], upcoming: [] }
   for (const former of stored) {
     const key = keyOf(former)
@@ -241,8 +278,13 @@ export function planOccurrences(
     const merged = isKept
       ? mergeChanges(next, former)
       : { ...next, id: former.id, version: former.version }
-    plan.upcoming.push(merged)
-    if (!isSame(merged, former)) plan.updated.push(merged)
+    kept.push({ merged, former })
+  }
+  const lostIds = new Set(plan.lost.map(({ id }) => id))
+  for (const { merged, former } of kept) {
+    const known = giveBack(merged, lostIds)
+    plan.upcoming.push(known)
+    if (!isSame(known, former)) plan.updated.push(known)
   }
   plan.created = [...left.values()].filter((one) => !hasBegun(one, now))
   plan.upcoming.push(...plan.created)

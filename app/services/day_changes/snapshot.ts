@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import Booking from '#models/booking'
 import DaySlot from '#models/day_slot'
 import GroupAbsence from '#models/group_absence'
 import SchoolYear from '#models/school_year'
@@ -10,7 +11,7 @@ import { covers, type Moment } from '#services/day_changes/period'
 import { groupBy } from '#services/group_by'
 import { findClashes, type SharesPupils } from '#services/occurrences/clashes'
 import { loadCalendar, loadHeld } from '#services/occurrences/load'
-import type { Calendar, StoredOccurrence } from '#services/occurrences/plan'
+import type { Calendar, HeldOccurrence } from '#services/occurrences/plan'
 import { loadSharing } from '#services/occurrences/sharing'
 
 export const DAY_CLASHES = [
@@ -38,9 +39,10 @@ export interface Days {
 }
 
 interface Source {
-  lessons: StoredOccurrence[]
+  lessons: HeldOccurrence[]
   teacherAbsences: TeacherAbsence[]
   groupAbsences: GroupAbsence[]
+  bookings: Booking[]
   unavailabilities: Unavailability[]
   calendar: Calendar
   year: SchoolYear
@@ -56,7 +58,7 @@ const readDay = (day: string) => DateTime.fromISO(day, { zone: 'utc' })
  * never offers what is then refused. It says what is free, and chooses nothing.
  */
 export default class DaySnapshot {
-  private byDay: (day: string) => StoredOccurrence[]
+  private byDay: (day: string) => HeldOccurrence[]
 
   constructor(private source: Source) {
     this.byDay = groupBy(source.lessons, ({ heldOn }) => heldOn)
@@ -78,6 +80,11 @@ export default class DaySnapshot {
     const known = [...lessons.flatMap((one) => one.groupIds), ...groupIds]
     return new DaySnapshot({
       lessons,
+      bookings: await Booking.query({ client })
+        .whereNotNull('roomId')
+        .where('state', 'accepted')
+        .where('startsOn', '<=', to)
+        .where('endsOn', '>=', from),
       groupAbsences,
       teacherAbsences: await TeacherAbsence.query({ client })
         .where('startsOn', '<=', to)
@@ -113,6 +120,7 @@ export default class DaySnapshot {
     return (
       this.isAway(targetId, moment) ||
       this.isUnavailable(targetId, moment) ||
+      this.isBooked(targetId, moment) ||
       groupAbsences.some(
         (one) => covers(one, moment) && sharesPupils([one.groupId], [targetId], moment.heldOn)
       )
@@ -148,12 +156,20 @@ export default class DaySnapshot {
   }
 
   /**
+   * Tells whether a room is closed, or kept for something else than a lesson
+   */
+  isBooked(roomId: string, moment: Moment) {
+    return this.source.bookings.some((one) => one.roomId === roomId && covers(one, moment))
+  }
+
+  /**
    * Tells who or what is taken when a lesson comes back. Two lessons that nobody
    * has touched were published together: their conflict, if any, was accepted then.
    */
   checkReturn(candidate: Candidate, id: string, isUsual = true): DayClash[] {
     const untouched = this.lessonsOn(candidate.heldOn).filter(
-      (one) => !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
+      (one) =>
+        !one.isExtra && !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
     )
     const ignored = isUsual ? untouched.map((one) => one.id) : []
     return this.check(candidate, [id, ...ignored]).filter((code) => code.endsWith('_busy'))
@@ -174,7 +190,8 @@ export default class DaySnapshot {
     )
     if (teacherIds.some((id) => this.isAway(id, candidate) || this.isUnavailable(id, candidate)))
       found.add('teacher_away')
-    if (roomIds.some((id) => this.isUnavailable(id, candidate))) found.add('room_busy')
+    if (roomIds.some((id) => this.isUnavailable(id, candidate) || this.isBooked(id, candidate)))
+      found.add('room_busy')
     const isOut = groupAbsences.some(
       (one) => covers(one, candidate) && sharesPupils([one.groupId], groupIds, heldOn)
     )
@@ -185,7 +202,7 @@ export default class DaySnapshot {
   /**
    * Hours when somebody never works, or when a room is never free
    */
-  private isUnavailable(targetId: string, { heldOn, startMinute, endMinute }: Moment) {
+  isUnavailable(targetId: string, { heldOn, startMinute, endMinute }: Moment) {
     const { unavailabilities, calendar } = this.source
     const date = readDay(heldOn)
     const letter = calendar.letters.get(date.startOf('week').toISODate()!)

@@ -5,6 +5,7 @@ import type Timetable from '#models/timetable'
 import WeekKind from '#models/week_kind'
 import type {
   Calendar,
+  HeldOccurrence,
   SchoolTime,
   StoredOccurrence,
   TypicalLesson,
@@ -71,6 +72,7 @@ function describe(lesson: Lesson): TypicalLesson {
     startMinute: lesson.startMinute!,
     endMinute: lesson.endMinute!,
     week: lesson.placedWeek ?? (weeks === 'a' || weeks === 'b' ? weeks : null),
+    isRoomPending: lesson.isRoomPending,
     groupIds: groups.map(({ id }) => id),
     roomIds: lesson.rooms.map(({ id }) => id),
     teachersOn: (day) => [
@@ -92,7 +94,8 @@ const COLUMNS = `
     o.start_minute as "startMinute", o.end_minute as "endMinute",
     o.is_cancelled as "isCancelled", o.is_moved as "isMoved",
     o.has_own_teachers as "hasOwnTeachers", o.has_own_groups as "hasOwnGroups",
-    o.has_own_rooms as "hasOwnRooms",
+    o.has_own_rooms as "hasOwnRooms", o.is_room_pending as "isRoomPending",
+    o.replaced_by_id as "replacedById", o.is_extra as "isExtra",
     array(select teacher_id::text from occurrence_teachers t where t.occurrence_id = o.id) as "teacherIds",
     array(select teacher_id::text from occurrence_replaced_teachers t
       where t.occurrence_id = o.id) as "replacedTeacherIds",
@@ -101,13 +104,14 @@ const COLUMNS = `
   from occurrences o`
 
 const STORED = `${COLUMNS}
-  where o.school_year_id = :year and (o.held_on >= :day or o.planned_on >= :day)
+  where o.school_year_id = :year and not o.is_extra
+    and (o.held_on >= :day or o.planned_on >= :day)
     and (:every or o.course_id = any(:courses))
   order by o.id`
 
 /**
  * Reads the real lessons of a year from today, and those that were moved from
- * or to a day to come.
+ * or to a day to come. The extra ones follow no timetable: they are left out.
  */
 export async function loadStored(
   schoolYearId: string,
@@ -125,6 +129,32 @@ export async function loadStored(
   return rows
 }
 
+export interface ExtraOccurrence extends HeldOccurrence {
+  /**
+   * Its title, or its subject
+   */
+  name: string
+}
+
+const EXTRAS = `
+  select e.*, coalesce(x.title, s.name) as name
+  from (${COLUMNS}
+    where o.school_year_id = :year and o.is_extra and not o.is_cancelled and o.held_on >= :day) e
+    join occurrences x on x.id = e.id join subjects s on s.id = x.subject_id
+  order by e."heldOn", e."startMinute", e.id`
+
+/**
+ * Reads the extra lessons from a day: no timetable has them.
+ */
+export async function loadExtras(
+  schoolYearId: string,
+  day: string,
+  client: QueryClientContract
+): Promise<ExtraOccurrence[]> {
+  const { rows } = await client.rawQuery(EXTRAS, { year: schoolYearId, day })
+  return rows
+}
+
 const HELD = `${COLUMNS}
   where o.school_year_id = :year and o.held_on between :from and :to and not o.is_cancelled
   order by o.held_on, o.start_minute, o.id`
@@ -136,7 +166,7 @@ export async function loadHeld(
   schoolYearId: string,
   { from, to }: { from: string; to: string },
   client: QueryClientContract
-): Promise<StoredOccurrence[]> {
+): Promise<HeldOccurrence[]> {
   const { rows } = await client.rawQuery(HELD, { year: schoolYearId, from, to })
   return rows
 }
