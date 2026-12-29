@@ -32,6 +32,7 @@ export interface LessonPattern {
   roomTypeId?: string | null
   canCrossRecess?: boolean
   needsRoom?: boolean
+  isRoomPending?: boolean
 }
 
 interface LessonChange {
@@ -43,6 +44,7 @@ interface LessonChange {
   roomTypeId?: string | null
   canCrossRecess?: boolean
   needsRoom?: boolean
+  isRoomPending?: boolean
 
   /**
    * Null to follow the course again
@@ -63,9 +65,14 @@ function chooseWeek({ weeks, placedWeek }: Lesson, next = weeks) {
 /**
  * Asking for a type of room is asking for a room, and the other way round.
  */
-function chooseRoom({ roomTypeId, needsRoom }: Pick<LessonChange, 'roomTypeId' | 'needsRoom'>) {
-  if (roomTypeId) return { roomTypeId, needsRoom: true }
-  if (needsRoom === false) return { roomTypeId: null, needsRoom }
+function chooseRoom({
+  roomTypeId,
+  needsRoom,
+  isRoomPending,
+}: Pick<LessonChange, 'roomTypeId' | 'needsRoom' | 'isRoomPending'>) {
+  if (roomTypeId || isRoomPending)
+    return { ...(roomTypeId !== undefined && { roomTypeId }), needsRoom: true }
+  if (needsRoom === false) return { roomTypeId: null, needsRoom, isRoomPending: false }
   return {
     ...(roomTypeId !== undefined && { roomTypeId }),
     ...(needsRoom !== undefined && { needsRoom }),

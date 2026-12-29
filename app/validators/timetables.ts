@@ -78,6 +78,7 @@ export const newLessonsValidator = vine.create({
         roomTypeId: id().nullable().optional(),
         canCrossRecess: flag().optional(),
         needsRoom: flag().optional(),
+        isRoomPending: flag().optional(),
       })
     )
     .minLength(1)
@@ -95,6 +96,7 @@ export const lessonChangeValidator = vine.create({
   roomTypeId: id().nullable().optional(),
   canCrossRecess: flag().optional(),
   needsRoom: flag().optional(),
+  isRoomPending: flag().optional(),
   teacherIds: vine.array(id()).distinct().maxLength(20).nullable().optional(),
   groupIds: vine.array(id()).distinct().minLength(1).maxLength(50).nullable().optional(),
   roomIds: vine.array(id()).distinct().maxLength(20).optional(),

@@ -45,6 +45,8 @@ const describeRow = (
   has_own_teachers: one.hasOwnTeachers,
   has_own_groups: one.hasOwnGroups,
   has_own_rooms: one.hasOwnRooms,
+  is_room_pending: one.isRoomPending,
+  replaced_by_id: one.replacedById,
   version: one.version,
   shown_at: shownAt?.toJSDate() ?? null,
   created_at: now,
@@ -100,12 +102,26 @@ export async function writePlan(
       .map(({ occurrenceId, id }) => ({ occurrence_id: occurrenceId, [column]: id, ...year }))
     for (const part of inParts(rows)) await trx.table(table).multiInsert(part)
   }
+  await freeReplaced(lost, trx)
   await followOutings(
     [...fresh, ...next].map(({ id }) => id),
     lost.map(({ id }) => id),
     trx
   )
   if (isUrgent) await showWholeYear(schoolYearId, trx)
+}
+
+/**
+ * The pupils of a lesson that somebody added to one that no longer takes place have their own
+ * lesson again, unless it has gone too.
+ */
+async function freeReplaced(lost: StoredOccurrence[], trx: TransactionClientContract) {
+  const ids = lost.map(({ id }) => id)
+  await trx
+    .from('occurrences')
+    .whereRaw('replaced_by_id = any(?)', [ids])
+    .whereRaw('not id = any(?)', [ids])
+    .update({ is_cancelled: false, replaced_by_id: null })
 }
 
 /**

@@ -68,15 +68,17 @@ export async function publishDay(client: ApiClient) {
     return codeOf(browser, method, `/api/occurrences/${id}/${path}`, body)
   }
   const readDay = (day = MONDAY) => dataOf(school.browser, 'GET', `/api/days/${day}`)
-  const declare = (teacherId: string, values: object = {}) =>
-    dataOf(school.browser, 'POST', '/api/teacher-absences', {
-      teacherId,
+  const declare = async (teacherId: string, values: object = {}) => {
+    const { ids } = await dataOf(school.browser, 'POST', '/api/teacher-absences', {
+      teacherIds: [teacherId],
       startsOn: MONDAY,
       startMinute: 480,
       endsOn: MONDAY,
       endMinute: 1020,
       ...values,
     })
+    return { id: ids[0] as string }
+  }
   const declareOuting = () =>
     dataOf(school.browser, 'POST', '/api/group-absences', {
       groupId: classB.id,

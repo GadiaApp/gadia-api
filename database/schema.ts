@@ -270,6 +270,43 @@ export class AttendanceSchema extends UuidModel {
   declare version: number
 }
 
+export class BookingSchema extends UuidModel {
+  static $columns = ['askedBy', 'createdAt', 'decidedAt', 'decidedBy', 'endMinute', 'endsOn', 'equipmentId', 'id', 'kind', 'roomId', 'startMinute', 'startsOn', 'state', 'title', 'updatedAt', 'version'] as const
+  $columns = BookingSchema.$columns
+  @column()
+  declare askedBy: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare decidedAt: DateTime | null
+  @column()
+  declare decidedBy: string | null
+  @column()
+  declare endMinute: number
+  @dayColumn()
+  declare endsOn: string
+  @column()
+  declare equipmentId: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare roomId: string | null
+  @column()
+  declare startMinute: number
+  @dayColumn()
+  declare startsOn: string
+  @column()
+  declare state: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
 export class CalculationSchema extends UuidModel {
   static $columns = ['authorId', 'bests', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'relaxed', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
   $columns = CalculationSchema.$columns
@@ -681,6 +718,21 @@ export class EnrolmentSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class EquipmentSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'isActive', 'name', 'updatedAt'] as const
+  $columns = EquipmentSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ExemptionSchema extends UuidModel {
   static $columns = ['authorId', 'createdAt', 'endsOn', 'id', 'mustAttend', 'pupilId', 'startsOn', 'subjectId', 'updatedAt'] as const
   $columns = ExemptionSchema.$columns
@@ -705,7 +757,7 @@ export class ExemptionSchema extends UuidModel {
 }
 
 export class FormerOccurrenceSchema extends BaseModel {
-  static $columns = ['endMinute', 'groupIds', 'hasOwnRooms', 'hasOwnTeachers', 'heldOn', 'isCancelled', 'isMoved', 'occurrenceId', 'plannedEndMinute', 'plannedOn', 'plannedStartMinute', 'replacedTeacherIds', 'roomIds', 'schoolYearId', 'shownAt', 'startMinute', 'subjectId', 'teacherIds'] as const
+  static $columns = ['endMinute', 'groupIds', 'hasOwnRooms', 'hasOwnTeachers', 'heldOn', 'isCancelled', 'isExtra', 'isMoved', 'isRoomPending', 'occurrenceId', 'plannedEndMinute', 'plannedOn', 'plannedStartMinute', 'replacedTeacherIds', 'roomIds', 'schoolYearId', 'shownAt', 'startMinute', 'subjectId', 'teacherIds', 'title'] as const
   $columns = FormerOccurrenceSchema.$columns
   @column()
   declare endMinute: number
@@ -720,7 +772,11 @@ export class FormerOccurrenceSchema extends BaseModel {
   @column()
   declare isCancelled: boolean
   @column()
+  declare isExtra: boolean
+  @column()
   declare isMoved: boolean
+  @column()
+  declare isRoomPending: boolean
   @column({ isPrimary: true })
   declare occurrenceId: string
   @column()
@@ -743,6 +799,8 @@ export class FormerOccurrenceSchema extends BaseModel {
   declare subjectId: string
   @column()
   declare teacherIds: any
+  @column()
+  declare title: string | null
 }
 
 export class GroupAbsenceSchema extends UuidModel {
@@ -979,7 +1037,7 @@ export class LessonLinkSchema extends UuidModel {
 }
 
 export class LessonSchema extends UuidModel {
-  static $columns = ['canCrossRecess', 'countedMinutes', 'courseId', 'createdAt', 'endMinute', 'hasOwnGroups', 'hasOwnTeachers', 'id', 'isLocked', 'needsRoom', 'originId', 'placedWeek', 'roomTypeId', 'schoolYearId', 'slotCount', 'startMinute', 'timetableId', 'updatedAt', 'version', 'weekday', 'weeks'] as const
+  static $columns = ['canCrossRecess', 'countedMinutes', 'courseId', 'createdAt', 'endMinute', 'hasOwnGroups', 'hasOwnTeachers', 'id', 'isLocked', 'isRoomPending', 'needsRoom', 'originId', 'placedWeek', 'roomTypeId', 'schoolYearId', 'slotCount', 'startMinute', 'timetableId', 'updatedAt', 'version', 'weekday', 'weeks'] as const
   $columns = LessonSchema.$columns
   @column()
   declare canCrossRecess: boolean
@@ -999,6 +1057,8 @@ export class LessonSchema extends UuidModel {
   declare id: string
   @column()
   declare isLocked: boolean
+  @column()
+  declare isRoomPending: boolean
   @column()
   declare needsRoom: boolean
   @column()
@@ -1157,7 +1217,7 @@ export class MfaMethodSchema extends UuidModel {
 }
 
 export class OccurrenceSchema extends UuidModel {
-  static $columns = ['changedAt', 'changedBy', 'countedMinutes', 'courseId', 'createdAt', 'endMinute', 'groupAbsenceId', 'hasOwnGroups', 'hasOwnRooms', 'hasOwnTeachers', 'heldOn', 'id', 'isCancelled', 'isMoved', 'lessonId', 'originId', 'plannedEndMinute', 'plannedOn', 'plannedStartMinute', 'schoolYearId', 'shownAt', 'startMinute', 'subjectId', 'timetableId', 'updatedAt', 'version'] as const
+  static $columns = ['changedAt', 'changedBy', 'countedMinutes', 'courseId', 'createdAt', 'endMinute', 'groupAbsenceId', 'hasOwnGroups', 'hasOwnRooms', 'hasOwnTeachers', 'heldOn', 'id', 'isCancelled', 'isExtra', 'isMoved', 'isRoomPending', 'lessonId', 'note', 'originId', 'plannedEndMinute', 'plannedOn', 'plannedStartMinute', 'replacedById', 'schoolYearId', 'shownAt', 'startMinute', 'subjectId', 'timetableId', 'title', 'updatedAt', 'version'] as const
   $columns = OccurrenceSchema.$columns
   @column.dateTime()
   declare changedAt: DateTime | null
@@ -1166,7 +1226,7 @@ export class OccurrenceSchema extends UuidModel {
   @column()
   declare countedMinutes: number
   @column()
-  declare courseId: string
+  declare courseId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -1186,9 +1246,15 @@ export class OccurrenceSchema extends UuidModel {
   @column()
   declare isCancelled: boolean
   @column()
+  declare isExtra: boolean
+  @column()
   declare isMoved: boolean
   @column()
-  declare lessonId: string
+  declare isRoomPending: boolean
+  @column()
+  declare lessonId: string | null
+  @column()
+  declare note: string | null
   @column()
   declare originId: string
   @column()
@@ -1198,6 +1264,8 @@ export class OccurrenceSchema extends UuidModel {
   @column()
   declare plannedStartMinute: number
   @column()
+  declare replacedById: string | null
+  @column()
   declare schoolYearId: string
   @column.dateTime()
   declare shownAt: DateTime | null
@@ -1206,7 +1274,9 @@ export class OccurrenceSchema extends UuidModel {
   @column()
   declare subjectId: string
   @column()
-  declare timetableId: string
+  declare timetableId: string | null
+  @column()
+  declare title: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()
@@ -1598,7 +1668,7 @@ export class SubjectSchema extends UuidModel {
 }
 
 export class TeacherAbsenceSchema extends UuidModel {
-  static $columns = ['createdAt', 'declaredBy', 'endMinute', 'endsOn', 'id', 'sealedReason', 'startMinute', 'startsOn', 'teacherId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'declaredBy', 'endMinute', 'endsOn', 'id', 'kind', 'sealedReason', 'startMinute', 'startsOn', 'teacherId', 'title', 'updatedAt'] as const
   $columns = TeacherAbsenceSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1611,6 +1681,8 @@ export class TeacherAbsenceSchema extends UuidModel {
   @column({ isPrimary: true })
   declare id: string
   @column()
+  declare kind: string
+  @column()
   declare sealedReason: Buffer | null
   @column()
   declare startMinute: number
@@ -1618,6 +1690,8 @@ export class TeacherAbsenceSchema extends UuidModel {
   declare startsOn: string
   @column()
   declare teacherId: string
+  @column()
+  declare title: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

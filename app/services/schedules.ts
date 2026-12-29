@@ -137,7 +137,30 @@ export function describeLesson(one: Occurrence) {
       .sort(byLabel),
     teachers: one.teachers.map(describeName).sort(byName),
     replacedTeachers: one.replacedTeachers.map(describeName).sort(byName),
-    rooms: one.rooms.map((room) => ({ id: room.id, name: room.name })).sort(byLabel),
+    rooms: one.isRoomPending
+      ? []
+      : one.rooms.map((room) => ({ id: room.id, name: room.name })).sort(byLabel),
+
+    /**
+     * A room is kept for the lesson, or will be: nobody is told which one yet
+     */
+    isRoomPending: one.isRoomPending,
+
+    /**
+     * Added by hand, outside any timetable
+     */
+    isExtra: one.isExtra,
+    title: one.title,
+
+    /**
+     * What the pupils have to know or to bring
+     */
+    note: one.note,
+
+    /**
+     * Another lesson has its pupils
+     */
+    isReplaced: one.replacedById !== null,
 
     /**
      * The lesson goes on for others while this class is out
@@ -251,6 +274,25 @@ async function readFrame(owner: ScheduleOwner, { from, to }: Days) {
 }
 
 /**
+ * What a teacher is asked for elsewhere. An absence never shows here.
+ */
+async function listDuties(teacherId: string, { from, to }: Days) {
+  const duties = await TeacherAbsence.query()
+    .where({ teacherId, kind: 'duty' })
+    .where('startsOn', '<=', to)
+    .where('endsOn', '>=', from)
+    .orderBy('startsOn')
+    .orderBy('startMinute')
+  return duties.map(({ title, startsOn, startMinute, endsOn, endMinute }) => ({
+    title: title!,
+    startsOn,
+    startMinute,
+    endsOn,
+    endMinute,
+  }))
+}
+
+/**
  * Reads the published lessons between two days, both included. A draft never
  * shows here: it has no real lesson.
  */
@@ -275,6 +317,7 @@ export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
       endsOn,
     })),
     lessons,
+    duties: owner.kind === 'teacher' ? await listDuties(owner.id, { from, to }) : [],
     next: await findNext(owner, to),
   }
 }
@@ -282,6 +325,7 @@ export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
 const isChanged = (one: ShownLesson) =>
   one.isCancelled ||
   one.isAway ||
+  one.isExtra ||
   one.planned !== null ||
   one.hasOtherRooms ||
   one.replacedTeachers.length > 0
@@ -444,7 +488,10 @@ export type RealLesson = ReturnType<typeof describeReal>
  */
 export async function readRealLessons(day: string, roomIds?: string[]): Promise<RealLesson[]> {
   const query = Occurrence.query().where('heldOn', day)
-  if (roomIds) query.whereHas('rooms', (room) => room.whereIn('rooms.id', roomIds))
+  if (roomIds)
+    query
+      .where('isRoomPending', false)
+      .whereHas('rooms', (room) => room.whereIn('rooms.id', roomIds))
   const lessons = await withDetails(query)
   return lessons.map(describeReal)
 }
@@ -459,6 +506,7 @@ export async function readDecidedChanges(day: string): Promise<RealLesson[]> {
       .where((held) => held.where('heldOn', day).orWhere('plannedOn', day))
       .where((changed) => {
         changed.where('isCancelled', true).orWhere('isMoved', true).orWhere('hasOwnRooms', true)
+        changed.orWhere('isExtra', true)
         changed.orWhereHas('replacedTeachers', (teacher) => teacher)
       })
   )

@@ -58,3 +58,27 @@ export class AbsenceTooLong extends Exception {
   static code = 'E_ABSENCE_PERIOD'
   static message = 'This absence ends before it starts, or lasts too long'
 }
+
+export class BookingNotFound extends Exception {
+  static status = 404
+  static code = 'E_BOOKING_NOT_FOUND'
+  static message = 'This booking does not exist, or is out of reach'
+}
+
+/**
+ * A lesson, another booking or a closure already has the room
+ */
+export class BookingClash extends Exception {
+  static status = 409
+  static code = 'E_BOOKING_CLASH'
+  static message = 'This room or equipment is already taken at this time'
+}
+
+/**
+ * A booking fits in one day, and is not over yet
+ */
+export class BookingTooLong extends Exception {
+  static status = 422
+  static code = 'E_BOOKING_PERIOD'
+  static message = 'This period is already over, or lasts too long'
+}

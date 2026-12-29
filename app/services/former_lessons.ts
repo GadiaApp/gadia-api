@@ -79,9 +79,14 @@ export async function readFormer({ id }: { id: string }, keep: (query: Former) =
         teachers: namesOf(row.teacherIds),
         replacedTeachers: namesOf(row.replacedTeacherIds),
         rooms: rooms
-          .filter((room) => row.roomIds.includes(room.id))
+          .filter((room) => !row.isRoomPending && row.roomIds.includes(room.id))
           .map((room) => ({ id: room.id, name: room.name }))
           .sort(byLabel),
+        isRoomPending: row.isRoomPending,
+        isExtra: row.isExtra,
+        title: row.title,
+        note: null,
+        isReplaced: false,
         isAway: false,
       },
     ]

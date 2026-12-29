@@ -21,6 +21,7 @@ import { schoolTime } from '#services/calendar'
 import FamilyService from '#services/family_service'
 import { groupBy } from '#services/group_by'
 import { byName, describeName } from '#services/names'
+import { isExpected } from '#services/occurrences/expected'
 import type { Rights } from '#services/rights_service'
 
 /**
@@ -46,9 +47,7 @@ const LESSONS = `
   where not o.is_cancelled
     and not ${isExempted('e.pupil_id')}
     and (a.state is not null or not ${isGroupOut('e.pupil_id', 'o')})
-    and exists (select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
-      where cg.course_id = o.course_id and ce.pupil_id = e.pupil_id and ce.starts_on <= o.held_on
-        and (ce.ends_on is null or ce.ends_on >= o.held_on))`
+    and ${isExpected('e.pupil_id')}`
 
 export type DatedHalfDay = HalfDay & { date: string }
 

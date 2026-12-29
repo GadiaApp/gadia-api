@@ -19,6 +19,11 @@ const read = (browser: TestBrowser, { id }: { id: string }) =>
 const refusalOf = (browser: TestBrowser, id: string) =>
   codeOf(browser, 'GET', `/api/occurrences/${id}`)
 
+/**
+ * What a lesson of a timetable offers until its roll call
+ */
+const EVERYTHING = ['rooms', 'teachers', 'move', 'hours', 'join', 'note', 'cancel']
+
 const actionsOf = (browser: TestBrowser, lesson: { id: string }) =>
   pick(read(browser, lesson), ({ actions }) => actions as string[])
 
@@ -40,7 +45,7 @@ test.group('Any lesson | reading', (group) => {
       isCalled: false,
       isOuting: false,
     })
-    assert.deepEqual(found.actions, ['rooms', 'move', 'cancel'])
+    assert.deepEqual(found.actions, EVERYTHING)
     assert.isNull(found.shownAt)
   })
 
@@ -56,7 +61,7 @@ test.group('Any lesson | reading', (group) => {
     const maths = await day.lessonOf(day.courses.maths.id)
     assert.isNull(await day.act('PUT', maths, 'place', { day: MONDAY, startMinute: 670 }))
     const actions = await actionsOf(day.school.browser, maths)
-    assert.deepEqual(actions, ['rooms', 'move', 'cancel', 'restore'])
+    assert.deepEqual(actions, [...EVERYTHING, 'restore'])
   })
 
   test('a lesson that has begun is only corrected by the management', async ({
@@ -67,7 +72,7 @@ test.group('Any lesson | reading', (group) => {
     const { lesson, actions } = await read(day.school.browser, day.maths)
     assert.isTrue(lesson.hasBegun)
     assert.isEmpty(actions)
-    assert.deepEqual(await actionsOf(day.browser, day.maths), ['rooms', 'move', 'cancel'])
+    assert.deepEqual(await actionsOf(day.browser, day.maths), EVERYTHING)
   })
 
   test('a lent right does not correct the past', async ({ client, assert }) => {
@@ -83,7 +88,7 @@ test.group('Any lesson | reading', (group) => {
     await finish(day.teacher, day.maths.id, sending(pupils))
     const { lesson, actions } = await read(day.browser, day.maths)
     assert.isTrue(lesson.isCalled)
-    assert.deepEqual(actions, ['rooms'])
+    assert.deepEqual(actions, ['rooms', 'note'])
   })
 
   test('a lesson moved out of the past is not sent back there', async ({ client, assert }) => {
@@ -93,7 +98,7 @@ test.group('Any lesson | reading', (group) => {
     at('08:10')
     const { browser: staff } = await signInStaff(client, 'school_life')
     const { browser: manager } = await signInStaff(client, 'management')
-    assert.deepEqual(await actionsOf(staff, maths), ['rooms', 'move', 'cancel'])
+    assert.deepEqual(await actionsOf(staff, maths), EVERYTHING)
     assert.equal(await day.act('POST', maths, 'restore', {}, staff), 'E_LESSON_BEGUN')
     assert.include(await actionsOf(manager, maths), 'restore')
   })

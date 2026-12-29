@@ -1,6 +1,7 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { isExempted, isGroupOut } from '#services/absences/exempted'
 import { groupBy } from '#services/group_by'
+import { isExpected } from '#services/occurrences/expected'
 import type { Hours, PupilDay } from '#services/study/stay'
 
 const ACTIVE = (table: string) =>
@@ -19,8 +20,7 @@ const LESSONS = `
     join enrolments e on e.group_id = og.group_id and ${ACTIVE('e')}
   where (o.planned_on = :day or o.held_on = :day) and e.pupil_id = any(:pupils)
     and not ${isExempted('e.pupil_id')}
-    and exists (select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
-      where cg.course_id = o.course_id and ce.pupil_id = e.pupil_id and ${ACTIVE('ce')})`
+    and ${isExpected('e.pupil_id', ':day')}`
 
 interface Row {
   pupilId: string

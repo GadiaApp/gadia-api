@@ -83,6 +83,7 @@ export interface Target {
     | 'timetable'
     | 'lesson'
     | 'absence'
+    | 'booking'
     | 'display'
     | 'display_message'
     | 'alert'

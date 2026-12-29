@@ -33,6 +33,12 @@ export const subjectChangeValidator = vine.create({
 export const newNameValidator = vine.create({ name: line(100) })
 export const nameChangeValidator = vine.create({ params: params(), name: line(100) })
 
+export const equipmentChangeValidator = vine.create({
+  params: params(),
+  name: line(100).optional(),
+  isActive: flag().optional(),
+})
+
 export const levelOrderValidator = vine.create({ ids: vine.array(id()).distinct().maxLength(100) })
 
 const address = () => paragraph(500).nullable().optional()

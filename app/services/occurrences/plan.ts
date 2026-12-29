@@ -20,6 +20,7 @@ export interface TypicalLesson {
   startMinute: number
   endMinute: number
   week: WeekLetter | null
+  isRoomPending: boolean
   groupIds: string[]
   roomIds: string[]
   teachersOn: (day: string) => string[]
@@ -54,6 +55,16 @@ export interface PlannedOccurrence {
   hasOwnTeachers: boolean
   hasOwnGroups: boolean
   hasOwnRooms: boolean
+
+  /**
+   * The room is kept, but nobody is told which one yet
+   */
+  isRoomPending: boolean
+
+  /**
+   * The lesson that has its pupils instead
+   */
+  replacedById: string | null
   teacherIds: string[]
 
   /**
@@ -76,6 +87,14 @@ export interface StoredOccurrence extends PlannedOccurrence {
   id: string
   version: number
 }
+
+/**
+ * Any lesson that takes place: an extra one has no timetable
+ */
+export type HeldOccurrence = Omit<StoredOccurrence, 'timetableId' | 'lessonId' | 'courseId'> &
+  Pick<Nullable<StoredOccurrence>, 'timetableId' | 'lessonId' | 'courseId'>
+
+type Nullable<Row> = { [Name in keyof Row]: Row[Name] | null }
 
 export interface OccurrencePlan {
   created: PlannedOccurrence[]
@@ -147,6 +166,7 @@ export function listPlanned(
           hasOwnTeachers: false,
           hasOwnGroups: false,
           hasOwnRooms: false,
+          replacedById: null,
           teacherIds: teachersOn(day),
           replacedTeacherIds: [],
           teachersOn,
@@ -183,6 +203,8 @@ function mergeChanges(
     replacedTeacherIds: stored.replacedTeacherIds,
     groupIds: hasOwnGroups ? stored.groupIds : planned.groupIds,
     roomIds: hasOwnRooms ? stored.roomIds : planned.roomIds,
+    isRoomPending: hasOwnRooms ? stored.isRoomPending : planned.isRoomPending,
+    replacedById: stored.replacedById,
   }
 }
 
@@ -202,6 +224,8 @@ const NAMES = [
   'hasOwnTeachers',
   'hasOwnGroups',
   'hasOwnRooms',
+  'isRoomPending',
+  'replacedById',
 ] as const
 
 const isSameSet = (one: string[], other: string[]) =>

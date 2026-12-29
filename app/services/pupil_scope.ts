@@ -1,4 +1,5 @@
 import type { Grant } from '#contracts/rights'
+import { isExpected, isGivenByHand, isGroupExpected } from '#services/occurrences/expected'
 
 /**
  * A part of a query, with the values of its question marks
@@ -28,32 +29,27 @@ export const hasArrived = (pupil: string, day: string) =>
 
 const YEAR_OF_GROUP = 'join school_years y on y.id = g.school_year_id'
 
-/**
- * The pupils of a course on a day. A lesson can have groups of its own, chosen by
- * whoever builds the timetable: they never add pupils.
- */
-const IN_COURSE = (pupil: string) => `exists (
-  select from course_groups cg join enrolments ce on ce.group_id = cg.group_id
-  where cg.course_id = o.course_id and ce.pupil_id = ${pupil} and ${ACTIVE('ce')})`
+const ON_THE_DAY = (table: string) =>
+  `${table}.starts_on <= o.held_on and (${table}.ends_on is null or ${table}.ends_on >= o.held_on)`
 
 /**
- * Lessons that a person gives on this very day in place of somebody else
+ * Lessons that a person gives on this very day without having the course: in place of somebody
+ * else, to the pupils of another lesson too, or outside any timetable
  */
 const SUBSTITUTE = `occurrences o
   join occurrence_teachers ot on ot.occurrence_id = o.id and ot.teacher_id = ?
-    and o.held_on = ? and o.has_own_teachers and not o.is_cancelled
+    and o.held_on = ? and ${isGivenByHand} and not o.is_cancelled
   join occurrence_groups og on og.occurrence_id = o.id`
 
 const SUBSTITUTED = `select e.pupil_id from ${SUBSTITUTE}
-  join enrolments e on e.group_id = og.group_id and ${ACTIVE('e')}
-  where ${IN_COURSE('e.pupil_id')}`
+  join enrolments e on e.group_id = og.group_id and ${ON_THE_DAY('e')}
+  where ${isExpected('e.pupil_id')}`
 
 const SUBSTITUTED_GROUPS = `select og.group_id from ${SUBSTITUTE}
-  where exists (select from course_groups cg
-      where cg.course_id = o.course_id and cg.group_id = og.group_id)
-    or (exists (select from enrolments e where e.group_id = og.group_id and ${ACTIVE('e')})
-      and not exists (select from enrolments e where e.group_id = og.group_id and ${ACTIVE('e')}
-        and not ${IN_COURSE('e.pupil_id')}))`
+  where ${isGroupExpected('og.group_id')}
+    or (exists (select from enrolments e where e.group_id = og.group_id and ${ON_THE_DAY('e')})
+      and not exists (select from enrolments e where e.group_id = og.group_id and ${ON_THE_DAY('e')}
+        and not ${isExpected('e.pupil_id')}))`
 
 /**
  * Lists the pupils that a right applies to. This is the only definition of the
@@ -88,7 +84,7 @@ export function pupilsOf({ action, scope, personId }: Grant, day: string): Fragm
           ${isWithSubstitutes ? `union all ${SUBSTITUTED}` : ''}`,
         bindings: [
           ...[personId, day, day, day, day, day],
-          ...(isWithSubstitutes ? [personId, day, day, day, day, day] : []),
+          ...(isWithSubstitutes ? [personId, day] : []),
         ],
       }
     }
@@ -142,7 +138,7 @@ export function groupsOf(
           join teachings t on t.course_id = c.course_id
           where t.teacher_id = ? and ${inYear} and ${ACTIVE('t')}
           union all ${SUBSTITUTED_GROUPS}`,
-        bindings: [personId, day, day, day, personId, day, ...Array<string>(6).fill(day)],
+        bindings: [personId, day, day, day, personId, day],
       }
     case 'headed':
       return {
