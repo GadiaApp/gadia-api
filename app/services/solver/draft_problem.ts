@@ -479,7 +479,7 @@ export default class DraftProblem {
           startMinute: slot.startMinute,
           endMinute: slot.endMinute,
           breakAfter: slot.hasBreakAfter,
-          ...(slot.isStartForbidden && { noStart: true }),
+          ...(slot.starts && slot.starts !== 'all' && { noStart: true }),
           ...(this.source.data.rules.protectsRecess &&
             slot.hasRecessAfter && { recessAfter: true }),
           ...(!this.isOld &&
@@ -738,6 +738,7 @@ export default class DraftProblem {
       equipment: [],
       ...(roomTypeId && { roomTypeId }),
       ...(this.mayCrossRecess(lesson) && { mayCrossRecess: true }),
+      ...(this.grid.startsAnywhere(lesson.slotCount) && { startsAnywhere: true }),
       ...(!this.isOld && { countedMinutes: lesson.countedMinutes }),
     }
   }

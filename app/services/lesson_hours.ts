@@ -1,4 +1,6 @@
 import { InvalidSlots } from '#exceptions/timetable_exceptions'
+import type { SlotStarts } from '#models/day_slot'
+import type { InsideStarts } from '#models/school_year'
 import type { Slot } from '#services/day_grid'
 
 export const STEPS_PER_HOUR = [1, 2, 4] as const
@@ -18,7 +20,7 @@ export interface LessonHour {
   hasRecessAfter: boolean
 
   /**
-   * A lesson can also start at a step inside
+   * Any lesson can also start at a step inside, whatever the rule of the school
    */
   canStartInside: boolean
 }
@@ -57,9 +59,18 @@ const cutStep = (step: Step, steps: number): Step[] =>
   steps === 1 ? [step] : halve(step).flatMap((half) => cutStep(half, steps / 2))
 
 /**
+ * Which lessons start inside an hour, for each rule of a school
+ */
+const STARTS: Record<InsideStarts, SlotStarts> = { never: 'none', uneven: 'uneven', always: 'all' }
+
+/**
  * Cuts the hours of a school in steps. What follows an hour follows its last step.
  */
-export function cutHours(hours: LessonHour[], steps: StepsPerHour): Required<Slot>[] {
+export function cutHours(
+  hours: LessonHour[],
+  steps: StepsPerHour,
+  insideStarts: InsideStarts
+): Required<Slot>[] {
   return hours.flatMap((hour) => {
     const { weekday, startMinute, endMinute, countedMinutes, canStartInside } = hour
     if (endMinute - startMinute < steps || countedMinutes < steps) throw new InvalidSlots()
@@ -72,7 +83,7 @@ export function cutHours(hours: LessonHour[], steps: StepsPerHour): Required<Slo
         hasBreakAfter: isLast && hour.hasBreakAfter,
         hasRecessAfter: isLast && hour.hasRecessAfter,
         continuesHour: index > 0,
-        isStartForbidden: index > 0 && !canStartInside,
+        starts: index === 0 || canStartInside ? 'all' : STARTS[insideStarts],
       }
     })
   })
@@ -96,7 +107,7 @@ export function joinSteps(steps: Slot[]): LessonHour[] {
     last.countedMinutes += step.countedMinutes
     last.hasBreakAfter = hasBreakAfter
     last.hasRecessAfter = hasRecessAfter
-    last.canStartInside ||= !step.isStartForbidden
+    last.canStartInside ||= step.starts === 'all'
   }
   return hours
 }

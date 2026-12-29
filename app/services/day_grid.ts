@@ -1,6 +1,7 @@
 import type { ModelAttributes } from '@adonisjs/lucid/types/model'
 import { InvalidSlots } from '#exceptions/timetable_exceptions'
 import type DaySlot from '#models/day_slot'
+import type { SlotStarts } from '#models/day_slot'
 
 export type Slot = Pick<
   ModelAttributes<DaySlot>,
@@ -17,9 +18,9 @@ export type Slot = Pick<
   continuesHour?: boolean
 
   /**
-   * Nothing starts here, unless somebody wants it
+   * All the lessons, unless it is said
    */
-  isStartForbidden?: boolean
+  starts?: SlotStarts
 }
 
 export interface Place {
@@ -36,8 +37,14 @@ const byTime = (a: Slot, b: Slot) => a.weekday - b.weekday || a.startMinute - b.
 export default class DayGrid {
   readonly slots: Slot[]
 
+  /**
+   * How many slots make an hour of lesson
+   */
+  readonly stepsPerHour: number
+
   constructor(slots: Slot[]) {
     this.slots = slots.toSorted(byTime)
+    this.stepsPerHour = this.countSteps()
   }
 
   /**
@@ -73,23 +80,44 @@ export default class DayGrid {
     return this.endOf(weekday, startMinute, slotCount) === endMinute
   }
 
-  /**
-   * How many slots make an hour of lesson
-   */
-  get stepsPerHour() {
+  private countSteps() {
     const sizes = [...this.slots.keys()].filter((index) => !this.slots[index].continuesHour)
     const ends = [...sizes.slice(1), this.slots.length]
     return Math.max(1, ...sizes.map((first, index) => ends[index] - first))
   }
 
   /**
+   * How many slots a place takes, even in part
+   */
+  countIn({ weekday, startMinute, endMinute }: Place) {
+    return this.slots.filter(
+      (slot) =>
+        slot.weekday === weekday && slot.startMinute < endMinute && startMinute < slot.endMinute
+    ).length
+  }
+
+  private isUneven(slotCount: number) {
+    return slotCount % this.stepsPerHour !== 0
+  }
+
+  /**
    * Tells whether a lesson would start inside an hour where the school does not want it.
    */
-  hasForbiddenStart({ weekday, startMinute }: Pick<Place, 'weekday' | 'startMinute'>) {
-    return this.slots.some(
-      (slot) =>
-        slot.isStartForbidden && slot.weekday === weekday && slot.startMinute === startMinute
+  hasForbiddenStart(
+    { weekday, startMinute }: Pick<Place, 'weekday' | 'startMinute'>,
+    slotCount: number
+  ) {
+    const slot = this.slots.find(
+      (one) => one.weekday === weekday && one.startMinute === startMinute
     )
+    return slot?.starts === 'none' || (slot?.starts === 'uneven' && !this.isUneven(slotCount))
+  }
+
+  /**
+   * Tells whether a lesson starts even where the lessons of whole hours do not.
+   */
+  startsAnywhere(slotCount: number) {
+    return this.isUneven(slotCount) && this.slots.some(({ starts }) => starts === 'uneven')
   }
 
   /**
@@ -112,7 +140,7 @@ export default class DayGrid {
     return this.slots.some(({ weekday, startMinute }) => {
       const endMinute = this.endOf(weekday, startMinute, slotCount)
       const place = { weekday, startMinute }
-      if (endMinute === null || this.hasForbiddenStart(place)) return false
+      if (endMinute === null || this.hasForbiddenStart(place, slotCount)) return false
       return !this.crossesRecess({ ...place, endMinute })
     })
   }

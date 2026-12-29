@@ -34049,11 +34049,18 @@
                           "type": "number",
                           "enum": [1, 2, 4]
                         },
+                        "insideStarts": {
+                          "type": "string",
+                          "enum": ["always", "never", "uneven"]
+                        },
                         "slots": {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
+                              "canStartInside": {
+                                "type": "boolean"
+                              },
                               "weekday": {
                                 "type": "number"
                               },
@@ -34071,19 +34078,16 @@
                               },
                               "hasRecessAfter": {
                                 "type": "boolean"
-                              },
-                              "canStartInside": {
-                                "type": "boolean"
                               }
                             },
                             "required": [
+                              "canStartInside",
                               "weekday",
                               "startMinute",
                               "endMinute",
                               "countedMinutes",
                               "hasBreakAfter",
-                              "hasRecessAfter",
-                              "canStartInside"
+                              "hasRecessAfter"
                             ]
                           }
                         },
@@ -34113,8 +34117,9 @@
                               "continuesHour": {
                                 "type": "boolean"
                               },
-                              "isStartForbidden": {
-                                "type": "boolean"
+                              "starts": {
+                                "type": "string",
+                                "enum": ["all", "none", "uneven"]
                               }
                             },
                             "required": [
@@ -34125,12 +34130,12 @@
                               "hasBreakAfter",
                               "hasRecessAfter",
                               "continuesHour",
-                              "isStartForbidden"
+                              "starts"
                             ]
                           }
                         }
                       },
-                      "required": ["version", "stepsPerHour", "slots", "steps"]
+                      "required": ["version", "stepsPerHour", "insideStarts", "slots", "steps"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -34172,6 +34177,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "insideStarts": {
+                    "type": "string",
+                    "enum": ["always", "never", "uneven", null],
+                    "nullable": true
+                  },
                   "stepsPerHour": {
                     "type": "number",
                     "enum": [1, 2, 4, null],

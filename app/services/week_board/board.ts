@@ -250,7 +250,8 @@ export default class WeekBoard {
 
   private checkStart(id: string, moves: Moves): Issue[] {
     const place = this.placeOf(id, moves)
-    if (!place || !this.grid.hasForbiddenStart(place)) return []
+    const { slotCount } = this.lessons.get(id)!
+    if (!place || !this.grid.hasForbiddenStart(place, slotCount)) return []
     return [{ code: 'start', level: 'required', targetId: null, lessonIds: [id] }]
   }
 

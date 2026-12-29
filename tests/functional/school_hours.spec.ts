@@ -24,15 +24,16 @@ test.group('Slots of the days', (group) => {
     const { browser, year, yearId } = await createDraft(client)
     const url = `${year}/slots`
     const read = async () => {
-      const { version, stepsPerHour, slots } = await dataOf(browser, 'GET', url)
-      return { version, stepsPerHour, slots }
+      const { version, stepsPerHour, insideStarts, slots } = await dataOf(browser, 'GET', url)
+      return { version, stepsPerHour, insideStarts, slots }
     }
+    const whole = { stepsPerHour: 1, insideStarts: 'uneven' }
     const said = SLOTS.map((slot) => ({ ...slot, canStartInside: false }))
-    assert.deepEqual(await read(), { version: 2, stepsPerHour: 1, slots: said })
+    assert.deepEqual(await read(), { version: 2, ...whole, slots: said })
     const slots = SLOTS.slice(0, 6)
     assert.equal(await codeOf(browser, 'PUT', url, { version: 1, slots }), 'E_CHANGED_MEANWHILE')
     assert.deepEqual(await dataOf(browser, 'PUT', url, { version: 2, slots }), { unplaced: 0 })
-    assert.deepEqual(await read(), { version: 3, stepsPerHour: 1, slots: said.slice(0, 6) })
+    assert.deepEqual(await read(), { version: 3, ...whole, slots: said.slice(0, 6) })
     const lines = await listAccesses()
     assert.isTrue(
       lines.some(({ action, targetId }) => action === 'structure.manage' && targetId === yearId)
@@ -143,25 +144,52 @@ test.group('Steps of an hour', (group) => {
     const stateAt = (startMinute: number) =>
       places.find((one: any) => one.weekday === 1 && one.startMinute === startMinute)
     assert.equal(stateAt(480).state, 'free')
-    assert.equal(stateAt(510).state, 'impossible')
-    assert.equal(stateAt(510).issues[0].code, 'start')
-    assert.equal(stateAt(570).state, 'free')
+    assert.equal(stateAt(510).state, 'free')
     const place = { weekday: 1, startMinute: 480 }
     await dataOf(browser, 'POST', `${url}/moves`, { moves: [{ id, version, place }] })
     assert.deepEqual(await lengths(), [[3, 480, 570]])
     assert.containsSubset(await cut(1), { code: 'E_LESSONS_TOO_FINE', count: 1 })
   })
 
+  test('let lessons start inside an hour as the school says', async ({ client, assert }) => {
+    const { browser, year, split, list, cut } = await setup(client)
+    await cut(2)
+    await split([
+      { ...HOUR, slotCount: 2 },
+      { ...HOUR, slotCount: 3, countedMinutes: 90 },
+    ])
+    const startsOf = async (slotCount: number) => {
+      const lessons = await list()
+      const lesson = lessons.find((one: any) => one.slotCount === slotCount)
+      const places = await dataOf(browser, 'GET', `/api/lessons/${lesson.id}/places`)
+      return places
+        .filter(({ weekday, issues }: any) => {
+          return weekday === 1 && !issues.some(({ code }: any) => code === 'start')
+        })
+        .map(({ startMinute }: any) => startMinute)
+        .filter((startMinute: number) => startMinute < 600)
+    }
+    assert.deepEqual(await startsOf(2), [480, 540, 570])
+    assert.deepEqual(await startsOf(3), [480, 510, 540, 570])
+    assert.isNull(await cut(2, { insideStarts: 'never' }))
+    assert.deepEqual(await startsOf(3), [480, 540, 570])
+    assert.isNull(await cut(2, { insideStarts: 'always' }))
+    assert.deepEqual(await startsOf(2), [480, 510, 540, 570])
+    const read = await dataOf(browser, 'GET', `${year}/slots`)
+    assert.equal(read.insideStarts, 'always')
+    assert.isFalse(read.slots.some(({ canStartInside }: any) => canStartInside))
+  })
+
   test('show whole hours to those who read a timetable', async ({ client, assert }) => {
     const { browser, classB, split, id, list, cut } = await setup(client)
     await cut(2)
-    await split([{ ...HOUR, slotCount: 3, countedMinutes: 90 }])
+    await split([{ ...HOUR, slotCount: 4, countedMinutes: 120 }])
     const [lesson] = await list()
     await publishDraft(browser, id, [{ id: lesson.id, weekday: 1, startMinute: 480 }])
     const week = 'from=2026-10-05&to=2026-10-11'
     const read = await dataOf(browser, 'GET', `/api/groups/${classB.id}/schedule?${week}`)
     assert.lengthOf(read.slots, SLOTS.length)
-    assert.containsSubset(read.lessons, [{ startMinute: 480, endMinute: 570 }])
+    assert.containsSubset(read.lessons, [{ startMinute: 480, endMinute: 595 }])
     const { places } = await dataOf(
       browser,
       'GET',

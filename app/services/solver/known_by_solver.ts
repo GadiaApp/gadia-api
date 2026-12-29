@@ -43,9 +43,11 @@ export function withoutUnknown<Draft extends Built>(
           ...(!losesStarts && noStart && { noStart }),
         })),
       })),
-      sessions: losesRecess
-        ? problem.sessions.map(({ mayCrossRecess, ...session }) => session)
-        : problem.sessions,
+      sessions: problem.sessions.map(({ mayCrossRecess, startsAnywhere, ...session }) => ({
+        ...session,
+        ...(!losesRecess && mayCrossRecess && { mayCrossRecess }),
+        ...(!losesStarts && startsAnywhere && { startsAnywhere }),
+      })),
     },
     leftOut: [
       ...leftOut,

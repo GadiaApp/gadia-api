@@ -2,6 +2,7 @@ import vine from '@vinejs/vine'
 import { CONFLICT_CODES } from '#models/conflict_agreement'
 import { LESSON_WEEKS } from '#models/lesson'
 import { LINK_KINDS } from '#models/lesson_link'
+import { INSIDE_STARTS } from '#models/school_year'
 import { WEEK_LETTERS } from '#models/week_kind'
 import { day } from '#validators/day'
 import { STEPS_PER_HOUR } from '#services/lesson_hours'
@@ -41,6 +42,7 @@ export const slotsValidator = vine.create({
     )
     .maxLength(7 * SLOTS_PER_DAY),
   stepsPerHour: vine.enum(STEPS_PER_HOUR).optional(),
+  insideStarts: vine.enum(INSIDE_STARTS).optional(),
   acceptsUnplaced: flag().optional(),
 })
 

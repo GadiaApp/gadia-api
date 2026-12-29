@@ -19,6 +19,7 @@ export default class SchoolHoursController {
       params,
       acceptsUnplaced = false,
       stepsPerHour = 1,
+      insideStarts = 'uneven',
       version,
       ...input
     } = await ctx.request.validateUsing(slotsValidator)
@@ -29,7 +30,7 @@ export default class SchoolHoursController {
         ...hour,
         canStartInside,
       }))
-      const change = { version, slots, stepsPerHour, acceptsUnplaced, canBuild }
+      const change = { version, slots, stepsPerHour, insideStarts, acceptsUnplaced, canBuild }
       const saved = await saveSlots(params.id, change, trx)
       for (const id of saved.timetableIds)
         await ctx.changed(trx, { kind: 'timetable', id }, builders)

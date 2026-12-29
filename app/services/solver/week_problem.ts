@@ -71,12 +71,7 @@ function withoutClashes(lessons: HeldOccurrence[], snapshot: DaySnapshot) {
  * How many slots of its day an extra lesson takes: it has no typical one to tell it
  */
 function countSlots({ heldOn, startMinute, endMinute }: HeldOccurrence, { grid }: DaySnapshot) {
-  const weekday = weekdayOf(heldOn)
-  const taken = grid.slots.filter(
-    (slot) =>
-      slot.weekday === weekday && slot.startMinute < endMinute && startMinute < slot.endMinute
-  )
-  return Math.max(1, taken.length)
+  return Math.max(1, grid.countIn({ weekday: weekdayOf(heldOn), startMinute, endMinute }))
 }
 
 /**

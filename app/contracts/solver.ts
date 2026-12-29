@@ -76,6 +76,7 @@ export interface SolverSession {
   equipment: { equipmentId: string; quantity: number }[]
   roomTypeId?: string | null
   mayCrossRecess?: boolean
+  startsAnywhere?: boolean
   countedMinutes?: number
 }
 

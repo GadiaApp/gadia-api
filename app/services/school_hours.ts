@@ -4,7 +4,7 @@ import { ChangedMeanwhile, OutOfYear, StructureNotFound } from '#exceptions/stru
 import { HoursUsed, LessonsOffGrid, LessonsTooFine } from '#exceptions/timetable_exceptions'
 import DaySlot from '#models/day_slot'
 import Lesson from '#models/lesson'
-import SchoolYear from '#models/school_year'
+import SchoolYear, { type InsideStarts } from '#models/school_year'
 import WeekKind, { type WeekLetter } from '#models/week_kind'
 import { bulkInsert } from '#services/bulk_insert'
 import DayGrid from '#services/day_grid'
@@ -21,16 +21,21 @@ async function findYear(id: string) {
 }
 
 /**
- * Reads the hours of lesson of a year, and the steps that they are cut in.
+ * Reads the hours of lesson of a year, and the steps that they are cut in. No hour is an exception
+ * when the lessons always start inside.
  */
 export async function readSlots(yearId: string) {
-  const { slotsVersion, stepsPerHour } = await findYear(yearId)
+  const { slotsVersion, stepsPerHour, insideStarts } = await findYear(yearId)
   const rows = await DaySlot.query().where('schoolYearId', yearId)
   const { slots } = new DayGrid(rows)
   return {
     version: slotsVersion,
     stepsPerHour: stepsPerHour as StepsPerHour,
-    slots: joinSteps(slots),
+    insideStarts,
+    slots: joinSteps(slots).map((hour) => ({
+      ...hour,
+      canStartInside: hour.canStartInside && insideStarts !== 'always',
+    })),
     steps: slots.map((step) => ({
       weekday: step.weekday,
       startMinute: step.startMinute,
@@ -39,7 +44,7 @@ export async function readSlots(yearId: string) {
       hasBreakAfter: step.hasBreakAfter,
       hasRecessAfter: step.hasRecessAfter ?? false,
       continuesHour: step.continuesHour ?? false,
-      isStartForbidden: step.isStartForbidden ?? false,
+      starts: step.starts ?? 'all',
     })),
   }
 }
@@ -93,12 +98,14 @@ export async function saveSlots(
     version,
     slots,
     stepsPerHour,
+    insideStarts,
     acceptsUnplaced,
     canBuild,
   }: {
     version: number
     slots: LessonHour[]
     stepsPerHour: StepsPerHour
+    insideStarts: InsideStarts
     acceptsUnplaced: boolean
     canBuild: boolean
   },
@@ -107,7 +114,7 @@ export async function saveSlots(
   const year = await lockOpenYear(yearId, trx)
   if (year.slotsVersion !== version) throw new ChangedMeanwhile()
   new DayGrid(slots).check()
-  const grid = new DayGrid(cutHours(slots, stepsPerHour))
+  const grid = new DayGrid(cutHours(slots, stepsPerHour, insideStarts))
   grid.check()
   await convertLengths(yearId, { from: year.stepsPerHour, to: stepsPerHour, canBuild }, trx)
 
@@ -129,7 +136,7 @@ export async function saveSlots(
   await DaySlot.query({ client: trx }).where('schoolYearId', yearId).delete()
   const rows = grid.slots.map((slot) => ({ id: randomUUID(), schoolYearId: yearId, ...slot }))
   await bulkInsert(DaySlot, rows, trx)
-  await year.merge({ slotsVersion: version + 1, stepsPerHour }).save()
+  await year.merge({ slotsVersion: version + 1, stepsPerHour, insideStarts }).save()
   return {
     unplaced: lost.length,
     timetableIds: [...new Set(lost.map(({ timetableId }) => timetableId))],

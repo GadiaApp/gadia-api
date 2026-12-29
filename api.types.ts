@@ -6197,14 +6197,15 @@ export interface Api {
     response: {
       version: number
       stepsPerHour: 1 | 2 | 4
+      insideStarts: 'always' | 'never' | 'uneven'
       slots: Array<{
+        canStartInside: boolean
         weekday: number
         startMinute: number
         endMinute: number
         countedMinutes: number
         hasBreakAfter: boolean
         hasRecessAfter: boolean
-        canStartInside: boolean
       }>
       steps: Array<{
         weekday: number
@@ -6214,7 +6215,7 @@ export interface Api {
         hasBreakAfter: boolean
         hasRecessAfter: boolean
         continuesHour: boolean
-        isStartForbidden: boolean
+        starts: 'all' | 'none' | 'uneven'
       }>
     }
   }
@@ -6224,6 +6225,7 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
+      insideStarts?: 'always' | 'never' | 'uneven' | null
       stepsPerHour?: 1 | 2 | 4 | null
       acceptsUnplaced?: boolean | number | string | null
       version: number | string

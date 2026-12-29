@@ -74,21 +74,35 @@ test.group('Recesses', () => {
       ...slot,
       hasRecessAfter: false,
       continuesHour: index % 2 === 1,
-      isStartForbidden: index % 2 === 1,
+      starts: index % 2 === 1 ? ('uneven' as const) : ('all' as const),
     }))
-    const data = boardData({ slots: cut, lessons: [boardLesson('l', null, DOUBLE)] })
-    const people = [{ id: 'l', courseId: 'c', groupIds: ['6A'], roomIds: [], teacherIds: null }]
+    const lessons = [
+      boardLesson('l', null, DOUBLE),
+      boardLesson('long', null, { slotCount: 3, countedMinutes: 90 }),
+    ]
+    const data = boardData({ slots: cut, lessons })
+    const people = lessons.map(({ id }) => ({
+      id,
+      courseId: 'c',
+      groupIds: ['6A'],
+      roomIds: [],
+      teacherIds: null,
+    }))
     const others = { enrolments: [], teachings: [], rooms: [] }
     const groups = [{ id: '6A', plannedSize: 20 }]
     const built = new DraftProblem({ day: '2027-09-01', data, people, groups, ...others }).build()
     const startsOf = ({ problem }: Pick<typeof built, 'problem'>) =>
       problem.days[0].slots.map(({ noStart }) => noStart ?? false)
+    const freeOf = ({ problem }: Pick<typeof built, 'problem'>) =>
+      problem.sessions.filter(({ startsAnywhere }) => startsAnywhere).map((one) => one.slotCount)
     assert.equal(built.stepsPerHour, 2)
+    assert.deepEqual(freeOf(built), [3])
     assert.deepEqual(startsOf(built), [false, true, false, true, false, true])
     const known = withoutUnknown(built, { rules: ['crosses_recess', 'forbidden_start'] })
     assert.deepEqual(startsOf(known), startsOf(built))
     const old = withoutUnknown(built, { rules: ['crosses_recess'] })
     assert.notInclude(startsOf(old), true)
+    assert.isEmpty(freeOf(old))
     assert.deepInclude(old.leftOut, { code: 'start', count: 1 })
   })
 
