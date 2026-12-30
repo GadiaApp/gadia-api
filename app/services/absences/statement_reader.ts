@@ -48,6 +48,7 @@ export const describeStatement = (row: AbsenceStatement) => ({
  */
 export const describeForSchool = (row: AbsenceStatement) => ({
   ...describeStatement(row),
+  isFromSchool: row.isFromSchool,
   author: describeName(row.author),
 })
 

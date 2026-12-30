@@ -81,7 +81,9 @@ export async function readFamilyBoard(rights: Rights, client: QueryClientContrac
     const canJustify = justified.has(id)
     const said = statementsOf(id)
     const away = absencesOf(id)
-    const own = canJustify ? said.filter(({ authorId }) => authorId === rights.personId) : []
+    const own = canJustify
+      ? said.filter(({ authorId, isFromSchool }) => authorId === rights.personId && !isFromSchool)
+      : []
     return {
       pupil: names.get(id)!,
       canJustify,

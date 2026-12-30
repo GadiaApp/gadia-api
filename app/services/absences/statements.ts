@@ -13,7 +13,15 @@ export interface Said extends Period {
    * Last time that the family has added something, a document included
    */
   answeredAt: DateTime
+  reasonId?: string | null
+  text?: string | null
 }
+
+/**
+ * The school can note until when a pupil is away without knowing why: the family has then
+ * explained nothing.
+ */
+const explains = ({ reasonId, text }: Said) => reasonId !== null || text !== null
 
 export interface Justifiable {
   heldOn: string
@@ -68,6 +76,7 @@ export function familyStateOf(absence: Justifiable, said: Said[]): FamilyState {
   if (absence.familyState === 'justified') return 'justified'
   const isAnswered = said.some(
     (one) =>
+      explains(one) &&
       covers(one, absence) &&
       (absence.familyState === 'none' || !absence.askedAt || one.answeredAt > absence.askedAt)
   )
