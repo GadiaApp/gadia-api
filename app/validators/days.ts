@@ -152,7 +152,6 @@ export const extraCheckValidator = vine.create(extraMoment())
 export const extraLessonValidator = vine.create({
   ...extraMoment(),
   subjectId: id(),
-  title: line(100).nullable(),
   roomIds: roomIds(),
   isRoomPending: flag(),
   isUrgent: vine.boolean(),
@@ -185,7 +184,11 @@ export const teacherAbsenceValidator = vine.create({
   reason: vine.string().trim().maxLength(MOST_LETTERS).use(isAbsence()).nullable().optional(),
 })
 
-export const absencePeriodValidator = vine.create({ params: params(), ...period() })
+export const absencePeriodValidator = vine.create({
+  params: params(),
+  ...period(),
+  duty: line(100).optional(),
+})
 
 export const outingValidator = vine.create({
   groupId: id(),

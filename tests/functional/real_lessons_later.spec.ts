@@ -46,7 +46,6 @@ async function setup(client: ApiClient) {
       startMinute: 480,
       endMinute: 535,
       subjectId: courses.maths.subjectId,
-      title: null,
       groupIds: [classB.id],
       teacherIds: [],
       roomIds: [],

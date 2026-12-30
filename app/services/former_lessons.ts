@@ -59,7 +59,7 @@ export async function readFormer({ id }: { id: string }, keep: (query: Former) =
   return rows.flatMap((row) => {
     const subject = subjects.find((one) => one.id === row.subjectId)
     if (!subject) return []
-    const { name, shortName, colour } = subject
+    const { name, shortName, colour, isGeneric } = subject
     return [
       {
         id: row.occurrenceId,
@@ -76,7 +76,7 @@ export async function readFormer({ id }: { id: string }, keep: (query: Former) =
               endMinute: row.plannedEndMinute,
             }
           : null,
-        subject: { id: subject.id, name, shortName, colour },
+        subject: { id: subject.id, name, shortName, colour, isGeneric },
         groups: groups
           .filter((group) => row.groupIds.includes(group.id))
           .map((group) => ({ id: group.id, kind: group.kind, name: group.name }))

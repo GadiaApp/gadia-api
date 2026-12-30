@@ -1,4 +1,5 @@
 import Room from '#models/room'
+import { readTakenRooms } from '#services/bookings/room_bookings'
 import { describePublicly } from '#services/displays/public_lesson'
 import type SchoolDay from '#services/displays/school_day'
 import { readLeavingLessons, readRealLessons } from '#services/schedules'
@@ -11,8 +12,10 @@ export async function readDoor(roomId: string, showsTeachers: boolean, school: S
   const room = await Room.findOrFail(roomId)
   const inside = await readRealLessons(school.day, [roomId])
   const gone = await readLeavingLessons(school.day, roomId)
+  const taken = await readTakenRooms(school.day, [roomId])
   return {
     room: room.name,
+    taken: taken.map(({ kind, startMinute, endMinute }) => ({ kind, startMinute, endMinute })),
     lessons: [
       ...inside.map((one) => ({ ...describePublicly(one, showsTeachers), left: null })),
       ...gone.map((one) => ({

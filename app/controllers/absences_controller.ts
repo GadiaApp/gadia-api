@@ -60,10 +60,10 @@ export default class AbsencesController {
   }
 
   async changeTeacher(ctx: HttpContext) {
-    const { params, ...period } = await ctx.request.validateUsing(absencePeriodValidator)
+    const { params, duty, ...period } = await ctx.request.validateUsing(absencePeriodValidator)
     await changeStructure(
       ctx,
-      (trx) => new TeacherAbsences(ctx.signedIn.rights, trx).change(params.id, period),
+      (trx) => new TeacherAbsences(ctx.signedIn.rights, trx).change(params.id, period, duty),
       undefined,
       logged(params.id)
     )

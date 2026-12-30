@@ -3,6 +3,7 @@ import type { ApiClient } from '@japa/api-client'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Lesson from '#models/lesson'
 import Occurrence from '#models/occurrence'
+import Subject from '#models/subject'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { createRoom, MONDAY, publishDay } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
@@ -30,7 +31,6 @@ async function setup(client: ApiClient) {
     startMinute: 780,
     endMinute: 900,
     subjectId,
-    title: 'Devoir commun',
     groupIds: [classB.id, classOfPaul.id],
     teacherIds: [day.zoe.id],
     roomIds: [] as string[],
@@ -83,7 +83,7 @@ test.group('Extra lesson', (group) => {
     const day = await setup(client)
     const { id } = await day.add()
     const shown = await day.shownIn(id)
-    assert.containsSubset(shown, { title: 'Devoir commun', isExtra: true, startMinute: 780 })
+    assert.containsSubset(shown, { title: null, isExtra: true, startMinute: 780 })
     at('13:10')
     const zoe = await signInAs(client, day.zoe.id)
     const { pupils } = await dataOf(zoe, 'GET', `/api/occurrences/${id}/roll-call`)
@@ -174,7 +174,7 @@ test.group('Extra lesson', (group) => {
     const { subjectId } = day.courses.maths
     const { browser } = await signInStaff(client, 'school_life', [second.id])
     const body = {
-      ...{ day: MONDAY, startMinute: 780, endMinute: 835, subjectId, title: null },
+      ...{ day: MONDAY, startMinute: 780, endMinute: 835, subjectId },
       ...{ teacherIds: [], roomIds: [], isRoomPending: false, replaced: [], isUrgent: true },
     }
     const add = (...groupIds: string[]) =>
@@ -443,6 +443,49 @@ test.group('Many lessons at once', (group) => {
   })
 })
 
+test.group('Activities that nobody teaches', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('can be given by the staff, who gain no right on the pupils', async ({ client, assert }) => {
+    const day = await setup(client)
+    const { person, browser } = await signInStaff(client, 'supervisor')
+    const values = { name: 'Permanence', shortName: 'Perm.', colour: 3, isGeneric: true }
+    const { id: subjectId } = await Subject.create(values)
+    const teacherIds = [person.id]
+    assert.equal(await day.refuse({ teacherIds }), 'E_TEACHER_REFUSED')
+    assert.equal(await day.refuse({ subjectId, teacherIds: [day.lea.id] }), 'E_TEACHER_REFUSED')
+
+    const list = async () => {
+      const { people } = await dataOf(day.school.browser, 'GET', `/api/days/${MONDAY}/staff`)
+      return people.map((one: any) => [one.id, one.roles])
+    }
+    assert.deepInclude(await list(), [person.id, ['supervisor']])
+    assert.equal(await codeOf(browser, 'GET', `/api/days/${MONDAY}/staff`), 'E_RIGHT_MISSING')
+
+    const own = async () => {
+      const { schedules } = await dataOf(browser, 'GET', '/api/schedules/mine')
+      return schedules
+    }
+    const calls = async (id: string) =>
+      await codeOf(browser, 'GET', `/api/occurrences/${id}/roll-call`)
+    assert.isEmpty(await own())
+    const { id } = await day.add({ subjectId, teacherIds })
+    const schedules = await own()
+    assert.deepEqual([schedules.length, schedules[0].id], [1, person.id])
+    assert.isNotNull(await calls(id))
+
+    const { teachers } = await dataOf(
+      day.school.browser,
+      'GET',
+      `/api/occurrences/${id}/substitutes`
+    )
+    const free = teachers.map((one: any) => one.id)
+    assert.include(free, day.school.person.id)
+    assert.notInclude(free, person.id)
+  })
+})
+
 test.group('Teachers asked elsewhere', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   onSchoolDay(group)
@@ -457,6 +500,25 @@ test.group('Teachers asked elsewhere', (group) => {
     const url = `/api/teachers/${day.martin.id}/schedule?${WEEK}`
     const { duties } = await dataOf(martin, 'GET', url)
     assert.deepEqual(namesOf(duties.map(({ title }: any) => ({ name: title }))), ['Jury'])
+  })
+
+  test('their duty can be renamed, never the reason of an absence', async ({ client, assert }) => {
+    const day = await setup(client)
+    const period = { startsOn: MONDAY, startMinute: 480, endsOn: MONDAY, endMinute: 600 }
+    const change = (id: string, values: object) =>
+      codeOf(day.school.browser, 'PATCH', `/api/teacher-absences/${id}`, { ...period, ...values })
+    const titles = async () => {
+      const { absences } = await day.readDay()
+      return absences.map(({ title }: any) => title)
+    }
+    const duty = await day.declare(day.martin.id, { duty: 'Jury' })
+    assert.isNull(await change(duty.id, {}))
+    assert.deepEqual(await titles(), ['Jury'])
+    assert.isNull(await change(duty.id, { duty: 'Conseil' }))
+    assert.deepEqual(await titles(), ['Conseil'])
+    const absence = await day.declare(day.zoe.id, { reason: 'Hôpital' })
+    assert.equal(await change(absence.id, { duty: 'Hôpital' }), 'E_CHANGED_MEANWHILE')
+    assert.sameMembers(await titles(), ['Conseil', null])
   })
 
   test('an absence never shows there, nor takes a hidden reason for a duty', async ({

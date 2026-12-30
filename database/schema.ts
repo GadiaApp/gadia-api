@@ -1655,7 +1655,7 @@ export class SubjectLimitSchema extends UuidModel {
 }
 
 export class SubjectSchema extends UuidModel {
-  static $columns = ['code', 'colour', 'createdAt', 'id', 'isActive', 'name', 'shortName', 'updatedAt'] as const
+  static $columns = ['code', 'colour', 'createdAt', 'id', 'isActive', 'isGeneric', 'name', 'shortName', 'updatedAt'] as const
   $columns = SubjectSchema.$columns
   @column()
   declare code: string | null
@@ -1667,6 +1667,8 @@ export class SubjectSchema extends UuidModel {
   declare id: string
   @column()
   declare isActive: boolean
+  @column()
+  declare isGeneric: boolean
   @column()
   declare name: string
   @column()

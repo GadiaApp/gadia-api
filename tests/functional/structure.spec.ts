@@ -99,6 +99,15 @@ test.group('Structure | rights', (group) => {
     }
   })
 
+  test('tell apart a subject that nobody teaches', async ({ client, assert }) => {
+    const { browser } = await signInStaff(client, 'management')
+    await create(browser, 'subjects', { name: 'Conseil', isGeneric: true })
+    await create(browser, 'subjects', { name: 'Latin' })
+    const subjects = await read(browser, 'subjects')
+    const kinds = new Map(subjects.map(({ name, isGeneric }: any) => [name, isGeneric]))
+    assert.deepEqual([kinds.get('Conseil'), kinds.get('Latin')], [true, false])
+  })
+
   test('changes nothing when the log cannot be written', async ({ client, assert, cleanup }) => {
     const browser = await signInManager(client)
     await breakLog('data_accesses', cleanup)
@@ -127,6 +136,7 @@ test.group('Structure | subjects', (group) => {
       code: null,
       colour: 1,
       isActive: true,
+      isGeneric: false,
     })
     assert.equal(sport.shortName, 'Éducation physique e')
     assert.equal(sport.code, '100100')

@@ -14,7 +14,7 @@ export function findBlocked(lessons: Occurrence[], snapshot: DaySnapshot) {
     const moment = { heldOn, startMinute, endMinute, roomIds: idsOf(one.rooms) }
     const isUsual =
       !one.isExtra && !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
-    const clashes = snapshot.checkReturn({ ...moment, ...people }, one.id, isUsual)
+    const clashes = snapshot.checkReturn({ ...moment, ...people }, [one.id], isUsual)
     return !snapshot.isOpen(heldOn) || clashes.length > 0
   })
 }
