@@ -1682,6 +1682,59 @@
                           "properties": {
                             "step": {
                               "type": "string",
+                              "enum": ["closed"]
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
+                            }
+                          },
+                          "required": ["step", "elsewhere"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
                               "enum": ["code"]
                             }
                           },
@@ -1752,6 +1805,7 @@
                                   "rights.adjust",
                                   "room.book",
                                   "school.update",
+                                  "sign_in.adjust",
                                   "staff.manage",
                                   "structure.manage",
                                   "structure.view",
@@ -1763,6 +1817,49 @@
                             },
                             "canLend": {
                               "type": "boolean"
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
                             }
                           },
                           "required": [
@@ -1772,7 +1869,8 @@
                             "lastName",
                             "roles",
                             "actions",
-                            "canLend"
+                            "canLend",
+                            "elsewhere"
                           ]
                         },
                         {
@@ -12165,6 +12263,7 @@
                               "rights.adjust",
                               "room.book",
                               "school.update",
+                              "sign_in.adjust",
                               "staff.manage",
                               "structure.manage",
                               "structure.view",
@@ -12231,6 +12330,7 @@
                                     "rights.adjust",
                                     "room.book",
                                     "school.update",
+                                    "sign_in.adjust",
                                     "staff.manage",
                                     "structure.manage",
                                     "structure.view",
@@ -12307,6 +12407,7 @@
                                     "rights.adjust",
                                     "room.book",
                                     "school.update",
+                                    "sign_in.adjust",
                                     "staff.manage",
                                     "structure.manage",
                                     "structure.view",
@@ -12402,6 +12503,7 @@
                         "rights.adjust",
                         "room.book",
                         "school.update",
+                        "sign_in.adjust",
                         "staff.manage",
                         "structure.manage",
                         "structure.view",
@@ -24395,6 +24497,7 @@
                 "rights.adjust",
                 "room.book",
                 "school.update",
+                "sign_in.adjust",
                 "staff.manage",
                 "structure.manage",
                 "structure.view",
@@ -24465,6 +24568,7 @@
                                   "rights.adjust",
                                   "room.book",
                                   "school.update",
+                                  "sign_in.adjust",
                                   "staff.manage",
                                   "structure.manage",
                                   "structure.view",
@@ -24720,6 +24824,7 @@
                 "display_removed",
                 "display_switched",
                 "guardian_access_changed",
+                "identity_provider_changed",
                 "mfa_added",
                 "mfa_refused",
                 "mfa_removed",
@@ -24738,6 +24843,7 @@
                 "setting_changed",
                 "sign_in_blocked",
                 "sign_in_failed",
+                "sign_in_methods_changed",
                 "signed_in",
                 "signed_out",
                 "substitute_named",
@@ -24836,6 +24942,7 @@
                                   "display_removed",
                                   "display_switched",
                                   "guardian_access_changed",
+                                  "identity_provider_changed",
                                   "mfa_added",
                                   "mfa_refused",
                                   "mfa_removed",
@@ -24854,6 +24961,7 @@
                                   "setting_changed",
                                   "sign_in_blocked",
                                   "sign_in_failed",
+                                  "sign_in_methods_changed",
                                   "signed_in",
                                   "signed_out",
                                   "substitute_named",
@@ -25634,6 +25742,7 @@
                                   "display_removed",
                                   "display_switched",
                                   "guardian_access_changed",
+                                  "identity_provider_changed",
                                   "mfa_added",
                                   "mfa_refused",
                                   "mfa_removed",
@@ -25652,6 +25761,7 @@
                                   "setting_changed",
                                   "sign_in_blocked",
                                   "sign_in_failed",
+                                  "sign_in_methods_changed",
                                   "signed_in",
                                   "signed_out",
                                   "substitute_named",
@@ -26071,6 +26181,59 @@
                           "properties": {
                             "step": {
                               "type": "string",
+                              "enum": ["closed"]
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
+                            }
+                          },
+                          "required": ["step", "elsewhere"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
                               "enum": ["code"]
                             }
                           },
@@ -26141,6 +26304,7 @@
                                   "rights.adjust",
                                   "room.book",
                                   "school.update",
+                                  "sign_in.adjust",
                                   "staff.manage",
                                   "structure.manage",
                                   "structure.view",
@@ -26152,6 +26316,49 @@
                             },
                             "canLend": {
                               "type": "boolean"
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
                             }
                           },
                           "required": [
@@ -26161,7 +26368,8 @@
                             "lastName",
                             "roles",
                             "actions",
-                            "canLend"
+                            "canLend",
+                            "elsewhere"
                           ]
                         },
                         {
@@ -36531,6 +36739,59 @@
                           "properties": {
                             "step": {
                               "type": "string",
+                              "enum": ["closed"]
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
+                            }
+                          },
+                          "required": ["step", "elsewhere"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
                               "enum": ["code"]
                             }
                           },
@@ -36601,6 +36862,7 @@
                                   "rights.adjust",
                                   "room.book",
                                   "school.update",
+                                  "sign_in.adjust",
                                   "staff.manage",
                                   "structure.manage",
                                   "structure.view",
@@ -36612,6 +36874,49 @@
                             },
                             "canLend": {
                               "type": "boolean"
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
                             }
                           },
                           "required": [
@@ -36621,7 +36926,8 @@
                             "lastName",
                             "roles",
                             "actions",
-                            "canLend"
+                            "canLend",
+                            "elsewhere"
                           ]
                         },
                         {
@@ -36686,6 +36992,59 @@
                           "properties": {
                             "step": {
                               "type": "string",
+                              "enum": ["closed"]
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
+                            }
+                          },
+                          "required": ["step", "elsewhere"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
                               "enum": ["code"]
                             }
                           },
@@ -36756,6 +37115,7 @@
                                   "rights.adjust",
                                   "room.book",
                                   "school.update",
+                                  "sign_in.adjust",
                                   "staff.manage",
                                   "structure.manage",
                                   "structure.view",
@@ -36767,6 +37127,49 @@
                             },
                             "canLend": {
                               "type": "boolean"
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
                             }
                           },
                           "required": [
@@ -36776,7 +37179,8 @@
                             "lastName",
                             "roles",
                             "actions",
-                            "canLend"
+                            "canLend",
+                            "elsewhere"
                           ]
                         },
                         {
@@ -36865,6 +37269,59 @@
                           "properties": {
                             "step": {
                               "type": "string",
+                              "enum": ["closed"]
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
+                            }
+                          },
+                          "required": ["step", "elsewhere"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
                               "enum": ["code"]
                             }
                           },
@@ -36935,6 +37392,7 @@
                                   "rights.adjust",
                                   "room.book",
                                   "school.update",
+                                  "sign_in.adjust",
                                   "staff.manage",
                                   "structure.manage",
                                   "structure.view",
@@ -36946,6 +37404,49 @@
                             },
                             "canLend": {
                               "type": "boolean"
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
                             }
                           },
                           "required": [
@@ -36955,7 +37456,8 @@
                             "lastName",
                             "roles",
                             "actions",
-                            "canLend"
+                            "canLend",
+                            "elsewhere"
                           ]
                         },
                         {
@@ -37018,6 +37520,794 @@
                       "type": "object",
                       "nullable": true,
                       "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/identity-providers": {
+      "post": {
+        "operationId": "sign_in_settings.add",
+        "summary": "sign_in_settings.add",
+        "description": "Needs the right \"sign_in.adjust\".",
+        "tags": ["sign_in_settings"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "issuer": {
+                    "type": "string"
+                  },
+                  "clientSecret": {
+                    "type": "string"
+                  },
+                  "clientId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "issuer", "clientSecret", "clientId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/identity-providers/{id}": {
+      "put": {
+        "operationId": "sign_in_settings.change",
+        "summary": "sign_in_settings.change",
+        "description": "Needs the right \"sign_in.adjust\".",
+        "tags": ["sign_in_settings"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientSecret": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "instead": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "admin",
+                            "guardian",
+                            "management",
+                            "pupil",
+                            "school_life",
+                            "supervisor",
+                            "teacher"
+                          ]
+                        },
+                        "isGadiaAllowed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["role", "isGadiaAllowed"]
+                    },
+                    "nullable": true
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "issuer": {
+                    "type": "string"
+                  },
+                  "clientId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "isActive", "issuer", "clientId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-in-changes": {
+      "get": {
+        "operationId": "sign_in_settings.changes",
+        "summary": "sign_in_settings.changes",
+        "description": "Needs the right \"log.read\".",
+        "tags": ["sign_in_settings"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "actor": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "firstName", "lastName"],
+                            "nullable": true
+                          },
+                          "byServer": {
+                            "type": "boolean"
+                          },
+                          "provider": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "space": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "supervisor",
+                                  "teacher"
+                                ]
+                              },
+                              "isGadiaAllowed": {
+                                "type": "boolean"
+                              },
+                              "providers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["role", "isGadiaAllowed", "providers"],
+                            "nullable": true
+                          }
+                        },
+                        "required": ["id", "createdAt", "actor", "byServer", "provider", "space"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/identity-providers/check": {
+      "post": {
+        "operationId": "sign_in_settings.check",
+        "summary": "sign_in_settings.check",
+        "description": "Needs the right \"sign_in.adjust\".",
+        "tags": ["sign_in_settings"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "clientSecret": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "issuer": {
+                    "type": "string"
+                  },
+                  "clientId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["issuer", "clientId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": ["found", "unreachable", "wrong_answer"]
+                        }
+                      },
+                      "required": ["outcome"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/sign-in": {
+      "put": {
+        "operationId": "sign_in_settings.choose",
+        "summary": "sign_in_settings.choose",
+        "description": "Needs the right \"sign_in.adjust\".",
+        "tags": ["sign_in_settings"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spaces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "admin",
+                            "guardian",
+                            "management",
+                            "pupil",
+                            "school_life",
+                            "supervisor",
+                            "teacher"
+                          ]
+                        },
+                        "isGadiaAllowed": {
+                          "type": "boolean"
+                        },
+                        "providerIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "message": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["role", "isGadiaAllowed", "providerIds", "message"]
+                    }
+                  }
+                },
+                "required": ["spaces"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "sign_in_settings.show",
+        "summary": "sign_in_settings.show",
+        "description": "Needs the right \"sign_in.adjust\".",
+        "tags": ["sign_in_settings"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "providers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "isReadable": {
+                                "type": "boolean"
+                              },
+                              "linkCount": {
+                                "type": "number"
+                              },
+                              "returnUrl": {
+                                "type": "string"
+                              },
+                              "secretSavedAt": {
+                                "type": "string"
+                              },
+                              "lastCheck": {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string"
+                                  },
+                                  "worked": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["at", "worked"],
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "issuer": {
+                                "type": "string"
+                              },
+                              "clientId": {
+                                "type": "string"
+                              },
+                              "isActive": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "isReadable",
+                              "linkCount",
+                              "returnUrl",
+                              "secretSavedAt",
+                              "lastCheck",
+                              "id",
+                              "name",
+                              "issuer",
+                              "clientId",
+                              "isActive"
+                            ]
+                          }
+                        },
+                        "spaces": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "people": {
+                                "type": "number"
+                              },
+                              "linked": {
+                                "type": "number"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "supervisor",
+                                  "teacher"
+                                ]
+                              },
+                              "isGadiaAllowed": {
+                                "type": "boolean"
+                              },
+                              "providerIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "message": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "people",
+                              "linked",
+                              "role",
+                              "isGadiaAllowed",
+                              "providerIds",
+                              "message"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["providers", "spaces"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/methods": {
+      "get": {
+        "operationId": "sign_in_settings.methods",
+        "summary": "sign_in_settings.methods",
+        "description": "Open to everybody.",
+        "tags": ["sign_in_settings"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "isGadiaOpen": {
+                          "type": "boolean"
+                        },
+                        "providers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"]
+                          }
+                        }
+                      },
+                      "required": ["isGadiaOpen", "providers"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/sign-in/preview": {
+      "post": {
+        "operationId": "sign_in_settings.preview",
+        "summary": "sign_in_settings.preview",
+        "description": "Needs the right \"sign_in.adjust\".",
+        "tags": ["sign_in_settings"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spaces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "admin",
+                            "guardian",
+                            "management",
+                            "pupil",
+                            "school_life",
+                            "supervisor",
+                            "teacher"
+                          ]
+                        },
+                        "isGadiaAllowed": {
+                          "type": "boolean"
+                        },
+                        "providerIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "message": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["role", "isGadiaAllowed", "providerIds", "message"]
+                    }
+                  }
+                },
+                "required": ["spaces"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "admin",
+                              "guardian",
+                              "management",
+                              "pupil",
+                              "school_life",
+                              "supervisor",
+                              "teacher"
+                            ]
+                          },
+                          "losing": {
+                            "type": "number"
+                          },
+                          "unlinked": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["role", "losing", "unlinked"]
+                      }
                     }
                   },
                   "required": ["success", "requestId", "data"]

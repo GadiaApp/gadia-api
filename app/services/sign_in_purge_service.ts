@@ -7,7 +7,7 @@ export default class SignInPurgeService {
    * Removes the sessions that no role can use any more, the expired codes, the
    * devices unused for as long as a session can last, and the attempts and
    * the unfinished second steps of former days, with the codes and the links
-   * sent by mail. Returns how many of each.
+   * sent by mail, and those who never came back from a provider. Returns how many of each.
    */
   async run(now: DateTime = DateTime.now()) {
     const { idle, total } = LONGEST_SESSION
@@ -31,7 +31,7 @@ export default class SignInPurgeService {
       .whereNull('confirmed_at')
       .where('updated_at', '<=', now.minus({ hours: 24 }).toJSDate())
       .delete()
-    for (const table of ['email_checks', 'password_resets']) {
+    for (const table of ['email_checks', 'password_resets', 'sign_in_requests']) {
       await db.from(table).where('expires_at', '<=', now.toJSDate()).delete()
     }
     return {

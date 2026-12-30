@@ -27,11 +27,13 @@ const openApiOutput = join(root, 'openapi.json')
 const MAX_LEVELS = 8
 
 /**
- * Routes that answer with a file, which the browser opens by itself
+ * Routes that answer with a file or another address, which the browser opens by itself
  */
 const FILE_ROUTES = new Set([
   '/api/school/logo/:id',
   '/api/calendars/:token',
+  '/api/auth/providers/:id/start',
+  '/api/auth/providers/:id/return',
   '/api/display-images/:id',
   '/api/import-templates/:kind',
   '/api/absence-statements/:id/file',

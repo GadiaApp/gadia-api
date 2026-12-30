@@ -286,6 +286,22 @@ export interface Api {
       login: string
     }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -325,6 +341,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -333,6 +350,19 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
         }
       | { step: 'setup'; firstName: string }
   }
@@ -2134,6 +2164,7 @@ export interface Api {
         | 'rights.adjust'
         | 'room.book'
         | 'school.update'
+        | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
@@ -2174,6 +2205,7 @@ export interface Api {
           | 'rights.adjust'
           | 'room.book'
           | 'school.update'
+          | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
@@ -2217,6 +2249,7 @@ export interface Api {
           | 'rights.adjust'
           | 'room.book'
           | 'school.update'
+          | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
@@ -2268,6 +2301,7 @@ export interface Api {
         | 'rights.adjust'
         | 'room.book'
         | 'school.update'
+        | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
@@ -4530,6 +4564,7 @@ export interface Api {
         | 'rights.adjust'
         | 'room.book'
         | 'school.update'
+        | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
@@ -4572,6 +4607,7 @@ export interface Api {
           | 'rights.adjust'
           | 'room.book'
           | 'school.update'
+          | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
@@ -4649,6 +4685,7 @@ export interface Api {
         | 'display_removed'
         | 'display_switched'
         | 'guardian_access_changed'
+        | 'identity_provider_changed'
         | 'mfa_added'
         | 'mfa_refused'
         | 'mfa_removed'
@@ -4667,6 +4704,7 @@ export interface Api {
         | 'setting_changed'
         | 'sign_in_blocked'
         | 'sign_in_failed'
+        | 'sign_in_methods_changed'
         | 'signed_in'
         | 'signed_out'
         | 'substitute_named'
@@ -4705,6 +4743,7 @@ export interface Api {
           | 'display_removed'
           | 'display_switched'
           | 'guardian_access_changed'
+          | 'identity_provider_changed'
           | 'mfa_added'
           | 'mfa_refused'
           | 'mfa_removed'
@@ -4723,6 +4762,7 @@ export interface Api {
           | 'setting_changed'
           | 'sign_in_blocked'
           | 'sign_in_failed'
+          | 'sign_in_methods_changed'
           | 'signed_in'
           | 'signed_out'
           | 'substitute_named'
@@ -4848,6 +4888,7 @@ export interface Api {
           | 'display_removed'
           | 'display_switched'
           | 'guardian_access_changed'
+          | 'identity_provider_changed'
           | 'mfa_added'
           | 'mfa_refused'
           | 'mfa_removed'
@@ -4866,6 +4907,7 @@ export interface Api {
           | 'setting_changed'
           | 'sign_in_blocked'
           | 'sign_in_failed'
+          | 'sign_in_methods_changed'
           | 'signed_in'
           | 'signed_out'
           | 'substitute_named'
@@ -4943,6 +4985,22 @@ export interface Api {
     query: {}
     body: { isShared?: boolean | number | string | null; password: string; token: string }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -4982,6 +5040,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -4990,6 +5049,19 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6575,6 +6647,22 @@ export interface Api {
     query: {}
     body: { code: string }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -6614,6 +6702,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -6622,6 +6711,19 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6632,6 +6734,22 @@ export interface Api {
     query: {}
     body: {}
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -6671,6 +6789,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -6679,6 +6798,19 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6689,6 +6821,22 @@ export interface Api {
     query: {}
     body: { isShared?: boolean | number | string | null; password: string; login: string }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -6728,6 +6876,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -6736,6 +6885,19 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6746,6 +6908,165 @@ export interface Api {
     query: {}
     body: {}
     response: null
+  }
+  'sign_in_settings.add': {
+    method: 'POST'
+    url: '/api/settings/identity-providers'
+    params: {}
+    query: {}
+    body: { name: string; issuer: string; clientSecret: string; clientId: string }
+    response: { id: string }
+  }
+  'sign_in_settings.change': {
+    method: 'PUT'
+    url: '/api/settings/identity-providers/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      clientSecret?: string | null
+      instead?: Array<{
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean | number | string
+      }> | null
+      name: string
+      isActive: boolean | number | string
+      issuer: string
+      clientId: string
+    }
+    response: null
+  }
+  'sign_in_settings.changes': {
+    method: 'GET'
+    url: '/api/sign-in-changes'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      createdAt: string
+      actor: { id: string; firstName: string; lastName: string } | null
+      byServer: boolean
+      provider: string | null
+      space: {
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean
+        providers: Array<string>
+      } | null
+    }>
+  }
+  'sign_in_settings.check': {
+    method: 'POST'
+    url: '/api/settings/identity-providers/check'
+    params: {}
+    query: {}
+    body: { id?: string | null; clientSecret?: string | null; issuer: string; clientId: string }
+    response: { outcome: 'found' | 'unreachable' | 'wrong_answer' }
+  }
+  'sign_in_settings.choose': {
+    method: 'PUT'
+    url: '/api/settings/sign-in'
+    params: {}
+    query: {}
+    body: {
+      spaces: Array<{
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean | number | string
+        providerIds: Array<string>
+        message: string | null
+      }>
+    }
+    response: null
+  }
+  'sign_in_settings.methods': {
+    method: 'GET'
+    url: '/api/auth/methods'
+    params: {}
+    query: {}
+    body: {}
+    response: { isGadiaOpen: boolean; providers: Array<{ id: string; name: string }> }
+  }
+  'sign_in_settings.preview': {
+    method: 'POST'
+    url: '/api/settings/sign-in/preview'
+    params: {}
+    query: {}
+    body: {
+      spaces: Array<{
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean | number | string
+        providerIds: Array<string>
+        message: string | null
+      }>
+    }
+    response: Array<{
+      role: 'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+      losing: number
+      unlinked: number
+    }>
+  }
+  'sign_in_settings.show': {
+    method: 'GET'
+    url: '/api/settings/sign-in'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      providers: Array<{
+        isReadable: boolean
+        linkCount: number
+        returnUrl: string
+        secretSavedAt: string
+        lastCheck: { at: string; worked: boolean } | null
+        id: string
+        name: string
+        issuer: string
+        clientId: string
+        isActive: boolean
+      }>
+      spaces: Array<{
+        people: number
+        linked: number
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean
+        providerIds: Array<string>
+        message: string | null
+      }>
+    }
   }
   'sites.create': {
     method: 'POST'
