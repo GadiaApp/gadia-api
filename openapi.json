@@ -30023,6 +30023,39 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "expected": {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["absent", "exempted", "late", "present"]
+                                  },
+                                  "lateMinutes": {
+                                    "type": "number",
+                                    "nullable": true
+                                  },
+                                  "exit": {
+                                    "type": "object",
+                                    "properties": {
+                                      "to": {
+                                        "type": "string",
+                                        "enum": ["excluded", "infirmary", "school_life"]
+                                      },
+                                      "minute": {
+                                        "type": "number"
+                                      },
+                                      "returnMinute": {
+                                        "type": "number",
+                                        "nullable": true
+                                      }
+                                    },
+                                    "required": ["to", "minute", "returnMinute"],
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["state", "lateMinutes", "exit"],
+                                "nullable": true
+                              },
                               "exemption": {
                                 "type": "object",
                                 "properties": {
@@ -30111,6 +30144,7 @@
                               }
                             },
                             "required": [
+                              "expected",
                               "exemption",
                               "absentSince",
                               "isRelative",

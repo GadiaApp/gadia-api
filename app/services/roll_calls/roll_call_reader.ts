@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type { AttendanceState, Noted } from '#contracts/attendance'
 import type { Action } from '#contracts/rights'
 import AttendanceChange from '#models/attendance_change'
 import Exemption from '#models/exemption'
@@ -52,6 +53,30 @@ function expectedDuring({ heldOn, startMinute, endMinute }: Occurrence, said: Pe
   }
 }
 
+interface Seen {
+  pupilId: string
+  state: AttendanceState
+  startMinute: number
+}
+
+/**
+ * What to tick for an announced pupil before anybody has called them, or null for those who should
+ * be there. Somebody who came all the same, and was seen there earlier, is not away any more.
+ */
+function expectedMark(
+  { heldOn, startMinute }: Occurrence,
+  { arrivesAt }: ReturnType<typeof expectedDuring>,
+  said: Period[],
+  before?: Seen
+): Noted | null {
+  const isAwayAt = (minute: number) =>
+    hoursOn(heldOn, said).some((one) => one.startMinute <= minute && minute < one.endMinute)
+  const hasCome = !!before && before.state !== 'absent' && isAwayAt(before.startMinute)
+  if (hasCome || !isAwayAt(startMinute)) return null
+  if (arrivesAt === null) return { state: 'absent', lateMinutes: null, exit: null }
+  return { state: 'late', lateMinutes: arrivesAt - startMinute, exit: null }
+}
+
 /**
  * Finds a lesson with the pupils that the person can call there, or null.
  */
@@ -70,7 +95,7 @@ async function openLesson(
  * Reads the list to call, by name. "attendance" is null for a pupil whom nobody has noted: once
  * the roll call is finished, this one has to be checked. "isAnnounced" tells that
  * the family has warned the school, without saying why; "arrivesAt" and "leavesAt" give the hour,
- * when it is during the lesson. "joinedOn" is only given to somebody
+ * when it is during the lesson, and "expected" what to tick at first. "joinedOn" is only given to somebody
  * new, and "absentSince" to who missed the lesson just before. "exemption" tells whether the pupil
  * has to come all the same.
  */
@@ -91,11 +116,7 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
     day: lesson.heldOn,
     minute: lesson.startMinute,
   })
-  const absences = new Map<string, number>(
-    rows
-      .filter(({ state }: { state: string }) => state === 'absent')
-      .map((row: { pupilId: string; startMinute: number }) => [row.pupilId, row.startMinute])
-  )
+  const seenBefore = new Map(rows.map((row: Seen) => [row.pupilId, row])) as Map<string, Seen>
   const said = await findStatements(ids, { from: lesson.heldOn, to: lesson.heldOn }, client)
   const saidOf = groupBy(
     said.filter((one) => touches(one, lesson)),
@@ -121,13 +142,17 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
         .map((person) => {
           const row = noted.get(person.id)
           const { joinedOn } = reach.pupils.get(person.id)!
+          const own = saidOf(person.id)
+          const hours = expectedDuring(lesson, own)
+          const before = seenBefore.get(person.id)
           return {
             ...describeName(person),
             joinedOn: joinedOn && isNew(joinedOn) ? joinedOn : null,
-            isAnnounced: saidOf(person.id).length > 0,
-            ...expectedDuring(lesson, saidOf(person.id)),
+            isAnnounced: own.length > 0,
+            ...hours,
+            expected: expectedMark(lesson, hours, own, before),
             exemption: exemptions.get(person.id) ?? null,
-            absentSince: absences.get(person.id) ?? null,
+            absentSince: before?.state === 'absent' ? before.startMinute : null,
             isRelative: reach.relatives.has(person.id),
             attendance: row
               ? { ...describeNoted(row), version: row.version, isFromSchool: row.isFromSchool }
