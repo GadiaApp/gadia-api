@@ -8,6 +8,7 @@ import Calculation from '#models/calculation'
 import Enrolment from '#models/enrolment'
 import Lesson from '#models/lesson'
 import RoomType from '#models/room_type'
+import Teaching from '#models/teaching'
 import Timetable from '#models/timetable'
 import CalculationFollower from '#services/solver/calculation_follower'
 import { purgeCalculations } from '#services/solver/calculations'
@@ -239,6 +240,30 @@ test.group('Calculations', (group) => {
     assert.equal(await codeOf(browser, 'POST', calculationsUrl, INPUT), 'E_CALCULATION_BLOCKED')
     assert.deepEqual(solver.calls(), ['GET capabilities'])
     assert.isEmpty(await listJobs())
+  })
+
+  test('counts who is there today, in a draft that has already started', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { solver, launch, id: timetableId } = await setup(client, cleanup)
+    const sizesSent = async () => {
+      const id = await launch()
+      await follow(id)
+      const { groups, profiles } = solver.calculations.get(id)!.problem
+      await Calculation.query().delete()
+      return { groups: groups.length, sizes: profiles.map(({ size }: { size: number }) => size) }
+    }
+    const usual = await sizesSent()
+    await Enrolment.query().update({ startsOn: '2026-10-01' })
+    await Teaching.query().update({ startsOn: '2026-10-01' })
+    assert.deepEqual(await sizesSent(), usual)
+
+    await Timetable.query().where({ id: timetableId }).update({ startsOn: '2027-01-04' })
+    await Enrolment.query().update({ startsOn: '2027-01-04' })
+    await Teaching.query().update({ startsOn: '2027-01-04' })
+    assert.deepEqual(await sizesSent(), usual)
   })
 
   test('sends the same request again after a failure of the network', async ({
