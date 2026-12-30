@@ -6,6 +6,7 @@ import Course from '#models/course'
 import Group from '#models/group'
 import Person from '#models/person'
 import Room from '#models/room'
+import RoomType from '#models/room_type'
 import Timetable from '#models/timetable'
 import type { WeekLetter } from '#models/week_kind'
 
@@ -68,6 +69,12 @@ export default class Lesson extends LessonSchema {
 
   @manyToMany(() => Group, { pivotTable: 'lesson_groups' })
   declare groups: ManyToMany<typeof Group>
+
+  /**
+   * Any room of this type suits the lesson
+   */
+  @belongsTo(() => RoomType)
+  declare roomType: BelongsTo<typeof RoomType>
 
   @manyToMany(() => Room, { pivotTable: 'lesson_rooms' })
   declare rooms: ManyToMany<typeof Room>

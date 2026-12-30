@@ -5,7 +5,7 @@ import SchoolYear from '#models/school_year'
 import WeekKind from '#models/week_kind'
 import { schoolTime } from '#services/calendar'
 import { joinSteps } from '#services/lesson_hours'
-import { readRealLessons, type RealLesson } from '#services/schedules'
+import { readRealLessons, readWaitingLessons, type RealLesson } from '#services/schedules'
 
 const MEAL_MINUTES = 45
 const BREAK_MINUTES = 10
@@ -102,6 +102,13 @@ export default class SchoolDay {
 
   readLessons(roomIds?: string[]): Promise<RealLesson[]> {
     return readRealLessons(this.day, roomIds)
+  }
+
+  /**
+   * Those that wait for one of these rooms, or another one like them
+   */
+  readWaiting(roomIds: string[]): Promise<RealLesson[]> {
+    return readWaitingLessons(this.day, roomIds)
   }
 
   /**

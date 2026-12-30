@@ -71,6 +71,7 @@ test.group('Rights | table', (group) => {
       'pupil.timetable': ['Léa', 'Nina'],
       'attendance.call': ['Léa', 'Nina'],
       'lesson.note': true,
+      'lesson.room': true,
       'room.book': true,
       'structure.view': true,
       'timetable.view': true,

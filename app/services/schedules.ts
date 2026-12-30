@@ -14,6 +14,12 @@ import WeekKind from '#models/week_kind'
 import { activeOn, dayWithin } from '#services/calendar'
 import { readRoomBookings } from '#services/bookings/room_bookings'
 import { covers } from '#services/day_changes/period'
+import {
+  HAS_OTHER_ROOMS,
+  hasOtherRooms,
+  roomTypeOf,
+  withRoomChoice,
+} from '#services/day_changes/room_types'
 import { byLabel, byName, describeName } from '#services/names'
 import { isShown, readFormer } from '#services/former_lessons'
 import { markAway } from '#services/outing_marks'
@@ -114,7 +120,8 @@ function keepOwn(query: OccurrenceQuery, owner: ScheduleOwner) {
 }
 
 /**
- * "planned" gives the first place of a lesson that was moved.
+ * "roomType" is there when the timetable only gives a type of room: which one is chosen later, and
+ * nobody then reads that the room has changed. "planned" gives the first place of a lesson that was moved.
  */
 export function describeLesson(one: Occurrence) {
   const { id, name, shortName, colour, isGeneric } = one.subject
@@ -125,7 +132,8 @@ export function describeLesson(one: Occurrence) {
     endMinute: one.endMinute,
     isCancelled: one.isCancelled,
     hasOtherTeachers: one.hasOwnTeachers,
-    hasOtherRooms: one.hasOwnRooms,
+    hasOtherRooms: hasOtherRooms(one),
+    roomType: roomTypeOf(one)?.name ?? null,
     planned: one.isMoved
       ? {
           date: one.plannedOn,
@@ -181,6 +189,7 @@ export const withDetails = (query: OccurrenceQuery) =>
     .preload('teachers')
     .preload('replacedTeachers')
     .preload('rooms')
+    .preload('lesson', withRoomChoice)
     .orderBy('heldOn')
     .orderBy('startMinute')
     .orderBy('id')
@@ -518,6 +527,27 @@ const describeReal = (one: Occurrence) => ({
 export type RealLesson = ReturnType<typeof describeReal>
 
 /**
+ * Lists the lessons of a day that take place in a room of these types, which nobody has chosen yet
+ */
+export async function readWaitingLessons(day: string, roomIds: string[]): Promise<RealLesson[]> {
+  const lessons = await withDetails(
+    Occurrence.query()
+      .where({ heldOn: day, isCancelled: false })
+      .whereDoesntHave('rooms', (room) => room)
+      .whereHas('lesson', (lesson) =>
+        lesson.whereHas('roomType', (type) =>
+          type.whereRaw(
+            `exists (select from room_type_links k
+              where k.room_type_id = room_types.id and k.room_id = any(?))`,
+            [roomIds]
+          )
+        )
+      )
+  )
+  return lessons.filter((one) => roomTypeOf(one) !== null).map(describeReal)
+}
+
+/**
  * Reads the real lessons of a day, in some rooms or in all of them.
  */
 export async function readRealLessons(day: string, roomIds?: string[]): Promise<RealLesson[]> {
@@ -539,7 +569,7 @@ export async function readDecidedChanges(day: string): Promise<RealLesson[]> {
     Occurrence.query()
       .where((held) => held.where('heldOn', day).orWhere('plannedOn', day))
       .where((changed) => {
-        changed.where('isCancelled', true).orWhere('isMoved', true).orWhere('hasOwnRooms', true)
+        changed.where('isCancelled', true).orWhere('isMoved', true).orWhereRaw(HAS_OTHER_ROOMS)
         changed.orWhere('isExtra', true)
         changed.orWhereHas('replacedTeachers', (teacher) => teacher)
       })

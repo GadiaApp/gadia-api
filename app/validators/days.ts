@@ -120,6 +120,13 @@ export const lessonRoomsValidator = vine.create({
   until: day().optional(),
 })
 
+export const roomChoiceValidator = vine.create({
+  params: params(),
+  version: vine.number().withoutDecimals().positive(),
+  roomId: id().nullable(),
+  until: day().optional(),
+})
+
 export const lessonTeachersValidator = vine.create({
   ...choice(),
   teacherIds: teacherIds().minLength(1),

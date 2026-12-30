@@ -12,8 +12,8 @@ const settings = vine.create({
 })
 
 /**
- * Lessons of some rooms, for the current hour and the next ones of the day. A
- * room that was closed since is no longer shown.
+ * Lessons of some rooms, for the current hour and the next ones of the day, and those that wait
+ * for a room of the same type. A room that was closed since is no longer shown.
  */
 export default definePanel({
   check: (values) => settings.validate(values),
@@ -21,20 +21,36 @@ export default definePanel({
     const rooms = await Room.query().whereIn('id', roomIds).where('isActive', true)
     const shown = school.hoursFromNow(hours)
     const lessons = shown.length > 0 ? await school.readLessons(roomIds) : []
+    const waiting = shown.length > 0 ? await school.readWaiting(roomIds) : []
+    const isAhead = ({ endMinute }: { endMinute: number }) => endMinute > school.minute
     return {
       kind: 'room_lessons' as const,
       hours: shown,
       rooms: rooms.map(({ id, name }) => ({ id, name })).sort(byLabel),
       taken: shown.length > 0 ? await readTakenRooms(school.day, roomIds) : [],
       lessons: lessons
-        .filter(({ endMinute }) => endMinute > school.minute)
+        .filter(isAhead)
         .flatMap((one) =>
           one.rooms
             .filter(({ id }) => roomIds.includes(id))
             .map(({ id }) => ({ roomId: id, ...describePublicly(one, showsTeachers) }))
         ),
+
+      /**
+       * Nobody has said yet in which room of the type they take place
+       */
+      waiting: waiting
+        .filter(isAhead)
+        .map((one) => ({ roomType: one.roomType, ...describePublicly(one, showsTeachers) })),
     }
   },
   isEmpty: ({ hours, rooms }) => hours.length === 0 || rooms.length === 0,
-  empty: { kind: 'room_lessons' as const, hours: [], rooms: [], taken: [], lessons: [] },
+  empty: {
+    kind: 'room_lessons' as const,
+    hours: [],
+    rooms: [],
+    taken: [],
+    lessons: [],
+    waiting: [],
+  },
 })
