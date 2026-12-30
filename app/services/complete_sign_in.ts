@@ -1,10 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { stepOf } from '#contracts/mfa'
 import { readSessionToken, writeCookies } from '#services/browser_cookies'
 import { today } from '#services/calendar'
-import MfaService from '#services/mfa_service'
 import RightsService from '#services/rights_service'
-import SessionService from '#services/session_service'
+import SessionService, { entryOf, readStep } from '#services/session_service'
 import type SignInService from '#services/sign_in_service'
 import { describeSession } from '#services/signed_in_account'
 
@@ -18,9 +16,9 @@ export async function completeSignIn(ctx: HttpContext, opened: Opened) {
   const former = readSessionToken(ctx)
   if (former) await new SessionService().closeToken(former)
 
-  const rights = await new RightsService().load(account.personId, today())
-  const isProtected = await new MfaService().isProtected(account.id)
-  const step = stepOf(session.verifiedAt !== null, isProtected, rights.strictestRoles)
+  await session.load('externalIdentity')
+  const rights = await new RightsService().load(account.personId, today(), entryOf(session))
+  const step = await readStep(session, rights)
   writeCookies(ctx, {
     token,
     deviceToken,

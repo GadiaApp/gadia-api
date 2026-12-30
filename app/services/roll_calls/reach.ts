@@ -123,7 +123,12 @@ export async function lateReachOf(
   const { day } = schoolTime()
   const last = DateTime.fromISO(lesson.heldOn).plus({ days: LATE_FOR_DAYS }).toISODate()!
   if (day <= lesson.heldOn || day > last) return null
-  const former = await new RightsService().load(rights.personId, lesson.heldOn, client)
+  const former = await new RightsService().load(
+    rights.personId,
+    lesson.heldOn,
+    rights.entry,
+    client
+  )
   const isGiven = isGivenOn(lesson, lesson.heldOn)
   const covering = rights
     .of('attendance.call')

@@ -33,15 +33,18 @@ test.group('Ways into the spaces', (group) => {
     const { id: providerId } = await createProvider({ isActive: false })
     await openSpace('teacher', false, [providerId])
     assert.isEmpty([...(await openRoles({ kind: 'provider', providerId }))])
-    assert.isFalse((await openRoles(ANY_ENTRY)).has('teacher'))
+    const any = await openRoles(ANY_ENTRY)
+    assert.isFalse(any.has('teacher'))
     const [{ providers }] = await describeElsewhere(['teacher'])
     assert.isEmpty(providers)
   })
 
   test('always let the administrators use their Gadia account', async ({ assert }) => {
     await openSpace('admin', false)
-    assert.isTrue((await openRoles(GADIA)).has('admin'))
-    assert.isTrue((await openRoles(ANY_ENTRY)).has('admin'))
+    for (const entry of [GADIA, ANY_ENTRY]) {
+      const open = await openRoles(entry)
+      assert.isTrue(open.has('admin'))
+    }
     const [{ isGadiaAllowed }] = await describeElsewhere(['admin'])
     assert.isTrue(isGadiaAllowed)
   })

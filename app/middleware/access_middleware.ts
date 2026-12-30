@@ -8,7 +8,7 @@ import { type Action, type Grant, isReadingLogged } from '#contracts/rights'
 import { DisplayUnlinked } from '#exceptions/display_exceptions'
 import { MfaRequired } from '#exceptions/mfa_exceptions'
 import { RightMissing } from '#exceptions/rights_exceptions'
-import { SignedOut } from '#exceptions/sign_in_exceptions'
+import { SignedOut, SpaceClosed } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
 import type Display from '#models/display'
 import type Session from '#models/session'
@@ -89,6 +89,7 @@ export default class AccessMiddleware {
     ctx.signedIn = await this.findSession(ctx)
     if (rule === 'started') return next()
     const { step } = ctx.signedIn
+    if (step === 'closed') throw new SpaceClosed()
     if (step !== 'done' && step !== rule) throw new MfaRequired()
     if (rule === 'setup' || rule === 'signed_in') {
       await requireProof(ctx)

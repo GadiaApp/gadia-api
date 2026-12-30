@@ -1,17 +1,21 @@
 import type { SignInStep } from '#contracts/mfa'
 import { type Action, isWorkRole } from '#contracts/rights'
 import type { Role } from '#contracts/session'
+import type { Elsewhere } from '#contracts/sign_in'
 import type Account from '#models/account'
 import Person from '#models/person'
 import type { Rights } from '#services/rights_service'
+import { describeElsewhere } from '#services/sign_in_methods/space_methods'
 
 /**
  * What the pages show about a session. Whoever has only typed a password learns
  * nothing about the person: it may be stolen. The actions choose the menu, those
- * lent by a colleague included; each route still decides.
+ * lent by a colleague included; each route still decides. "elsewhere" lists the
+ * spaces of the person that this way in does not open.
  */
 export type DescribedSession =
   | { step: 'code' }
+  | { step: 'closed'; elsewhere: Elsewhere[] }
   | { step: 'setup'; firstName: string }
   | {
       step: 'done'
@@ -21,6 +25,7 @@ export type DescribedSession =
       roles: Role[]
       actions: Action[]
       canLend: boolean
+      elsewhere: Elsewhere[]
     }
 
 export async function describeSession(
@@ -29,9 +34,14 @@ export async function describeSession(
   step: SignInStep
 ): Promise<DescribedSession> {
   if (step === 'code') return { step }
+  const elsewhere = await describeElsewhere(rights.closedRoles)
+  if (step === 'closed') return { step, elsewhere }
   const { firstName, lastName, usageName } = await Person.findOrFail(personId)
   if (step === 'setup') return { step, firstName }
   const { roles, actions } = rights
   const canLend = roles.some(isWorkRole)
-  return { step, login, firstName, lastName: usageName || lastName, roles, actions, canLend }
+  return {
+    ...{ step, login, firstName, lastName: usageName || lastName },
+    ...{ roles, actions, canLend, elsewhere },
+  }
 }

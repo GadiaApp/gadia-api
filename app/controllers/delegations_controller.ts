@@ -20,9 +20,10 @@ export default class DelegationsController {
 
   async lend(ctx: HttpContext) {
     const loan = await ctx.request.validateUsing(loanValidator)
-    const { personId: lenderId, day } = ctx.signedIn.rights
+    const { personId: lenderId, day, entry } = ctx.signedIn.rights
+    const lender = { lenderId, entry, source: readSource(ctx) }
     const service = new DelegationService()
-    const { id } = await service.lendFrom(day, { ...loan, lenderId, source: readSource(ctx) })
+    const { id } = await service.lendFrom(day, { ...loan, ...lender })
     return { id }
   }
 

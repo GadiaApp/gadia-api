@@ -12,9 +12,11 @@ import {
   justifyingGrant,
 } from '#contracts/rights'
 import type { Role } from '#contracts/session'
+import type { Entry } from '#contracts/sign_in'
 import { type Fragment, groupsOf, pupilsOf } from '#services/pupil_scope'
 import RightSettings from '#services/right_settings'
 import { rolesOf } from '#services/role_service'
+import { openRoles } from '#services/sign_in_methods/space_methods'
 
 interface Filterable {
   whereRaw(sql: string, bindings?: any): unknown
@@ -27,7 +29,21 @@ export class Rights {
   constructor(
     readonly personId: string,
     readonly day: string,
+
+    /**
+     * How the person came in: it decides which of their roles count
+     */
+    readonly entry: Entry,
     readonly roles: Role[],
+
+    /**
+     * Roles of the person whose space this way does not open
+     */
+    readonly closedRoles: Role[],
+
+    /**
+     * Roles that decide how careful a session is, closed ones included
+     */
     readonly strictestRoles: Role[],
     private grants: Grant[],
     private client: QueryClientContract
@@ -38,6 +54,13 @@ export class Rights {
    */
   get actions(): Action[] {
     return ACTIONS.filter((action) => this.can(action))
+  }
+
+  /**
+   * Nothing is open to somebody who has a place in the school
+   */
+  get isClosed(): boolean {
+    return this.roles.length === 0 && this.closedRoles.length > 0
   }
 
   can(action: Action): boolean {
@@ -213,9 +236,13 @@ export default class RightsService {
   async load(
     personId: string,
     day: string,
+    entry: Entry,
     client: QueryClientContract = db.connection()
   ): Promise<Rights> {
-    const held = await rolesOf(personId, day, client)
+    const all = await rolesOf(personId, day, client)
+    const open = await openRoles(entry, client)
+    const held = all.filter(({ role }) => open.has(role))
+    const closedRoles = all.map(({ role }) => role).filter((role) => !open.has(role))
     const enabled = await new RightSettings().enabled(client)
     const roles = held.map(({ role }) => role)
     const own = grantsOf(personId, held, enabled)
@@ -225,27 +252,31 @@ export default class RightsService {
       own.push(justifyingGrant(personId))
     const lent = held.some(isWork) ? await this.loansTo(personId, day, enabled, client) : []
 
-    const strictestRoles = [...roles, ...lent.flatMap((loan) => loan.roles)]
+    const strictestRoles = [...roles, ...closedRoles, ...lent.flatMap((loan) => loan.roles)]
     const grants = [...own, ...lent.flatMap((loan) => loan.grants)]
-    return new Rights(personId, day, roles, strictestRoles, grants, client)
+    return new Rights(personId, day, entry, roles, closedRoles, strictestRoles, grants, client)
   }
 
   /**
    * Lists the rights that a person has through their work, without those lent to
-   * them, nor those they have as a parent.
+   * them, nor those they have as a parent. Nobody lends what they do not see.
    */
   async workGrants(
     personId: string,
     day: string,
+    entry: Entry,
     client: QueryClientContract = db.connection()
   ): Promise<Grant[]> {
-    const held = await rolesOf(personId, day, client)
-    return grantsOf(personId, held.filter(isWork), await new RightSettings().enabled(client))
+    const open = await openRoles(entry, client)
+    const all = await rolesOf(personId, day, client)
+    const held = all.filter((one) => isWork(one) && open.has(one.role))
+    return grantsOf(personId, held, await new RightSettings().enabled(client))
   }
 
   /**
    * Computes each loan from the links that the lender has on the day. The roles
-   * behind it also count for the length of the session of the borrower.
+   * behind it also count for the length of the session of the borrower. The way in
+   * of the borrower decides, not the one of the lender.
    */
   private async loansTo(
     personId: string,

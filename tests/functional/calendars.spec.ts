@@ -12,6 +12,7 @@ import { addGuardian, signInStaff } from '#tests/helpers/family'
 import { createPerson } from '#tests/helpers/people'
 import { codeOf, dataOf, pick } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
+import { createProvider, openSpace } from '#tests/helpers/spaces'
 import { signInAs } from '#tests/helpers/signed_in'
 
 const PATH = '/api/account/calendars'
@@ -125,6 +126,17 @@ test.group('Calendar addresses', (group) => {
     assert.equal(await statusOf(client, paul), 200)
     await Account.query().where('personId', marc.id).update({ status: 'disabled' })
     assert.equal(await statusOf(client, paul), 404)
+  })
+
+  test('stop once nobody can come into the space', async ({ client, assert }) => {
+    const day = await publishDay(client)
+    const browser = await signInAs(client, day.lea.id)
+    const path = await open(browser, 'pupil', day.lea.id)
+    const { id } = await createProvider()
+    await openSpace('pupil', false, [id])
+    assert.equal(await statusOf(client, path), 200)
+    await openSpace('pupil', false)
+    assert.equal(await statusOf(client, path), 404)
   })
 
   test('stop when the account closes its devices or changes its password', async ({

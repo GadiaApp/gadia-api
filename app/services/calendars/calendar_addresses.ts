@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { ANY_ENTRY } from '#contracts/sign_in'
 import { CalendarNotFound } from '#exceptions/calendar_exceptions'
 import Account from '#models/account'
 import CalendarAddress from '#models/calendar_address'
@@ -81,12 +82,14 @@ export default class CalendarAddresses {
 
 /**
  * Writes the calendar of an address. The rights of its owner are read again each
- * time: a guardian who lost their access gets nothing more.
+ * time: a guardian who lost their access gets nothing more, nor does anybody once
+ * their space is closed.
  */
 export async function readCalendar(token: string, now: DateTime = DateTime.now()) {
   const address = await findCalendar(token)
   if (address?.account.status !== 'active') throw new CalendarNotFound()
-  const rights = await new RightsService().load(address.account.personId, today(undefined, now))
+  const day = today(undefined, now)
+  const rights = await new RightsService().load(address.account.personId, day, ANY_ENTRY)
   const own = await findOwn(rights, address)
   if (!own) throw new CalendarNotFound()
 

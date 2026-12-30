@@ -19,8 +19,8 @@ export default class LoanDirectory {
    * Lists the loans that are not over.
    */
   async list() {
-    const { personId, day } = this.rights
-    const owned = await new RightsService().workGrants(personId, day)
+    const { personId, day, entry } = this.rights
+    const owned = await new RightsService().workGrants(personId, day, entry)
     const actions = new Set(owned.map(({ action }) => action))
     return {
       lendable: [...actions].filter(isLendable),

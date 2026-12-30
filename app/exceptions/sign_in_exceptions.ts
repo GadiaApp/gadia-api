@@ -66,6 +66,12 @@ export class SignedOut extends Exception {
   static message = 'Sign in first'
 }
 
+export class SpaceClosed extends Exception {
+  static status = 403
+  static code = 'E_SPACE_CLOSED'
+  static message = 'The school does not open this space in this way'
+}
+
 export class WrongOrigin extends Exception {
   static status = 403
   static code = 'E_WRONG_ORIGIN'
