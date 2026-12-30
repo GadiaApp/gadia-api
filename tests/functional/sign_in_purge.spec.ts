@@ -32,11 +32,11 @@ test.group('Purge of the sign-in data', (group) => {
     await db
       .from('activation_codes')
       .where('account_id', id)
-      .update({ expires_at: ago({ minutes: 1 }) })
+      .update({ expires_at: ago({ days: 61 }) })
     await db
       .from('activation_codes')
       .where('account_id', anne.id)
-      .update({ expires_at: ago({ minutes: -1 }) })
+      .update({ expires_at: ago({ days: 59 }) })
     await db.table('known_devices').multiInsert([
       { account_id: id, device_hash: 'kept', last_used_at: ago({ days: 179 }) },
       { account_id: id, device_hash: 'old', last_used_at: ago({ days: 181 }) },

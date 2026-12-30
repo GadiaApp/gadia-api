@@ -14,6 +14,11 @@ type Attempt =
        * Tells that the next attempts are refused, unless this one succeeds
        */
       startsWait: boolean
+
+      /**
+       * How many more can fail before a wait
+       */
+      remaining: number
     }
   | { allowed: false; retryAfter: number }
 
@@ -36,6 +41,8 @@ const RESERVE = `
   where a.blocked_until is null or a.blocked_until <= :now
   returning count
 `
+
+const FREE_ATTEMPTS = 5
 
 const valueOf = (login: string, device: string | null) => (device ? `${login}\0${device}` : login)
 
@@ -69,7 +76,10 @@ export default class LoginAttempts {
     const key = keyedHash(purpose, value)
     const dates = { now: now.toJSDate(), dayAgo: now.minus({ hours: 24 }).toJSDate() }
     const { rows } = await db.rawQuery(RESERVE, { key, ...dates })
-    if (rows.length > 0) return { allowed: true, key, startsWait: rows[0].count >= 5 }
+    if (rows.length > 0) {
+      const remaining = Math.max(0, FREE_ATTEMPTS - rows[0].count)
+      return { allowed: true, key, startsWait: remaining === 0, remaining }
+    }
 
     const row = await db.from('login_attempts').where({ key }).first()
     const seconds = row?.blocked_until ? (row.blocked_until - now.toMillis()) / 1000 : 0

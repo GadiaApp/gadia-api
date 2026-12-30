@@ -45,6 +45,56 @@ export class NoPendingLink extends Exception {
   static message = 'Nobody waits to link an account in this browser: come from the provider again'
 }
 
+export class IdentityTaken extends Exception {
+  static status = 409
+  static code = 'E_IDENTITY_TAKEN'
+  static message = 'This identity already opens another account'
+}
+
+/**
+ * Two people use the same browser: linking would mix them
+ */
+export class SomebodyElse extends Exception {
+  static status = 409
+  static code = 'E_SOMEBODY_ELSE'
+  static message = 'Somebody else is signed in here: sign out first'
+}
+
+/**
+ * The proof is right, and the account also needs the code of its second step
+ */
+export class SecondStepNeeded extends Exception {
+  static status = 401
+  static code = 'E_SECOND_STEP_NEEDED'
+  static message = 'Add the code of the second step'
+}
+
+/**
+ * Says how many attempts are left: the same for an unknown login
+ */
+export class WrongLinkProof extends Exception {
+  static status = 401
+  static code = 'E_WRONG_LINK_PROOF'
+  static message = 'This login does not go with this code or this password'
+
+  constructor(readonly remaining: number) {
+    super()
+  }
+}
+
+/**
+ * Only told to whoever has both the login and the code
+ */
+export class CodeExpired extends Exception {
+  static status = 401
+  static code = 'E_CODE_EXPIRED'
+  static message = 'This code is right, but too old'
+
+  constructor(readonly expiredAt: string) {
+    super()
+  }
+}
+
 export class OnlyWayIn extends Exception {
   static status = 409
   static code = 'E_ONLY_WAY_IN'

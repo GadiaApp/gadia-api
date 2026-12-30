@@ -5,10 +5,10 @@ import Account from '#models/account'
 import ExternalIdentity from '#models/external_identity'
 import IdentityProvider from '#models/identity_provider'
 import { today } from '#services/calendar'
+import type { CurrentSession } from '#services/current_session'
 import MfaService from '#services/mfa_service'
 import RightsService from '#services/rights_service'
 import { hashToken } from '#services/secret'
-import type SessionService from '#services/session_service'
 import SecurityLog from '#services/security_log'
 import type { Outsider, ProviderAccess } from '#services/sign_in_methods/provider_client'
 import SignInService, { type Browser } from '#services/sign_in_service'
@@ -18,8 +18,6 @@ import SignInService, { type Browser } from '#services/sign_in_service'
  */
 export type OutsideProblem = 'unlinked' | 'unavailable' | 'somebody_else'
 
-export type Current = NonNullable<Awaited<ReturnType<SessionService['find']>>>
-
 type Opened = Awaited<ReturnType<SignInService['openSession']>>
 
 /**
@@ -27,7 +25,7 @@ type Opened = Awaited<ReturnType<SignInService['openSession']>>
  * a browser to a provider: that must not close a longer session, nor ask for a code
  * again.
  */
-async function isEnough({ rights }: Current, entry: Entry) {
+async function isEnough({ rights }: CurrentSession, entry: Entry) {
   const { roles } = await new RightsService().load(rights.personId, today(), entry)
   return roles.every((role) => rights.roles.includes(role))
 }
@@ -42,7 +40,7 @@ export async function openFromOutside(
   { id: providerId, name: providerName }: ProviderAccess,
   { subject, sessionId }: Outsider,
   browser: Browser,
-  current: Current | null
+  current: CurrentSession | null
 ): Promise<Opened | OutsideProblem | 'kept'> {
   return db.transaction(async (trx) => {
     const link = await ExternalIdentity.query({ client: trx })

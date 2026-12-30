@@ -23,6 +23,13 @@ export const activationValidator = vine.create({
   isShared: vine.boolean({ strict: true }).optional(),
 })
 
+export const linkValidator = vine.create({
+  login: login(),
+  code: code().optional().requiredIfMissing('password'),
+  password: password().optional().requiredIfMissing('code'),
+  secondCode: code().optional(),
+})
+
 export const secondStepValidator = vine.create({ code: code() })
 
 export const proofValidator = vine.create({

@@ -86,6 +86,7 @@ router
     router.get('/api/school', [SchoolController, 'show'])
     router.get('/api/auth/methods', [SignInSettingsController, 'methods'])
     router.get('/api/auth/link', [AccountLinksController, 'showPending'])
+    router.post('/api/auth/link', [AccountLinksController, 'link'])
     router.delete('/api/auth/link', [AccountLinksController, 'forget'])
     router.get('/api/auth/providers/:id/start', [OutsideSignInController, 'start'])
     router.get('/api/auth/providers/:id/return', [OutsideSignInController, 'finish'])

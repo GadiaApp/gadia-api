@@ -41,6 +41,18 @@ export const ACCOUNT_NOTICES = {
       `Le mot de passe du compte ${login} vient d’être changé.`,
       WARNING
     ),
+  provider_linked: (login: string) =>
+    write(
+      'Votre compte a été relié',
+      `Le compte ${login} s’ouvre maintenant aussi avec un autre service de connexion.`,
+      WARNING
+    ),
+  provider_unlinked: (login: string) =>
+    write(
+      'Un lien de votre compte a été retiré',
+      `Le compte ${login} ne s’ouvre plus avec l’un de ses services de connexion.`,
+      WARNING
+    ),
   second_step_added: (login: string) =>
     write(
       'La double authentification a été ajoutée',

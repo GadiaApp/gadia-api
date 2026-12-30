@@ -3,15 +3,10 @@ import vine from '@vinejs/vine'
 import type { SignInStep } from '#contracts/mfa'
 import { ProviderRefused, ProviderUnreachable } from '#exceptions/provider_exceptions'
 import { countStart, limitRefusals } from '#services/address_limit'
-import {
-  readBrowser,
-  readEntryToken,
-  readSessionToken,
-  writeEntryToken,
-} from '#services/browser_cookies'
+import { readBrowser, readEntryToken, writeEntryToken } from '#services/browser_cookies'
 import { openInBrowser } from '#services/complete_sign_in'
 import { newToken } from '#services/secret'
-import SessionService from '#services/session_service'
+import { readCurrent } from '#services/current_session'
 import { openProvider, returnUrlOf } from '#services/sign_in_methods/identity_providers'
 import { openFromOutside, type OutsideProblem } from '#services/sign_in_methods/outside_sign_in'
 import { keepPending } from '#services/sign_in_methods/pending_link'
@@ -53,15 +48,6 @@ function nextPage(step: SignInStep, returnTo: string): string {
 
 const findProvider = async (id: unknown): Promise<ProviderAccess | null> =>
   vine.helpers.isUUID(String(id)) ? openProvider(String(id)) : null
-
-/**
- * Finds who is signed in here. A session that waits for a code is nobody yet.
- */
-async function readCurrent(ctx: HttpContext) {
-  const token = readSessionToken(ctx)
-  const found = token ? await new SessionService().find(token, undefined, false) : null
-  return found?.step === 'code' ? null : found
-}
 
 /**
  * Lets people come in from an identity provider. The browser opens both addresses by

@@ -125,11 +125,8 @@ export default class ActivationService {
     const passwordHash = await this.passwords.hash(password)
     return db.transaction(async (trx) => {
       const current = await Account.query({ client: trx }).where({ id }).forUpdate().firstOrFail()
-      const isTrusted = await this.isTrusted(id, trx)
-      const used = isTrusted
-        ? await this.validCodes(code, trx).where({ account_id: id }).delete()
-        : 0
-      if (current.status === 'disabled' || Number(used) === 0) throw new WrongCode()
+      if (current.status === 'disabled') throw new WrongCode()
+      await this.useCode(id, code, trx)
 
       await current.merge({ passwordHash, status: 'active' }).save()
       await this.attempts.clearLogin(current.login, browser.device, trx)
@@ -145,10 +142,38 @@ export default class ActivationService {
   }
 
   /**
+   * Uses the code of an account that is locked: it works once.
+   */
+  async useCode(accountId: string, code: string, trx: TransactionClientContract) {
+    const isTrusted = await this.isTrusted(accountId, trx)
+    const used = isTrusted
+      ? await this.validCodes(code, trx).where({ account_id: accountId }).delete()
+      : 0
+    if (Number(used) === 0) throw new WrongCode()
+  }
+
+  /**
+   * Tells when the code of this account stopped working, or null: any other login or code
+   * says nothing. The code of somebody who lost their right is not told either.
+   */
+  async expiryOf(login: string, code: string): Promise<DateTime | null> {
+    const row = await db
+      .from('activation_codes')
+      .join('accounts', 'accounts.id', 'account_id')
+      .where({ login: normalizeLogin(login), code_hash: hashCode(code) })
+      .whereNot('status', 'disabled')
+      .where('expires_at', '<=', DateTime.now().toJSDate())
+      .select('account_id', 'expires_at')
+      .first()
+    if (!row || !(await this.isTrusted(row.account_id))) return null
+    return DateTime.fromJSDate(row.expires_at)
+  }
+
+  /**
    * Makes the same queries for any wrong pair: the time of the answer does not
    * tell whether the login exists.
    */
-  private async findAccount(login: string, code: string, source: Source) {
+  async findAccount(login: string, code: string, source: Source) {
     const account = await Account.query()
       .where('login', normalizeLogin(login))
       .whereNot('status', 'disabled')

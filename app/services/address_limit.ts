@@ -1,6 +1,7 @@
 import limiter from '@adonisjs/limiter/services/main'
 import { TooManyAttempts, WrongCode, WrongCredentials } from '#exceptions/sign_in_exceptions'
 import { WrongSecondStep } from '#exceptions/mfa_exceptions'
+import { WrongLinkProof } from '#exceptions/provider_exceptions'
 import { rateLimitKey } from '#services/client_address'
 import KnownDevices from '#services/known_devices'
 import { normalizeLogin } from '#services/login_name'
@@ -11,7 +12,7 @@ interface Source {
   device: string | null
 }
 
-const GUESSES = [WrongCredentials, WrongCode, WrongSecondStep]
+const GUESSES = [WrongCredentials, WrongCode, WrongSecondStep, WrongLinkProof]
 const LINKS = { requests: 100, duration: '15 mins' }
 const STARTS = { requests: 3000, duration: '15 mins' }
 const REFUSALS = { requests: 300, duration: '15 mins' }
