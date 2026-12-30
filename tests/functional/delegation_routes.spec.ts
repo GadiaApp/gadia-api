@@ -60,6 +60,7 @@ test.group('Loans | routes', (group) => {
       'pupil.identity',
       'pupil.timetable',
       'lesson.note',
+      'lesson.room',
       'room.book',
       'attendance.call',
     ])

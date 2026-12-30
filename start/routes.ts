@@ -57,6 +57,7 @@ const RollCallsController = () => import('#controllers/roll_calls_controller')
 const DayChangesController = () => import('#controllers/day_changes_controller')
 const BookingsController = () => import('#controllers/bookings_controller')
 const EquipmentController = () => import('#controllers/equipment_controller')
+const RoomChoicesController = () => import('#controllers/room_choices_controller')
 const LessonNotesController = () => import('#controllers/lesson_notes_controller')
 const DaysController = () => import('#controllers/days_controller')
 const SchedulesController = () => import('#controllers/schedules_controller')
@@ -367,6 +368,13 @@ router
     router.put('/api/occurrences/:id/note', [LessonNotesController, 'update'])
   })
   .use(middleware.access(['lesson.note', 'timetable.change']))
+
+router
+  .group(() => {
+    router.get('/api/occurrences/:id/room-choice', [RoomChoicesController, 'show'])
+    router.put('/api/occurrences/:id/room-choice', [RoomChoicesController, 'update'])
+  })
+  .use(middleware.access('lesson.room'))
 
 router
   .group(() => {

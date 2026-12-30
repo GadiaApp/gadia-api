@@ -1058,6 +1058,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -1194,6 +1198,7 @@
                               "endMinute",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -1795,6 +1800,7 @@
                                   "family_account.manage",
                                   "import.run",
                                   "lesson.note",
+                                  "lesson.room",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -3722,6 +3728,10 @@
                                   "hasOtherRooms": {
                                     "type": "boolean"
                                   },
+                                  "roomType": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
                                   "planned": {
                                     "type": "object",
                                     "properties": {
@@ -3858,6 +3868,7 @@
                                   "isCancelled",
                                   "hasOtherTeachers",
                                   "hasOtherRooms",
+                                  "roomType",
                                   "planned",
                                   "subject",
                                   "groups",
@@ -3905,6 +3916,10 @@
                                   "hasOtherRooms": {
                                     "type": "boolean"
                                   },
+                                  "roomType": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
                                   "planned": {
                                     "type": "object",
                                     "properties": {
@@ -4041,6 +4056,7 @@
                                   "isCancelled",
                                   "hasOtherTeachers",
                                   "hasOtherRooms",
+                                  "roomType",
                                   "planned",
                                   "subject",
                                   "groups",
@@ -9983,6 +9999,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -10122,6 +10142,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -10266,6 +10287,10 @@
                             "hasOtherRooms": {
                               "type": "boolean"
                             },
+                            "roomType": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "planned": {
                               "type": "object",
                               "properties": {
@@ -10408,6 +10433,7 @@
                             "isCancelled",
                             "hasOtherTeachers",
                             "hasOtherRooms",
+                            "roomType",
                             "planned",
                             "subject",
                             "groups",
@@ -10534,6 +10560,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -10673,6 +10703,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -10779,6 +10810,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -10918,6 +10953,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -11095,6 +11131,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -11232,6 +11272,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -11537,6 +11578,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -11682,6 +11727,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -11771,6 +11817,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -11916,6 +11966,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -12253,6 +12304,7 @@
                               "family_account.manage",
                               "import.run",
                               "lesson.note",
+                              "lesson.room",
                               "log.read",
                               "person.update",
                               "pupil.enrol",
@@ -12320,6 +12372,7 @@
                                     "family_account.manage",
                                     "import.run",
                                     "lesson.note",
+                                    "lesson.room",
                                     "log.read",
                                     "person.update",
                                     "pupil.enrol",
@@ -12397,6 +12450,7 @@
                                     "family_account.manage",
                                     "import.run",
                                     "lesson.note",
+                                    "lesson.room",
                                     "log.read",
                                     "person.update",
                                     "pupil.enrol",
@@ -12493,6 +12547,7 @@
                         "family_account.manage",
                         "import.run",
                         "lesson.note",
+                        "lesson.room",
                         "log.read",
                         "person.update",
                         "pupil.enrol",
@@ -13445,6 +13500,73 @@
                                               "roomId"
                                             ]
                                           }
+                                        },
+                                        "waiting": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "subjectCode": {
+                                                "type": "string"
+                                              },
+                                              "colour": {
+                                                "type": "number"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "isCancelled": {
+                                                "type": "boolean"
+                                              },
+                                              "teachers": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "isSubstituted": {
+                                                "type": "boolean"
+                                              },
+                                              "changedAt": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "roomType": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "subjectCode",
+                                              "colour",
+                                              "groups",
+                                              "isCancelled",
+                                              "teachers",
+                                              "isSubstituted",
+                                              "changedAt",
+                                              "roomType"
+                                            ]
+                                          }
                                         }
                                       },
                                       "required": [
@@ -13453,7 +13575,8 @@
                                         "hours",
                                         "rooms",
                                         "taken",
-                                        "lessons"
+                                        "lessons",
+                                        "waiting"
                                       ]
                                     }
                                   ]
@@ -15419,6 +15542,73 @@
                                               "roomId"
                                             ]
                                           }
+                                        },
+                                        "waiting": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "subjectCode": {
+                                                "type": "string"
+                                              },
+                                              "colour": {
+                                                "type": "number"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "isCancelled": {
+                                                "type": "boolean"
+                                              },
+                                              "teachers": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "isSubstituted": {
+                                                "type": "boolean"
+                                              },
+                                              "changedAt": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "roomType": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "subjectCode",
+                                              "colour",
+                                              "groups",
+                                              "isCancelled",
+                                              "teachers",
+                                              "isSubstituted",
+                                              "changedAt",
+                                              "roomType"
+                                            ]
+                                          }
                                         }
                                       },
                                       "required": [
@@ -15427,7 +15617,8 @@
                                         "hours",
                                         "rooms",
                                         "taken",
-                                        "lessons"
+                                        "lessons",
+                                        "waiting"
                                       ]
                                     }
                                   ]
@@ -23067,20 +23258,6 @@
                     "type": "boolean",
                     "nullable": true
                   },
-                  "groupIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "nullable": true
-                  },
-                  "roomIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "nullable": true
-                  },
                   "isLocked": {
                     "type": "boolean",
                     "nullable": true
@@ -23106,6 +23283,20 @@
                         "type": "string"
                       }
                     ],
+                    "nullable": true
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
+                  "roomIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
                     "nullable": true
                   },
                   "version": {
@@ -24487,6 +24678,7 @@
                 "family_account.manage",
                 "import.run",
                 "lesson.note",
+                "lesson.room",
                 "log.read",
                 "person.update",
                 "pupil.enrol",
@@ -24558,6 +24750,7 @@
                                   "family_account.manage",
                                   "import.run",
                                   "lesson.note",
+                                  "lesson.room",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -26294,6 +26487,7 @@
                                   "family_account.manage",
                                   "import.run",
                                   "lesson.note",
+                                  "lesson.room",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -29158,6 +29352,10 @@
                                         "hasOtherRooms": {
                                           "type": "boolean"
                                         },
+                                        "roomType": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
                                         "planned": {
                                           "type": "object",
                                           "properties": {
@@ -29300,6 +29498,7 @@
                                         "isCancelled",
                                         "hasOtherTeachers",
                                         "hasOtherRooms",
+                                        "roomType",
                                         "planned",
                                         "subject",
                                         "groups",
@@ -30037,6 +30236,10 @@
                             "hasOtherRooms": {
                               "type": "boolean"
                             },
+                            "roomType": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "planned": {
                               "type": "object",
                               "properties": {
@@ -30173,6 +30376,7 @@
                             "isCancelled",
                             "hasOtherTeachers",
                             "hasOtherRooms",
+                            "roomType",
                             "planned",
                             "subject",
                             "groups",
@@ -30640,6 +30844,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -30777,6 +30985,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -30794,6 +31003,195 @@
                         }
                       },
                       "required": ["day", "lessons"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/occurrences/{id}/room-choice": {
+      "get": {
+        "operationId": "room_choices.show",
+        "summary": "room_choices.show",
+        "description": "Needs the right \"lesson.room\".",
+        "tags": ["room_choices"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number"
+                        },
+                        "roomType": {
+                          "type": "string"
+                        },
+                        "roomId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "rooms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "capacity": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["id", "name", "capacity"]
+                          }
+                        }
+                      },
+                      "required": ["version", "roomType", "roomId", "rooms"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "room_choices.update",
+        "summary": "room_choices.update",
+        "description": "Needs the right \"lesson.room\".",
+        "tags": ["room_choices"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "until": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "roomId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": ["version", "roomId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "changed": {
+                          "type": "number"
+                        },
+                        "skipped": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "day": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": ["changed", "refused", "taken"]
+                              }
+                            },
+                            "required": ["day", "reason"]
+                          }
+                        }
+                      },
+                      "required": ["changed", "skipped"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -31441,6 +31839,10 @@
                                     "hasOtherRooms": {
                                       "type": "boolean"
                                     },
+                                    "roomType": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
                                     "planned": {
                                       "type": "object",
                                       "properties": {
@@ -31577,6 +31979,7 @@
                                     "isCancelled",
                                     "hasOtherTeachers",
                                     "hasOtherRooms",
+                                    "roomType",
                                     "planned",
                                     "subject",
                                     "groups",
@@ -31861,6 +32264,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -31997,6 +32404,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -32111,6 +32519,10 @@
                             },
                             "hasOtherRooms": {
                               "type": "boolean"
+                            },
+                            "roomType": {
+                              "type": "string",
+                              "nullable": true
                             },
                             "planned": {
                               "type": "object",
@@ -32248,6 +32660,7 @@
                             "isCancelled",
                             "hasOtherTeachers",
                             "hasOtherRooms",
+                            "roomType",
                             "planned",
                             "subject",
                             "groups",
@@ -32513,6 +32926,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -32649,6 +33066,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -32763,6 +33181,10 @@
                             },
                             "hasOtherRooms": {
                               "type": "boolean"
+                            },
+                            "roomType": {
+                              "type": "string",
+                              "nullable": true
                             },
                             "planned": {
                               "type": "object",
@@ -32900,6 +33322,7 @@
                             "isCancelled",
                             "hasOtherTeachers",
                             "hasOtherRooms",
+                            "roomType",
                             "planned",
                             "subject",
                             "groups",
@@ -33093,6 +33516,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -33229,6 +33656,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -33343,6 +33771,10 @@
                             },
                             "hasOtherRooms": {
                               "type": "boolean"
+                            },
+                            "roomType": {
+                              "type": "string",
+                              "nullable": true
                             },
                             "planned": {
                               "type": "object",
@@ -33480,6 +33912,7 @@
                             "isCancelled",
                             "hasOtherTeachers",
                             "hasOtherRooms",
+                            "roomType",
                             "planned",
                             "subject",
                             "groups",
@@ -33665,6 +34098,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -33801,6 +34238,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -33915,6 +34353,10 @@
                             },
                             "hasOtherRooms": {
                               "type": "boolean"
+                            },
+                            "roomType": {
+                              "type": "string",
+                              "nullable": true
                             },
                             "planned": {
                               "type": "object",
@@ -34052,6 +34494,7 @@
                             "isCancelled",
                             "hasOtherTeachers",
                             "hasOtherRooms",
+                            "roomType",
                             "planned",
                             "subject",
                             "groups",
@@ -34245,6 +34688,10 @@
                               "hasOtherRooms": {
                                 "type": "boolean"
                               },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "planned": {
                                 "type": "object",
                                 "properties": {
@@ -34381,6 +34828,7 @@
                               "isCancelled",
                               "hasOtherTeachers",
                               "hasOtherRooms",
+                              "roomType",
                               "planned",
                               "subject",
                               "groups",
@@ -34495,6 +34943,10 @@
                             },
                             "hasOtherRooms": {
                               "type": "boolean"
+                            },
+                            "roomType": {
+                              "type": "string",
+                              "nullable": true
                             },
                             "planned": {
                               "type": "object",
@@ -34632,6 +35084,7 @@
                             "isCancelled",
                             "hasOtherTeachers",
                             "hasOtherRooms",
+                            "roomType",
                             "planned",
                             "subject",
                             "groups",
@@ -36852,6 +37305,7 @@
                                   "family_account.manage",
                                   "import.run",
                                   "lesson.note",
+                                  "lesson.room",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -37105,6 +37559,7 @@
                                   "family_account.manage",
                                   "import.run",
                                   "lesson.note",
+                                  "lesson.room",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -37382,6 +37837,7 @@
                                   "family_account.manage",
                                   "import.run",
                                   "lesson.note",
+                                  "lesson.room",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",

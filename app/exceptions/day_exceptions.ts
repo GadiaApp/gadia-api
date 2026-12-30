@@ -33,6 +33,15 @@ export class LessonClash extends Exception {
 }
 
 /**
+ * The room of this lesson is decided by the school, or this one has not the type that was planned
+ */
+export class RoomTypeRefused extends Exception {
+  static status = 409
+  static code = 'E_ROOM_TYPE'
+  static message = 'This room is not one that the teacher can choose for this lesson'
+}
+
+/**
  * The typical week no longer has this lesson at its first time
  */
 export class NothingToRestore extends Exception {

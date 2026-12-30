@@ -16,6 +16,7 @@ import { activeOn, schoolTime } from '#services/calendar'
 import { allowedActions } from '#services/day_changes/allowed_actions'
 import { covers, type Period } from '#services/day_changes/period'
 import { grantsOver, teachersWithin } from '#services/day_changes/reach'
+import { HAS_OTHER_ROOMS, hasOtherRooms } from '#services/day_changes/room_types'
 import DaySnapshot, { type Days } from '#services/day_changes/snapshot'
 import { findEnd } from '#services/day_changes/usual_length'
 import { nextMorning } from '#services/disconnection'
@@ -56,7 +57,7 @@ async function countPupils(ids: string[], client: QueryClientContract) {
 }
 
 const isTouched = (one: Occurrence) =>
-  one.isExtra || one.isCancelled || one.isMoved || one.hasOwnTeachers || one.hasOwnRooms
+  one.isExtra || one.isCancelled || one.isMoved || one.hasOwnTeachers || hasOtherRooms(one)
 
 export interface ExtraMoment {
   day: string
@@ -94,7 +95,7 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
       .where((held) => held.where('heldOn', day).orWhere('plannedOn', day))
       .where((concerned) => {
         concerned.where('isCancelled', true).orWhere('isMoved', true)
-        concerned.orWhere('hasOwnTeachers', true).orWhere('hasOwnRooms', true)
+        concerned.orWhere('hasOwnTeachers', true).orWhereRaw(HAS_OTHER_ROOMS)
         concerned.orWhere('isExtra', true).orWhere('isRoomPending', true)
         concerned.orWhereHas('rooms', (room) => room.whereIn('rooms.id', bookedIds))
         concerned.orWhereHas('teachers', (teacher) => teacher.whereIn('people.id', absentIds))
