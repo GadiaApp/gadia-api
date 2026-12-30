@@ -3,6 +3,7 @@ import type { SolverProblem, SolverServiceLimits } from '#contracts/solver'
 import { NotDraft } from '#exceptions/timetable_exceptions'
 import Group from '#models/group'
 import Room from '#models/room'
+import { dayWithin, today } from '#services/calendar'
 import DraftProblem, { type ProblemSource } from '#services/solver/draft_problem'
 import { describeFinding, type Finding } from '#services/solver/findings'
 import { isOldSolver, withoutUnknown } from '#services/solver/known_by_solver'
@@ -21,7 +22,9 @@ export const findTooMany = (problem: SolverProblem, limits: SolverServiceLimits)
   SIZES.filter((size) => problem[size].length > limits[size])
 
 /**
- * Says a draft in the words of the solver, with what is missing for that.
+ * Says a draft in the words of the solver, with what is missing for that. The pupils and
+ * the teachers are those of today once the draft has started: those of its first day may
+ * have arrived since, as after an import in the middle of the year.
  */
 export async function readProblem(
   timetableId: string,
@@ -29,10 +32,10 @@ export async function readProblem(
   isOld = false
 ) {
   const { timetable, ...draft } = await loadDraft(timetableId, client)
-  const { schoolYearId, startsOn } = timetable
+  const { schoolYearId } = timetable
   const groups = await Group.query({ client }).where({ schoolYearId })
   const rooms = await Room.query({ client })
-  const source = { ...draft, day: startsOn, groups, rooms }
+  const source = { ...draft, day: dayWithin(timetable, today()), groups, rooms }
   return { timetable, source, draft: new DraftProblem(source, isOld) }
 }
 
