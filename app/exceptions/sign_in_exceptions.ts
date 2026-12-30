@@ -66,6 +66,12 @@ export class SignedOut extends Exception {
   static message = 'Sign in first'
 }
 
+export class PasswordNotAllowed extends Exception {
+  static status = 403
+  static code = 'E_PASSWORD_NOT_ALLOWED'
+  static message = 'The school opens the spaces of this person without a Gadia password'
+}
+
 export class SpaceClosed extends Exception {
   static status = 403
   static code = 'E_SPACE_CLOSED'

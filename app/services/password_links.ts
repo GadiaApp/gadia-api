@@ -7,6 +7,7 @@ import SecurityEvent from '#models/security_event'
 import { passwordLinkText } from '#services/mail_texts'
 import Mailer from '#services/mailer'
 import { usableFrom } from '#services/recovery_email'
+import { canHavePassword } from '#services/sign_in_methods/password_rule'
 import { hashToken, newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import env from '#start/env'
@@ -39,6 +40,8 @@ async function prepare(accountId: string) {
       .first()
     if (!account?.recoveryEmail || !account.recoveryEmailVerifiedAt) return null
     if (usableFrom(account.recoveryEmailVerifiedAt) > now) return null
+
+    if (!(await canHavePassword(account.personId, undefined, trx))) return null
 
     const recent = await trx
       .from('password_resets')

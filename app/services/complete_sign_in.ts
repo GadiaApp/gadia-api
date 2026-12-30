@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { readSessionToken, writeCookies } from '#services/browser_cookies'
+import { forgetLinkToken, readSessionToken, writeCookies } from '#services/browser_cookies'
 import { today } from '#services/calendar'
 import RightsService from '#services/rights_service'
 import SessionService, { entryOf, readStep } from '#services/session_service'
@@ -15,6 +15,7 @@ export async function openInBrowser(ctx: HttpContext, opened: Opened) {
   const { account, session, token, deviceToken } = opened
   const former = readSessionToken(ctx)
   if (former) await new SessionService().closeToken(former)
+  forgetLinkToken(ctx)
 
   await session.load('externalIdentity')
   const rights = await new RightsService().load(account.personId, today(), entryOf(session))

@@ -39,6 +39,12 @@ export class SecretNeeded extends Exception {
   static message = 'Type the secret again for this address'
 }
 
+export class NoPendingLink extends Exception {
+  static status = 404
+  static code = 'E_NO_PENDING_LINK'
+  static message = 'Nobody waits to link an account in this browser: come from the provider again'
+}
+
 export class OnlyWayIn extends Exception {
   static status = 409
   static code = 'E_ONLY_WAY_IN'

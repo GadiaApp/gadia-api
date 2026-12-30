@@ -15,6 +15,7 @@ import { forgetRecovery } from '#services/recovery_email'
 import { keyedHash } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
+import { refuseUselessPassword } from '#services/sign_in_methods/password_rule'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
 interface Activation extends Browser {
@@ -103,7 +104,8 @@ export default class ActivationService {
    * Tells whose code it is, before a password is chosen
    */
   async check(login: string, code: string, source: Source) {
-    const { person } = await this.findAccount(login, code, source)
+    const { person, personId } = await this.findAccount(login, code, source)
+    await refuseUselessPassword(personId)
     return { firstName: person.firstName }
   }
 
@@ -116,6 +118,7 @@ export default class ActivationService {
   async activate({ login, code, password, ...browser }: Activation) {
     const account = await this.findAccount(login, code, browser)
     const { id, person } = account
+    await refuseUselessPassword(account.personId)
     const problem = this.passwords.check(password, account.login, person)
     if (problem) throw new WeakPassword('password', problem)
 

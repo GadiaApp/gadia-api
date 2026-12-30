@@ -69,6 +69,11 @@ export const returnUrlOf = (id: string) =>
   new URL(`/api/auth/providers/${id}/return`, env.get('APP_URL')).href
 
 /**
+ * Address that a provider can send people to, once they have signed out there
+ */
+export const signInPageUrl = () => new URL('/connexion', env.get('APP_URL')).href
+
+/**
  * Finds a provider that people can use, or null: it can be off, or its secret can no
  * longer be read.
  */

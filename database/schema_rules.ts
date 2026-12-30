@@ -21,6 +21,7 @@ export const TABLES_WITHOUT_MODEL = [
   'lesson_rooms',
   'lesson_teachers',
   'login_attempts',
+  'logout_receipts',
   'occurrence_groups',
   'occurrence_replaced_teachers',
   'occurrence_rooms',

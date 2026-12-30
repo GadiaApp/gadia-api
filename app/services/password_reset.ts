@@ -16,6 +16,7 @@ import { cancelLinks } from '#services/recovery_email'
 import { hashToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
+import { refuseUselessPassword } from '#services/sign_in_methods/password_rule'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
 interface Reset extends Browser {
@@ -86,6 +87,7 @@ export default class PasswordReset {
       .preload('person')
       .first()
     if (!account) throw new WrongLink()
+    await refuseUselessPassword(account.personId)
     return account
   }
 

@@ -3,7 +3,8 @@ import db from '@adonisjs/lucid/services/db'
 import { REQUEST_LIFETIME } from '#contracts/sign_in'
 import { hashToken } from '#services/secret'
 
-const ENTRANCES = 'connexion|activation|mot-de-passe-oublie|verification|double-authentification'
+const ENTRANCES =
+  'connexion|activation|mot-de-passe-oublie|verification|double-authentification|relier|appareil'
 const IS_ENTRANCE = new RegExp(`^/(${ENTRANCES})([/?#]|$)`)
 const IS_INSIDE = /^\/(?![/\\]|api([/?#]|$))[^\\\p{Cc}]*$/u
 const LONGEST_ADDRESS = 500

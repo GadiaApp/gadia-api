@@ -2,6 +2,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Author } from '#contracts/logs'
 import { AccountDisabled, AccountNotFound } from '#exceptions/management_exceptions'
 import Account from '#models/account'
+import ExternalIdentity from '#models/external_identity'
 import Person from '#models/person'
 import AccountService from '#services/account_service'
 import ActivationService from '#services/activation_service'
@@ -74,13 +75,17 @@ export default class AccountManager {
   }
 
   /**
-   * Gives back the former password, if there was one.
+   * Gives back the former password and links, if there were some.
    */
   async enable(personId: string) {
     const account = await this.find(personId)
     if (account.status !== 'disabled') return
 
-    await account.merge({ status: account.passwordHash ? 'active' : 'pending' }).save()
+    const link = await ExternalIdentity.query({ client: this.trx })
+      .where('accountId', account.id)
+      .first()
+    const hasWayIn = account.passwordHash !== null || link !== null
+    await account.merge({ status: hasWayIn ? 'active' : 'pending' }).save()
     await this.log('account_enabled', personId)
   }
 

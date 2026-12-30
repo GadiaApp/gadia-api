@@ -14,6 +14,7 @@ import { newToken } from '#services/secret'
 import SessionService from '#services/session_service'
 import { openProvider, returnUrlOf } from '#services/sign_in_methods/identity_providers'
 import { openFromOutside, type OutsideProblem } from '#services/sign_in_methods/outside_sign_in'
+import { keepPending } from '#services/sign_in_methods/pending_link'
 import ProviderClient, {
   type Outsider,
   type ProviderAccess,
@@ -31,14 +32,12 @@ type Problem =
   | 'ent-injoignable'
   | 'ent-refuse'
   | 'ent-demande-expiree'
-  | 'ent-compte-non-relie'
   | 'ent-compte-indisponible'
   | 'ent-autre-compte'
   | 'trop-essais'
   | 'espace-ferme'
 
-const PROBLEMS: Record<OutsideProblem, Problem> = {
-  unlinked: 'ent-compte-non-relie',
+const PROBLEMS: Record<Exclude<OutsideProblem, 'unlinked'>, Problem> = {
   unavailable: 'ent-compte-indisponible',
   somebody_else: 'ent-autre-compte',
 }
@@ -121,6 +120,10 @@ export default class OutsideSignInController {
     if (typeof outsider === 'string') return signInPage(outsider)
     const opened = await openFromOutside(provider, outsider, readBrowser(ctx, true), current)
     if (opened === 'kept') return returnTo
+    if (opened === 'unlinked') {
+      keepPending(ctx, { ...outsider, providerId: provider.id, returnTo })
+      return '/relier'
+    }
     if (typeof opened === 'string') return signInPage(PROBLEMS[opened])
     const { step } = await openInBrowser(ctx, opened)
     return nextPage(step, returnTo)

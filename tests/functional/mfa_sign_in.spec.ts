@@ -41,6 +41,7 @@ const PUBLIC = [
   '/api/health/',
   '/api/auth/login',
   '/api/auth/logout',
+  '/api/auth/link',
   '/api/auth/methods',
   '/api/auth/providers/',
   '/api/auth/activation',

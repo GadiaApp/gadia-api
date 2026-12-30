@@ -25,17 +25,21 @@ async function start(cleanup: TestContext['cleanup']) {
 }
 
 test.group('Identity provider', () => {
-  test('tells who signed in, and nothing else', async ({ assert, cleanup }) => {
+  test('tells who signed in', async ({ assert, cleanup }) => {
     const { signIn } = await start(cleanup)
     const { finish } = await signIn()
-    assert.deepEqual(await finish(), { subject: 'sub-1', sessionId: 'sid-sub-1' })
+    assert.deepEqual(await finish(), {
+      ...{ subject: 'sub-1', sessionId: 'sid-sub-1', shownName: 'Émile Colin' },
+    })
   })
 
-  test('works without a session of the provider', async ({ assert, cleanup }) => {
+  test('works without a session of the provider, nor a name', async ({ assert, cleanup }) => {
     const { provider, signIn } = await start(cleanup)
-    provider.spoil({ claims: { sid: undefined } })
+    provider.spoil({ claims: { sid: undefined, name: 42 } })
     const { finish } = await signIn()
-    assert.deepEqual(await finish(), { subject: 'sub-1', sessionId: null })
+    assert.deepEqual(await finish(), {
+      ...{ subject: 'sub-1', sessionId: null, shownName: null },
+    })
   })
 
   test('is refused with {what}')

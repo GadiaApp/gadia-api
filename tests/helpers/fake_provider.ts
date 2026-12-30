@@ -79,6 +79,7 @@ export async function startFakeProvider() {
     issuer,
     authorization_endpoint: `${origin}/oauth2/auth`,
     token_endpoint: `${origin}/oauth2/token`,
+    end_session_endpoint: `${origin}/logout`,
     jwks_uri: `${issuer}/jwks`,
     response_types_supported: ['code'],
     subject_types_supported: ['public'],

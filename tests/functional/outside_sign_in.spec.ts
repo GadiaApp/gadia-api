@@ -16,8 +16,8 @@ import Session from '#models/session'
 import IdentityProviders from '#services/sign_in_methods/identity_providers'
 import { PASSWORD, createActive } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
-import { startFakeProvider } from '#tests/helpers/fake_provider'
 import { listJobs } from '#tests/helpers/jobs'
+import { openJourney } from '#tests/helpers/provider_journey'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { createReferenceSchool } from '#tests/helpers/school'
 import { onSchoolDay } from '#tests/helpers/school_day'
@@ -32,25 +32,10 @@ const problem = (name: string) => `/connexion?probleme=${name}`
  * role in the school.
  */
 async function setup(client: ApiClient, cleanup: TestContext['cleanup']) {
-  const fake = await startFakeProvider()
-  cleanup(() => fake.stop())
-  const id = await db.transaction((trx) =>
-    new IdentityProviders(SERVER, '2026-10-01', trx).create({ name: 'Mon ENT', ...fake.keys })
-  )
-  await IdentityProvider.query().where({ id }).update({ isActive: true })
+  const journey = await openJourney(client, cleanup)
   const account = await createActive()
-  const link = await linkAccount(account.id, id, 'paul')
-  const start = `/api/auth/providers/${id}/start`
-  const browser = new TestBrowser(client)
-
-  const leave = async (from = browser, returnTo?: string, subject = 'paul') => {
-    const search = returnTo === undefined ? '' : `?${new URLSearchParams({ returnTo })}`
-    const url = await from.visit(start + search)
-    return fake.signIn(url!, subject)
-  }
-  const signIn = async (from = browser, returnTo?: string, subject = 'paul') =>
-    from.visit(await leave(from, returnTo, subject))
-  return { fake, id, account, link, start, browser, leave, signIn }
+  const link = await linkAccount(account.id, journey.id, 'paul')
+  return { ...journey, account, link }
 }
 
 const isSignedIn = async (browser: TestBrowser) =>
@@ -233,13 +218,9 @@ test.group('Sign-in from a provider', (group) => {
     assert.equal(await enter, 'E_SIGNED_OUT')
   })
 
-  test('says that an account is not linked, and creates nothing', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
+  test('creates nothing for somebody without a link', async ({ client, assert, cleanup }) => {
     const { browser, signIn } = await setup(client, cleanup)
-    assert.equal(await signIn(browser, '/', 'stranger'), problem('ent-compte-non-relie'))
+    assert.equal(await signIn(browser, '/', 'stranger'), '/relier')
     assert.lengthOf(await ExternalIdentity.all(), 1)
     assert.isEmpty(await Session.all())
   })

@@ -3,6 +3,7 @@ import {
   allowInsecureRequests,
   authorizationCodeGrant,
   buildAuthorizationUrl,
+  buildEndSessionUrl,
   calculatePKCECodeChallenge,
   type ClientAuth,
   ClientSecretPost,
@@ -30,7 +31,7 @@ export interface ProviderAccess extends ProviderKeys {
 }
 
 /**
- * All that Gadia keeps of what a provider says: neither a name nor an address
+ * All that Gadia reads of what a provider says
  */
 export interface Outsider {
   subject: string
@@ -39,12 +40,19 @@ export interface Outsider {
    * Session of the provider, when it tells it
    */
   sessionId: string | null
+
+  /**
+   * Shown once to somebody who links their account, to avoid a mistake. It is written
+   * nowhere, and decides nothing.
+   */
+  shownName: string | null
 }
 
 export type CheckOutcome = 'found' | 'unreachable' | 'wrong_answer'
 
 const ALGORITHM = 'RS256'
 const TIMEOUT_SECONDS = 5
+const LONGEST_NAME = 100
 const KEPT_FOR_MS = 60 * 60 * 1000
 
 /**
@@ -67,6 +75,16 @@ const FALSE_CODE = 'gadia-check'
 const codeOf = (error: unknown) => String((error as { code?: unknown } | null)?.code ?? '')
 const isAnswer = (error: unknown) => codeOf(error).startsWith('OAUTH_')
 const isBroken = (error: unknown) => !isAnswer(error) || BROKEN.has(codeOf(error))
+
+function readName(name: unknown): string | null {
+  if (typeof name !== 'string') return null
+  return (
+    name
+      .replaceAll(/\p{Cc}/gu, ' ')
+      .trim()
+      .slice(0, LONGEST_NAME) || null
+  )
+}
 
 const encode = (value: string) => new URLSearchParams({ '': value }).toString().slice(1)
 
@@ -163,6 +181,20 @@ export default class ProviderClient {
   }
 
   /**
+   * Returns the address where a person signs out of the provider, or null when it has none
+   * or does not answer: nobody waits for it to leave Gadia.
+   */
+  async signOutUrl(returnUrl: string): Promise<string | null> {
+    try {
+      const ready = await configurationOf(this.access)
+      if (!ready.serverMetadata().end_session_endpoint) return null
+      return buildEndSessionUrl(ready, { post_logout_redirect_uri: returnUrl }).href
+    } catch {
+      return null
+    }
+  }
+
+  /**
    * Exchanges the code of the address for an identity, and checks it.
    */
   async finish(currentUrl: URL, state: string): Promise<Outsider> {
@@ -175,8 +207,9 @@ export default class ProviderClient {
         idTokenExpected: true,
         pkceCodeVerifier: hasProof ? verifierOf(state) : undefined,
       })
-      const { sub: subject, sid } = answer.claims()!
-      return { subject, sessionId: typeof sid === 'string' ? sid : null }
+      const { sub: subject, sid, name } = answer.claims()!
+      const sessionId = typeof sid === 'string' ? sid : null
+      return { subject, sessionId, shownName: readName(name) }
     } catch (error) {
       throw isBroken(error) ? new ProviderUnreachable() : new ProviderRefused()
     }

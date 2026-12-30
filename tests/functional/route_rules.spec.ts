@@ -18,6 +18,8 @@ const PUBLIC = [
   'GET /api/health/ready',
   'GET /api/school',
   'GET /api/auth/methods',
+  'GET /api/auth/link',
+  'DELETE /api/auth/link',
   'GET /api/auth/providers/:id/start',
   'GET /api/auth/providers/:id/return',
   'GET /api/school/logo/:id',
