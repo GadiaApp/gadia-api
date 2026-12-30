@@ -11,8 +11,8 @@ import { schoolTime } from '#services/calendar'
 import { groupBy } from '#services/group_by'
 import { byName, describeName } from '#services/names'
 import { hasBegun } from '#services/occurrences/plan'
-import { findStatements } from '#services/absences/statement_reader'
-import { touches } from '#services/absences/statements'
+import { findStatements, hoursOn } from '#services/absences/statement_reader'
+import { type Period, touches } from '#services/absences/statements'
 import type { Rights } from '#services/rights_service'
 import { reachOf } from '#services/roll_calls/reach'
 import { describeNoted } from '#services/roll_calls/roll_call_writer'
@@ -40,6 +40,19 @@ const describeCall = ({ finishedAt, finisher, updatedAt }: RollCall) => ({
 })
 
 /**
+ * When a pupil whose absence is announced should come in or go out during a lesson. Nothing is
+ * told of what comes before or after it.
+ */
+function expectedDuring({ heldOn, startMinute, endMinute }: Occurrence, said: Period[]) {
+  const isDuring = (minute: number) => startMinute < minute && minute < endMinute
+  const hours = hoursOn(heldOn, said)
+  return {
+    arrivesAt: hours.map((one) => one.endMinute).find(isDuring) ?? null,
+    leavesAt: hours.map((one) => one.startMinute).find(isDuring) ?? null,
+  }
+}
+
+/**
  * Finds a lesson with the pupils that the person can call there, or null.
  */
 async function openLesson(
@@ -56,7 +69,8 @@ async function openLesson(
 /**
  * Reads the list to call, by name. "attendance" is null for a pupil whom nobody has noted: once
  * the roll call is finished, this one has to be checked. "isAnnounced" tells that
- * the family has warned the school, without saying why. "joinedOn" is only given to somebody
+ * the family has warned the school, without saying why; "arrivesAt" and "leavesAt" give the hour,
+ * when it is during the lesson. "joinedOn" is only given to somebody
  * new, and "absentSince" to who missed the lesson just before. "exemption" tells whether the pupil
  * has to come all the same.
  */
@@ -83,8 +97,9 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
       .map((row: { pupilId: string; startMinute: number }) => [row.pupilId, row.startMinute])
   )
   const said = await findStatements(ids, { from: lesson.heldOn, to: lesson.heldOn }, client)
-  const announced = new Set(
-    said.filter((one) => touches(one, lesson)).map(({ pupilId }) => pupilId)
+  const saidOf = groupBy(
+    said.filter((one) => touches(one, lesson)),
+    ({ pupilId }) => pupilId
   )
   const exempted = await Exemption.query({ client })
     .whereIn('pupilId', ids)
@@ -109,7 +124,8 @@ export async function readRollCall(id: string, rights: Rights, client: QueryClie
           return {
             ...describeName(person),
             joinedOn: joinedOn && isNew(joinedOn) ? joinedOn : null,
-            isAnnounced: announced.has(person.id),
+            isAnnounced: saidOf(person.id).length > 0,
+            ...expectedDuring(lesson, saidOf(person.id)),
             exemption: exemptions.get(person.id) ?? null,
             absentSince: absences.get(person.id) ?? null,
             isRelative: reach.relatives.has(person.id),

@@ -319,6 +319,108 @@
         }
       }
     },
+    "/api/pupils/{id}/statements": {
+      "post": {
+        "operationId": "absence_statements.create",
+        "summary": "absence_statements.create",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["absence_statements"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reasonId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "text": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "startsOn": {
+                    "type": "string"
+                  },
+                  "startMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "endsOn": {
+                    "type": "string"
+                  },
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": ["startsOn", "startMinute", "endsOn", "endMinute"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/absences/{id}/statements": {
       "get": {
         "operationId": "absence_statements.index",
@@ -358,6 +460,9 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "isFromSchool": {
+                                "type": "boolean"
+                              },
                               "author": {
                                 "type": "object",
                                 "properties": {
@@ -408,6 +513,7 @@
                               }
                             },
                             "required": [
+                              "isFromSchool",
                               "author",
                               "reasonId",
                               "reason",
@@ -424,6 +530,61 @@
                         }
                       },
                       "required": ["statements"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/absence-statements/{id}": {
+      "delete": {
+        "operationId": "absence_statements.withdraw",
+        "summary": "absence_statements.withdraw",
+        "description": "Needs the right \"attendance.handle\".",
+        "tags": ["absence_statements"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -471,15 +632,8 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "endMinute": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                  "startsOn": {
+                    "type": "string"
                   },
                   "startMinute": {
                     "anyOf": [
@@ -494,11 +648,18 @@
                   "endsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
-                    "type": "string"
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   }
                 },
-                "required": ["endMinute", "startMinute", "endsOn", "startsOn"]
+                "required": ["startsOn", "startMinute", "endsOn", "endMinute"]
               }
             }
           }
@@ -612,15 +773,8 @@
                     "type": "boolean",
                     "nullable": true
                   },
-                  "endMinute": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                  "startsOn": {
+                    "type": "string"
                   },
                   "startMinute": {
                     "anyOf": [
@@ -635,14 +789,21 @@
                   "endsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
-                    "type": "string"
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   },
                   "groupId": {
                     "type": "string"
                   }
                 },
-                "required": ["endMinute", "startMinute", "endsOn", "startsOn", "groupId"]
+                "required": ["startsOn", "startMinute", "endsOn", "endMinute", "groupId"]
               }
             }
           }
@@ -711,15 +872,8 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "endMinute": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                  "startsOn": {
+                    "type": "string"
                   },
                   "startMinute": {
                     "anyOf": [
@@ -734,8 +888,15 @@
                   "endsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
-                    "type": "string"
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   },
                   "teacherIds": {
                     "type": "array",
@@ -744,7 +905,7 @@
                     }
                   }
                 },
-                "required": ["endMinute", "startMinute", "endsOn", "startsOn", "teacherIds"]
+                "required": ["startsOn", "startMinute", "endsOn", "endMinute", "teacherIds"]
               }
             }
           }
@@ -818,15 +979,8 @@
                     "type": "boolean",
                     "nullable": true
                   },
-                  "endMinute": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                  "startsOn": {
+                    "type": "string"
                   },
                   "startMinute": {
                     "anyOf": [
@@ -841,14 +995,21 @@
                   "endsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
-                    "type": "string"
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   },
                   "groupId": {
                     "type": "string"
                   }
                 },
-                "required": ["endMinute", "startMinute", "endsOn", "startsOn", "groupId"]
+                "required": ["startsOn", "startMinute", "endsOn", "endMinute", "groupId"]
               }
             }
           }
@@ -2585,6 +2746,10 @@
                   "name": {
                     "type": "string"
                   },
+                  "text": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "version": {
                     "anyOf": [
                       {
@@ -2594,10 +2759,6 @@
                         "type": "string"
                       }
                     ]
-                  },
-                  "text": {
-                    "type": "string",
-                    "nullable": true
                   },
                   "minutes": {
                     "anyOf": [
@@ -2642,8 +2803,8 @@
                 },
                 "required": [
                   "name",
-                  "version",
                   "text",
+                  "version",
                   "minutes",
                   "heading",
                   "icon",
@@ -4017,6 +4178,9 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "isFromSchool": {
+                                "type": "boolean"
+                              },
                               "author": {
                                 "type": "object",
                                 "properties": {
@@ -4067,6 +4231,7 @@
                               }
                             },
                             "required": [
+                              "isFromSchool",
                               "author",
                               "reasonId",
                               "reason",
@@ -4420,15 +4585,8 @@
                     "type": "string",
                     "enum": ["booking", "closure"]
                   },
-                  "endMinute": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                  "startsOn": {
+                    "type": "string"
                   },
                   "startMinute": {
                     "anyOf": [
@@ -4443,14 +4601,21 @@
                   "endsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
-                    "type": "string"
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   },
                   "title": {
                     "type": "string"
                   }
                 },
-                "required": ["kind", "endMinute", "startMinute", "endsOn", "startsOn", "title"]
+                "required": ["kind", "startsOn", "startMinute", "endsOn", "endMinute", "title"]
               }
             }
           }
@@ -4768,7 +4933,7 @@
             }
           },
           {
-            "name": "endMinute",
+            "name": "startMinute",
             "in": "query",
             "required": true,
             "schema": {
@@ -4783,7 +4948,7 @@
             }
           },
           {
-            "name": "startMinute",
+            "name": "endMinute",
             "in": "query",
             "required": true,
             "schema": {
@@ -6901,14 +7066,14 @@
                     "type": "string",
                     "enum": ["bridge", "holidays", "public_holiday"]
                   },
-                  "endsOn": {
+                  "startsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
+                  "endsOn": {
                     "type": "string"
                   }
                 },
-                "required": ["name", "kind", "endsOn", "startsOn"]
+                "required": ["name", "kind", "startsOn", "endsOn"]
               }
             }
           }
@@ -6991,14 +7156,14 @@
                           "type": "string",
                           "enum": ["bridge", "holidays", "public_holiday"]
                         },
-                        "endsOn": {
+                        "startsOn": {
                           "type": "string"
                         },
-                        "startsOn": {
+                        "endsOn": {
                           "type": "string"
                         }
                       },
-                      "required": ["name", "kind", "endsOn", "startsOn"]
+                      "required": ["name", "kind", "startsOn", "endsOn"]
                     }
                   }
                 },
@@ -7256,11 +7421,11 @@
                     "enum": ["bridge", "holidays", "public_holiday", null],
                     "nullable": true
                   },
-                  "endsOn": {
+                  "startsOn": {
                     "type": "string",
                     "nullable": true
                   },
-                  "startsOn": {
+                  "endsOn": {
                     "type": "string",
                     "nullable": true
                   }
@@ -7358,11 +7523,11 @@
                           "type": "string",
                           "nullable": true
                         },
-                        "endsOn": {
+                        "startsOn": {
                           "type": "string",
                           "nullable": true
                         },
-                        "startsOn": {
+                        "endsOn": {
                           "type": "string",
                           "nullable": true
                         },
@@ -7872,11 +8037,11 @@
                           "type": "string",
                           "nullable": true
                         },
-                        "endsOn": {
+                        "startsOn": {
                           "type": "string",
                           "nullable": true
                         },
-                        "startsOn": {
+                        "endsOn": {
                           "type": "string",
                           "nullable": true
                         },
@@ -8063,7 +8228,7 @@
                   "day": {
                     "type": "string"
                   },
-                  "endMinute": {
+                  "startMinute": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -8073,7 +8238,7 @@
                       }
                     ]
                   },
-                  "startMinute": {
+                  "endMinute": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -8135,8 +8300,8 @@
                 },
                 "required": [
                   "day",
-                  "endMinute",
                   "startMinute",
+                  "endMinute",
                   "isUrgent",
                   "teacherIds",
                   "subjectId",
@@ -8393,7 +8558,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "endMinute": {
+                  "startMinute": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -8403,7 +8568,7 @@
                       }
                     ]
                   },
-                  "startMinute": {
+                  "endMinute": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -8427,7 +8592,7 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["endMinute", "startMinute", "version", "isUrgent"]
+                "required": ["startMinute", "endMinute", "version", "isUrgent"]
               }
             }
           }
@@ -9610,7 +9775,7 @@
                   "day": {
                     "type": "string"
                   },
-                  "endMinute": {
+                  "startMinute": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -9620,7 +9785,7 @@
                       }
                     ]
                   },
-                  "startMinute": {
+                  "endMinute": {
                     "anyOf": [
                       {
                         "type": "number"
@@ -9643,7 +9808,7 @@
                     }
                   }
                 },
-                "required": ["day", "endMinute", "startMinute", "teacherIds", "groupIds"]
+                "required": ["day", "startMinute", "endMinute", "teacherIds", "groupIds"]
               }
             }
           }
@@ -13516,15 +13681,8 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "endMinute": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ],
+                  "startsOn": {
+                    "type": "string",
                     "nullable": true
                   },
                   "startMinute": {
@@ -13542,8 +13700,15 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "startsOn": {
-                    "type": "string",
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
                     "nullable": true
                   },
                   "text": {
@@ -13564,10 +13729,10 @@
                   }
                 },
                 "required": [
-                  "endMinute",
+                  "startsOn",
                   "startMinute",
                   "endsOn",
-                  "startsOn",
+                  "endMinute",
                   "text",
                   "title",
                   "displayIds",
@@ -17462,15 +17627,8 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "endMinute": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
+                  "startsOn": {
+                    "type": "string"
                   },
                   "startMinute": {
                     "anyOf": [
@@ -17485,11 +17643,18 @@
                   "endsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
-                    "type": "string"
+                  "endMinute": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   }
                 },
-                "required": ["endMinute", "startMinute", "endsOn", "startsOn"]
+                "required": ["startsOn", "startMinute", "endsOn", "endMinute"]
               }
             }
           }
@@ -27324,7 +27489,22 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "until": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "nullable": true
+                  },
                   "comment": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "reasonId": {
                     "type": "string",
                     "nullable": true
                   },
@@ -27339,10 +27519,6 @@
                     "nullable": true
                   },
                   "familyMessage": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "reasonId": {
                     "type": "string",
                     "nullable": true
                   },
@@ -27807,17 +27983,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "endsOn": {
+                  "startsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
+                  "endsOn": {
                     "type": "string"
                   },
                   "mustAttend": {
                     "type": "boolean"
                   }
                 },
-                "required": ["endsOn", "startsOn", "mustAttend"]
+                "required": ["startsOn", "endsOn", "mustAttend"]
               }
             }
           }
@@ -27927,13 +28103,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "pupilId": {
+                  "startsOn": {
                     "type": "string"
                   },
                   "endsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
+                  "pupilId": {
                     "type": "string"
                   },
                   "subjectId": {
@@ -27943,7 +28119,7 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["pupilId", "endsOn", "startsOn", "subjectId", "mustAttend"]
+                "required": ["startsOn", "endsOn", "pupilId", "subjectId", "mustAttend"]
               }
             }
           }
@@ -29847,13 +30023,6 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "joinedOn": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isAnnounced": {
-                                "type": "boolean"
-                              },
                               "exemption": {
                                 "type": "object",
                                 "properties": {
@@ -29916,6 +30085,21 @@
                                 ],
                                 "nullable": true
                               },
+                              "arrivesAt": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "leavesAt": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "joinedOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "isAnnounced": {
+                                "type": "boolean"
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -29927,12 +30111,14 @@
                               }
                             },
                             "required": [
-                              "joinedOn",
-                              "isAnnounced",
                               "exemption",
                               "absentSince",
                               "isRelative",
                               "attendance",
+                              "arrivesAt",
+                              "leavesAt",
+                              "joinedOn",
+                              "isAnnounced",
                               "id",
                               "firstName",
                               "lastName"
@@ -34786,7 +34972,7 @@
                             }
                           ]
                         },
-                        "endMinute": {
+                        "startMinute": {
                           "anyOf": [
                             {
                               "type": "number"
@@ -34796,7 +34982,7 @@
                             }
                           ]
                         },
-                        "startMinute": {
+                        "endMinute": {
                           "anyOf": [
                             {
                               "type": "number"
@@ -34825,8 +35011,8 @@
                       },
                       "required": [
                         "weekday",
-                        "endMinute",
                         "startMinute",
+                        "endMinute",
                         "countedMinutes",
                         "hasBreakAfter",
                         "hasRecessAfter"
@@ -35069,14 +35255,14 @@
                   "name": {
                     "type": "string"
                   },
-                  "endsOn": {
+                  "startsOn": {
                     "type": "string"
                   },
-                  "startsOn": {
+                  "endsOn": {
                     "type": "string"
                   }
                 },
-                "required": ["name", "endsOn", "startsOn"]
+                "required": ["name", "startsOn", "endsOn"]
               }
             }
           }
@@ -35415,11 +35601,11 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "endsOn": {
+                  "startsOn": {
                     "type": "string",
                     "nullable": true
                   },
-                  "startsOn": {
+                  "endsOn": {
                     "type": "string",
                     "nullable": true
                   }
@@ -38229,14 +38415,14 @@
                         "name": {
                           "type": "string"
                         },
-                        "endsOn": {
+                        "startsOn": {
                           "type": "string"
                         },
-                        "startsOn": {
+                        "endsOn": {
                           "type": "string"
                         }
                       },
-                      "required": ["name", "endsOn", "startsOn"]
+                      "required": ["name", "startsOn", "endsOn"]
                     }
                   },
                   "levelIds": {
@@ -38395,14 +38581,14 @@
                         "name": {
                           "type": "string"
                         },
-                        "endsOn": {
+                        "startsOn": {
                           "type": "string"
                         },
-                        "startsOn": {
+                        "endsOn": {
                           "type": "string"
                         }
                       },
-                      "required": ["name", "endsOn", "startsOn"]
+                      "required": ["name", "startsOn", "endsOn"]
                     }
                   },
                   "levelIds": {
@@ -38907,7 +39093,7 @@
                             }
                           ]
                         },
-                        "endMinute": {
+                        "startMinute": {
                           "anyOf": [
                             {
                               "type": "number"
@@ -38917,7 +39103,7 @@
                             }
                           ]
                         },
-                        "startMinute": {
+                        "endMinute": {
                           "anyOf": [
                             {
                               "type": "number"
@@ -38935,7 +39121,7 @@
                           "type": "boolean"
                         }
                       },
-                      "required": ["weekday", "endMinute", "startMinute", "weeks", "isRequired"]
+                      "required": ["weekday", "startMinute", "endMinute", "weeks", "isRequired"]
                     }
                   },
                   "targetIds": {
@@ -39156,7 +39342,7 @@
                   "lunch": {
                     "type": "object",
                     "properties": {
-                      "endMinute": {
+                      "startMinute": {
                         "anyOf": [
                           {
                             "type": "number"
@@ -39166,7 +39352,7 @@
                           }
                         ]
                       },
-                      "startMinute": {
+                      "endMinute": {
                         "anyOf": [
                           {
                             "type": "number"
@@ -39190,7 +39376,7 @@
                         ]
                       }
                     },
-                    "required": ["endMinute", "startMinute", "isRequired", "freeMinutes"],
+                    "required": ["startMinute", "endMinute", "isRequired", "freeMinutes"],
                     "nullable": true
                   },
                   "travels": {
@@ -39523,11 +39709,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "endsOn": {
+                  "startsOn": {
                     "type": "string",
                     "nullable": true
                   },
-                  "startsOn": {
+                  "endsOn": {
                     "type": "string",
                     "nullable": true
                   },
@@ -39779,11 +39965,11 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "endsOn": {
+                  "startsOn": {
                     "type": "string",
                     "nullable": true
                   },
-                  "startsOn": {
+                  "endsOn": {
                     "type": "string",
                     "nullable": true
                   },

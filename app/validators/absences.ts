@@ -7,7 +7,7 @@ import { line, paragraph } from '#validators/people'
 const MOST_ABSENCES = 1000
 const MOST_RECIPIENTS = 5000
 
-const DECISIONS = ['reasonId', 'familyState', 'schoolState', 'comment']
+const DECISIONS = ['reasonId', 'familyState', 'schoolState', 'comment', 'until']
 
 const isDecided = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {
   const isEmpty = DECISIONS.every((name) => field.parent[name] === undefined)
@@ -29,10 +29,18 @@ const isStillOpen = vine.createRule((value: unknown, _options: undefined, field:
     field.report('A question leaves the absence open', 'open', field)
 })
 
+const isAboutOne = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {
+  if (field.parent.absences?.length !== 1)
+    field.report('Only one absence can end at this hour', 'one', field)
+})
+
 const isExplained = vine.createRule((_value: unknown, _options: undefined, field: FieldContext) => {
   if (!field.data.reasonId && !field.data.text)
     field.report('A reason or a text is required', 'explained', field)
 })
+
+const whole = (least: number, most: number) =>
+  vine.number({ strict: true }).withoutDecimals().range([least, most])
 
 const id = () => vine.string().uuid().toLowerCase()
 const flag = () => vine.boolean({ strict: true })
@@ -66,13 +74,11 @@ export const absenceDecisionValidator = vine.create({
   schoolState: vine.enum(SCHOOL_STATES).optional(),
   comment: paragraph(1000).nullable().optional(),
   familyMessage: paragraph(500).use(isQuestion()).nullable().optional(),
+  until: whole(1, 1440).use(isAboutOne()).optional(),
 })
 
-const whole = (least: number, most: number) =>
-  vine.number({ strict: true }).withoutDecimals().range([least, most])
-
 /**
- * What a guardian says about a period
+ * What a guardian says about a period, by themselves or on the telephone
  */
 export const statementValidator = vine.create({
   params: vine.object({ id: id() }),
