@@ -6261,6 +6261,98 @@ export interface Api {
       }>
     }
   }
+  'schedules.typical_group': {
+    method: 'GET'
+    url: '/api/groups/:id/typical-week'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      period: { startsOn: string; endsOn: string } | null
+      slots: Array<{ weekday: number; startMinute: number; endMinute: number }>
+      lessons: Array<{
+        id: string
+        weekday: number
+        startMinute: number
+        endMinute: number
+        week: 'a' | 'b' | null
+        subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isRoomPending: boolean
+      }>
+    }
+  }
+  'schedules.typical_pupil': {
+    method: 'GET'
+    url: '/api/pupils/:id/typical-week'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      period: { startsOn: string; endsOn: string } | null
+      slots: Array<{ weekday: number; startMinute: number; endMinute: number }>
+      lessons: Array<{
+        id: string
+        weekday: number
+        startMinute: number
+        endMinute: number
+        week: 'a' | 'b' | null
+        subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isRoomPending: boolean
+      }>
+    }
+  }
+  'schedules.typical_room': {
+    method: 'GET'
+    url: '/api/rooms/:id/typical-week'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      period: { startsOn: string; endsOn: string } | null
+      slots: Array<{ weekday: number; startMinute: number; endMinute: number }>
+      lessons: Array<{
+        id: string
+        weekday: number
+        startMinute: number
+        endMinute: number
+        week: 'a' | 'b' | null
+        subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isRoomPending: boolean
+      }>
+    }
+  }
+  'schedules.typical_teacher': {
+    method: 'GET'
+    url: '/api/teachers/:id/typical-week'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      period: { startsOn: string; endsOn: string } | null
+      slots: Array<{ weekday: number; startMinute: number; endMinute: number }>
+      lessons: Array<{
+        id: string
+        weekday: number
+        startMinute: number
+        endMinute: number
+        week: 'a' | 'b' | null
+        subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isRoomPending: boolean
+      }>
+    }
+  }
   'school.remove_logo': {
     method: 'DELETE'
     url: '/api/school/logo'
