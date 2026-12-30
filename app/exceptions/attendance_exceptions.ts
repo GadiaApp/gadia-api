@@ -55,6 +55,12 @@ export class SendingKnown extends Exception {
   static message = 'This identifier was already used for something else'
 }
 
+export class ArrivalInvalid extends Exception {
+  static status = 422
+  static code = 'E_ARRIVAL_INVALID'
+  static message = 'The pupil does not arrive during this absence'
+}
+
 export class AttendanceInvalid extends Exception {
   static status = 422
   static code = 'E_ATTENDANCE_INVALID'

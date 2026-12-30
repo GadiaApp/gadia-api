@@ -35,7 +35,7 @@ const LESSONS = `
     exists (select from absences b left join absence_reasons r on r.id = b.reason_id
       where b.pupil_id = e.pupil_id and b.held_on = o.held_on and b.voided_at is null
         and b.start_minute < o.end_minute and o.start_minute < b.end_minute
-        and b.school_state = 'accepted' and not coalesce(r.is_counted, false)) as "isExcused"
+        and b.school_state = 'accepted' and not coalesce(r.is_counted, b.was_counted, false)) as "isExcused"
   from (select distinct pupil_id, held_on from absences
       where held_on between :from and :to and voided_at is null and pupil_id = any(:pupils)) d
     join enrolments e on e.pupil_id = d.pupil_id and e.starts_on <= d.held_on

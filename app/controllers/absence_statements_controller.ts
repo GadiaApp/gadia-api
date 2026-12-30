@@ -10,7 +10,10 @@ import AbsenceStatement from '#models/absence_statement'
 import { openDocument } from '#services/absences/statement_document'
 import { describeForSchool, findStatements } from '#services/absences/statement_reader'
 import { touches } from '#services/absences/statements'
+import SchoolStatements from '#services/absences/school_statements'
 import FamilyService from '#services/family_service'
+import { changeStructure } from '#services/structure_change'
+import { schoolStatementValidator } from '#validators/absences'
 import { idValidator } from '#validators/id'
 
 /**
@@ -26,6 +29,47 @@ export default class AbsenceStatementsController {
       .preload('author')
       .preload('reason')
     return { statements: rows.filter((row) => touches(row, absence)).map(describeForSchool) }
+  }
+
+  /**
+   * Notes for a family what it has said on the telephone
+   */
+  async create(ctx: HttpContext) {
+    const { params, ...said } = await ctx.request.validateUsing(schoolStatementValidator)
+    await this.change(ctx, params.id, async (statements) => ({
+      pupilId: params.id,
+      grant: await statements.add(params.id, said),
+    }))
+    return null
+  }
+
+  async withdraw(ctx: HttpContext) {
+    const { params } = await ctx.request.validateUsing(idValidator)
+    await this.change(ctx, null, (statements) => statements.withdraw(params.id))
+    return null
+  }
+
+  private async change(
+    ctx: HttpContext,
+    pupilId: string | null,
+    write: (statements: SchoolStatements) => Promise<{ pupilId: string; grant: Grant }>
+  ) {
+    let used: Grant[] = []
+    await changeStructure(
+      ctx,
+      async (trx) => {
+        const done = await write(new SchoolStatements(ctx.signedIn.rights, trx))
+        used = [done.grant]
+        return { id: done.pupilId }
+      },
+      undefined,
+      {
+        action: 'attendance.handle',
+        kind: 'pupil',
+        id: pupilId ?? undefined,
+        grants: () => used,
+      }
+    )
   }
 
   async document(ctx: HttpContext) {

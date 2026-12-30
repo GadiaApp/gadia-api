@@ -420,6 +420,8 @@ router
     router.post('/api/absences/notices', [PupilAbsencesController, 'warn'])
     router.get('/api/absences/:id/statements', [AbsenceStatementsController, 'index'])
     router.get('/api/absence-statements/:id/file', [AbsenceStatementsController, 'document'])
+    router.post('/api/pupils/:id/statements', [AbsenceStatementsController, 'create'])
+    router.delete('/api/absence-statements/:id', [AbsenceStatementsController, 'withdraw'])
   })
   .use(middleware.access('attendance.handle'))
 

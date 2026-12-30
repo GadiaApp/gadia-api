@@ -1,23 +1,28 @@
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Grant } from '#contracts/rights'
-import { AbsenceReasonMissing, AbsenceReasonRefused } from '#exceptions/attendance_exceptions'
+import { AbsenceReasonMissing, ArrivalInvalid } from '#exceptions/attendance_exceptions'
 import type Absence from '#models/absence'
-import AbsenceReason from '#models/absence_reason'
+import { hasPassed, lockLessonsOf, noteArrival } from '#services/absences/arrival'
+import { checkReason } from '#services/absences/known_reason'
 import type { Decision } from '#services/absences/reconcile'
+import SchoolStatements from '#services/absences/school_statements'
 import { type AbsenceSeen, openSeen } from '#services/absences/seen_absences'
+import { schoolTime } from '#services/calendar'
 import type { Rights } from '#services/rights_service'
 
 /**
  * Writes the same decision on several absences, or on none of them. Each one has to be as it
- * was read. Returns the right used for each pupil.
+ * was read. "until" tells when the pupil comes, for one absence only: once this minute has passed,
+ * the roll calls are corrected. Returns the right used for each pupil.
  */
 export async function decideAbsences(
   seen: AbsenceSeen[],
-  { familyMessage, ...decision }: Omit<Partial<Decision>, 'askedAt'>,
+  { familyMessage, until, ...decision }: Omit<Partial<Decision>, 'askedAt'> & { until?: number },
   rights: Rights,
   trx: TransactionClientContract
 ): Promise<Map<string, Grant>> {
+  if (until !== undefined) await lockLessonsOf(seen[0].id, trx)
   const { rows, used } = await openSeen(seen, rights, trx)
   await checkReason(rows, decision.reasonId, trx)
   for (const row of rows) {
@@ -32,7 +37,16 @@ export async function decideAbsences(
       })
       .save()
   }
+  if (until !== undefined) await endAt(rows[0], until, rights, trx)
   return used
+}
+
+async function endAt(row: Absence, until: number, rights: Rights, trx: TransactionClientContract) {
+  const statements = new SchoolStatements(rights, trx)
+  if (until <= row.startMinute) throw new ArrivalInvalid()
+  const isCorrected = hasPassed(row, until) && (await noteArrival(row, until, rights, trx))
+  if (!isCorrected && row.heldOn !== schoolTime().day) throw new ArrivalInvalid()
+  await statements.expect(row, isCorrected ? null : until)
 }
 
 /**
@@ -50,18 +64,4 @@ function questionOf(
     ...(isAsked && { schoolState: 'open' as const }),
     familyMessage: familyMessage ?? null,
   }
-}
-
-/**
- * A withdrawn reason stays on the absences that have it, and is not given to others. The lock
- * keeps it from being deleted meanwhile.
- */
-async function checkReason(
-  rows: Absence[],
-  reasonId: string | null | undefined,
-  trx: TransactionClientContract
-) {
-  if (!reasonId || rows.every((row) => row.reasonId === reasonId)) return
-  const reason = await AbsenceReason.query({ client: trx }).where('id', reasonId).forShare().first()
-  if (!reason || reason.withdrawnAt) throw new AbsenceReasonRefused()
 }

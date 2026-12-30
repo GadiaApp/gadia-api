@@ -1,10 +1,13 @@
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
+import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import type { ApiClient } from '@japa/api-client'
 import Absence from '#models/absence'
 import AbsenceReason from '#models/absence_reason'
 import GroupAbsence from '#models/group_absence'
 import StaffRole from '#models/staff_role'
+import AttendancePurgeService from '#services/attendance/attendance_purge_service'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { MONDAY } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
@@ -133,6 +136,17 @@ test.group('Half-days | pupil', (group) => {
     assert.equal(await unexcused(), 'whole')
     await day.accept(false)
     assert.isNull(await unexcused())
+  })
+
+  test('stays the same once the reasons are erased', async ({ client, assert }) => {
+    const day = await openMorning(client)
+    await day.call(['absent', 'absent', 'absent'])
+    await day.accept(true)
+    const purge = await app.container.make(AttendancePurgeService)
+    const { absences } = await purge.run(DateTime.now().plus({ years: 1, days: 1 }))
+    assert.isAbove(absences, 0)
+    const { halfDays } = await day.history()
+    assert.equal(halfDays[0].unexcused, 'whole')
   })
 })
 
