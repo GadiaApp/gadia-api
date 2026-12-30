@@ -13,6 +13,8 @@ import {
   type Days,
   type ScheduleOwner,
 } from '#services/schedules'
+import { readTypicalWeek } from '#services/typical_week'
+import { idValidator } from '#validators/id'
 import { choicesValidator, scheduleValidator, schoolScheduleValidator } from '#validators/schedules'
 
 function read(owner: ScheduleOwner, days: Days) {
@@ -80,12 +82,38 @@ export default class SchedulesController {
 
   async pupil(ctx: HttpContext) {
     const { params, ...days } = await ctx.request.validateUsing(scheduleValidator)
-    const grant = await ctx.signedIn.rights.explain('pupil.timetable', params.id)
-    ctx.accessed({ kind: 'pupil', id: params.id }, grant ? [grant] : [])
+    return read(await this.openPupil(ctx, params.id), days)
+  }
+
+  async typicalGroup({ request }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    return readTypicalWeek({ kind: 'group', id: params.id }, today())
+  }
+
+  async typicalTeacher({ request }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    return readTypicalWeek({ kind: 'teacher', id: params.id }, today())
+  }
+
+  async typicalRoom({ request }: HttpContext) {
+    const { params } = await request.validateUsing(idValidator)
+    return readTypicalWeek({ kind: 'room', id: params.id }, today())
+  }
+
+  async typicalPupil(ctx: HttpContext) {
+    const { params } = await ctx.request.validateUsing(idValidator)
+    return readTypicalWeek(await this.openPupil(ctx, params.id), today())
+  }
+
+  /**
+   * Checks who asks for the timetable of a pupil, and what they can know of the classes.
+   */
+  private async openPupil(ctx: HttpContext, id: string) {
+    const grant = await ctx.signedIn.rights.explain('pupil.timetable', id)
+    ctx.accessed({ kind: 'pupil', id }, grant ? [grant] : [])
     if (!grant) throw new PupilNotFound()
     const groupsOn = (await this.seesEveryClass(ctx, grant)) ? null : ctx.signedIn.rights.day
-    const isFamily = isOfFamily(grant)
-    return read({ kind: 'pupil', id: params.id, groupsOn, isFamily }, days)
+    return { kind: 'pupil' as const, id, groupsOn, isFamily: isOfFamily(grant) }
   }
 
   /**

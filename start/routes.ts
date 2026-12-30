@@ -303,6 +303,9 @@ router
     router.get('/api/groups/:id/schedule', [SchedulesController, 'group'])
     router.get('/api/teachers/:id/schedule', [SchedulesController, 'teacher'])
     router.get('/api/rooms/:id/schedule', [SchedulesController, 'room'])
+    router.get('/api/groups/:id/typical-week', [SchedulesController, 'typicalGroup'])
+    router.get('/api/teachers/:id/typical-week', [SchedulesController, 'typicalTeacher'])
+    router.get('/api/rooms/:id/typical-week', [SchedulesController, 'typicalRoom'])
   })
   .use(middleware.access('timetable.view'))
 
@@ -453,7 +456,10 @@ router
   .use(middleware.access('absence.reason'))
 
 router
-  .get('/api/pupils/:id/schedule', [SchedulesController, 'pupil'])
+  .group(() => {
+    router.get('/api/pupils/:id/schedule', [SchedulesController, 'pupil'])
+    router.get('/api/pupils/:id/typical-week', [SchedulesController, 'typicalPupil'])
+  })
   .use(middleware.access('pupil.timetable'))
 
 router

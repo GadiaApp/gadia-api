@@ -1,7 +1,9 @@
+import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Enrolment from '#models/enrolment'
 import Group from '#models/group'
+import Lesson from '#models/lesson'
 import Occurrence from '#models/occurrence'
 import Room from '#models/room'
 import Site from '#models/site'
@@ -97,6 +99,50 @@ test.group('Schedules', (group) => {
     await enrolment.merge({ endsOn: '2026-09-02' }).save()
     const left = await read()
     assert.lengthOf(left.lessons, 1)
+  })
+
+  test('give the usual week, whatever changes on a day', async ({ client, assert }) => {
+    const { browser, classB, lea, paul, martin, sport } = await publishTwoClasses(client)
+    await Occurrence.query().where('heldOn', '2026-10-05').update({ isCancelled: true })
+    const read = (path: string, from = browser) => dataOf(from, 'GET', `/api/${path}/typical-week`)
+    const own = await read(`groups/${classB.id}`)
+    assert.isNotNull(own.period)
+    assert.isNotEmpty(own.slots)
+    assert.lengthOf(own.lessons, 1)
+    assert.containsSubset(own.lessons[0], {
+      weekday: 1,
+      startMinute: 480,
+      week: null,
+      subject: { name: 'Mathématiques' },
+      teachers: [{ id: martin.id }],
+    })
+    const teacher = await read(`teachers/${martin.id}`)
+    assert.deepEqual(subjectsOf(teacher), ['Mathématiques'])
+
+    const family = await signInAs(client, lea.id)
+    assert.deepEqual(subjectsOf(await read(`pupils/${lea.id}`, family)), ['Mathématiques'])
+    const code = await codeOf(family, 'GET', `/api/pupils/${paul.id}/typical-week`)
+    assert.equal(code, 'E_PUPIL_NOT_FOUND')
+    assert.equal(
+      await codeOf(family, 'GET', `/api/groups/${classB.id}/typical-week`),
+      'E_RIGHT_MISSING'
+    )
+
+    const site = await Site.create({ name: 'Principal' })
+    const room = await Room.create({ siteId: site.id, name: 'B204' })
+    const lesson = await Lesson.query().where('courseId', sport.id).firstOrFail()
+    await lesson.related('rooms').attach([room.id])
+    assert.deepEqual(subjectsOf(await read(`rooms/${room.id}`)), ['EPS'])
+  })
+
+  test('keep the usual week of the evening for the next morning', async ({ client, assert }) => {
+    const { lea, browser } = await publishTwoClasses(client)
+    await Occurrence.query().update({ shownAt: DateTime.now().plus({ hours: 5 }).toJSDate() })
+    const url = `/api/pupils/${lea.id}/typical-week`
+    const family = await signInAs(client, lea.id)
+    assert.deepEqual(await dataOf(family, 'GET', url), { period: null, slots: [], lessons: [] })
+    const { period } = await dataOf(browser, 'GET', url)
+    assert.isNotNull(period)
   })
 
   test('are open to those who follow the pupil only', async ({ client, assert }) => {
