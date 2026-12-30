@@ -764,6 +764,25 @@ export class ExemptionSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class ExternalIdentitySchema extends UuidModel {
+  static $columns = ['accountId', 'createdAt', 'id', 'lastUsedAt', 'providerId', 'subject', 'updatedAt'] as const
+  $columns = ExternalIdentitySchema.$columns
+  @column()
+  declare accountId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare providerId: string
+  @column()
+  declare subject: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class FormerOccurrenceSchema extends BaseModel {
   static $columns = ['endMinute', 'groupIds', 'hasOwnRooms', 'hasOwnTeachers', 'heldOn', 'isCancelled', 'isExtra', 'isMoved', 'isRoomPending', 'occurrenceId', 'plannedEndMinute', 'plannedOn', 'plannedStartMinute', 'replacedTeacherIds', 'roomIds', 'schoolYearId', 'shownAt', 'startMinute', 'subjectId', 'teacherIds', 'title'] as const
   $columns = FormerOccurrenceSchema.$columns
@@ -901,6 +920,33 @@ export class HeadTeacherSchema extends UuidModel {
   declare startsOn: string
   @column()
   declare teacherId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class IdentityProviderSchema extends UuidModel {
+  static $columns = ['clientId', 'clientSecret', 'createdAt', 'id', 'isActive', 'issuer', 'lastCheckWorked', 'lastCheckedAt', 'name', 'secretSavedAt', 'updatedAt'] as const
+  $columns = IdentityProviderSchema.$columns
+  @column()
+  declare clientId: string
+  @column()
+  declare clientSecret: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isActive: boolean
+  @column()
+  declare issuer: string
+  @column()
+  declare lastCheckWorked: boolean | null
+  @column.dateTime()
+  declare lastCheckedAt: DateTime | null
+  @column()
+  declare name: string
+  @column.dateTime()
+  declare secretSavedAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -1480,12 +1526,14 @@ export class SecurityEventSchema extends BaseModel {
 }
 
 export class SessionSchema extends BaseModel {
-  static $columns = ['accountId', 'createdAt', 'id', 'isShared', 'lastSeenAt', 'provedAt', 'tokenHash', 'userAgent', 'verifiedAt'] as const
+  static $columns = ['accountId', 'createdAt', 'externalIdentityId', 'id', 'isShared', 'lastSeenAt', 'provedAt', 'providerSessionHash', 'tokenHash', 'userAgent', 'verifiedAt'] as const
   $columns = SessionSchema.$columns
   @column()
   declare accountId: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare externalIdentityId: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -1494,6 +1542,8 @@ export class SessionSchema extends BaseModel {
   declare lastSeenAt: DateTime
   @column.dateTime()
   declare provedAt: DateTime | null
+  @column()
+  declare providerSessionHash: string | null
   @column()
   declare tokenHash: string
   @column()
