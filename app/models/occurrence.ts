@@ -4,6 +4,7 @@ import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { OccurrenceSchema } from '#database/schema'
 import Course from '#models/course'
 import Group from '#models/group'
+import Lesson from '#models/lesson'
 import Person from '#models/person'
 import Room from '#models/room'
 import Subject from '#models/subject'
@@ -38,6 +39,12 @@ export default class Occurrence extends OccurrenceSchema {
 
   @belongsTo(() => Course)
   declare course: BelongsTo<typeof Course>
+
+  /**
+   * The one of the typical week. An extra lesson has none.
+   */
+  @belongsTo(() => Lesson)
+  declare lesson: BelongsTo<typeof Lesson>
 
   @belongsTo(() => Subject)
   declare subject: BelongsTo<typeof Subject>

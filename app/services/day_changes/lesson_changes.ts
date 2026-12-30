@@ -21,6 +21,7 @@ import LessonWriter, {
   TEACHERS,
 } from '#services/day_changes/lesson_writer'
 import { grantsOver, usedGrants } from '#services/day_changes/reach'
+import { roomTypeOf, withRoomChoice } from '#services/day_changes/room_types'
 import DaySnapshot, { type Candidate } from '#services/day_changes/snapshot'
 import { findEnd } from '#services/day_changes/usual_length'
 import { findClashes } from '#services/occurrences/clashes'
@@ -408,7 +409,9 @@ export default class LessonChanges extends LessonWriter {
     await this.refuseCalled(lesson)
     if (lesson.isExtra) return this.restoreExtra(lesson, choice, grants)
     const { next, typical } = await this.planReturn(lesson, grants)
-    const { groupIds, roomIds } = typical
+    const { groupIds } = typical
+    const isChosen = await this.keepsChosenRoom(lesson)
+    const roomIds = isChosen ? idsOf(lesson.rooms) : typical.roomIds
     const teacherIds = typical.teachersOn(next.heldOn)
     const partners = await this.findPartners(lesson, { ...next, groupIds, roomIds, teacherIds })
 
@@ -419,8 +422,8 @@ export default class LessonChanges extends LessonWriter {
       isCancelled: false,
       hasOwnTeachers: false,
       hasOwnGroups: false,
-      hasOwnRooms: false,
-      isRoomPending: typical.isRoomPending,
+      hasOwnRooms: isChosen,
+      isRoomPending: !isChosen && typical.isRoomPending,
       groupAbsenceId: null,
       replacedById: null,
     })
@@ -431,6 +434,20 @@ export default class LessonChanges extends LessonWriter {
     await this.save(lesson, choice)
     for (const partner of partners) await this.takeBackTime(partner, choice)
     return { keptCancelled: await this.giveBack(lesson, choice) }
+  }
+
+  /**
+   * The timetable has no room to go back to when it only gives a type: the one that was chosen
+   * stays, unless the lesson was at another time or cancelled, where it may be taken since.
+   */
+  private async keepsChosenRoom(lesson: Occurrence) {
+    if (!lesson.hasOwnRooms || lesson.isRoomPending || lesson.isMoved || lesson.isCancelled)
+      return false
+    await lesson.load('lesson', withRoomChoice)
+    const type = roomTypeOf(lesson)
+    if (!type || lesson.rooms.length === 0) return false
+    for (const room of lesson.rooms) await room.load('types')
+    return lesson.rooms.every(({ types }) => types.some(({ id }) => id === type.id))
   }
 
   /**
