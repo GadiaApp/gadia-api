@@ -36,6 +36,7 @@ const LevelsController = () => import('#controllers/levels_controller')
 const SolverController = () => import('#controllers/solver_controller')
 const StaffController = () => import('#controllers/staff_controller')
 const DelegationsController = () => import('#controllers/delegations_controller')
+const SignInSettingsController = () => import('#controllers/sign_in_settings_controller')
 const RightSettingsController = () => import('#controllers/right_settings_controller')
 const SchoolController = () => import('#controllers/school_controller')
 const SubjectTeachersController = () => import('#controllers/subject_teachers_controller')
@@ -80,6 +81,7 @@ router
     router.get(HEALTH_PATHS.ready, [HealthController, 'ready'])
     router.get('/api', [InfoController, 'show'])
     router.get('/api/school', [SchoolController, 'show'])
+    router.get('/api/auth/methods', [SignInSettingsController, 'methods'])
     router.get('/api/school/logo/:id', [SchoolController, 'showLogo'])
     router.post('/api/display/code', [DisplayController, 'askCode'])
     router.get('/api/display-images/:id', [DisplayController, 'showImage'])
@@ -182,6 +184,7 @@ router
 router
   .group(() => {
     router.get('/api/staff/alerts', [StaffController, 'alerts'])
+    router.get('/api/sign-in-changes', [SignInSettingsController, 'changes'])
     router.get('/api/logs/security', [LogsController, 'security'])
     router.get('/api/logs/accesses', [LogsController, 'accesses'])
   })
@@ -201,6 +204,17 @@ router
     router.put('/api/settings/rights/:key', [RightSettingsController, 'update'])
   })
   .use(middleware.access('rights.adjust'))
+
+router
+  .group(() => {
+    router.get('/api/settings/sign-in', [SignInSettingsController, 'show'])
+    router.put('/api/settings/sign-in', [SignInSettingsController, 'choose'])
+    router.post('/api/settings/sign-in/preview', [SignInSettingsController, 'preview'])
+    router.post('/api/settings/identity-providers', [SignInSettingsController, 'add'])
+    router.post('/api/settings/identity-providers/check', [SignInSettingsController, 'check'])
+    router.put('/api/settings/identity-providers/:id', [SignInSettingsController, 'change'])
+  })
+  .use(middleware.access('sign_in.adjust'))
 
 router
   .group(() => {

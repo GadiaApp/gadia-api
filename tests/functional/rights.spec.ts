@@ -144,6 +144,7 @@ test.group('Rights | table', (group) => {
       'log.read': true,
       'school.update': true,
       'rights.adjust': true,
+      'sign_in.adjust': true,
       'structure.view': true,
       'structure.manage': true,
       'timetable.view': true,

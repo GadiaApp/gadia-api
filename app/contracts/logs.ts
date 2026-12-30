@@ -41,6 +41,8 @@ export const SECURITY_EVENT_KINDS = [
   'right_lent',
   'right_returned',
   'setting_changed',
+  'identity_provider_changed',
+  'sign_in_methods_changed',
   'school_changed',
   'display_linked',
   'display_changed',
