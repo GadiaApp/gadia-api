@@ -100,6 +100,35 @@ test.group('School life | what a family says on the telephone', (group) => {
     await announce({ ...today, startMinute: 520 })
     assert.deepInclude(await inMaths(), { arrivesAt: 500, leavesAt: 520 })
   })
+
+  test('ticks the box of the teacher beforehand', async ({ client, assert }) => {
+    const { announce, inMaths, lea, teacher, read, maths } = await openSchool(client)
+    const expected = () => pick(inMaths(), (one) => one.expected)
+    assert.isNull(await expected())
+    const today = { startsOn: MONDAY, endsOn: MONDAY }
+    await announce({ ...today, startMinute: 520 })
+    assert.isNull(await expected())
+    await announce({ ...today, endMinute: 500 })
+    assert.deepEqual(await expected(), { state: 'late', lateMinutes: 20, exit: null })
+    await announce(today)
+    assert.deepEqual(await expected(), { state: 'absent', lateMinutes: null, exit: null })
+    const { pupils } = await read(teacher, maths.id)
+    assert.isNull(pupils.find(({ id }: any) => id === lea.id).expected)
+  })
+
+  test('does not tick absent somebody who came all the same', async ({ client, assert }) => {
+    const { announce, teacher, maths, nina, english, read, school, moveTo } =
+      await openSchool(client)
+    await announce({ startsOn: MONDAY, endsOn: MONDAY })
+    const inEnglish = () =>
+      pick(read(school.browser, english.id), ({ pupils }) =>
+        pupils.find(({ id }: any) => id === nina.id)
+      )
+    assert.equal(await pick(inEnglish(), (one) => one.expected.state), 'absent')
+    await finish(teacher, maths.id, sending([entry(nina.id, 'present', { seen: 1 })]))
+    await moveTo('09:05')
+    assert.isNull(await pick(inEnglish(), (one) => one.expected))
+  })
 })
 
 test.group('School life | the end of an absence', (group) => {

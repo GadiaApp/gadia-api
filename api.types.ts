@@ -5654,6 +5654,15 @@ export interface Api {
       canWrite: boolean
       isWhole: boolean
       pupils: Array<{
+        expected: {
+          state: 'absent' | 'exempted' | 'late' | 'present'
+          lateMinutes: number | null
+          exit: {
+            to: 'excluded' | 'infirmary' | 'school_life'
+            minute: number
+            returnMinute: number | null
+          } | null
+        } | null
         exemption: { mustAttend: boolean } | null
         absentSince: number | null
         isRelative: boolean
