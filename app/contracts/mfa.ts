@@ -1,10 +1,11 @@
 import type { Role } from '#contracts/session'
 
 /**
- * Where a session is: waiting for the code, waiting for a second step to be set
- * up, or fully open.
+ * Where a session is: waiting for the code, stopped because the school opens no
+ * space of the person in this way, waiting for a second step to be set up, or
+ * fully open.
  */
-export type SignInStep = 'code' | 'setup' | 'done'
+export type SignInStep = 'code' | 'closed' | 'setup' | 'done'
 
 /**
  * Time to give the code after the password
@@ -19,9 +20,18 @@ const PROTECTED_ROLES: Role[] = ['supervisor', 'school_life', 'management', 'adm
 export const needsSecondStep = (roles: Role[]) =>
   roles.some((role) => PROTECTED_ROLES.includes(role))
 
-export function stepOf(isVerified: boolean, isProtected: boolean, roles: Role[]): SignInStep {
-  if (isProtected) return isVerified ? 'done' : 'code'
-  return needsSecondStep(roles) ? 'setup' : 'done'
+/**
+ * The code comes first: before it, nothing is told about the spaces of the person.
+ */
+export function stepOf(
+  isVerified: boolean,
+  isProtected: boolean,
+  roles: Role[],
+  isClosed: boolean
+): SignInStep {
+  if (isProtected && !isVerified) return 'code'
+  if (isClosed) return 'closed'
+  return !isProtected && needsSecondStep(roles) ? 'setup' : 'done'
 }
 
 /**
@@ -59,6 +69,10 @@ export const GRAVE_ROUTES = [
   'POST /api/staff/:id/end',
   'POST /api/delegations',
   'PUT /api/settings/rights/:key',
+  'PUT /api/settings/sign-in',
+  'POST /api/settings/identity-providers',
+  'PUT /api/settings/identity-providers/:id',
+  'POST /api/settings/identity-providers/check',
   'PUT /api/school',
   'PUT /api/school/logo',
   'DELETE /api/school/logo',

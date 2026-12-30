@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { ANY_ENTRY } from '#contracts/sign_in'
 import { ImportClosed } from '#exceptions/import_exceptions'
 import Import, { type ImportFailure, type ItemCount } from '#models/import'
 import ImportFile from '#models/import_file'
@@ -92,7 +93,7 @@ export default class ImportPreview {
   async compute({ id, schoolYearId, source }: Import, readerId: string) {
     const { client } = this
     const year = await lockOpenYear(schoolYearId, client)
-    const rights = await new RightsService().load(readerId, today(), client)
+    const rights = await new RightsService().load(readerId, today(), ANY_ENTRY, client)
     if (!rights.can('import.run')) throw new ImportClosed()
 
     const files = await ImportFile.query({ client })

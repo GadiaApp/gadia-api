@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { CODE_WAIT, type SignInStep, stepOf } from '#contracts/mfa'
 import { type Role, sessionLimits } from '#contracts/session'
+import { ANY_ENTRY, type Entry, GADIA, type Outside } from '#contracts/sign_in'
 import type { Source } from '#contracts/logs'
 import { SessionNotFound } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
@@ -10,7 +11,7 @@ import CalendarAddress from '#models/calendar_address'
 import Session from '#models/session'
 import { today } from '#services/calendar'
 import MfaService from '#services/mfa_service'
-import RightsService from '#services/rights_service'
+import RightsService, { type Rights } from '#services/rights_service'
 import { hashToken, newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 
@@ -19,10 +20,35 @@ interface Device {
   userAgent: string | null
 }
 
+interface Opening {
+  /**
+   * False while a code is awaited
+   */
+  isVerified?: boolean
+
+  /**
+   * False for somebody who comes from a provider: it does not ask for their password
+   * again, so nothing shows who is at the keyboard
+   */
+  isProved?: boolean
+  outside?: Outside | null
+}
+
 /**
  * The last use is written at most once in this time, not at each request
  */
 const LAST_SEEN_PRECISION = { minutes: 5 }
+
+/**
+ * Needs the link that opened the session
+ */
+export const entryOf = ({ externalIdentityId, externalIdentity }: Session): Entry =>
+  externalIdentityId ? { kind: 'provider', providerId: externalIdentity.providerId } : GADIA
+
+export async function readStep({ accountId, verifiedAt }: Session, rights: Rights) {
+  const isProtected = await new MfaService().isProtected(accountId)
+  return stepOf(verifiedAt !== null, isProtected, rights.strictestRoles, rights.isClosed)
+}
 
 function isOver(session: Session, roles: Role[], step: SignInStep, now: DateTime) {
   const { lastSeenAt, createdAt, isShared } = session
@@ -36,7 +62,12 @@ export default class SessionService {
   /**
    * Returns the only copy of the token: the database keeps its fingerprint.
    */
-  async open(account: Account, device: Device, trx: TransactionClientContract, isVerified = true) {
+  async open(
+    account: Account,
+    device: Device,
+    trx: TransactionClientContract,
+    { isVerified = true, isProved = isVerified, outside = null }: Opening = {}
+  ) {
     const token = newToken()
     const now: DateTime = DateTime.now()
     const session = await Session.create(
@@ -47,8 +78,10 @@ export default class SessionService {
         userAgent: device.userAgent?.slice(0, 255) ?? null,
         lastSeenAt: now,
         verifiedAt: isVerified ? now : null,
-        provedAt: isVerified ? now : null,
+        provedAt: isProved ? now : null,
         createdAt: now,
+        externalIdentityId: outside?.identityId ?? null,
+        providerSessionHash: outside?.sessionHash ?? null,
       },
       { client: trx }
     )
@@ -65,13 +98,14 @@ export default class SessionService {
     const session = await Session.query()
       .where('tokenHash', hashToken(token))
       .preload('account')
+      .preload('externalIdentity')
       .first()
     if (session?.account.status !== 'active') return null
 
     const { account } = session
-    const rights = await new RightsService().load(account.personId, today(undefined, now))
-    const isProtected = await new MfaService().isProtected(account.id)
-    const step = stepOf(session.verifiedAt !== null, isProtected, rights.strictestRoles)
+    const day = today(undefined, now)
+    const rights = await new RightsService().load(account.personId, day, entryOf(session))
+    const step = await readStep(session, rights)
     if (isOver(session, rights.strictestRoles, step, now)) {
       await Session.query().where('id', session.id).delete()
       return null
@@ -95,7 +129,8 @@ export default class SessionService {
     if (sessions.length === 0) return []
 
     const { personId } = sessions[0].account
-    const { strictestRoles } = await new RightsService().load(personId, today(undefined, now))
+    const day = today(undefined, now)
+    const { strictestRoles } = await new RightsService().load(personId, day, ANY_ENTRY)
     return sessions.filter((session) => !isOver(session, strictestRoles, 'done', now))
   }
 

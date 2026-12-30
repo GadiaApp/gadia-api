@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { GADIA } from '#contracts/sign_in'
 import type { Action } from '#contracts/rights'
 import { sessionLimits } from '#contracts/session'
 import Account from '#models/account'
@@ -60,7 +61,7 @@ async function setup() {
 }
 
 async function visible(personId: string, day = DAY, action: Action = 'pupil.identity') {
-  const loaded = await rights.load(personId, day)
+  const loaded = await rights.load(personId, day, GADIA)
   const people = await Person.query().where(loaded.pupils(action)).orderBy('firstName')
   return people.map(({ firstName }) => firstName)
 }
@@ -77,7 +78,7 @@ test.group('Delegations', (group) => {
     assert.deepEqual(await visible(colleague.id, '2026-10-16'), ['Oscar', 'Paul'])
     assert.isEmpty(await visible(colleague.id, DAY, 'pupil.record'))
 
-    const loaded = await rights.load(colleague.id, DAY)
+    const loaded = await rights.load(colleague.id, DAY, GADIA)
     const forLea = await loaded.explain('pupil.identity', lea.id)
     assert.equal(forLea?.lentBy, martin.id)
     const forPaul = await loaded.explain('pupil.identity', paul.id)
@@ -218,7 +219,7 @@ test.group('Delegations', (group) => {
       .from('delegation_actions')
       .where('delegation_id', id)
       .update({ action: 'staff.manage' })
-    const loaded = await rights.load(colleague.id, DAY)
+    const loaded = await rights.load(colleague.id, DAY, GADIA)
     assert.isFalse(loaded.can('staff.manage'))
   })
 
@@ -234,7 +235,7 @@ test.group('Delegations', (group) => {
       until: UNTIL,
     })
     const hoursOn = async (day: string) => {
-      const { strictestRoles, roles } = await rights.load(colleague.id, day)
+      const { strictestRoles, roles } = await rights.load(colleague.id, day, GADIA)
       assert.deepEqual(roles, ['teacher'])
       return sessionLimits(strictestRoles, false).idle.as('hours')
     }

@@ -1,6 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { GADIA } from '#contracts/sign_in'
 import Enrolment from '#models/enrolment'
 import Level from '#models/level'
 import Group from '#models/group'
@@ -44,7 +45,7 @@ async function addNextClass() {
 }
 
 async function isShown(reader: string, pupilId: string, day: string) {
-  const rights = await new RightsService().load(reader, day)
+  const rights = await new RightsService().load(reader, day, GADIA)
   return (await rights.explain('pupil.identity', pupilId)) !== null
 }
 

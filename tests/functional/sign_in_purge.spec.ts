@@ -6,6 +6,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import SignInPurgeService from '#services/sign_in_purge_service'
 import { createActive, createPending } from '#tests/helpers/accounts'
+import { createProvider } from '#tests/helpers/spaces'
 
 const NOW = DateTime.fromISO('2026-12-24T04:00:00Z')
 const ago = (duration: DurationLikeObject) => NOW.minus(duration).toJSDate()
@@ -64,6 +65,13 @@ test.group('Purge of the sign-in data', (group) => {
       { token_hash: 'kept', account_id: id, ...dates(-1) },
     ])
 
+    const { id: providerId } = await createProvider()
+    const request = { provider_id: providerId, browser_hash: 'browser', return_to: '/' }
+    await db.table('sign_in_requests').multiInsert([
+      { state_hash: 'old', ...request, expires_at: ago({ minutes: 1 }) },
+      { state_hash: 'kept', ...request, expires_at: ago({ minutes: -1 }) },
+    ])
+
     const removed = await new SignInPurgeService().run(NOW)
     assert.deepEqual(removed, { sessions: 2, codes: 1, devices: 1, attempts: 1 })
     const left = async (table: string, column: string) => {
@@ -77,6 +85,7 @@ test.group('Purge of the sign-in data', (group) => {
     assert.deepEqual(await left('mfa_methods', 'account_id'), [anne.id])
     assert.deepEqual(await left('email_checks', 'account_id'), [anne.id])
     assert.deepEqual(await left('password_resets', 'token_hash'), ['kept'])
+    assert.deepEqual(await left('sign_in_requests', 'state_hash'), ['kept'])
     assert.lengthOf(await Account.all(), 2)
   })
 })

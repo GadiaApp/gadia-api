@@ -8,7 +8,13 @@ import { colleagueSearchValidator, loanValidator } from '#validators/delegations
 import { idValidator } from '#validators/id'
 
 export default class DelegationsController {
+  /**
+   * Tells nothing of work to somebody who only came in as a parent
+   */
   async index({ signedIn }: HttpContext) {
+    const { roles, closedRoles } = signedIn.rights
+    const isWorkClosed = closedRoles.some(isWorkRole) && !roles.some(isWorkRole)
+    if (isWorkClosed) return { lendable: [], given: [], received: [] }
     return new LoanDirectory(signedIn.rights).list()
   }
 
@@ -20,9 +26,10 @@ export default class DelegationsController {
 
   async lend(ctx: HttpContext) {
     const loan = await ctx.request.validateUsing(loanValidator)
-    const { personId: lenderId, day } = ctx.signedIn.rights
+    const { personId: lenderId, day, entry } = ctx.signedIn.rights
+    const lender = { lenderId, entry, source: readSource(ctx) }
     const service = new DelegationService()
-    const { id } = await service.lendFrom(day, { ...loan, lenderId, source: readSource(ctx) })
+    const { id } = await service.lendFrom(day, { ...loan, ...lender })
     return { id }
   }
 

@@ -41,6 +41,8 @@ const PUBLIC = [
   '/api/health/',
   '/api/auth/login',
   '/api/auth/logout',
+  '/api/auth/methods',
+  '/api/auth/providers/',
   '/api/auth/activation',
   '/api/auth/password/',
 ]
@@ -98,6 +100,7 @@ test.group('Second step of the sign-in', (group) => {
       roles: [],
       actions: [],
       canLend: false,
+      elsewhere: [],
     }
     assert.deepEqual(done.body().data, { step: 'done', ...expected })
     assert.sameMembers([...browser.cookies.keys()], ['gadia_session', 'gadia_device'])

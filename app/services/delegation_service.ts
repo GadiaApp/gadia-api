@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Action, isLendable, isWork } from '#contracts/rights'
 import type { Source } from '#contracts/logs'
+import { type Entry, GADIA } from '#contracts/sign_in'
 import { InvalidLinkDates } from '#exceptions/people_exceptions'
 import {
   BorrowerRefused,
@@ -25,6 +26,11 @@ interface Loan {
   from: string
   until: string
   source: Source | null
+
+  /**
+   * How the lender came in: a Gadia account when it is missing
+   */
+  entry?: Entry
 }
 
 export default class DelegationService {
@@ -44,7 +50,7 @@ export default class DelegationService {
    * the links of the lender: they stop as soon as the lender loses them.
    */
   async lend(loan: Loan, outer?: TransactionClientContract): Promise<Delegation> {
-    const { lenderId, borrowerId, from, until } = loan
+    const { lenderId, borrowerId, from, until, entry = GADIA } = loan
     const actions = [...new Set(loan.actions)]
     if (until < from) throw new InvalidLinkDates()
     if (actions.length === 0 || !actions.every(isLendable)) throw new RightNotLendable()
@@ -52,7 +58,7 @@ export default class DelegationService {
     return (outer ?? db).transaction(async (trx: TransactionClientContract) => {
       const both = Person.query({ client: trx }).whereIn('id', [lenderId, borrowerId])
       await both.orderBy('id').forUpdate()
-      const owned = await new RightsService().workGrants(lenderId, from, trx)
+      const owned = await new RightsService().workGrants(lenderId, from, entry, trx)
       const isOwned = (action: Action) => owned.some((grant) => grant.action === action)
       if (!actions.every(isOwned)) throw new RightNotOwned()
 
@@ -68,8 +74,8 @@ export default class DelegationService {
       await trx
         .table('delegation_actions')
         .multiInsert(actions.map((action) => ({ delegation_id: delegation.id, action })))
-      const entry = { personId: borrowerId, actorId: lenderId, source: loan.source }
-      await this.log.record({ kind: 'right_lent', ...entry }, trx)
+      const people = { personId: borrowerId, actorId: lenderId }
+      await this.log.record({ kind: 'right_lent', ...people, source: loan.source }, trx)
       return delegation
     })
   }

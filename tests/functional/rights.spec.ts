@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { GADIA } from '#contracts/sign_in'
 import { ACTIONS, type Action } from '#contracts/rights'
 import Course from '#models/course'
 import Enrolment from '#models/enrolment'
@@ -29,7 +30,7 @@ const service = new RightsService()
 const PUPIL_ACTIONS = ACTIONS.filter((action) => /^(pupil|person|family)/.test(action))
 
 async function visible(personId: string, day = DAY, action: Action = 'pupil.identity') {
-  const rights = await service.load(personId, day)
+  const rights = await service.load(personId, day, GADIA)
   const people = await Person.query().where(rights.pupils(action)).orderBy('firstName')
   return people.map(({ firstName }) => firstName)
 }
@@ -144,6 +145,7 @@ test.group('Rights | table', (group) => {
       'log.read': true,
       'school.update': true,
       'rights.adjust': true,
+      'sign_in.adjust': true,
       'structure.view': true,
       'structure.manage': true,
       'timetable.view': true,
@@ -175,7 +177,7 @@ test.group('Rights | table', (group) => {
   for (const [kind, expected] of Object.entries(TABLE)) {
     test(`gives a ${kind} nothing more than expected`, async ({ assert }) => {
       const personId = await personWho(kind)
-      const rights = await service.load(personId, DAY)
+      const rights = await service.load(personId, DAY, GADIA)
       for (const action of ACTIONS) {
         assert.equal(rights.can(action), action in expected, action)
         const pupils = expected[action]
@@ -211,7 +213,7 @@ test.group('Rights | reference cases', (group) => {
     assert.deepEqual(await visible(martin.id), ['Léa', 'Nina', 'Paul'])
     assert.deepEqual(await visible(martin.id, DAY, 'pupil.record'), ['Léa', 'Paul'])
 
-    const rights = await service.load(martin.id, DAY)
+    const rights = await service.load(martin.id, DAY, GADIA)
     assert.sameMembers(rights.roles, ['guardian', 'teacher'])
     for (const { id } of [paul, lea, pupilOfMartin]) {
       assert.isNotNull(await rights.explain('pupil.identity', id))
@@ -239,7 +241,7 @@ test.group('Rights | reference cases', (group) => {
     const { martin, paul } = await createReferenceSchool()
     const change = { pupilId: paul.id, guardianId: martin.id, from: DAY }
     await new GuardianshipService().setAccess({ ...change, access: 'follow' })
-    const rights = await service.load(martin.id, DAY)
+    const rights = await service.load(martin.id, DAY, GADIA)
     assert.isNotNull(await rights.explain('pupil.record', paul.id))
     await new GuardianshipService().setAccess({ ...change, access: 'none' })
     assert.deepEqual(await visible(martin.id), ['Léa', 'Nina'])
@@ -266,7 +268,7 @@ test.group('Rights | reference cases', (group) => {
     await Guardianship.query().delete()
     assert.deepEqual(await visible(martin.id, '2027-08-31'), ['Léa', 'Nina'])
     assert.isEmpty(await visible(martin.id, '2027-09-01'))
-    const { roles } = await service.load(martin.id, '2027-09-01')
+    const { roles } = await service.load(martin.id, '2027-09-01', GADIA)
     assert.isEmpty(roles)
   })
 
@@ -278,7 +280,7 @@ test.group('Rights | reference cases', (group) => {
     const { id } = await giveRole('school_life', seconde.id)
     assert.deepEqual(await visible(id), ['Léa', 'Nina'])
     assert.deepEqual(await visible(id, '2026-08-31'), [])
-    const rights = await service.load(id, DAY)
+    const rights = await service.load(id, DAY, GADIA)
     const groups = await Group.query().where(rights.groups('pupil.identity')).orderBy('name')
     assert.deepEqual(
       groups.map(({ name }) => name),
@@ -317,7 +319,7 @@ test.group('Rights | drawn schools', (group) => {
       try {
         await saveSchool(school, trx)
         for (const { id } of school.people) {
-          const rights = await service.load(id, DAY, trx)
+          const rights = await service.load(id, DAY, GADIA, trx)
           for (const action of PUPIL_ACTIONS) {
             const rows = await Person.query({ client: trx }).where(rights.pupils(action))
             const found = rows.map((row) => row.id).sort()

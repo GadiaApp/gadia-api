@@ -1,7 +1,10 @@
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { WrongSecondStep } from '#exceptions/mfa_exceptions'
 import { SignedOut, TooManyAttempts } from '#exceptions/sign_in_exceptions'
+import type { Outside } from '#contracts/sign_in'
 import Account from '#models/account'
+import ExternalIdentity from '#models/external_identity'
 import Session from '#models/session'
 import KnownDevices from '#services/known_devices'
 import LoginAttempts from '#services/login_attempts'
@@ -10,6 +13,23 @@ import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 import { finishSignIn } from '#services/unfinished_sign_ins'
 import SignInService, { type Browser } from '#services/sign_in_service'
+
+/**
+ * Finds the link that the waiting session comes from. Its provider can be switched off
+ * meanwhile.
+ */
+async function readOutside(
+  { externalIdentityId, providerSessionHash }: Session,
+  trx: TransactionClientContract
+): Promise<Outside | null> {
+  if (!externalIdentityId) return null
+  const { id, provider } = await ExternalIdentity.query({ client: trx })
+    .where('id', externalIdentityId)
+    .preload('provider', (query) => query.forShare())
+    .firstOrFail()
+  if (!provider.isActive) throw new SignedOut()
+  return { identityId: id, sessionHash: providerSessionHash, providerName: provider.name }
+}
 
 export default class SecondStepService {
   constructor(
@@ -47,7 +67,8 @@ export default class SecondStepService {
 
   /**
    * Replaces the waiting session by an open one, with another token. The account
-   * is locked first, as in every other change: it can be disabled meanwhile.
+   * is locked first, as in every other change: it can be disabled meanwhile. The
+   * way in stays the same.
    */
   async finish(account: Account, waiting: Session, code: string, browser: Browser) {
     await this.check(account, code, browser)
@@ -55,12 +76,15 @@ export default class SecondStepService {
       const current = await Account.query({ client: trx }).where('id', account.id).forUpdate()
       const isWaiting = await Session.query({ client: trx }).where('id', waiting.id).first()
       if (current[0]?.status !== 'active' || !isWaiting) throw new SignedOut()
+      const outside = await readOutside(waiting, trx)
       await new SessionService().close(account.id, waiting.id, trx)
       await finishSignIn(waiting.id, trx)
       const { personId } = account
       const author = { actorId: personId, source: browser }
-      await this.log.record({ kind: 'signed_in', personId, ...author }, trx)
-      return new SignInService().openSession(account, browser, trx, true)
+      const detail = outside?.providerName
+      await this.log.record({ kind: 'signed_in', personId, detail, ...author }, trx)
+      const comingBack = outside && { ...outside, isProved: true }
+      return new SignInService().openSession(account, browser, trx, true, comingBack)
     })
   }
 }

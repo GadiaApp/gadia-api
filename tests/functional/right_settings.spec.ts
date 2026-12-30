@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { GADIA } from '#contracts/sign_in'
 import RightSettings from '#services/right_settings'
 import RightsService from '#services/rights_service'
 import { createReferenceSchool } from '#tests/helpers/school'
@@ -34,13 +35,13 @@ test.group('RightSettings', (group) => {
       { ...row, key: 'teacher.pupil.record' },
       { ...row, key: 'guardian.pupil.guardians' },
     ])
-    const loaded = await rights.load(martin.id, DAY)
+    const loaded = await rights.load(martin.id, DAY, GADIA)
     assert.isFalse(loaded.can('pupil.guardians'))
     assert.deepEqual(await settings.list(), [{ key: 'teacher.pupil.guardians', isEnabled: false }])
   })
 })
 
 async function loadBound(personId: string) {
-  const loaded = await rights.load(personId, DAY)
+  const loaded = await rights.load(personId, DAY, GADIA)
   return { explain: loaded.explain.bind(loaded) }
 }

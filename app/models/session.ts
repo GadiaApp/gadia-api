@@ -4,6 +4,7 @@ import { beforeCreate, belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { SessionSchema } from '#database/schema'
 import Account from '#models/account'
+import ExternalIdentity from '#models/external_identity'
 
 export default class Session extends SessionSchema {
   static selfAssignPrimaryKey = true
@@ -25,6 +26,17 @@ export default class Session extends SessionSchema {
    * Last time the person proved who they are, with a password or a code
    */
   declare provedAt: DateTime | null
+
+  /**
+   * Link that opened it, or null for a Gadia account
+   */
+  declare externalIdentityId: string | null
+
+  @column({ serializeAs: null })
+  declare providerSessionHash: string | null
+
+  @belongsTo(() => ExternalIdentity)
+  declare externalIdentity: BelongsTo<typeof ExternalIdentity>
 
   @belongsTo(() => Account)
   declare account: BelongsTo<typeof Account>

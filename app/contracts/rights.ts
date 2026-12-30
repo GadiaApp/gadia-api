@@ -6,6 +6,7 @@ import type { GuardianAccess } from '#models/guardianship'
  * - pupil.record: birth date and contact details
  * - pupil.guardians: who is responsible for a pupil, and how to reach them
  * - school.update: name and logo of the school
+ * - sign_in.adjust: how each space is opened, and by which identity providers
  * - pupil.enrol: choose the class and the groups of a pupil
  * - class.manage: classes, groups, courses and who teaches them
  * - structure.view: school years, levels, subjects and rooms
@@ -44,6 +45,7 @@ export const ACTIONS = [
   'log.read',
   'school.update',
   'rights.adjust',
+  'sign_in.adjust',
   'pupil.enrol',
   'class.manage',
   'structure.view',
@@ -195,6 +197,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'log.read',
     'school.update',
     'rights.adjust',
+    'sign_in.adjust',
     'structure.view',
     'structure.manage',
     'timetable.view',
@@ -223,6 +226,7 @@ export const seesProtected = ({ role }: Grant) => role === 'school_life' || role
 const NEVER_LENT: Action[] = [
   'staff.manage',
   'rights.adjust',
+  'sign_in.adjust',
   'absence.reason',
   'attendance.class',
   'attendance.handle',

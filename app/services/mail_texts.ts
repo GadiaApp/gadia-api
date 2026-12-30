@@ -92,6 +92,14 @@ export const roleGivenText = (role: StaffRoleName) =>
     'Votre accueil dans Gadia montre à qui, et par qui.'
   )
 
+export const signInChangedText = () =>
+  write(
+    'La connexion à Gadia a été modifiée',
+    'Les moyens de connexion de votre établissement viennent d’être changés.',
+    'Votre accueil dans Gadia montre par qui.',
+    WARNING
+  )
+
 /**
  * The address can be read by somebody else: nothing tells which child it is, nor why.
  */

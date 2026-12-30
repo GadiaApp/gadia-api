@@ -17,6 +17,9 @@ const PUBLIC = [
   'GET /api/health/live',
   'GET /api/health/ready',
   'GET /api/school',
+  'GET /api/auth/methods',
+  'GET /api/auth/providers/:id/start',
+  'GET /api/auth/providers/:id/return',
   'GET /api/school/logo/:id',
   'POST /api/auth/activation',
   'POST /api/auth/activation/check',
@@ -32,6 +35,7 @@ const PUBLIC = [
  * grave ones.
  */
 const WITHOUT_PROOF = [
+  'POST /api/settings/sign-in/preview',
   'POST /api/timetables/:id/solver-check',
   'POST /api/timetables/:id/calculations',
   'POST /api/calculations/:id/stop',
