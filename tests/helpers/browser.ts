@@ -29,6 +29,15 @@ export class TestBrowser {
     return this.finish(request)
   }
 
+  /**
+   * Opens an address as a link does, and returns where the answer sends the browser
+   */
+  async visit(url: string): Promise<string | null> {
+    const { pathname, search } = new URL(url, 'http://localhost')
+    const response = await this.finish(this.prepare('GET', pathname + search).redirects(0))
+    return response.headers().location ?? null
+  }
+
   async upload(method: Method, url: string, field: string, content: Buffer, filename: string) {
     return this.finish(this.prepare(method, url).file(field, content, { filename }))
   }

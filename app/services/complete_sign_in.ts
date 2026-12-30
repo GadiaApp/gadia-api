@@ -11,7 +11,7 @@ type Opened = Awaited<ReturnType<SignInService['openSession']>>
 /**
  * Gives the new session to the browser, and closes the one it had.
  */
-export async function completeSignIn(ctx: HttpContext, opened: Opened) {
+export async function openInBrowser(ctx: HttpContext, opened: Opened) {
   const { account, session, token, deviceToken } = opened
   const former = readSessionToken(ctx)
   if (former) await new SessionService().closeToken(former)
@@ -26,5 +26,10 @@ export async function completeSignIn(ctx: HttpContext, opened: Opened) {
     roles: rights.strictestRoles,
     step,
   })
+  return { account, rights, step }
+}
+
+export async function completeSignIn(ctx: HttpContext, opened: Opened) {
+  const { account, rights, step } = await openInBrowser(ctx, opened)
   return describeSession(account, rights, step)
 }

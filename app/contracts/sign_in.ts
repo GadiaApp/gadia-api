@@ -24,6 +24,28 @@ export const GADIA: Entry = { kind: 'gadia' }
 export const ANY_ENTRY: Entry = { kind: 'any' }
 
 /**
+ * Time to come back from an identity provider
+ */
+export const REQUEST_LIFETIME = { minutes: 10 }
+
+/**
+ * Link that opens a session, and what the provider said about it
+ */
+export interface Outside {
+  identityId: string
+
+  /**
+   * Fingerprint of the session of the provider
+   */
+  sessionHash: string | null
+
+  /**
+   * Written in the log
+   */
+  providerName: string
+}
+
+/**
  * A space that the session does not open, and how to get in
  */
 export interface Elsewhere {

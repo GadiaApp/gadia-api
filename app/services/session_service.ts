@@ -3,7 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { CODE_WAIT, type SignInStep, stepOf } from '#contracts/mfa'
 import { type Role, sessionLimits } from '#contracts/session'
-import { ANY_ENTRY, type Entry, GADIA } from '#contracts/sign_in'
+import { ANY_ENTRY, type Entry, GADIA, type Outside } from '#contracts/sign_in'
 import type { Source } from '#contracts/logs'
 import { SessionNotFound } from '#exceptions/sign_in_exceptions'
 import type Account from '#models/account'
@@ -18,6 +18,20 @@ import SecurityLog from '#services/security_log'
 interface Device {
   isShared: boolean
   userAgent: string | null
+}
+
+interface Opening {
+  /**
+   * False while a code is awaited
+   */
+  isVerified?: boolean
+
+  /**
+   * False for somebody who comes from a provider: it does not ask for their password
+   * again, so nothing shows who is at the keyboard
+   */
+  isProved?: boolean
+  outside?: Outside | null
 }
 
 /**
@@ -48,7 +62,12 @@ export default class SessionService {
   /**
    * Returns the only copy of the token: the database keeps its fingerprint.
    */
-  async open(account: Account, device: Device, trx: TransactionClientContract, isVerified = true) {
+  async open(
+    account: Account,
+    device: Device,
+    trx: TransactionClientContract,
+    { isVerified = true, isProved = isVerified, outside = null }: Opening = {}
+  ) {
     const token = newToken()
     const now: DateTime = DateTime.now()
     const session = await Session.create(
@@ -59,10 +78,10 @@ export default class SessionService {
         userAgent: device.userAgent?.slice(0, 255) ?? null,
         lastSeenAt: now,
         verifiedAt: isVerified ? now : null,
-        provedAt: isVerified ? now : null,
+        provedAt: isProved ? now : null,
         createdAt: now,
-        externalIdentityId: null,
-        providerSessionHash: null,
+        externalIdentityId: outside?.identityId ?? null,
+        providerSessionHash: outside?.sessionHash ?? null,
       },
       { client: trx }
     )

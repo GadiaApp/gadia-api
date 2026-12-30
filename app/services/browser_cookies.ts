@@ -3,10 +3,11 @@ import { Duration } from 'luxon'
 import security from '#config/security'
 import { CODE_WAIT, type SignInStep } from '#contracts/mfa'
 import { sessionLimits, type Role } from '#contracts/session'
+import { REQUEST_LIFETIME } from '#contracts/sign_in'
 import { readSource } from '#services/request_source'
 import type { Browser } from '#services/sign_in_service'
 
-type Cookie = 'session' | 'device' | 'display'
+type Cookie = 'session' | 'device' | 'display' | 'entry'
 
 const DEVICE_LIFETIME = '180 days'
 
@@ -50,6 +51,16 @@ export const readSessionToken = (ctx: HttpContext) => read(ctx, 'session')
 
 export function forgetSession(ctx: HttpContext) {
   write(ctx, 'session', '', -1)
+}
+
+/**
+ * Ties a request sent to an identity provider to this browser: nobody can finish the
+ * sign-in of somebody else. It crosses the site of the provider, hence "lax".
+ */
+export const readEntryToken = (ctx: HttpContext) => read(ctx, 'entry')
+
+export function writeEntryToken(ctx: HttpContext, token: string) {
+  write(ctx, 'entry', token, Duration.fromObject(REQUEST_LIFETIME).as('seconds'))
 }
 
 export const readDisplayToken = (ctx: HttpContext) => read(ctx, 'display')

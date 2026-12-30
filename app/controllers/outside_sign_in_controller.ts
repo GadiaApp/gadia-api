@@ -1,0 +1,141 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import vine from '@vinejs/vine'
+import type { SignInStep } from '#contracts/mfa'
+import { ProviderRefused, ProviderUnreachable } from '#exceptions/provider_exceptions'
+import {
+  readBrowser,
+  readEntryToken,
+  readSessionToken,
+  writeEntryToken,
+} from '#services/browser_cookies'
+import { openInBrowser } from '#services/complete_sign_in'
+import { newToken } from '#services/secret'
+import SessionService from '#services/session_service'
+import { openProvider, returnUrlOf } from '#services/sign_in_methods/identity_providers'
+import { openFromOutside, type OutsideProblem } from '#services/sign_in_methods/outside_sign_in'
+import ProviderClient, {
+  type Outsider,
+  type ProviderAccess,
+} from '#services/sign_in_methods/provider_client'
+import {
+  keepRequest,
+  readReturnAddress,
+  useRequest,
+} from '#services/sign_in_methods/sign_in_requests'
+
+/**
+ * What the sign-in page explains, in its address
+ */
+type Problem =
+  | 'ent-injoignable'
+  | 'ent-refuse'
+  | 'ent-demande-expiree'
+  | 'ent-compte-non-relie'
+  | 'ent-compte-indisponible'
+  | 'ent-autre-compte'
+  | 'espace-ferme'
+
+const PROBLEMS: Record<OutsideProblem, Problem> = {
+  unlinked: 'ent-compte-non-relie',
+  unavailable: 'ent-compte-indisponible',
+  somebody_else: 'ent-autre-compte',
+}
+
+const signInPage = (problem: Problem) => `/connexion?probleme=${problem}`
+
+function nextPage(step: SignInStep, returnTo: string): string {
+  if (step === 'done') return returnTo
+  if (step === 'closed') return signInPage('espace-ferme')
+  const page = step === 'code' ? '/verification' : '/double-authentification'
+  return returnTo === '/' ? page : `${page}?${new URLSearchParams({ retour: returnTo })}`
+}
+
+const findProvider = async (id: unknown): Promise<ProviderAccess | null> =>
+  vine.helpers.isUUID(String(id)) ? openProvider(String(id)) : null
+
+/**
+ * Finds who is signed in here. A session that waits for a code is nobody yet.
+ */
+async function readCurrent(ctx: HttpContext) {
+  const token = readSessionToken(ctx)
+  const found = token ? await new SessionService().find(token, undefined, false) : null
+  return found?.step === 'code' ? null : found
+}
+
+/**
+ * Lets people come in from an identity provider. The browser opens both addresses by
+ * itself: they always lead to a page of Gadia, and never say more than the kind of
+ * problem.
+ */
+export default class OutsideSignInController {
+  async start(ctx: HttpContext) {
+    const provider = await findProvider(ctx.params.id)
+    if (!provider) return this.leadTo(ctx, signInPage('ent-injoignable'))
+
+    const state = newToken()
+    const browser = readEntryToken(ctx) ?? newToken()
+    try {
+      const url = await new ProviderClient(provider).startUrl(state, returnUrlOf(provider.id))
+      const returnTo = readReturnAddress(ctx.request.input('returnTo'))
+      await keepRequest({ state, providerId: provider.id, browser }, returnTo)
+      writeEntryToken(ctx, browser)
+      return this.leadTo(ctx, url)
+    } catch (error) {
+      if (!(error instanceof ProviderUnreachable)) throw error
+      return this.leadTo(ctx, signInPage('ent-injoignable'))
+    }
+  }
+
+  async finish(ctx: HttpContext) {
+    return this.leadTo(ctx, await this.open(ctx))
+  }
+
+  /**
+   * Opens the session, and returns the next page. The request is used before the
+   * provider is asked anything.
+   */
+  private async open(ctx: HttpContext): Promise<string> {
+    const provider = await findProvider(ctx.params.id)
+    if (!provider) return signInPage('ent-injoignable')
+
+    const current = await readCurrent(ctx)
+    const state = String(ctx.request.input('state') ?? '')
+    const browser = readEntryToken(ctx)
+    const returnTo = browser && (await useRequest({ state, providerId: provider.id, browser }))
+    if (!returnTo) {
+      const isGoingBack = current?.session.externalIdentity?.providerId === provider.id
+      return isGoingBack ? '/' : signInPage('ent-demande-expiree')
+    }
+
+    const outsider = await this.identify(ctx, provider, state)
+    if (typeof outsider === 'string') return signInPage(outsider)
+    const currentId = current?.account.id ?? null
+    const opened = await openFromOutside(provider, outsider, readBrowser(ctx, true), currentId)
+    if (typeof opened === 'string') return signInPage(PROBLEMS[opened])
+    const { step } = await openInBrowser(ctx, opened)
+    return nextPage(step, returnTo)
+  }
+
+  /**
+   * The address is the one given to the provider, whatever name the request came with.
+   */
+  private async identify(
+    { request }: HttpContext,
+    provider: ProviderAccess,
+    state: string
+  ): Promise<Outsider | Problem> {
+    const url = new URL(returnUrlOf(provider.id))
+    url.search = request.parsedUrl.query ?? ''
+    try {
+      return await new ProviderClient(provider).finish(url, state)
+    } catch (error) {
+      if (error instanceof ProviderUnreachable) return 'ent-injoignable'
+      if (error instanceof ProviderRefused) return 'ent-refuse'
+      throw error
+    }
+  }
+
+  private leadTo({ response }: HttpContext, address: string) {
+    response.redirect().toPath(address)
+  }
+}

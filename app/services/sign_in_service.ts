@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { CODE_WAIT } from '#contracts/mfa'
 import type { Source } from '#contracts/logs'
+import type { Outside } from '#contracts/sign_in'
 import { TooManyAttempts, WeakPassword, WrongCredentials } from '#exceptions/sign_in_exceptions'
 import Account from '#models/account'
 import { anonymizeAddress } from '#services/client_address'
@@ -94,15 +95,20 @@ export default class SignInService {
    * Opens a session and remembers the browser, even one that several people use:
    * a pupil could otherwise block a teacher on the computers of the school. A
    * browser that has not given the code yet is not remembered: the password may
-   * be stolen.
+   * be stolen. Coming from a provider says nothing about a password: the browser is
+   * not remembered, and a missing code warns nobody.
    */
   async openSession(
     account: Account,
     browser: Browser,
     trx: TransactionClientContract,
-    isVerified: boolean
+    isVerified: boolean,
+    outside: (Outside & { isProved: boolean }) | null = null
   ) {
-    const { token, session } = await this.sessions.open(account, browser, trx, isVerified)
+    const isProved = outside?.isProved ?? isVerified
+    const opening = { isVerified, isProved, outside }
+    const { token, session } = await this.sessions.open(account, browser, trx, opening)
+    if (outside) return { token, session, account, deviceToken: null }
     if (!isVerified) {
       await this.watch(account, session.id, browser, trx)
       return { token, session, account, deviceToken: null }
