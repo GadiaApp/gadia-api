@@ -3,6 +3,7 @@ import { LessonClash, LessonNotFound } from '#exceptions/day_exceptions'
 import { InvalidPlace } from '#exceptions/timetable_exceptions'
 import Group from '#models/group'
 import Occurrence from '#models/occurrence'
+import Subject from '#models/subject'
 import LessonWriter, { type Choice, idsOf, overlaps } from '#services/day_changes/lesson_writer'
 import { grantsOver, usedGrants } from '#services/day_changes/reach'
 import DaySnapshot from '#services/day_changes/snapshot'
@@ -13,7 +14,6 @@ export interface ExtraLesson {
   startMinute: number
   endMinute: number
   subjectId: string
-  title: string | null
   groupIds: string[]
   teacherIds: string[]
   roomIds: string[]
@@ -31,7 +31,7 @@ export default class LessonExtras extends LessonWriter {
    */
   async add(
     id: string,
-    { day, title, isRoomPending, ...lesson }: ExtraLesson,
+    { day, isRoomPending, ...lesson }: ExtraLesson,
     isUrgent: boolean,
     replaced: Omit<Choice, 'isUrgent'>[]
   ) {
@@ -40,7 +40,9 @@ export default class LessonExtras extends LessonWriter {
     const { schoolYearId, grants } = await this.reach(groupIds)
     this.refuseBegun({ heldOn: day, startMinute }, grants)
     await this.checkRooms(roomIds)
-    for (const teacherId of teacherIds) await this.checkSubstitute(teacherId, day, grants)
+    const subject = await Subject.find(subjectId, { client: this.trx })
+    if (!subject) throw new ReferenceNotFound()
+    for (const teacherId of teacherIds) await this.checkSubstitute(teacherId, day, grants, subject)
     const opened = []
     for (const one of replaced) {
       const choice = { ...one, isUrgent }
@@ -65,7 +67,6 @@ export default class LessonExtras extends LessonWriter {
         originId: id,
         schoolYearId,
         subjectId,
-        title,
         isExtra: true,
         isRoomPending,
         countedMinutes: endMinute - startMinute,
@@ -132,8 +133,8 @@ export default class LessonExtras extends LessonWriter {
     if (clashes.length > 0) throw new LessonClash(clashes)
     const teacherIds = idsOf(lesson.teachers)
     for (const id of teacherIds) {
-      await this.checkSubstitute(id, heldOn, grants)
-      await this.checkSubstitute(id, heldOn, otherGrants)
+      await this.checkSubstitute(id, heldOn, grants, lesson.subject)
+      await this.checkSubstitute(id, heldOn, otherGrants, lesson.subject)
     }
 
     await this.hold(first)

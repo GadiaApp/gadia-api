@@ -6,6 +6,7 @@ import {
   listDayPlaces,
   listFreeRooms,
   listNeighbours,
+  listStaff,
   listSubstitutes,
   readDay,
   readLesson,
@@ -57,6 +58,12 @@ export default class DaysController {
     const { params } = await request.validateUsing(idValidator)
     showsNobody()
     return readLesson(params.id, signedIn.rights, db.connection())
+  }
+
+  async staff({ request, showsNobody }: HttpContext) {
+    const { params } = await request.validateUsing(dayValidator)
+    showsNobody()
+    return { people: await listStaff(params.day, db.connection()) }
   }
 
   async substitutes({ request, signedIn, showsNobody }: HttpContext) {

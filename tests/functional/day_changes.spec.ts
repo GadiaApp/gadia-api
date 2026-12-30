@@ -156,6 +156,81 @@ test.group('Day | decisions', (group) => {
     assert.isEmpty(rooms)
   })
 
+  test('say why a lesson cannot go to an hour', async ({ client, assert }) => {
+    const day = await publishDay(client)
+    const { martin, school } = day
+    const maths = await day.lessonOf(day.courses.maths.id)
+    await day.declare(martin.id, { startMinute: 670, endMinute: 1020 })
+    const read = async (id: string) => {
+      const url = `/api/occurrences/${id}/places?from=${MONDAY}&to=${MONDAY}`
+      const { places, blocked } = await dataOf(school.browser, 'GET', url)
+      const starts = places.map(({ startMinute }: any) => startMinute)
+      return {
+        starts,
+        blocked: new Map(blocked.map((one: any) => [one.startMinute, one.clashes])),
+      }
+    }
+    const { starts, blocked } = await read(maths.id)
+    assert.deepEqual(blocked.get(540), ['pupils_busy'])
+    assert.deepEqual(blocked.get(670), ['teacher_away'])
+    assert.isFalse(blocked.has(480))
+    assert.isEmpty(starts.filter((start: number) => blocked.has(start)))
+    const sport = await day.lessonOf(day.courses.sport.id)
+    const others = await read(sport.id)
+    assert.isTrue(others.blocked.has(610))
+  })
+
+  test('undo an exchange from any of its two lessons', async ({ client, assert }) => {
+    const day = await publishDay(client)
+    const { courses, martin, ines } = day
+    const maths = await day.lessonOf(courses.maths.id)
+    const english = await day.lessonOf(courses.english.id)
+    const stored = async () => {
+      const rows = await Occurrence.query().whereIn('id', [maths.id, english.id])
+      return rows
+        .toSorted((one, other) => one.plannedStartMinute - other.plannedStartMinute)
+        .map(({ startMinute, isMoved }) => [startMinute, isMoved])
+    }
+    const exchange = () =>
+      day.act('POST', maths, 'exchange', { other: { id: english.id, version: english.version } })
+    const normal = [
+      [480, false],
+      [540, false],
+    ]
+    await day.declare(martin.id, { startMinute: 480, endMinute: 540 })
+    assert.isNull(await exchange())
+    assert.isNull(await day.act('POST', maths, 'restore'))
+    assert.deepEqual(await stored(), normal)
+
+    await english.refresh()
+    assert.isNull(await exchange())
+    assert.isNull(await day.act('POST', english, 'restore'))
+    assert.deepEqual(await stored(), normal)
+
+    await english.refresh()
+    assert.isNull(await exchange())
+    await courses.spanish.related('groups').detach([day.classB.id])
+    const substitute = { teacherId: ines.id, absentId: day.zoe.id }
+    assert.isNull(await day.act('PUT', english, 'substitute', substitute))
+    assert.isNull(await day.act('POST', maths, 'restore'))
+    assert.deepEqual(await stored(), normal)
+    const kept = await Occurrence.query().where('id', english.id).preload('teachers').firstOrFail()
+    assert.deepEqual(namesOf(kept.teachers), ['Inès'])
+  })
+
+  test('leave a lesson that took the place for another reason', async ({ client, assert }) => {
+    const day = await publishDay(client)
+    const maths = await day.lessonOf(day.courses.maths.id)
+    const english = await day.lessonOf(day.courses.english.id)
+    const move = (lesson: Occurrence, startMinute: number) =>
+      day.act('PUT', lesson, 'place', { day: MONDAY, startMinute })
+    assert.isNull(await move(maths, 670))
+    assert.isNull(await move(english, 480))
+    assert.equal(await day.act('POST', maths, 'restore'), 'E_LESSON_CLASH')
+    await english.refresh()
+    assert.equal(english.startMinute, 480)
+  })
+
   test('refuse what somebody else has changed, or what has begun', async ({ client, assert }) => {
     const day = await publishDay(client)
     const lesson = await day.lessonOf(day.courses.maths.id)

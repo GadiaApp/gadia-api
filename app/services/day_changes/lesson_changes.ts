@@ -1,6 +1,12 @@
 import { DateTime } from 'luxon'
 import type { Grant } from '#contracts/rights'
-import { LessonClash, NothingToRestore } from '#exceptions/day_exceptions'
+import { LessonCalled } from '#exceptions/attendance_exceptions'
+import {
+  LessonBegun,
+  LessonClash,
+  LessonNotFound,
+  NothingToRestore,
+} from '#exceptions/day_exceptions'
 import { LastingGain, ReferenceNotFound, TeacherRefused } from '#exceptions/structure_exceptions'
 import { InvalidPlace } from '#exceptions/timetable_exceptions'
 import Lesson from '#models/lesson'
@@ -10,15 +16,15 @@ import LessonWriter, {
   type Choice,
   findTypical,
   idsOf,
+  overlaps,
   ROOMS,
   TEACHERS,
 } from '#services/day_changes/lesson_writer'
 import { grantsOver, usedGrants } from '#services/day_changes/reach'
-import DaySnapshot from '#services/day_changes/snapshot'
+import DaySnapshot, { type Candidate } from '#services/day_changes/snapshot'
 import { findEnd } from '#services/day_changes/usual_length'
 import { findClashes } from '#services/occurrences/clashes'
 import { holdBack } from '#services/occurrences/hold_back'
-import { loadCalendar } from '#services/occurrences/load'
 import { hasBegun, type TypicalLesson } from '#services/occurrences/plan'
 
 export interface NewPlace {
@@ -49,6 +55,15 @@ export interface Repeated {
   changed: number
   skipped: { day: string; reason: SkippedReason }[]
 }
+
+/** A lesson that goes back to its own time with another one */
+interface Partner {
+  lesson: Occurrence
+  candidate: Candidate
+}
+
+/** Why a lesson cannot go back with another one */
+const STUCK = [LessonBegun, LessonCalled, LessonNotFound, NothingToRestore]
 
 const momentOf = ({ heldOn, startMinute, endMinute }: Occurrence) => ({
   heldOn,
@@ -101,7 +116,7 @@ export default class LessonChanges extends LessonWriter {
     const former = idsOf(lesson.teachers)
     const added = teacherIds.filter((id) => !former.includes(id))
     const left = former.filter((id) => !teacherIds.includes(id))
-    for (const id of added) await this.checkSubstitute(id, lesson.heldOn, grants)
+    for (const id of added) await this.checkSubstitute(id, lesson.heldOn, grants, lesson.subject)
     await this.checkFree(lesson, { teacherIds }, TEACHERS)
     const typical = await findTypical(lesson, this.trx)
     await this.writeTeachers(lesson, teacherIds, typical, choice)
@@ -113,7 +128,7 @@ export default class LessonChanges extends LessonWriter {
       const moment = { ...momentOf(one), teacherIds: arriving, groupIds: [], roomIds: [] }
       if (snapshot.check(moment, [one.id]).length > 0) return 'taken'
       try {
-        for (const id of arriving) await this.checkSubstitute(id, one.heldOn, own)
+        for (const id of arriving) await this.checkSubstitute(id, one.heldOn, own, one.subject)
       } catch (error) {
         if (error instanceof TeacherRefused || error instanceof LastingGain) return 'refused'
         throw error
@@ -384,33 +399,18 @@ export default class LessonChanges extends LessonWriter {
   }
 
   /**
-   * Goes back to the published timetable. The lesson of an absent teacher then
-   * waits for a decision again.
+   * Goes back to the published timetable. The lesson of an absent teacher then waits for a decision
+   * again. The lessons that were exchanged with this one take back their own time with it: none of
+   * them could do it alone.
    */
   async restore(choice: Choice) {
     const { lesson, grants } = await this.open(choice)
     await this.refuseCalled(lesson)
     if (lesson.isExtra) return this.restoreExtra(lesson, choice, grants)
-    const days = { from: lesson.plannedOn, to: lesson.plannedOn }
-    const snapshot = await DaySnapshot.load(lesson.schoolYearId, days, this.trx)
-    const typical = await findTypical(lesson, this.trx)
-    const { plannedOn, plannedStartMinute, plannedEndMinute } = lesson
-    const isThere =
-      typical?.startMinute === plannedStartMinute &&
-      typical.endMinute === plannedEndMinute &&
-      typical.weekday === DateTime.fromISO(plannedOn).weekday &&
-      snapshot.isOpen(plannedOn)
-    if (!typical || !isThere) throw new NothingToRestore()
-    const { letters } = await loadCalendar(lesson.schoolYearId, this.trx)
-    const letter = letters.get(DateTime.fromISO(plannedOn).startOf('week').toISODate()!)
-    if (typical.week !== null && typical.week !== letter) throw new NothingToRestore()
-    const next = { heldOn: plannedOn, startMinute: plannedStartMinute, endMinute: plannedEndMinute }
-    this.refuseBegun(next, grants)
+    const { next, typical } = await this.planReturn(lesson, grants)
     const { groupIds, roomIds } = typical
-    const teacherIds = typical.teachersOn(plannedOn)
-    const there = await DaySnapshot.load(lesson.schoolYearId, days, this.trx, groupIds)
-    const clashes = there.checkReturn({ ...next, groupIds, roomIds, teacherIds }, lesson.id)
-    if (clashes.length > 0) throw new LessonClash(clashes)
+    const teacherIds = typical.teachersOn(next.heldOn)
+    const partners = await this.findPartners(lesson, { ...next, groupIds, roomIds, teacherIds })
 
     await this.hold(choice)
     lesson.merge({
@@ -424,14 +424,95 @@ export default class LessonChanges extends LessonWriter {
       groupAbsenceId: null,
       replacedById: null,
     })
-    const year = { school_year_id: lesson.schoolYearId }
     await lesson.related('teachers').sync(teacherIds, true, this.trx)
     await lesson.related('replacedTeachers').sync([], true, this.trx)
     await lesson.related('rooms').sync(roomIds, true, this.trx)
-    const groups = Object.fromEntries(groupIds.map((id) => [id, year]))
-    await lesson.related('groups').sync(groups, true, this.trx)
+    await this.writeGroups(lesson, groupIds)
     await this.save(lesson, choice)
+    for (const partner of partners) await this.takeBackTime(partner, choice)
     return { keptCancelled: await this.giveBack(lesson, choice) }
+  }
+
+  /**
+   * When a lesson takes place in the published timetable, if it still has it then.
+   */
+  private async planReturn(lesson: Occurrence, grants: Grant[]) {
+    const { schoolYearId, plannedOn, plannedStartMinute, plannedEndMinute } = lesson
+    const days = { from: plannedOn, to: plannedOn }
+    const snapshot = await DaySnapshot.load(schoolYearId, days, this.trx)
+    const typical = await findTypical(lesson, this.trx)
+    const isThere =
+      typical?.startMinute === plannedStartMinute &&
+      typical.endMinute === plannedEndMinute &&
+      typical.weekday === DateTime.fromISO(plannedOn).weekday &&
+      snapshot.isOpen(plannedOn)
+    if (!typical || !isThere) throw new NothingToRestore()
+    if (typical.week !== null && typical.week !== snapshot.letterOf(plannedOn))
+      throw new NothingToRestore()
+    const next = { heldOn: plannedOn, startMinute: plannedStartMinute, endMinute: plannedEndMinute }
+    this.refuseBegun(next, grants)
+    return { next, typical }
+  }
+
+  /**
+   * Finds the lessons to send back with this one, from the one that has its place to the one whose
+   * place it has. A lesson that came there for another reason is not undone: this is then refused.
+   */
+  private async findPartners(lesson: Occurrence, candidate: Candidate): Promise<Partner[]> {
+    const partners: Partner[] = []
+    const returning = [candidate]
+    const ids = [lesson.id]
+    const snapshots: DaySnapshot[] = []
+    for (const one of returning) {
+      const days = { from: one.heldOn, to: one.heldOn }
+      const there = await DaySnapshot.load(lesson.schoolYearId, days, this.trx, one.groupIds)
+      snapshots.push(there)
+      for (const { id, version } of there.inTheWay(one, ids)) {
+        const partner = await this.openPartner(id, version)
+        if (!partner) throw new LessonClash(there.checkReturn(one, ids))
+        ids.push(id)
+        partners.push(partner)
+        returning.push(partner.candidate)
+      }
+    }
+    const clashes = returning.flatMap((one, index) => snapshots[index].checkReturn(one, ids))
+    if (clashes.length > 0) throw new LessonClash([...new Set(clashes)])
+    const isExchanged = partners.some((one) => overlaps(one.candidate, lesson))
+    if (partners.length > 0 && !isExchanged)
+      throw new LessonClash(snapshots[0].checkReturn(candidate, [lesson.id]))
+    return partners
+  }
+
+  /**
+   * Reads a lesson that left its own time, with what it takes back. Null when it cannot go back.
+   */
+  private async openPartner(id: string, version: number): Promise<Partner | null> {
+    try {
+      const { lesson, grants } = await this.open({ id, version, isUrgent: false })
+      if (!lesson.isMoved || lesson.isExtra) return null
+      await this.refuseCalled(lesson)
+      const { next, typical } = await this.planReturn(lesson, grants)
+      const teacherIds = lesson.hasOwnTeachers
+        ? idsOf(lesson.teachers)
+        : typical.teachersOn(next.heldOn)
+      const people = { teacherIds, groupIds: idsOf(lesson.groups), roomIds: idsOf(lesson.rooms) }
+      return { lesson, candidate: { ...next, ...people } }
+    } catch (error) {
+      if (STUCK.some((Refusal) => error instanceof Refusal)) return null
+      throw error
+    }
+  }
+
+  /**
+   * Only the time is undone: a substitute or another room was a decision of its own.
+   */
+  private async takeBackTime({ lesson, candidate }: Partner, choice: Choice) {
+    const own = { ...choice, id: lesson.id }
+    const { heldOn, startMinute, endMinute, teacherIds } = candidate
+    await this.hold(own)
+    lesson.merge({ heldOn, startMinute, endMinute, isMoved: false })
+    await lesson.related('teachers').sync(teacherIds, true, this.trx)
+    await this.save(lesson, own)
   }
 
   /**
@@ -451,7 +532,7 @@ export default class LessonChanges extends LessonWriter {
     const there = await DaySnapshot.load(lesson.schoolYearId, days, this.trx, groupIds)
     if (!there.isOpen(heldOn)) throw new NothingToRestore()
     const people = { groupIds, teacherIds: idsOf(lesson.teachers), roomIds: idsOf(lesson.rooms) }
-    const clashes = there.checkReturn({ ...next, ...people }, lesson.id, false)
+    const clashes = there.checkReturn({ ...next, ...people }, [lesson.id], false)
     if (clashes.length > 0) throw new LessonClash(clashes)
     await this.hold(choice)
     lesson.merge({ ...next, isMoved: false, isCancelled: false, groupAbsenceId: null })
@@ -485,7 +566,7 @@ export default class LessonChanges extends LessonWriter {
     const teacherIds = lesson.hasOwnTeachers ? present : (usual ?? present)
     const isCarried = (lesson.hasOwnTeachers || lesson.isExtra) && day !== lesson.heldOn
     const substitutes = isCarried ? present.filter((id) => !usual?.includes(id)) : []
-    for (const id of substitutes) await this.checkSubstitute(id, day, grants)
+    for (const id of substitutes) await this.checkSubstitute(id, day, grants, lesson.subject)
     const next = { heldOn: day, startMinute, endMinute }
     const clashes = snapshot.check(
       { ...next, teacherIds, groupIds, roomIds: roomIds ?? idsOf(lesson.rooms) },

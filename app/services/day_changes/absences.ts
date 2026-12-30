@@ -2,7 +2,11 @@ import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Grant } from '#contracts/rights'
 import { AbsenceNotFound, AbsenceOverlap } from '#exceptions/day_exceptions'
-import { ReferenceNotFound, TeacherRefused } from '#exceptions/structure_exceptions'
+import {
+  ChangedMeanwhile,
+  ReferenceNotFound,
+  TeacherRefused,
+} from '#exceptions/structure_exceptions'
 import Group from '#models/group'
 import GroupAbsence from '#models/group_absence'
 import Occurrence from '#models/occurrence'
@@ -90,13 +94,15 @@ export class TeacherAbsences {
   }
 
   /**
-   * Changes when somebody is away. The reason stays as it was.
+   * Changes when somebody is away, or what they are asked for elsewhere. The hidden reason of an
+   * absence stays as it was, and an absence never gets a title that everybody reads.
    */
-  async change(id: string, period: Period) {
+  async change(id: string, period: Period, duty?: string) {
     checkPeriod(period)
     const absence = await this.open(id)
+    if (duty && absence.kind !== 'duty') throw new ChangedMeanwhile()
     await this.checkAlone(absence.teacherId, period, id)
-    return absence.merge(period).save()
+    return absence.merge({ ...period, ...(duty && { title: duty }) }).save()
   }
 
   async remove(id: string) {

@@ -310,6 +310,7 @@ router
   .group(() => {
     router.get('/api/days/:day', [DaysController, 'show'])
     router.get('/api/days/:day/lessons', [DaysController, 'lessons'])
+    router.get('/api/days/:day/staff', [DaysController, 'staff'])
     router.get('/api/occurrences/:id', [DaysController, 'lesson'])
     router.get('/api/occurrences/:id/neighbours', [DaysController, 'neighbours'])
     router.get('/api/occurrences/:id/substitutes', [DaysController, 'substitutes'])

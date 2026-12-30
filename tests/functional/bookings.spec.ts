@@ -74,6 +74,27 @@ test.group('Bookings', (group) => {
     assert.equal(await day.act('PUT', english, 'rooms', { roomIds }), 'E_LESSON_CLASH')
   })
 
+  test('the timetables of the rooms show what is accepted, and only them', async ({
+    client,
+    assert,
+  }) => {
+    const { day, room, martin, ask, decide } = await setup(client)
+    const { id } = await ask(martin)
+    const read = async (path: string) => {
+      const url = `/api/${path}?from=${MONDAY}&to=${MONDAY}`
+      const { bookings } = await dataOf(day.school.browser, 'GET', url)
+      return bookings.map((one: any) => [one.title, one.room.name, one.startMinute])
+    }
+    assert.isEmpty(await read(`rooms/${room.id}/schedule`))
+    assert.isNull(await decide(id, true))
+    const shown = [['Exposés', 'B204', 780]]
+    assert.deepEqual(await read(`rooms/${room.id}/schedule`), shown)
+    assert.deepEqual(await read('schedules'), shown)
+    assert.isEmpty(await read(`groups/${day.classB.id}/schedule`))
+    const other = await createRoom('B205')
+    assert.isEmpty(await read(`rooms/${other.id}/schedule`))
+  })
+
   test('a closed room leaves its lessons to be settled', async ({ client, assert }) => {
     const { day, room, martin, ask, refuse, remove } = await setup(client)
     const maths = await day.lessonOf(day.courses.maths.id)

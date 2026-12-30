@@ -485,8 +485,50 @@ test.group('Displays | lessons', (group) => {
       ['B201', 540],
       ['B202', null],
     ])
-    goTo(`${MONDAY}T20:00:00Z`)
-    assert.deepEqual(await names(), [])
+    assert.isTrue(await pick(content(), (got) => got.isOpen))
+    for (const time of ['T00:24:00Z', 'T20:00:00Z']) {
+      goTo(`${MONDAY}${time}`)
+      assert.deepEqual(await names(), [])
+      assert.isFalse(await pick(content(), (got) => got.isOpen))
+    }
+  })
+
+  test('never call free a room that is booked, nor say why', async ({ client, assert }) => {
+    const { day, room, other, panel, floor } = await openFloor(client)
+    await dataOf(day.browser, 'PATCH', `/api/rooms/${other.id}`, { isOpenToPupils: true })
+    const book = (values: object) =>
+      dataOf(day.browser, 'POST', '/api/bookings', {
+        roomId: other.id,
+        title: 'Conseil de discipline',
+        kind: 'booking',
+        startsOn: MONDAY,
+        startMinute: 610,
+        endsOn: MONDAY,
+        endMinute: 665,
+        ...values,
+      })
+    await panel('free_rooms', { siteId: null })
+    goTo(`${MONDAY}T08:10:00Z`)
+    await book({})
+    const untils = async () =>
+      await pick(floor.read(), (got) =>
+        got.pages[0].panels[0].rooms.map(({ untilMinute }: any) => untilMinute)
+      )
+    assert.deepEqual(await untils(), [610])
+    goTo(`${MONDAY}T08:15:00Z`)
+    await panel(...boardOf([room.id, other.id]))
+    const board = await floor.read()
+    assert.notInclude(JSON.stringify(board), 'discipline')
+    const [{ taken }] = board.pages[0].panels
+    assert.deepEqual(taken, [
+      { roomId: other.id, kind: 'booking', startMinute: 610, endMinute: 665 },
+    ])
+    const door = await linkDisplay(client, day.browser, { kind: 'door', roomId: other.id })
+    const { door: content } = await door.read()
+    assert.deepEqual(content.taken, [{ kind: 'booking', startMinute: 610, endMinute: 665 }])
+    await panel('free_rooms', { siteId: null })
+    goTo(`${MONDAY}T10:20:00Z`)
+    assert.deepEqual(await untils(), [])
   })
 
   test('tell at a door where they went', async ({ client, assert }) => {

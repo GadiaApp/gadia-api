@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Author } from '#contracts/logs'
-import type { Grant } from '#contracts/rights'
+import { type Grant, isWorkRole } from '#contracts/rights'
 import { LessonCalled } from '#exceptions/attendance_exceptions'
 import {
   LessonBegun,
@@ -18,8 +18,10 @@ import {
 import RollCall from '#models/roll_call'
 import Occurrence from '#models/occurrence'
 import Room from '#models/room'
+import type Subject from '#models/subject'
 import { schoolTime } from '#services/calendar'
 import { findBlocked } from '#services/day_changes/coming_back'
+import type { Moment } from '#services/day_changes/period'
 import { canCorrectPast, grantsOver, usedGrants } from '#services/day_changes/reach'
 import DaySnapshot, { type DayClash } from '#services/day_changes/snapshot'
 import { nextMorning } from '#services/disconnection'
@@ -49,7 +51,7 @@ export const ROOMS: DayClash[] = ['room_busy']
 
 export const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id)
 
-export const overlaps = (one: Occurrence, other: Occurrence) =>
+export const overlaps = (one: Moment, other: Moment) =>
   one.heldOn === other.heldOn &&
   one.startMinute < other.endMinute &&
   other.startMinute < one.endMinute
@@ -159,11 +161,21 @@ export default abstract class LessonWriter {
 
   /**
    * The substitute sees the pupils on that day: it is a teacher, and nobody opens
-   * them to oneself with a lent right only, nor to one's own family.
+   * them to oneself with a lent right only, nor to one's own family. What is not taught, such as a
+   * meeting, can be given by anybody at work: only the role of a teacher opens the pupils.
    */
-  protected async checkSubstitute(teacherId: string, day: string, grants: Grant[]) {
-    const roles = await rolesOfAll([teacherId], day, this.trx)
-    if (!roles.get(teacherId)?.includes('teacher')) throw new TeacherRefused()
+  protected async checkSubstitute(
+    teacherId: string,
+    day: string,
+    grants: Grant[],
+    { isGeneric }: Pick<Subject, 'isGeneric'>
+  ) {
+    const found = await rolesOfAll([teacherId], day, this.trx)
+    const roles = found.get(teacherId) ?? []
+    if (!roles.includes('teacher')) {
+      if (isGeneric && roles.some(isWorkRole)) return
+      throw new TeacherRefused()
+    }
     if (teacherId !== this.rights.personId) {
       await new PersonScope(this.rights, this.trx).refuseFamily(teacherId)
     } else if (grants.every(isLent)) throw new LastingGain()

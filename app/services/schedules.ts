@@ -12,12 +12,14 @@ import TeacherAbsence from '#models/teacher_absence'
 import Timetable from '#models/timetable'
 import WeekKind from '#models/week_kind'
 import { activeOn, dayWithin } from '#services/calendar'
+import { readRoomBookings } from '#services/bookings/room_bookings'
 import { covers } from '#services/day_changes/period'
 import { byLabel, byName, describeName } from '#services/names'
 import { isShown, readFormer } from '#services/former_lessons'
 import { markAway } from '#services/outing_marks'
 import { pupilsOf } from '#services/pupil_scope'
 import { readSlots } from '#services/school_hours'
+import { isWorkRole } from '#contracts/rights'
 import type { Rights } from '#services/rights_service'
 
 export interface Days {
@@ -115,7 +117,7 @@ function keepOwn(query: OccurrenceQuery, owner: ScheduleOwner) {
  * "planned" gives the first place of a lesson that was moved.
  */
 export function describeLesson(one: Occurrence) {
-  const { id, name, shortName, colour } = one.subject
+  const { id, name, shortName, colour, isGeneric } = one.subject
   return {
     id: one.id,
     date: one.heldOn,
@@ -131,7 +133,7 @@ export function describeLesson(one: Occurrence) {
           endMinute: one.plannedEndMinute,
         }
       : null,
-    subject: { id, name, shortName, colour },
+    subject: { id, name, shortName, colour, isGeneric },
     groups: one.groups
       .map((group) => ({ id: group.id, kind: group.kind, name: group.name }))
       .sort(byLabel),
@@ -293,6 +295,25 @@ async function listDuties(teacherId: string, { from, to }: Days) {
 }
 
 /**
+ * What keeps a room for something else than a lesson. Only those who read the timetable of a room, or
+ * of the whole school, know it.
+ */
+async function listRoomBookings(owner: ScheduleOwner, days: Days) {
+  if (owner.kind !== 'room' && owner.kind !== 'school') return []
+  const bookings = await readRoomBookings(days, owner.kind === 'room' ? [owner.id] : undefined)
+  return bookings.map(({ id, kind, title, room, startsOn, startMinute, endsOn, endMinute }) => ({
+    id,
+    kind,
+    title,
+    room: { id: room.id, name: room.name },
+    startsOn,
+    startMinute,
+    endsOn,
+    endMinute,
+  }))
+}
+
+/**
  * Reads the published lessons between two days, both included. A draft never
  * shows here: it has no real lesson.
  */
@@ -318,6 +339,7 @@ export async function readSchedule(owner: ScheduleOwner, { from, to }: Days) {
     })),
     lessons,
     duties: owner.kind === 'teacher' ? await listDuties(owner.id, { from, to }) : [],
+    bookings: await listRoomBookings(owner, { from, to }),
     next: await findNext(owner, to),
   }
 }
@@ -367,6 +389,18 @@ export async function listChanges(owner: ScheduleOwner, { from, to }: Days) {
 }
 
 /**
+ * Somebody at work who does not teach can still be asked to take a meeting or a study period
+ */
+async function hasLessonsToGive({ personId, day, roles }: Rights) {
+  if (!roles.some(isWorkRole)) return false
+  const next = await keepOwn(Occurrence.query().where('heldOn', '>=', day), {
+    kind: 'teacher',
+    id: personId,
+  }).first()
+  return next !== null
+}
+
+/**
  * Lists the timetables that are about a person: the lessons that they give,
  * their own as a pupil, then those of their children. It follows the right of
  * each of them, so that a guardian without access finds nobody.
@@ -377,7 +411,7 @@ export async function listOwnSchedules(rights: Rights) {
     .filter(({ scope }) => scope.kind === 'self' || scope.kind === 'children')
     .map((grant) => pupilsOf(grant, rights.day))
   const found: { kind: 'teacher' | 'pupil'; people: Person[] }[] = []
-  if (rights.roles.includes('teacher')) {
+  if (rights.roles.includes('teacher') || (await hasLessonsToGive(rights))) {
     found.push({ kind: 'teacher', people: await Person.query().where('id', rights.personId) })
   }
   for (const { sql, bindings } of family) {

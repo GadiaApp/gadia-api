@@ -10,13 +10,14 @@ export default class SubjectsController {
   async index() {
     const subjects = await Subject.all()
     return subjects
-      .map(({ id, name, shortName, code, colour, isActive }) => ({
+      .map(({ id, name, shortName, code, colour, isActive, isGeneric }) => ({
         id,
         name,
         shortName,
         code,
         colour,
         isActive,
+        isGeneric,
       }))
       .sort(byLabel)
   }

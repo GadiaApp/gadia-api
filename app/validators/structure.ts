@@ -18,6 +18,7 @@ const subject = () => ({
   code: line(20).nullable().optional(),
   colour: vine.number().withoutDecimals().range([1, COLOURS]).optional(),
   isActive: flag().optional(),
+  isGeneric: flag().optional(),
 })
 
 export const newSubjectValidator = vine.create({ name: line(100), ...subject() })

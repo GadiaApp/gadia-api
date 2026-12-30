@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import Room from '#models/room'
+import { readTakenRooms } from '#services/bookings/room_bookings'
 import { definePanel } from '#services/displays/panel'
 import { describePublicly } from '#services/displays/public_lesson'
 import { byLabel } from '#services/names'
@@ -24,6 +25,7 @@ export default definePanel({
       kind: 'room_lessons' as const,
       hours: shown,
       rooms: rooms.map(({ id, name }) => ({ id, name })).sort(byLabel),
+      taken: shown.length > 0 ? await readTakenRooms(school.day, roomIds) : [],
       lessons: lessons
         .filter(({ endMinute }) => endMinute > school.minute)
         .flatMap((one) =>
@@ -34,5 +36,5 @@ export default definePanel({
     }
   },
   isEmpty: ({ hours, rooms }) => hours.length === 0 || rooms.length === 0,
-  empty: { kind: 'room_lessons' as const, hours: [], rooms: [], lessons: [] },
+  empty: { kind: 'room_lessons' as const, hours: [], rooms: [], taken: [], lessons: [] },
 })

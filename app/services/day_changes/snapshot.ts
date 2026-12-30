@@ -163,16 +163,41 @@ export default class DaySnapshot {
   }
 
   /**
-   * Tells who or what is taken when a lesson comes back. Two lessons that nobody
-   * has touched were published together: their conflict, if any, was accepted then.
+   * Tells who or what is taken when a lesson comes back. "ids" are the lessons that come back
+   * together.
    */
-  checkReturn(candidate: Candidate, id: string, isUsual = true): DayClash[] {
-    const untouched = this.lessonsOn(candidate.heldOn).filter(
+  checkReturn(candidate: Candidate, ids: string[], isUsual = true): DayClash[] {
+    const ignored = isUsual ? this.untouchedOn(candidate.heldOn) : []
+    return this.check(candidate, [...ids, ...ignored]).filter((code) => code.endsWith('_busy'))
+  }
+
+  /**
+   * The other lessons that a lesson finds in its place when it comes back
+   */
+  inTheWay(candidate: Candidate, ids: string[]) {
+    const ignored = [...ids, ...this.untouchedOn(candidate.heldOn)]
+    const held = { ...candidate, isCancelled: false }
+    return this.lessonsOn(candidate.heldOn).filter(
       (one) =>
-        !one.isExtra && !one.isMoved && !one.hasOwnTeachers && !one.hasOwnGroups && !one.hasOwnRooms
+        !ignored.includes(one.id) && findClashes(held, one, this.source.sharesPupils).length > 0
     )
-    const ignored = isUsual ? untouched.map((one) => one.id) : []
-    return this.check(candidate, [id, ...ignored]).filter((code) => code.endsWith('_busy'))
+  }
+
+  /**
+   * Two lessons that nobody has touched were published together: their conflict, if any, was
+   * accepted then.
+   */
+  private untouchedOn(day: string) {
+    return this.lessonsOn(day)
+      .filter(
+        (one) =>
+          !one.isExtra &&
+          !one.isMoved &&
+          !one.hasOwnTeachers &&
+          !one.hasOwnGroups &&
+          !one.hasOwnRooms
+      )
+      .map(({ id }) => id)
   }
 
   /**

@@ -9,6 +9,7 @@ import Occurrence from '#models/occurrence'
 import RollCall from '#models/roll_call'
 import Room from '#models/room'
 import SchoolYear from '#models/school_year'
+import StaffRole from '#models/staff_role'
 import TeacherAbsence from '#models/teacher_absence'
 import Teaching from '#models/teaching'
 import { activeOn, schoolTime } from '#services/calendar'
@@ -211,9 +212,26 @@ export async function readLesson(id: string, rights: Rights, client: QueryClient
   }
 }
 
+const findStaff = (day: string, client: QueryClientContract) =>
+  activeOn(StaffRole.query({ client }), day).preload('person')
+
+/**
+ * Lists who works at the school without teaching, to choose who takes a meeting or a study period.
+ */
+export async function listStaff(day: string, client: QueryClientContract) {
+  const roles = await findStaff(day, client)
+  const people = new Map(roles.map(({ person }) => [person.id, person]))
+  return [...people.values()]
+    .map((person) => ({
+      ...describeName(person),
+      roles: roles.filter(({ personId }) => personId === person.id).map(({ role }) => role),
+    }))
+    .sort(byName)
+}
+
 /**
  * Lists the teachers who are free during a lesson, with what they already teach
- * to its pupils. It chooses nobody.
+ * to its pupils. It chooses nobody. What is not taught can also be given by the rest of the staff.
  */
 export async function listSubstitutes(id: string, rights: Rights, client: QueryClientContract) {
   const lesson = await find(id, rights, client)
@@ -223,10 +241,12 @@ export async function listSubstitutes(id: string, rights: Rights, client: QueryC
     .whereHas('course', (course) => course.where({ schoolYearId }))
     .preload('teacher')
     .preload('course', (course) => course.preload('subject').preload('groups'))
-  const known = teachings.flatMap(({ course }) => idsOf(course.groups))
+  const taught = teachings.flatMap(({ course }) => idsOf(course.groups))
   const days = { from: heldOn, to: heldOn }
-  const snapshot = await DaySnapshot.load(schoolYearId, days, client, [...known, ...groupIds])
-  const people = new Map(teachings.map(({ teacher }) => [teacher.id, teacher]))
+  const snapshot = await DaySnapshot.load(schoolYearId, days, client, [...taught, ...groupIds])
+  const staff = lesson.subject.isGeneric ? await findStaff(heldOn, client) : []
+  const known = [...staff.map(({ person }) => person), ...teachings.map(({ teacher }) => teacher)]
+  const people = new Map(known.map((person) => [person.id, person]))
   const own = new Set(idsOf(lesson.teachers))
   const moment = { heldOn, startMinute, endMinute, groupIds: [], roomIds: [] }
   const isFree = (teacherId: string) =>
@@ -253,8 +273,8 @@ export async function listSubstitutes(id: string, rights: Rights, client: QueryC
 }
 
 /**
- * Lists where a lesson could go between two days, and the lessons of the same
- * pupils that it could exchange its time with.
+ * Lists where a lesson could go between two days, the hours where it cannot and why, and the
+ * lessons of the same pupils that it could exchange its time with.
  */
 export async function listDayPlaces(
   id: string,
@@ -271,6 +291,7 @@ export async function listDayPlaces(
   const people = { teacherIds: idsOf(lesson.teachers), groupIds }
   const roomIds = idsOf(lesson.rooms)
   const places = []
+  const blocked = []
   const candidates = []
   const last = DateTime.fromISO(to, { zone: 'utc' })
   for (
@@ -289,7 +310,11 @@ export async function listDayPlaces(
       if (snapshot.grid.hasForbiddenStart({ weekday, startMinute }, slotCount)) continue
       if (hasBegun({ heldOn, startMinute }, now)) continue
       const next = { heldOn, startMinute, endMinute, ...people }
-      if (snapshot.check({ ...next, roomIds: [] }, [id]).length > 0) continue
+      const clashes = snapshot.check({ ...next, roomIds: [] }, [id])
+      if (clashes.length > 0) {
+        blocked.push({ day: heldOn, startMinute, endMinute, clashes })
+        continue
+      }
       const isRoomFree = snapshot.check({ ...next, roomIds }, [id]).length === 0
       const crossesRecess = snapshot.grid.crossesRecess({ weekday, startMinute, endMinute })
       places.push({ day: heldOn, startMinute, endMinute, isRoomFree, crossesRecess })
@@ -316,6 +341,7 @@ export async function listDayPlaces(
   const found = await withDetails(Occurrence.query({ client }).whereIn('id', exchanges))
   return {
     places,
+    blocked,
     exchanges: found
       .filter(({ groups }) => grantsOver(rights, groups).length > 0)
       .map((one) => ({ ...describeLesson(one), version: one.version })),
