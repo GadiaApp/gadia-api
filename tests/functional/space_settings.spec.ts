@@ -178,6 +178,12 @@ test.group('Settings of the spaces', (group) => {
       events.map(({ detail }) => detail),
       ['pupil closed', `guardian gadia ${provider.id}`]
     )
+    const written = { isGadiaAllowed: false, message: 'Ouverture lundi' }
+    await codeOf(browser, 'PUT', PATH, {
+      spaces: choice.spaces.map((one) => (one.role === 'pupil' ? { ...one, ...written } : one)),
+    })
+    const after = await SecurityEvent.query().where('kind', 'sign_in_methods_changed')
+    assert.lengthOf(after, 3)
   })
 
   test('tell the sign-in page only what it offers', async ({ client, assert }) => {

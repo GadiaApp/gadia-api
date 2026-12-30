@@ -1,5 +1,6 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Account from '#models/account'
+import ExternalIdentity from '#models/external_identity'
 import ActivationService from '#services/activation_service'
 import KnownDevices from '#services/known_devices'
 import MfaService from '#services/mfa_service'
@@ -22,7 +23,8 @@ export async function closeSessions(
 
 /**
  * Someone else may have chosen the password, or added their phone or their
- * address, when the account only showed a family.
+ * address, or linked it to their own account of a provider, when the account only showed
+ * a family.
  */
 export async function forgetPassword(account: Account, trx: TransactionClientContract) {
   const status = account.status === 'disabled' ? 'disabled' : 'pending'
@@ -30,6 +32,7 @@ export async function forgetPassword(account: Account, trx: TransactionClientCon
   await forgetRecovery(account, trx)
   await new KnownDevices().forgetAll(account.id, trx)
   await new MfaService().remove(account.id, trx)
+  await ExternalIdentity.query({ client: trx }).where('accountId', account.id).delete()
 }
 
 /**

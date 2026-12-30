@@ -7,6 +7,7 @@ import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import DataAccess from '#models/data_access'
+import ExternalIdentity from '#models/external_identity'
 import Level from '#models/level'
 import Person from '#models/person'
 import SecurityEvent from '#models/security_event'
@@ -20,6 +21,7 @@ import { listAccesses, listEvents } from '#tests/helpers/logs'
 import { ADMIN_LOCK } from '#services/last_admin'
 import { onSchoolDay } from '#tests/helpers/school_day'
 import { createStaff, signInAs } from '#tests/helpers/signed_in'
+import { createProvider, linkAccount } from '#tests/helpers/spaces'
 
 const TODAY = '2026-10-01'
 const YESTERDAY = '2026-09-30'
@@ -137,11 +139,15 @@ test.group('Staff roles | given', (group) => {
       return response.status()
     }
     await protectPerson(remi.id)
+    const provider = await createProvider()
+    const account = await accountOf(remi)
+    await linkAccount(account.id, provider.id)
     assert.equal(await signIn(), 200)
     assert.equal(await give(admin.browser, { personId: remi.id }), 'done')
     assert.equal(await signIn(), 401)
     const { id, status, passwordHash } = await accountOf(remi)
     assert.isFalse(await new MfaService().isProtected(id))
+    assert.isNull(await ExternalIdentity.findBy('accountId', id))
     assert.deepEqual({ status, passwordHash }, { status: 'pending', passwordHash: null })
 
     await give(admin.browser, { personId: manager.person.id })

@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import type { SignInStep } from '#contracts/mfa'
 import { ProviderRefused, ProviderUnreachable } from '#exceptions/provider_exceptions'
+import { countStart, limitRefusals } from '#services/address_limit'
 import {
   readBrowser,
   readEntryToken,
@@ -33,6 +34,7 @@ type Problem =
   | 'ent-compte-non-relie'
   | 'ent-compte-indisponible'
   | 'ent-autre-compte'
+  | 'trop-essais'
   | 'espace-ferme'
 
 const PROBLEMS: Record<OutsideProblem, Problem> = {
@@ -72,6 +74,9 @@ export default class OutsideSignInController {
     const provider = await findProvider(ctx.params.id)
     if (!provider) return this.leadTo(ctx, signInPage('ent-injoignable'))
 
+    if (!(await countStart(ctx.request.ip()))) {
+      return this.leadTo(ctx, signInPage('trop-essais'))
+    }
     const state = newToken()
     const browser = readEntryToken(ctx) ?? newToken()
     try {
@@ -107,10 +112,15 @@ export default class OutsideSignInController {
       return isGoingBack ? '/' : signInPage('ent-demande-expiree')
     }
 
-    const outsider = await this.identify(ctx, provider, state)
+    const outsider = await limitRefusals(
+      ctx.request.ip(),
+      () => this.identify(ctx, provider, state),
+      (found) => found === 'ent-refuse'
+    )
+    if (outsider === null) return signInPage('trop-essais')
     if (typeof outsider === 'string') return signInPage(outsider)
-    const currentId = current?.account.id ?? null
-    const opened = await openFromOutside(provider, outsider, readBrowser(ctx, true), currentId)
+    const opened = await openFromOutside(provider, outsider, readBrowser(ctx, true), current)
+    if (opened === 'kept') return returnTo
     if (typeof opened === 'string') return signInPage(PROBLEMS[opened])
     const { step } = await openInBrowser(ctx, opened)
     return nextPage(step, returnTo)

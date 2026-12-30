@@ -8,7 +8,13 @@ import { colleagueSearchValidator, loanValidator } from '#validators/delegations
 import { idValidator } from '#validators/id'
 
 export default class DelegationsController {
+  /**
+   * Tells nothing of work to somebody who only came in as a parent
+   */
   async index({ signedIn }: HttpContext) {
+    const { roles, closedRoles } = signedIn.rights
+    const isWorkClosed = closedRoles.some(isWorkRole) && !roles.some(isWorkRole)
+    if (isWorkClosed) return { lendable: [], given: [], received: [] }
     return new LoanDirectory(signedIn.rights).list()
   }
 

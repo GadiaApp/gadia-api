@@ -28,15 +28,18 @@ interface SignInRequest {
 }
 
 /**
- * Remembers who left for a provider. Only the fingerprints are kept.
+ * Remembers who left for a provider. Only the fingerprints are kept. The requests that
+ * are over leave at the same time: nobody can fill the table until the night.
  */
 export async function keepRequest({ state, providerId, browser }: SignInRequest, returnTo: string) {
+  const now = DateTime.now()
+  await db.from('sign_in_requests').where('expires_at', '<=', now.toJSDate()).delete()
   await db.table('sign_in_requests').insert({
     state_hash: hashToken(state),
     provider_id: providerId,
     browser_hash: hashToken(browser),
     return_to: returnTo,
-    expires_at: DateTime.now().plus(REQUEST_LIFETIME).toJSDate(),
+    expires_at: now.plus(REQUEST_LIFETIME).toJSDate(),
   })
 }
 

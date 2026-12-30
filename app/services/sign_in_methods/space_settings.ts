@@ -49,7 +49,11 @@ const CHANGES_DAYS = 30
 export const lockSignIn = (trx: TransactionClientContract) =>
   trx.rawQuery('select pg_advisory_xact_lock(?)', [SIGN_IN_LOCK])
 
-const isSame = (one: SpaceChoice, other: SpaceChoice) => describe(one) === describe(other)
+/**
+ * A message counts too: somebody who stole an account could write a false one.
+ */
+const isSame = (one: SpaceChoice, other: SpaceChoice) =>
+  describe(one) === describe(other) && (one.message || null) === (other.message || null)
 
 /**
  * What the log keeps of a space: "guardian gadia <provider>", or "pupil closed"

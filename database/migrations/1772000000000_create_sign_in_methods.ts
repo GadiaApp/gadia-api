@@ -81,7 +81,11 @@ export default class extends BaseSchema {
     })
   }
 
+  /**
+   * The former code would take a session opened by a provider for one of a Gadia account.
+   */
   async down() {
+    this.schema.raw('delete from sessions where external_identity_id is not null')
     this.schema.alterTable('sessions', (table) => {
       table.dropColumn('provider_session_hash')
       table.dropColumn('external_identity_id')

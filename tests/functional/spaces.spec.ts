@@ -140,6 +140,18 @@ test.group('Spaces of a session', (group) => {
     assert.isFalse(direct.of('pupil.record').some(({ lentBy }) => lentBy === lender.id))
   })
 
+  test('hide the loans of a closed place at work', async ({ client, assert }) => {
+    const { martin, direct, outside } = await splitSpaces(client)
+    const lender = await createStaff('school_life')
+    await lendRights(lender.id, martin.id, 'pupil.record')
+    const readLoans = async (browser: TestBrowser) => {
+      const response = await browser.send('GET', '/api/delegations')
+      return response.body().data.received
+    }
+    assert.isEmpty(await readLoans(direct))
+    assert.lengthOf(await readLoans(outside), 1)
+  })
+
   test('do not let a right be lent from a closed one', async ({ assert }) => {
     const { martin } = await createReferenceSchool()
     const { id: providerId } = await createProvider()

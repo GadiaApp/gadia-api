@@ -48,6 +48,11 @@ interface Check extends Omit<ProviderKeys, 'clientSecret'> {
   clientSecret?: string
 }
 
+/**
+ * Same text for the different ways to write an address
+ */
+const addressOf = (issuer: string) => new URL(issuer).href.replace(/\/+$/, '')
+
 const purposeOf = (id: string) => `identity-provider:${id}`
 const seal = (id: string, secret: string) => encryption.encrypt(secret, { purpose: purposeOf(id) })
 
@@ -102,7 +107,8 @@ export async function listProviders() {
 
 /**
  * Tries an address, an identifier and a secret. The saved secret is only used for
- * the address that it was saved with: it would otherwise be sent to anybody.
+ * the address that it was saved with: it would otherwise be sent to anybody. The result
+ * is kept only when it is about what is saved.
  */
 export async function checkProvider({ id, clientSecret, ...keys }: Check): Promise<CheckOutcome> {
   const provider = id ? await IdentityProvider.find(id) : null
@@ -112,7 +118,8 @@ export async function checkProvider({ id, clientSecret, ...keys }: Check): Promi
   if (!secret) throw new SecretNeeded()
 
   const outcome = await checkAccess({ ...keys, clientSecret: secret })
-  if (provider && isSaved) {
+  const isSavedTried = isSaved && !clientSecret && keys.clientId === provider.clientId
+  if (isSavedTried) {
     const result = { last_checked_at: new Date(), last_check_worked: outcome === 'found' }
     await IdentityProvider.query().where('id', provider.id).update(result)
   }
@@ -146,6 +153,10 @@ export default class IdentityProviders {
     return id
   }
 
+  /**
+   * The sessions of a provider that is switched off are closed last: a sign-in in progress
+   * has then ended, or finds it off.
+   */
   async update(id: string, { clientSecret, instead = [], ...values }: ProviderChange) {
     await lockSignIn(this.trx)
     const provider = await IdentityProvider.query({ client: this.trx }).where({ id }).first()
@@ -153,25 +164,28 @@ export default class IdentityProviders {
 
     if (values.issuer !== provider.issuer) {
       if (!clientSecret) throw new SecretNeeded()
-      await this.refuseSame(values.issuer)
+      await this.refuseSame(values.issuer, id)
       const link = await ExternalIdentity.query({ client: this.trx })
         .where('providerId', id)
         .first()
-      if (link) throw new ProviderLinked()
+      const isMoved = addressOf(values.issuer) !== addressOf(provider.issuer)
+      if (link && isMoved) throw new ProviderLinked()
     }
-    if (provider.isActive && !values.isActive) await this.switchOff(id, instead)
+    const isSwitchedOff = provider.isActive && !values.isActive
+    if (isSwitchedOff) await this.leaveSpaces(id, instead)
     const secret = clientSecret && {
       clientSecret: seal(id, clientSecret),
       secretSavedAt: DateTime.now(),
     }
     await provider.merge({ ...values, ...secret }).save()
+    if (isSwitchedOff) await closeSessionsFrom(id, this.trx)
     await this.tell(values.name)
   }
 
   /**
-   * Leaves the spaces: coming back must not open one by itself. The links stay.
+   * Coming back must not open a space by itself. The links stay.
    */
-  private async switchOff(id: string, instead: { role: Role; isGadiaAllowed: boolean }[]) {
+  private async leaveSpaces(id: string, instead: { role: Role; isGadiaAllowed: boolean }[]) {
     const choices = await readChoices(this.trx)
     const answers = new Map(instead.map(({ role, isGadiaAllowed }) => [role, isGadiaAllowed]))
     const used = choices.filter(({ providerIds }) => providerIds.includes(id))
@@ -187,12 +201,17 @@ export default class IdentityProviders {
       isGadiaAllowed: alone.includes(choice) ? answers.get(choice.role)! : choice.isGadiaAllowed,
     }))
     await writeSpaces(next, this.author, this.trx)
-    await closeSessionsFrom(id, this.trx)
   }
 
-  private async refuseSame(issuer: string) {
-    const same = await IdentityProvider.query({ client: this.trx }).where({ issuer }).first()
-    if (same) throw new ProviderExists()
+  /**
+   * One person of a provider would otherwise be linked to two accounts.
+   */
+  private async refuseSame(issuer: string, id?: string) {
+    const all = await IdentityProvider.query({ client: this.trx })
+    const address = addressOf(issuer)
+    if (all.some((one) => one.id !== id && addressOf(one.issuer) === address)) {
+      throw new ProviderExists()
+    }
   }
 
   private async tell(name: string) {

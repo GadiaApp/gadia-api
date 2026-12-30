@@ -92,6 +92,7 @@ test.group('Settings of an identity provider', (group) => {
       'https://ent.example.org?x=1',
       'https://ent.example.org#x',
       'ent.example.org',
+      'https://ent.example.org/.well-known/openid-configuration',
     ])
     .run(async ({ client, assert }, issuer) => {
       const { browser } = await signInStaff(client, 'admin')
@@ -101,7 +102,10 @@ test.group('Settings of an identity provider', (group) => {
   test('keep the secret and the links for their address', async ({ client, assert }) => {
     const { browser, id, change } = await add(client)
     const issuer = 'https://other.example.org'
-    assert.equal(await codeOf(browser, 'POST', PATH, NEW), 'E_PROVIDER_EXISTS')
+    for (const same of [KEYS.issuer, `${KEYS.issuer}/`, KEYS.issuer.replace('ent', 'ENT')]) {
+      const again = { ...NEW, issuer: same }
+      assert.equal(await codeOf(browser, 'POST', PATH, again), 'E_PROVIDER_EXISTS')
+    }
     assert.equal(await change({ issuer }), 'E_SECRET_NEEDED')
     const check = { id, clientId: 'gadia', issuer }
     assert.equal(await codeOf(browser, 'POST', `${PATH}/check`, check), 'E_SECRET_NEEDED')
@@ -230,6 +234,8 @@ test.group('Settings of an identity provider', (group) => {
     }
     assert.isNull(await readLast())
     assert.equal(await checkProvider({ id, ...keys }), 'found')
+    assert.isTrue(await readLast())
+    assert.equal(await checkProvider({ id, ...keys, clientSecret: 'typed' }), 'wrong_answer')
     assert.isTrue(await readLast())
     fake.spoil({ answer: 'refused' })
     assert.equal(await checkProvider({ id, ...keys }), 'wrong_answer')

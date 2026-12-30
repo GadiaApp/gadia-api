@@ -13,6 +13,8 @@ interface Source {
 
 const GUESSES = [WrongCredentials, WrongCode, WrongSecondStep]
 const LINKS = { requests: 100, duration: '15 mins' }
+const STARTS = { requests: 3000, duration: '15 mins' }
+const REFUSALS = { requests: 300, duration: '15 mins' }
 const FAILURES = { requests: 300, duration: '15 mins' }
 
 export const failureKey = (address: string) => `sign_in_${rateLimitKey(address)}`
@@ -64,4 +66,41 @@ export async function limitLinks({ address, login, device }: Source) {
   if (consumed <= limit) return
   const isKnown = await new KnownDevices().isKnown(normalizeLogin(login), device)
   if (!isKnown) throw new TooManyAttempts(await links.availableIn(key))
+}
+
+/**
+ * Counts those who leave for a provider from the same address, and tells whether they
+ * can. A whole school may do it in the same minutes.
+ */
+export async function countStart(address: string): Promise<boolean> {
+  const { consumed, limit } = await limiter
+    .use(STARTS)
+    .increment(`provider_start_${rateLimitKey(address)}`)
+  return consumed <= limit
+}
+
+/**
+ * Keeps an address from sending false codes to a provider in the name of the school,
+ * that it could then block. Only the refusals count. Returns null beyond the limit.
+ */
+export async function limitRefusals<Result>(
+  address: string,
+  attempt: () => Promise<Result>,
+  isRefusal: (result: Result) => boolean
+): Promise<Result | null> {
+  const refusals = limiter.use(REFUSALS)
+  const key = `provider_refusal_${rateLimitKey(address)}`
+  const { consumed, limit } = await refusals.increment(key)
+  if (consumed > limit) {
+    await refusals.decrement(key)
+    return null
+  }
+  let isRefused = false
+  try {
+    const result = await attempt()
+    isRefused = isRefusal(result)
+    return result
+  } finally {
+    if (!isRefused) await refusals.decrement(key)
+  }
 }

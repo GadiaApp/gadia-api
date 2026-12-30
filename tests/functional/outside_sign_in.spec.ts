@@ -2,6 +2,7 @@ import type { ApiClient } from '@japa/api-client'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import type { TestContext } from '@japa/runner/core'
+import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import security from '#config/security'
@@ -158,8 +159,13 @@ test.group('Sign-in from a provider', (group) => {
     const first = await leave(browser, '/appel')
     const second = await leave(browser, '/absences')
     assert.equal(await browser.visit(first), '/appel')
+    const { id } = await Session.firstOrFail()
     assert.equal(await browser.visit(second), '/absences')
-    assert.lengthOf(await Session.all(), 1)
+    const sessions = await Session.all()
+    assert.deepEqual(
+      sessions.map((one) => one.id),
+      [id]
+    )
     assert.equal(await browser.visit(second), '/')
     assert.isTrue(await isSignedIn(browser))
   })
@@ -176,6 +182,55 @@ test.group('Sign-in from a provider', (group) => {
 
     await browser.send('POST', '/api/auth/logout')
     assert.equal(await browser.visit(await leave(browser)), '/')
+  })
+
+  test('keeps a session that already opens as much', async ({ client, assert, cleanup }) => {
+    const { signIn, id } = await setup(client, cleanup)
+    const { martin } = await createReferenceSchool()
+    const browser = await signInAs(client, martin.id)
+    const { id: accountId } = await Account.findByOrFail('personId', martin.id)
+    await linkAccount(accountId, id, 'claire')
+    const come = () => signIn(browser, '/appel', 'claire')
+    const readWay = async () => {
+      const session = await Session.firstOrFail()
+      return session.externalIdentityId
+    }
+    assert.equal(await come(), '/appel')
+    assert.isNull(await readWay())
+    await openSpace('teacher', true, [id])
+    assert.equal(await come(), '/appel')
+    assert.isNull(await readWay())
+    await openSpace('teacher', false, [id])
+    assert.equal(await come(), '/appel')
+    assert.isNotNull(await readWay())
+    const { roles } = await dataOf(browser, 'GET', '/api/auth/session')
+    assert.deepEqual(roles, ['teacher'])
+  })
+
+  test('does not send endless false codes to the provider', async ({ client, assert, cleanup }) => {
+    const { fake, leave } = await setup(client, cleanup)
+    const browser = new TestBrowser(client, '198.51.100.7')
+    const refusals = limiter.use({ requests: 300, duration: '15 mins' })
+    await refusals.increment('provider_refusal_198.51.100.7')
+    await refusals.set('provider_refusal_198.51.100.7', 299, '15 mins')
+    fake.spoil({ key: 'unknown' })
+    assert.equal(await browser.visit(await leave(browser)), problem('ent-refuse'))
+    const { length } = fake.requests
+    assert.equal(await browser.visit(await leave(browser)), problem('trop-essais'))
+    assert.lengthOf(fake.requests, length)
+  })
+
+  test('is over for a waiting code once the provider is off', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, signIn, account } = await setup(client, cleanup)
+    const { code } = await protect(account)
+    await signIn()
+    await IdentityProvider.query().update({ isActive: false })
+    const enter = codeOf(browser, 'POST', '/api/auth/mfa/code', { code: code() })
+    assert.equal(await enter, 'E_SIGNED_OUT')
   })
 
   test('says that an account is not linked, and creates nothing', async ({

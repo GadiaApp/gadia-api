@@ -15,7 +15,8 @@ import { finishSignIn } from '#services/unfinished_sign_ins'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
 /**
- * Finds the link that the waiting session comes from
+ * Finds the link that the waiting session comes from. Its provider can be switched off
+ * meanwhile.
  */
 async function readOutside(
   { externalIdentityId, providerSessionHash }: Session,
@@ -24,8 +25,9 @@ async function readOutside(
   if (!externalIdentityId) return null
   const { id, provider } = await ExternalIdentity.query({ client: trx })
     .where('id', externalIdentityId)
-    .preload('provider')
+    .preload('provider', (query) => query.forShare())
     .firstOrFail()
+  if (!provider.isActive) throw new SignedOut()
   return { identityId: id, sessionHash: providerSessionHash, providerName: provider.name }
 }
 

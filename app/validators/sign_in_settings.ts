@@ -12,7 +12,7 @@ const issuer = vine.createRule((value: unknown, _: undefined, field: FieldContex
   if (typeof value !== 'string') return
   const url = URL.canParse(value) ? new URL(value) : null
   const isPlain = url && !url.username && !url.password && !url.search && !url.hash
-  if (!isPlain || url.protocol !== 'https:' || /[?#]/.test(value)) {
+  if (!isPlain || url.protocol !== 'https:' || /[?#]|\/\.well-known(\/|$)/.test(value)) {
     field.report('The {{ field }} field must be an https address', 'issuer', field)
   }
 })
