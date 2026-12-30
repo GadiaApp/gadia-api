@@ -13,7 +13,7 @@ import { touches } from '#services/absences/statements'
 import SchoolStatements from '#services/absences/school_statements'
 import FamilyService from '#services/family_service'
 import { changeStructure } from '#services/structure_change'
-import { statementValidator } from '#validators/absences'
+import { schoolStatementValidator } from '#validators/absences'
 import { idValidator } from '#validators/id'
 
 /**
@@ -35,7 +35,7 @@ export default class AbsenceStatementsController {
    * Notes for a family what it has said on the telephone
    */
   async create(ctx: HttpContext) {
-    const { params, ...said } = await ctx.request.validateUsing(statementValidator)
+    const { params, ...said } = await ctx.request.validateUsing(schoolStatementValidator)
     await this.change(ctx, params.id, async (statements) => ({
       pupilId: params.id,
       grant: await statements.add(params.id, said),

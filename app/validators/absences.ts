@@ -77,18 +77,24 @@ export const absenceDecisionValidator = vine.create({
   until: whole(1, 1440).use(isAboutOne()).optional(),
 })
 
-/**
- * What a guardian says about a period, by themselves or on the telephone
- */
-export const statementValidator = vine.create({
+const PERIOD = {
   params: vine.object({ id: id() }),
-  startsOn: day().use(isExplained()),
   startMinute: whole(0, 1439),
   endsOn: day(),
   endMinute: whole(1, 1440),
   reasonId: id().nullable().optional(),
   text: paragraph(1000).nullable().optional(),
-})
+}
+
+/**
+ * What a guardian says about a period
+ */
+export const statementValidator = vine.create({ ...PERIOD, startsOn: day().use(isExplained()) })
+
+/**
+ * What a guardian says on the telephone, sometimes without telling why
+ */
+export const schoolStatementValidator = vine.create({ ...PERIOD, startsOn: day() })
 
 export const newAbsenceReasonValidator = vine.create({
   name: line(100),

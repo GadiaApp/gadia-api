@@ -68,6 +68,16 @@ test.group('School life | what a family says on the telephone', (group) => {
     assert.equal(await codeOf(browser, 'DELETE', url), 'E_STATEMENT_NOT_FOUND')
   })
 
+  test('needs no reason, and then explains nothing', async ({ client, assert }) => {
+    const { announce, mother, childOf } = await openSchool(client)
+    assert.isNull(await announce({ startsOn: MONDAY, endsOn: MONDAY }))
+    const { absences } = await childOf(mother)
+    assert.equal(absences[0].state, 'none')
+    assert.isNull(await announce({ startsOn: MONDAY, endsOn: MONDAY, text: 'Malade' }))
+    const later = await childOf(mother)
+    assert.equal(later.absences[0].state, 'justified')
+  })
+
   test('is closed to the teachers, and to those of the family', async ({ client, assert }) => {
     const { announce, teacher, school, nina, mother } = await openSchool(client)
     for (const other of [teacher, mother])
