@@ -53,8 +53,9 @@ export default class AccountLinksController {
     )
     if (opened !== 'kept') return completeSignIn(ctx, opened)
     forgetPending(ctx)
-    const { account, rights, step } = current!
-    return describeSession(account, rights, step, false)
+    const { account, rights, step, session } = current!
+    const state = { asksDevice: false, isShared: session.isShared }
+    return describeSession(account, rights, step, state)
   }
 
   async index({ signedIn }: HttpContext) {

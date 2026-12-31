@@ -358,6 +358,7 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -520,6 +521,7 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -5290,6 +5292,7 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -7028,6 +7031,7 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -7125,6 +7129,7 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -7214,6 +7219,7 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }

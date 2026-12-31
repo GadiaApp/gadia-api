@@ -103,6 +103,7 @@ test.group('Second step of the sign-in', (group) => {
       canLend: false,
       elsewhere: [],
       asksDevice: false,
+      isShared: false,
     }
     assert.deepEqual(done.body().data, { step: 'done', ...expected })
     assert.sameMembers([...browser.cookies.keys()], ['gadia_session', 'gadia_device'])

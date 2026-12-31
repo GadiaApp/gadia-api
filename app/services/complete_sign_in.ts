@@ -34,10 +34,11 @@ export async function openInBrowser(ctx: HttpContext, opened: Opened) {
     step,
   })
   const device = deviceToken ?? readBrowser(ctx, true).device
-  return { account, rights, step, asksDevice: await isDeviceUnknown(session, device) }
+  const asksDevice = await isDeviceUnknown(session, device)
+  return { account, rights, step, state: { asksDevice, isShared: session.isShared } }
 }
 
 export async function completeSignIn(ctx: HttpContext, opened: Opened) {
-  const { account, rights, step, asksDevice } = await openInBrowser(ctx, opened)
-  return describeSession(account, rights, step, asksDevice)
+  const { account, rights, step, state } = await openInBrowser(ctx, opened)
+  return describeSession(account, rights, step, state)
 }

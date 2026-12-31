@@ -73,6 +73,25 @@ test.group('Personal devices', (group) => {
     assert.deepEqual(await come('martin', other), { asksDevice: false, lasts: 30 })
   })
 
+  test('tell the page whether the session is short', async ({ client, assert, cleanup }) => {
+    const { browser, come, answer, accounts } = await setup(client, cleanup)
+    const isShort = async () => {
+      const { isShared } = await dataOf(browser, 'GET', '/api/auth/session')
+      return isShared
+    }
+    await come('paul')
+    assert.isTrue(await isShort(), 'before any answer')
+    await answer(false)
+    await come('paul')
+    assert.isTrue(await isShort(), 'answered another day')
+    await answer(true)
+    assert.isFalse(await isShort(), 'personal')
+    const { login } = accounts.paul
+    const credentials = { login, password: PASSWORD, isShared: true }
+    const opened = await dataOf(browser, 'POST', '/api/auth/login', credentials)
+    assert.isTrue(opened.isShared, 'with a password')
+  })
+
   test('are asked about once, for each person', async ({ client, assert, cleanup }) => {
     const { come, answer } = await setup(client, cleanup)
     await come('paul')

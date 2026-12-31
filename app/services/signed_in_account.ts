@@ -31,13 +31,23 @@ export type DescribedSession =
        * Nobody has said yet whether this browser is on a personal device
        */
       asksDevice: boolean
+
+      /**
+       * The session ends after an hour without activity: the page must hide the person too
+       */
+      isShared: boolean
     }
+
+interface DeviceState {
+  asksDevice: boolean
+  isShared: boolean
+}
 
 export async function describeSession(
   { personId, login }: Account,
   rights: Rights,
   step: SignInStep,
-  asksDevice: boolean
+  { asksDevice, isShared }: DeviceState
 ): Promise<DescribedSession> {
   if (step === 'code') return { step }
   const elsewhere = await describeElsewhere(rights.closedRoles)
@@ -48,6 +58,6 @@ export async function describeSession(
   const canLend = roles.some(isWorkRole)
   return {
     ...{ step, login, firstName, lastName: usageName || lastName },
-    ...{ roles, actions, canLend, elsewhere, asksDevice },
+    ...{ roles, actions, canLend, elsewhere, asksDevice, isShared },
   }
 }

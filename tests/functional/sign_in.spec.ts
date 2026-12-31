@@ -67,6 +67,7 @@ test.group('Sign in', (group) => {
       canLend: false,
       elsewhere: [],
       asksDevice: false,
+      isShared: false,
     }
     const activated = await browser.send('POST', '/api/auth/activation', { ...LOGIN, code })
     assert.deepEqual(dataOf(activated), account)

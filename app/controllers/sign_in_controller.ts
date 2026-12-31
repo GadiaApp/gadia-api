@@ -42,7 +42,7 @@ export default class SignInController {
   async show(ctx: HttpContext) {
     const { account, rights, step, session } = ctx.signedIn
     const asksDevice = await isDeviceUnknown(session, readBrowser(ctx, true).device)
-    return describeSession(account, rights, step, asksDevice)
+    return describeSession(account, rights, step, { asksDevice, isShared: session.isShared })
   }
 
   /**
