@@ -6,7 +6,12 @@ import {
   isTemporaryExclusion,
   type MeasureType,
 } from '#contracts/pupil_record'
-import { DetentionRoomTaken, MeasureInvalid, PupilBusy } from '#exceptions/record_exceptions'
+import {
+  DetentionRoomTaken,
+  MeasureInvalid,
+  PupilBusy,
+  SupervisorBusy,
+} from '#exceptions/record_exceptions'
 import { isExpected } from '#services/occurrences/expected'
 
 const LONGEST_EXCLUSION = 8
@@ -108,30 +113,56 @@ const LESSONS = `
     and m.id is distinct from cast(:measure as uuid)
   limit 1`
 
+/**
+ * What is over several days goes from a minute of the first one to a minute of the last one
+ */
+const crosses = (table: string) => `
+  (${table}.starts_on, ${table}.start_minute) < (cast(:day as date), cast(:end as integer))
+  and (${table}.ends_on, ${table}.end_minute) > (cast(:day as date), cast(:start as integer))`
+
+/**
+ * A room that was booked by whoever gives the detention, or watches over it, was booked for it
+ */
 const ROOMS = `
   select 1 from occurrences o join occurrence_rooms r on r.occurrence_id = o.id
   where r.room_id = :room and o.held_on = :day and not o.is_cancelled
     and o.start_minute < :end and o.end_minute > :start
+  union all
+  select 1 from bookings b
+  where b.room_id = :room and b.state = 'accepted' and ${crosses('b')}
+    and (b.kind = 'closure' or b.asked_by <> all(cast(:own as uuid[])))
   limit 1`
 
 /**
- * Checks that the pupil and the room are free for a detention. Several pupils share its room.
+ * An absence is not told: only what the timetable of a teacher already shows
+ */
+const SUPERVISORS = `
+  select 1 from occurrences o join occurrence_teachers t on t.occurrence_id = o.id
+  where t.teacher_id = :supervisor and o.held_on = :day and not o.is_cancelled
+    and o.start_minute < :end and o.end_minute > :start
+  union all
+  select 1 from teacher_absences a
+  where a.teacher_id = :supervisor and a.kind = 'duty' and ${crosses('a')}
+  limit 1`
+
+/**
+ * Checks that the pupil, the room and the person who watches are free for a detention. Several
+ * pupils share its room.
  */
 export async function checkFree(
-  { startsOn, startMinute, endMinute, roomId }: MeasureShape,
-  pupilId: string,
-  measureId: string | null,
+  { startsOn, startMinute, endMinute, roomId, supervisorId }: MeasureShape,
+  { pupilId, measureId, givenBy }: { pupilId: string; measureId: string | null; givenBy: string },
   trx: TransactionClientContract
 ) {
   if (!startsOn || startMinute === null || endMinute === null) return
   const hours = { day: startsOn, start: startMinute, end: endMinute }
-  const lessons = await trx.rawQuery(LESSONS, {
-    ...hours,
-    pupil: pupilId,
-    measure: measureId,
-  } as any)
-  if (lessons.rows.length > 0) throw new PupilBusy()
-  if (!roomId) return
-  const taken = await trx.rawQuery(ROOMS, { ...hours, room: roomId })
-  if (taken.rows.length > 0) throw new DetentionRoomTaken()
+  const finds = async (sql: string, bindings: object) => {
+    const { rows } = await trx.rawQuery(sql, { ...hours, ...bindings } as any)
+    return rows.length > 0
+  }
+  if (await finds(LESSONS, { pupil: pupilId, measure: measureId })) throw new PupilBusy()
+  const own = [givenBy, supervisorId ?? givenBy]
+  if (roomId && (await finds(ROOMS, { room: roomId, own }))) throw new DetentionRoomTaken()
+  if (supervisorId && (await finds(SUPERVISORS, { supervisor: supervisorId })))
+    throw new SupervisorBusy()
 }

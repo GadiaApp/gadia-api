@@ -199,6 +199,7 @@ export const absencePeriodValidator = vine.create({
 
 export const outingValidator = vine.create({
   groupId: id(),
+  escortIds: vine.array(id()).distinct().maxLength(50).optional(),
   ...period(),
   isUrgent: vine.boolean().optional(),
 })

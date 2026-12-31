@@ -4,6 +4,7 @@ import type { Grant } from '#contracts/rights'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import { InvalidPeriod } from '#exceptions/structure_exceptions'
 import { today } from '#services/calendar'
+import { readShownDetentions, type ShownDetention } from '#services/pupil_record/family_record'
 import {
   listChanges,
   listOwnSchedules,
@@ -23,6 +24,8 @@ function read(owner: ScheduleOwner, days: Days) {
 }
 
 const isOfFamily = ({ scope }: Grant) => scope.kind === 'self' || scope.kind === 'children'
+
+type PupilOwner = Extract<ScheduleOwner, { kind: 'pupil' }>
 
 const DAYS_OF_CHANGES = 7
 
@@ -82,7 +85,21 @@ export default class SchedulesController {
 
   async pupil(ctx: HttpContext) {
     const { params, ...days } = await ctx.request.validateUsing(scheduleValidator)
-    return read(await this.openPupil(ctx, params.id), days)
+    const owner = await this.openPupil(ctx, params.id)
+    const schedule = await read(owner, days)
+    return { ...schedule, detentions: await this.detentionsOf(ctx, owner, days) }
+  }
+
+  /**
+   * Only for a family that also follows the notebook of the pupil
+   */
+  private async detentionsOf(
+    ctx: HttpContext,
+    owner: PupilOwner,
+    days: Days
+  ): Promise<ShownDetention[]> {
+    const follows = owner.isFamily && (await ctx.signedIn.rights.explain('record.follow', owner.id))
+    return follows ? readShownDetentions(owner.id, days) : []
   }
 
   async typicalGroup({ request }: HttpContext) {

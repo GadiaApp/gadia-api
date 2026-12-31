@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Level from '#models/level'
 import Occurrence from '#models/occurrence'
 import SecurityEvent from '#models/security_event'
+import TeacherAbsence from '#models/teacher_absence'
 import { signInStaff } from '#tests/helpers/family'
 import { createRoom, goTo, MONDAY, publishDay } from '#tests/helpers/days'
 import { listAccesses } from '#tests/helpers/logs'
@@ -295,6 +296,8 @@ test.group('Day | evening', (group) => {
   })
 })
 
+const idsOf = (rows: any[]): string[] => rows.map(({ id }) => id)
+
 test.group('Day | outings', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   onSchoolDay(group)
@@ -339,6 +342,46 @@ test.group('Day | outings', (group) => {
     assert.isNull(await codeOf(browser, 'POST', `/api/group-absences/${id}/remove`, end))
     const back = await dataOf(family, 'GET', url)
     assert.isTrue(back.lessons.every(({ isCancelled, isAway }: any) => !isCancelled && !isAway))
+  })
+
+  test('take along teachers, who are then asked for elsewhere', async ({ client, assert }) => {
+    const day = await publishDay(client)
+    const { browser } = day.school
+    const other = await Occurrence.query()
+      .where({ heldOn: MONDAY })
+      .whereHas('teachers', (teacher) => teacher.where('people.id', day.zoe.id))
+      .firstOrFail()
+    const outing = {
+      ...{ groupId: day.classOfPaul.id, startsOn: MONDAY, startMinute: 480 },
+      ...{ endsOn: MONDAY, endMinute: 1080, escortIds: [day.martin.id, day.zoe.id] },
+    }
+    const url = '/api/group-absences'
+    const { left, alreadyAway } = await dataOf(browser, 'POST', `${url}/preview`, outing)
+    assert.isEmpty(alreadyAway)
+    assert.include(idsOf(left), other.id)
+    assert.isEmpty(await TeacherAbsence.all())
+
+    await day.declare(day.zoe.id, { duty: 'Jury' })
+    const noted = await dataOf(browser, 'POST', url, outing)
+    assert.deepEqual(noted.alreadyAway, [day.zoe.id])
+    const { outings, absences, pending } = await day.readDay()
+    assert.deepEqual(idsOf(outings[0].escorts), [day.martin.id])
+    const duty = absences.find(({ teacher }: any) => teacher.id === day.martin.id)
+    assert.deepInclude(duty, {
+      ...{ kind: 'duty', title: `Sortie : ${day.classOfPaul.name}` },
+      ...{ startMinute: 480, endMinute: 1080 },
+    })
+    assert.isTrue(
+      pending.some(({ absentTeacherIds }: any) => absentTeacherIds.includes(day.martin.id))
+    )
+
+    const end = { isUrgent: false }
+    assert.isNull(await codeOf(browser, 'POST', `${url}/${noted.id}/remove`, end))
+    const kept = await TeacherAbsence.all()
+    assert.deepEqual(
+      kept.map(({ title }) => title),
+      ['Jury']
+    )
   })
 })
 
