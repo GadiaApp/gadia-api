@@ -181,6 +181,26 @@ test.group('Transit networks', (group) => {
     )
   })
 
+  test('are told longer in advance for a train', async ({ client, assert }) => {
+    const { add, choose, find, board } = await setup(client)
+    const { id } = await add('12')
+    const files = (type: string) => ({
+      ...TIMETABLE,
+      'routes.txt': `route_id,route_short_name,route_type\nR,9,${type}`,
+    })
+    await read(id, files('2'))
+    const [station] = await find(id, 'lycee')
+    await choose(id, [station.id])
+    await read(id, files('2'))
+    const count = async () => {
+      const { departures: shown } = await board([station.id], '2026-10-01T05:30:00Z')
+      return shown.length
+    }
+    assert.equal(await count(), 1)
+    await read(id, files('3'))
+    assert.equal(await count(), 0)
+  })
+
   test('keep the departures of the night on the day before', async ({ client, assert }) => {
     const { follow, board } = await setup(client)
     const { station } = await follow()

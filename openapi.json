@@ -14036,7 +14036,7 @@
                                               },
                                               "mode": {
                                                 "type": "string",
-                                                "enum": ["metro", "other", "tram"]
+                                                "enum": ["metro", "other", "train", "tram"]
                                               },
                                               "color": {
                                                 "type": "string",
@@ -16281,7 +16281,7 @@
                                               },
                                               "mode": {
                                                 "type": "string",
-                                                "enum": ["metro", "other", "tram"]
+                                                "enum": ["metro", "other", "train", "tram"]
                                               },
                                               "color": {
                                                 "type": "string",

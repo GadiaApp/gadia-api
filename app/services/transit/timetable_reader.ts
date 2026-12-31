@@ -20,9 +20,10 @@ export interface Station {
 }
 
 /**
- * A tram and a metro have their own sign in most towns. The others are drawn alike.
+ * A tram and a metro have their own sign in most towns. A train is awaited for longer than the
+ * others, and by its hour.
  */
-export type LineMode = 'tram' | 'metro' | 'other'
+export type LineMode = 'tram' | 'metro' | 'train' | 'other'
 
 /**
  * How the network draws a line. The colours are such as "#e50040", or null when it gives none.
@@ -374,7 +375,8 @@ async function readTrips(archive: Archive, wanted: Set<string>) {
 function modeOf(type = ''): LineMode {
   const number = Number(type || Number.NaN)
   if (number === 0 || number === 5 || (number >= 900 && number < 1000)) return 'tram'
-  return number === 1 || (number >= 400 && number < 500) ? 'metro' : 'other'
+  if (number === 1 || (number >= 400 && number < 500)) return 'metro'
+  return number === 2 || (number >= 100 && number < 200) ? 'train' : 'other'
 }
 
 const colorOf = (text = '') => (/^[\da-f]{6}$/i.test(text) ? `#${text.toLowerCase()}` : null)

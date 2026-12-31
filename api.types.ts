@@ -2685,7 +2685,7 @@ export interface Api {
                 isLive: boolean
                 notice: string | null
                 line: string
-                mode: 'metro' | 'other' | 'tram'
+                mode: 'metro' | 'other' | 'train' | 'tram'
                 color: string | null
                 textColor: string | null
               }>
@@ -3187,7 +3187,7 @@ export interface Api {
                 isLive: boolean
                 notice: string | null
                 line: string
-                mode: 'metro' | 'other' | 'tram'
+                mode: 'metro' | 'other' | 'train' | 'tram'
                 color: string | null
                 textColor: string | null
               }>

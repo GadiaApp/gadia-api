@@ -115,6 +115,7 @@ test.group('Departures of a network', () => {
   test('have the sign of their line: {type}, {color}')
     .with([
       { type: '1', color: '2DA3DD,', sign: ['metro', '#2da3dd', '#000000'] },
+      { type: '2', color: '3E844C,FFFFFF', sign: ['train', '#3e844c', '#ffffff'] },
       { type: '900', color: 'ffffff,000000', sign: ['tram', null, null] },
       { type: '', color: 'red,white', sign: ['other', null, null] },
     ])
