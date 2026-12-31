@@ -1744,12 +1744,15 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "returnTo": {
+                          "type": "string"
+                        },
                         "signOutUrl": {
                           "type": "string",
                           "nullable": true
                         }
                       },
-                      "required": ["provider", "shownName", "signOutUrl"]
+                      "required": ["provider", "shownName", "returnTo", "signOutUrl"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

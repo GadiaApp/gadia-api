@@ -11,6 +11,7 @@ import Session from '#models/session'
 import StaffRole from '#models/staff_role'
 import AccountService from '#services/account_service'
 import ActivationService from '#services/activation_service'
+import MfaService from '#services/mfa_service'
 import { PASSWORD, createActive, createPending } from '#tests/helpers/accounts'
 import { TestBrowser } from '#tests/helpers/browser'
 import { signInStaff } from '#tests/helpers/family'
@@ -90,6 +91,42 @@ test.group('Linking an account', (group) => {
     assert.isNull(await codeOf(former, 'GET', '/api/auth/session'))
     await signIn(browser, '/', 'first')
     assert.isNull(await codeOf(former, 'POST', '/api/auth/login', { login, password: PASSWORD }))
+  })
+
+  test('keeps a session that already opens as much', async ({ client, assert, cleanup }) => {
+    const { signIn, paul } = await setup(client, cleanup)
+    const browser = await signInAs(client, paul.id)
+    const { login } = await Account.findByOrFail('personId', paul.id)
+    const former = await Session.firstOrFail()
+    for (const subject of ['paul', 'paul', 'second']) {
+      await db.from('external_identities').where({ subject }).update({ subject: 'moved' })
+      await signIn(browser, '/', subject)
+      await db.from('external_identities').where({ subject: 'moved' }).update({ subject })
+      const session = await dataOf(browser, 'POST', PATH, { login, password: PASSWORD })
+      assert.equal(session.step, 'done')
+    }
+    assert.equal(await countLinks(), 2)
+    const [kept, ...others] = await Session.all()
+    assert.deepEqual([kept.id, kept.isShared, others.length], [former.id, false, 0])
+    assert.isFalse(browser.cookies.has('gadia_link'))
+  })
+
+  test('sees a second step that is added meanwhile', async ({ client, assert, cleanup }) => {
+    const { browser, signIn } = await setup(client, cleanup)
+    const account = await createActive()
+    await signIn()
+    const { isProtected } = MfaService.prototype
+    let reads = 0
+    MfaService.prototype.isProtected = async function (...given) {
+      reads++
+      return reads > 1 && given[0] === account.id
+    }
+    cleanup(() => {
+      MfaService.prototype.isProtected = isProtected
+    })
+    const proof = { login: account.login, password: PASSWORD }
+    assert.equal(await codeOf(browser, 'POST', PATH, proof), 'E_SECOND_STEP_NEEDED')
+    assert.equal(await countLinks(), 0)
   })
 
   test('refuses alike an unknown login, a wrong proof and a disabled account', async ({

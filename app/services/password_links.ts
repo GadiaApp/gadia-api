@@ -29,7 +29,8 @@ async function countToday(personId: string, client: TransactionClientContract) {
 
 /**
  * Prepares a link for an account whose address can be used. The account is
- * locked: several requests at the same time do not pass the limit.
+ * locked: several requests at the same time do not pass the limit. A first password needs a
+ * printed code, not a mailbox.
  */
 async function prepare(accountId: string) {
   const now = DateTime.now()
@@ -38,7 +39,8 @@ async function prepare(accountId: string) {
       .where({ id: accountId, status: 'active' })
       .forUpdate()
       .first()
-    if (!account?.recoveryEmail || !account.recoveryEmailVerifiedAt) return null
+    if (!account?.passwordHash) return null
+    if (!account.recoveryEmail || !account.recoveryEmailVerifiedAt) return null
     if (usableFrom(account.recoveryEmailVerifiedAt) > now) return null
 
     if (!(await canHavePassword(account.personId, undefined, trx))) return null

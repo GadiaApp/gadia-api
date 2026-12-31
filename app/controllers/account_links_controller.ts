@@ -6,7 +6,10 @@ import { completeSignIn } from '#services/complete_sign_in'
 import { readCurrent } from '#services/current_session'
 import { NoPendingLink } from '#exceptions/provider_exceptions'
 import Account from '#models/account'
+import ExternalIdentity from '#models/external_identity'
 import { readAuthor } from '#services/managed_change'
+import { refuseOldProof } from '#services/recent_proof'
+import { describeSession } from '#services/signed_in_account'
 import AccountLinks, { listLinks, unlink } from '#services/sign_in_methods/account_links'
 import { openProvider, signInPageUrl } from '#services/sign_in_methods/identity_providers'
 import { canHavePassword } from '#services/sign_in_methods/password_rule'
@@ -30,6 +33,7 @@ export default class AccountLinksController {
     return {
       provider: { id, name },
       shownName: pending.shownName,
+      returnTo: pending.returnTo,
       signOutUrl: await new ProviderClient(provider).signOutUrl(signInPageUrl()),
     }
   }
@@ -47,7 +51,10 @@ export default class AccountLinksController {
     const opened = await limitFailures(source, () =>
       new AccountLinks().link(pending, proof, browser, current)
     )
-    return completeSignIn(ctx, opened)
+    if (opened !== 'kept') return completeSignIn(ctx, opened)
+    forgetPending(ctx)
+    const { account, rights, step } = current!
+    return describeSession(account, rights, step, false)
   }
 
   async index({ signedIn }: HttpContext) {
@@ -59,12 +66,20 @@ export default class AccountLinksController {
     }
   }
 
+  /**
+   * Without a password, the last link is grave: whoever finds a session left open would lock
+   * the person out.
+   */
   async remove(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(idValidator)
     const { account, session } = ctx.signedIn
     await db.transaction(async (trx) => {
       const lock = Account.query({ client: trx }).where('id', account.id).forUpdate()
-      await unlink(await lock.firstOrFail(), params.id, readAuthor(ctx), trx)
+      const locked = await lock.firstOrFail()
+      const links = await ExternalIdentity.query({ client: trx }).where('accountId', locked.id)
+      const isLast = links.length === 1 && links[0].id === params.id
+      if (isLast && locked.passwordHash === null) await refuseOldProof(ctx, trx)
+      await unlink(locked, params.id, readAuthor(ctx), trx)
     })
     if (session.externalIdentityId === params.id) forgetSession(ctx)
     return null

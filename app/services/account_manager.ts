@@ -13,7 +13,7 @@ import { activeOn } from '#services/calendar'
 import MfaService from '#services/mfa_service'
 import { byLabel, byName, describeName } from '#services/names'
 import { warnOwner } from '#services/notices'
-import { cancelLinks } from '#services/recovery_email'
+import { cancelLinks, forgetRecovery } from '#services/recovery_email'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 import { unlink } from '#services/sign_in_methods/account_links'
@@ -105,12 +105,17 @@ export default class AccountManager {
   }
 
   /**
-   * For an account that somebody else opens: they are signed out everywhere, and no browser is
-   * known any more.
+   * For an account that somebody else opens. Whatever could bring them back ends too: the
+   * password, the recovery address, the sessions and the known browsers. The person needs a new
+   * sheet, unless another link is left.
    */
-  async removeLink(personId: string, linkId: string) {
+  async removeLink(personId: string, linkId: string, day: string) {
     const account = await this.find(personId)
-    await unlink(account, linkId, this.author, this.trx)
+    await keepAnAdmin(day, this.trx, async () => {
+      await account.merge({ passwordHash: null }).save()
+      await unlink(account, linkId, this.author, this.trx)
+    })
+    await forgetRecovery(account, this.trx)
     await new SessionService().closeAll(account.id, undefined, this.trx)
     await new KnownDevices().forgetAll(account.id, this.trx)
   }

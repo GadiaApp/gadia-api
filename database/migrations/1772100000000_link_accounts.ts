@@ -22,9 +22,18 @@ const CHECK_WAYS_IN = `
     return null;
   end $$`
 
+/**
+ * Only found when this migration was undone, then run again
+ */
+const REOPEN_LINKED = `
+  update accounts set status = 'active'
+  where status = 'pending' and password_hash is null
+    and exists (select from external_identities where account_id = accounts.id)`
+
 export default class extends BaseSchema {
   async up() {
     this.schema.raw('alter table accounts drop constraint accounts_check')
+    this.schema.raw(REOPEN_LINKED)
     this.schema.raw(CHECK_WAYS_IN)
     this.schema.raw(`create constraint trigger accounts_have_a_way_in
       after insert or update on accounts

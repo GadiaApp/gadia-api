@@ -38,6 +38,7 @@ import SecondStepService from '#services/second_step_service'
 import { hashToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import type { PendingLink } from '#services/sign_in_methods/pending_link'
+import { isEnough } from '#services/sign_in_methods/outside_sign_in'
 import { isPersonalDevice } from '#services/personal_devices'
 import { openRoles } from '#services/sign_in_methods/space_methods'
 import SignInService, { type Browser } from '#services/sign_in_service'
@@ -75,7 +76,8 @@ export default class AccountLinks {
   /**
    * Links the account and signs the person in. Every reason to refuse comes before the
    * printed code is used: a sheet is never spent for nothing. A second step is asked before
-   * the link is made: a stolen password would otherwise give a lasting way in.
+   * the link is made: a stolen password would otherwise give a lasting way in. A session that
+   * already opens as much stays: "kept".
    */
   async link(
     pending: PendingLink,
@@ -96,8 +98,20 @@ export default class AccountLinks {
       await new SecondStepService().check(account, proof.secondCode, browser)
     }
 
+    const entry: Entry = { kind: 'provider', providerId: pending.providerId }
+    const isKept = current?.step === 'done' && (await isEnough(current, entry))
     try {
-      return await db.transaction((trx) => this.write(pending, proof, account, browser, trx))
+      return await db.transaction(async (trx) => {
+        const { link, owner, providerName } = await this.write(
+          pending,
+          proof,
+          account,
+          browser,
+          trx
+        )
+        if (isKept) return 'kept' as const
+        return this.open(pending, link, owner, providerName, browser, trx)
+      })
     } catch (error) {
       throw isDuplicate(error) ? new IdentityTaken() : error
     }
@@ -119,23 +133,38 @@ export default class AccountLinks {
     if (!provider) throw new NoPendingLink()
     const isSame = account.passwordHash === found.passwordHash && account.status === found.status
     if (!isSame) throw new WrongCredentials()
+    const isUnproved = !proof.secondCode && (await this.mfa.isProtected(account.id, trx))
+    if (isUnproved) throw new SecondStepNeeded()
     if (proof.code) await this.activation.useCode(account.id, proof.code, trx)
 
-    const { providerId, subject, sessionId } = pending
+    const { providerId, subject } = pending
     const values = { providerId, subject, accountId: account.id }
     const known = await ExternalIdentity.query({ client: trx }).where(values).first()
     const link = known ?? (await ExternalIdentity.create(values, { client: trx }))
     await account.merge({ status: 'active' }).save()
 
-    const { personId } = account
-    const entry = { personId, actorId: personId, source: browser, detail: provider.name }
     if (!known) {
+      const { personId } = account
+      const entry = { personId, actorId: personId, source: browser, detail: provider.name }
       await this.log.record({ kind: 'provider_linked', ...entry }, trx)
       await warnOwner(account, 'provider_linked', trx)
     }
+    return { link, owner: account, providerName: provider.name }
+  }
+
+  private async open(
+    { sessionId }: PendingLink,
+    link: ExternalIdentity,
+    account: Account,
+    providerName: string,
+    browser: Browser,
+    trx: TransactionClientContract
+  ) {
+    const { personId } = account
+    const entry = { personId, actorId: personId, source: browser, detail: providerName }
     await this.log.record({ kind: 'signed_in', ...entry }, trx)
     const sessionHash = sessionId && hashToken(sessionId)
-    const outside = { identityId: link.id, sessionHash, providerName: provider.name }
+    const outside = { identityId: link.id, sessionHash, providerName }
     const opening = { ...outside, isProved: true }
     const isShared = !(await isPersonalDevice(account.id, browser.device, trx))
     const place = { ...browser, isShared }
@@ -243,7 +272,7 @@ export async function readLastUnlinked(personId: string, client?: TransactionCli
 
 /**
  * Removes a link: its sessions end with it. Without any other way in, the account waits for a
- * new sheet. The account is locked by whoever calls it.
+ * new sheet. Its browsers are asked about again. The account is locked by whoever calls it.
  */
 export async function unlink(
   account: Account,
@@ -262,6 +291,7 @@ export async function unlink(
   if (!left && account.passwordHash === null && account.status === 'active') {
     await account.merge({ status: 'pending' }).save()
   }
+  await trx.from('known_devices').where('account_id', account.id).update({ is_personal: null })
   const { personId } = account
   const entry = { kind: 'provider_unlinked' as const, personId, detail: link.provider.name }
   await new SecurityLog().record({ ...entry, ...author }, trx)

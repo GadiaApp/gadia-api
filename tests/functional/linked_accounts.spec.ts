@@ -2,6 +2,7 @@ import type { ApiClient } from '@japa/api-client'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import type { TestContext } from '@japa/runner/core'
+import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Account from '#models/account'
 import ExternalIdentity from '#models/external_identity'
@@ -80,6 +81,7 @@ test.group('Links of an account', (group) => {
     const { outside, id, account, link, forgetPassword } = await setup(client, cleanup)
     await forgetPassword()
     const second = await linkAccount(account.id, id, 'second')
+    await Session.query().update({ provedAt: DateTime.now().toJSDate() })
     const statusAfter = async (one: ExternalIdentity) => {
       assert.isNull(await codeOf(outside, 'DELETE', `/api/account/links/${one.id}`))
       await account.refresh()
@@ -87,6 +89,14 @@ test.group('Links of an account', (group) => {
     }
     assert.equal(await statusAfter(second), 'active')
     assert.equal(await statusAfter(link), 'pending')
+  })
+
+  test('need a proof when nothing else opens the account', async ({ client, assert, cleanup }) => {
+    const { outside, link, forgetPassword } = await setup(client, cleanup)
+    await forgetPassword()
+    const remove = () => codeOf(outside, 'DELETE', `/api/account/links/${link.id}`)
+    assert.equal(await remove(), 'E_PROOF_REQUIRED')
+    assert.lengthOf(await ExternalIdentity.all(), 1)
   })
 
   test('are not found on the account of somebody else', async ({ client, assert, cleanup }) => {
@@ -99,12 +109,14 @@ test.group('Links of an account', (group) => {
     assert.lengthOf(await ExternalIdentity.all(), 1)
   })
 
-  test('are removed by the school, which closes every session', async ({
+  test('are removed by the school, with all that could bring somebody back', async ({
     client,
     assert,
     cleanup,
   }) => {
-    const { direct, outside, marc, link } = await setup(client, cleanup)
+    const { direct, outside, marc, link, account } = await setup(client, cleanup)
+    const recoveryEmailVerifiedAt = DateTime.now().minus({ days: 8 })
+    await account.merge({ recoveryEmail: 'thief@example.org', recoveryEmailVerifiedAt }).save()
     const { browser, person } = await signInStaff(client, 'school_life')
     const before = await dataOf(browser, 'GET', `/api/people/${marc.id}`)
     assert.containsSubset(before.ways, {
@@ -116,6 +128,11 @@ test.group('Links of an account', (group) => {
     assert.deepEqual([await isIn(direct), await isIn(outside)], [false, false])
     const { ways } = await dataOf(browser, 'GET', `/api/people/${marc.id}`)
     assert.isEmpty(ways.links)
+    await account.refresh()
+    assert.containsSubset(account.$attributes, {
+      ...{ status: 'pending', passwordHash: null, recoveryEmail: null },
+    })
+    assert.isEmpty(await db.from('known_devices').where('account_id', account.id))
     assert.equal(ways.lastUnlinked.by.id, person.id)
   })
 

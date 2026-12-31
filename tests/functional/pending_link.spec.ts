@@ -21,7 +21,9 @@ test.group('Somebody who is not linked yet', (group) => {
     assert.notInclude(decodeURIComponent(line), 'paul')
 
     const { signOutUrl, ...shown } = await dataOf(browser, 'GET', PATH)
-    assert.deepEqual(shown, { provider: { id, name: 'Mon ENT' }, shownName: 'Émile Colin' })
+    assert.deepEqual(shown, {
+      ...{ provider: { id, name: 'Mon ENT' }, shownName: 'Émile Colin', returnTo: '/appel' },
+    })
     const url = new URL(signOutUrl)
     assert.equal(url.origin + url.pathname, `${new URL(fake.keys.issuer).origin}/logout`)
     assert.equal(

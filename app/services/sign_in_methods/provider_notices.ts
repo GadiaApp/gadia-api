@@ -1,6 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import { SERVER } from '#contracts/logs'
 import { NoticeRefused } from '#exceptions/provider_exceptions'
+import Account from '#models/account'
 import Session from '#models/session'
 import { limitRefusals } from '#services/address_limit'
 import { hashToken } from '#services/secret'
@@ -23,7 +24,8 @@ async function readNotice(provider: ProviderAccess, token: string): Promise<Sign
  * Closes what a provider opened, when the person signs out there. A notice works once. It
  * ends the session that it names, and those that the provider never named; without any name,
  * all those of the person, on their own devices too. The sessions of a Gadia account and of
- * another link stay.
+ * another link stay. The accounts are locked: a session that a second step is replacing at
+ * the same time does not escape.
  */
 export async function hearSignOut(provider: ProviderAccess, token: string, address: string) {
   const notice = await limitRefusals(
@@ -44,19 +46,21 @@ export async function hearSignOut(provider: ProviderAccess, token: string, addre
       .returning('notice_hash')
     if (added.length === 0) return
 
-    const sessions = Session.query({ client: trx })
-      .whereHas('externalIdentity', (link) => {
+    const matching = () => {
+      const sessions = Session.query({ client: trx }).whereHas('externalIdentity', (link) => {
         link.where('providerId', provider.id)
         if (subject) link.where({ subject })
       })
-      .preload('account')
-    if (sessionId) {
-      sessions.where((either) => {
+      if (!sessionId) return sessions
+      return sessions.where((either) => {
         either.where('providerSessionHash', hashToken(sessionId))
         if (subject) either.orWhereNull('providerSessionHash')
       })
     }
-    const closed = await sessions
+    const open = await matching()
+    const accountIds = open.map(({ accountId }) => accountId)
+    await Account.query({ client: trx }).whereIn('id', accountIds).orderBy('id').forUpdate()
+    const closed = await matching().preload('account')
     const ids = closed.map((session) => session.id)
     await Session.query({ client: trx }).whereIn('id', ids).delete()
 

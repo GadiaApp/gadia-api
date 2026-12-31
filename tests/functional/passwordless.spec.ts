@@ -145,6 +145,17 @@ test.group('Account without a password', (group) => {
     assert.equal(await ask(), 1)
   })
 
+  test('is not given by a mailbox', async ({ client, assert, cleanup }) => {
+    const mail = await useMail(cleanup)
+    const { account } = await createLinked()
+    const recoveryEmailVerifiedAt = DateTime.now().minus({ days: 8 })
+    await account.merge({ recoveryEmail: 'paul@example.org', recoveryEmailVerifiedAt }).save()
+    const { login } = account
+    await new TestBrowser(client).send('POST', '/api/auth/password/forgotten', { login })
+    await runJobs()
+    assert.isEmpty(mail.messages)
+  })
+
   test('can get one when any of its spaces allows it', async ({ assert }) => {
     const { martin } = await createReferenceSchool()
     const { id } = await createProvider()

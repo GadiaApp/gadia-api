@@ -26,7 +26,7 @@ type Opened = Awaited<ReturnType<SignInService['openSession']>>
  * a browser to a provider: that must not close a longer session, nor ask for a code
  * again.
  */
-async function isEnough({ rights }: CurrentSession, entry: Entry) {
+export async function isEnough({ rights }: CurrentSession, entry: Entry) {
   const { roles } = await new RightsService().load(rights.personId, today(), entry)
   return roles.every((role) => rights.roles.includes(role))
 }

@@ -56,7 +56,9 @@ export default class AccountsController {
 
   async removeLink(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(accountLinkValidator)
-    await this.change(ctx, (manager, id) => manager.removeLink(id, params.linkId))
+    await this.change(ctx, (manager, id) =>
+      manager.removeLink(id, params.linkId, ctx.signedIn.rights.day)
+    )
     return null
   }
 

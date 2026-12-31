@@ -84,6 +84,7 @@ export default class PasswordReset {
     const found = await this.validLinks(token).first()
     const account = await Account.query()
       .where({ id: found?.account_id ?? null, status: 'active' })
+      .whereNotNull('passwordHash')
       .preload('person')
       .first()
     if (!account) throw new WrongLink()

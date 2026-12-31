@@ -377,6 +377,7 @@ export interface Api {
     response: {
       provider: { id: string; name: string }
       shownName: string | null
+      returnTo: string
       signOutUrl: string | null
     }
   }
