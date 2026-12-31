@@ -6,7 +6,7 @@ import Occurrence from '#models/occurrence'
 import Person from '#models/person'
 import Room from '#models/room'
 import Subject from '#models/subject'
-import { roomTypeOf, withRoomChoice } from '#services/day_changes/room_types'
+import { isRoomOpen, roomTypeOf, withRoomChoice } from '#services/day_changes/room_types'
 import { byLabel, byName, describeName } from '#services/names'
 
 type Lessons = ModelQueryBuilderContract<typeof Occurrence>
@@ -44,6 +44,7 @@ export async function readFormer({ id }: { id: string }, keep: (query: Former) =
     )
     .preload('lesson', withRoomChoice)
   const types = new Map(current.map((one) => [one.id, roomTypeOf(one)?.name]))
+  const open = new Set(current.filter(isRoomOpen).map((one) => one.id))
   const notes = new Map(current.map(({ id: lessonId, note }) => [lessonId, note]))
   const people = await Person.query().whereIn('id', [
     ...all('teacherIds'),
@@ -72,8 +73,9 @@ export async function readFormer({ id }: { id: string }, keep: (query: Former) =
         endMinute: row.endMinute,
         isCancelled: row.isCancelled,
         hasOtherTeachers: row.hasOwnTeachers,
-        hasOtherRooms: row.hasOwnRooms && !types.get(row.occurrenceId),
+        hasOtherRooms: row.hasOwnRooms && !open.has(row.occurrenceId),
         roomType: types.get(row.occurrenceId) ?? null,
+        isRoomOpen: open.has(row.occurrenceId),
         planned: row.isMoved
           ? {
               date: row.plannedOn,
