@@ -63,7 +63,13 @@ export class PupilBusy extends Exception {
 export class DetentionRoomTaken extends Exception {
   static status = 409
   static code = 'E_DETENTION_ROOM'
-  static message = 'A lesson takes place in this room at this hour'
+  static message = 'This room is used, kept or closed at this hour'
+}
+
+export class SupervisorBusy extends Exception {
+  static status = 409
+  static code = 'E_SUPERVISOR_BUSY'
+  static message = 'The person who watches over the detention is taken at this hour'
 }
 
 export class EntryNotFound extends Exception {

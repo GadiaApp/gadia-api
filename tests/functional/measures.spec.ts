@@ -1,11 +1,15 @@
+import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import AbsenceStatement from '#models/absence_statement'
+import Booking from '#models/booking'
 import DataAccess from '#models/data_access'
 import Measure from '#models/measure'
 import SchoolYear from '#models/school_year'
 import StaffRole from '#models/staff_role'
-import { MONDAY } from '#tests/helpers/days'
+import TeacherAbsence from '#models/teacher_absence'
+import type { TestBrowser } from '#tests/helpers/browser'
+import { createRoom, MONDAY } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
 import { openRecords, REASON } from '#tests/helpers/pupil_records'
 import { codeOf, dataOf, pick } from '#tests/helpers/requests'
@@ -129,6 +133,78 @@ test.group('Detentions', (group) => {
     assert.equal(await punish(DETENTION), 'E_PUPIL_BUSY')
     const same = { ...DETENTION, reason: 'Un autre motif' }
     assert.isNull(await act('', same, schoolLife, 'PUT'))
+  })
+
+  test('need a room that nobody keeps for something else', async ({ client, assert }) => {
+    const { punish, act, school, schoolLife, martin } = await openRecords(client)
+    const room = await createRoom('B204')
+    const keep = (values: object = {}) =>
+      Booking.create({
+        ...{ roomId: room.id, kind: 'booking', state: 'accepted', title: 'Conseil' },
+        ...{ askedBy: martin.id, decidedBy: school.person.id, decidedAt: DateTime.now() },
+        ...{ startsOn: WEDNESDAY, startMinute: 1050 },
+        ...{ endsOn: WEDNESDAY, endMinute: 1140, ...values },
+      })
+    const detention = { ...DETENTION, roomId: room.id }
+    const booking = await keep()
+    assert.equal(await punish(detention, schoolLife), 'E_DETENTION_ROOM')
+    await booking.merge({ state: 'asked', decidedBy: null, decidedAt: null }).save()
+    assert.isNull(await punish(detention, schoolLife))
+    assert.isNull(await act('/cancellation'))
+    const decision = { decidedBy: school.person.id, decidedAt: DateTime.now() }
+    await booking.merge({ state: 'accepted', askedBy: school.person.id, ...decision }).save()
+    assert.isNull(await punish(detention, schoolLife), 'the room was kept for this')
+    assert.isNull(await act('/cancellation'))
+    await keep({ kind: 'closure', askedBy: school.person.id, startsOn: MONDAY })
+    assert.equal(await punish(detention, schoolLife), 'E_DETENTION_ROOM')
+  })
+
+  test('need somebody who is free to watch over them', async ({ client, assert }) => {
+    const { punish, act, maths, martin, schoolLife, lastMeasure } = await openRecords(client)
+    const { heldOn: startsOn, startMinute, endMinute } = maths
+    await maths.related('groups').detach()
+    const during = { type: 'detention', startsOn, startMinute, endMinute, supervisorId: martin.id }
+    const moved = { ...during, reason: REASON }
+    assert.equal(await punish(during, schoolLife), 'E_SUPERVISOR_BUSY')
+    assert.isNull(await punish({ ...during, ...DETENTION }, schoolLife))
+    assert.equal(await act('', moved, schoolLife, 'PUT'), 'E_SUPERVISOR_BUSY')
+    await maths.merge({ isCancelled: true }).save()
+    assert.isNull(await act('', moved, schoolLife, 'PUT'))
+    const settled = await lastMeasure()
+    assert.equal(settled.startMinute, startMinute)
+    await TeacherAbsence.create({
+      ...{ teacherId: martin.id, declaredBy: martin.id, kind: 'duty', title: 'Jury' },
+      ...{ startsOn: WEDNESDAY, startMinute: 960, endsOn: WEDNESDAY, endMinute: 1030 },
+    })
+    assert.equal(await act('', { ...moved, ...DETENTION }, schoolLife, 'PUT'), 'E_SUPERVISOR_BUSY')
+  })
+
+  test('are on the timetable of the family once it can read them', async ({ client, assert }) => {
+    const day = await openRecords(client)
+    const { punish, act, mother, teacher, pupil, schoolLife, nina, anna } = day
+    const shownTo = (browser: TestBrowser, from = MONDAY, to = '2026-10-11') =>
+      pick(
+        dataOf(browser, 'GET', `/api/pupils/${nina.id}/schedule?from=${from}&to=${to}`),
+        ({ detentions }) => detentions
+      )
+    assert.isNull(await punish({ ...DETENTION, task: 'Exercice 4' }))
+    assert.isEmpty(await shownTo(mother))
+    at('18:05')
+    await renewSession(client, mother, anna.id)
+    await renewSession(client, pupil, nina.id)
+    await renewSession(client, teacher, day.martin.id)
+    await renewSession(client, schoolLife, day.school.person.id)
+    for (const browser of [mother, pupil]) {
+      const [seen, ...others] = await shownTo(browser)
+      assert.isEmpty(others)
+      assert.deepInclude(seen, { date: WEDNESDAY, startMinute: 1020, endMinute: 1080 })
+      assert.deepInclude(seen, { task: 'Exercice 4', room: null })
+      assert.notInclude(JSON.stringify(seen), REASON)
+    }
+    assert.isEmpty(await shownTo(mother, '2026-10-12', '2026-10-18'))
+    assert.isEmpty(await shownTo(teacher), 'a teacher reads the timetable, not the detentions')
+    assert.isNull(await act('/cancellation'))
+    assert.isEmpty(await shownTo(mother))
   })
 
   test('are watched without knowing why', async ({ client, assert }) => {

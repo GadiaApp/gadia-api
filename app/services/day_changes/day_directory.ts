@@ -125,6 +125,11 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
     changedAt: one.changedAt?.toISO() ?? null,
     shownAt: one.shownAt && one.shownAt > DateTime.now() ? one.shownAt.toISO() : null,
   })
+  const escortsOf = (outingId: string) =>
+    teacherAbsences
+      .filter(({ groupAbsenceId }) => groupAbsenceId === outingId)
+      .map(({ teacher }) => describeName(teacher))
+      .sort(byName)
   const lessons = reached.map((one) => ({ row: one, lesson: describe(one) }))
   const isLeft = ({ row, lesson }: (typeof lessons)[number]) =>
     row.heldOn === day &&
@@ -149,6 +154,7 @@ export async function readDay(day: string, rights: Rights, client: QueryClientCo
       .map((one) => ({
         id: one.id,
         group: { id: one.group.id, name: one.group.name },
+        escorts: escortsOf(one.id),
         ...periodOf(one),
       }))
       .sort((one, other) => byLabel(one.group, other.group)),

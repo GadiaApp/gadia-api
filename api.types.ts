@@ -151,6 +151,7 @@ export interface Api {
     params: {}
     query: {}
     body: {
+      escortIds?: Array<string> | null
       isUrgent?: boolean | number | string | null
       startsOn: string
       startMinute: number | string
@@ -158,7 +159,7 @@ export interface Api {
       endMinute: number | string
       groupId: string
     }
-    response: { id: string }
+    response: { id: string; alreadyAway: Array<string> }
   }
   'absences.declare_teacher': {
     method: 'POST'
@@ -182,6 +183,7 @@ export interface Api {
     params: {}
     query: {}
     body: {
+      escortIds?: Array<string> | null
       isUrgent?: boolean | number | string | null
       startsOn: string
       startMinute: number | string
@@ -190,6 +192,30 @@ export interface Api {
       groupId: string
     }
     response: {
+      alreadyAway: Array<string>
+      left: Array<{
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isRoomPending: boolean
+        isExtra: boolean
+        title: string | null
+        note: string | null
+        isReplaced: boolean
+        isAway: boolean
+      }>
       lessons: Array<{
         isCancelled: boolean
         id: string
@@ -1691,6 +1717,7 @@ export interface Api {
       sharesHours?: boolean | number | string | null
       weeklyMinutes?: number | string | null
       subjectId: string
+      groupIds: Array<string>
       teachers: Array<{
         id?: string | null
         startsOn?: string | null
@@ -1698,7 +1725,6 @@ export interface Api {
         weeklyMinutes?: number | string | null
         teacherId: string
       }>
-      groupIds: Array<string>
     }
     response: { id: string }
   }
@@ -1775,6 +1801,7 @@ export interface Api {
       weeklyMinutes?: number | string | null
       version: number | string
       subjectId: string
+      groupIds: Array<string>
       teachers: Array<{
         id?: string | null
         startsOn?: string | null
@@ -1782,7 +1809,6 @@ export interface Api {
         weeklyMinutes?: number | string | null
         teacherId: string
       }>
-      groupIds: Array<string>
     }
     response: null
   }
@@ -2211,6 +2237,7 @@ export interface Api {
         endMinute: number
         id: string
         group: { id: string; name: string }
+        escorts: Array<{ id: string; firstName: string; lastName: string }>
       }>
       closures: Array<{
         startsOn: string
@@ -3054,8 +3081,8 @@ export interface Api {
             until?: string | null
             text?: string | null
             hours?: number | string | null
-            siteId?: string | null
             roomIds?: Array<string> | null
+            siteId?: string | null
             heading?: string | null
             showsTeachers?: boolean | number | string | null
             span?: 'today' | 'week' | null
@@ -3364,8 +3391,8 @@ export interface Api {
             until?: string | null
             text?: string | null
             hours?: number | string | null
-            siteId?: string | null
             roomIds?: Array<string> | null
+            siteId?: string | null
             heading?: string | null
             showsTeachers?: boolean | number | string | null
             span?: 'today' | 'week' | null
@@ -4772,13 +4799,13 @@ export interface Api {
       teacherIds?: Array<string> | null
       countedMinutes?: number | string | null
       isRoomPending?: boolean | number | string | null
+      groupIds?: Array<string> | null
+      roomIds?: Array<string> | null
       isLocked?: boolean | number | string | null
       canCrossRecess?: boolean | number | string | null
       needsRoom?: boolean | number | string | null
       roomTypeId?: string | null
       slotCount?: number | string | null
-      groupIds?: Array<string> | null
-      roomIds?: Array<string> | null
       version: number | string
     }
     response: { isUnplaced: boolean }
@@ -7214,6 +7241,14 @@ export interface Api {
     query: { from: string; to: string }
     body: {}
     response: {
+      detentions: Array<{
+        room: { id: string; name: string } | null
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        task: string | null
+      }>
       closures: Array<{
         name: string
         kind: 'bridge' | 'holidays' | 'public_holiday'

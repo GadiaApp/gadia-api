@@ -45,6 +45,11 @@ interface Why {
    * What the teacher is asked for elsewhere, for everybody at work to read
    */
   duty?: string | null
+
+  /**
+   * The outing where the teacher goes with the class
+   */
+  outingId?: string
 }
 
 /**
@@ -61,11 +66,14 @@ export class TeacherAbsences {
    * the period keep what they have, and are told.
    */
   async declareAll(teacherIds: string[], period: Period, why: Why) {
-    const [first, ...others] = teacherIds
-    if (others.length === 0) {
-      const { id } = await this.declare(first, period, why)
+    if (teacherIds.length === 1) {
+      const { id } = await this.declare(teacherIds[0], period, why)
       return { ids: [id], alreadyAway: [] }
     }
+    return this.declareEach(teacherIds, period, why)
+  }
+
+  async declareEach(teacherIds: string[], period: Period, why: Why) {
     const ids: string[] = []
     const alreadyAway: string[] = []
     for (const teacherId of teacherIds.toSorted()) {
@@ -80,7 +88,7 @@ export class TeacherAbsences {
     return { ids, alreadyAway }
   }
 
-  async declare(teacherId: string, period: Period, { reason, duty }: Why) {
+  async declare(teacherId: string, period: Period, { reason, duty, outingId }: Why) {
     checkPeriod(period)
     await this.lockTeacher(teacherId)
     const teaching = await Teaching.query({ client: this.trx }).where({ teacherId }).first()
@@ -88,7 +96,7 @@ export class TeacherAbsences {
     await this.checkAlone(teacherId, period)
     const values = { teacherId, ...period, declaredBy: this.rights.personId }
     const said = duty
-      ? { kind: 'duty' as const, title: duty, sealedReason: null }
+      ? { kind: 'duty' as const, title: duty, sealedReason: null, groupAbsenceId: outingId }
       : { kind: 'absence' as const, title: null, sealedReason: seal(reason) }
     return TeacherAbsence.create({ ...values, ...said }, { client: this.trx })
   }
@@ -157,7 +165,11 @@ export class GroupAbsences {
     private trx: TransactionClientContract
   ) {}
 
-  async declare(groupId: string, period: Period, isUrgent: boolean) {
+  /**
+   * Teachers who go out with the class are asked for elsewhere: their other lessons wait for a
+   * decision. Those who are already away keep what they have, and are told.
+   */
+  async declare(groupId: string, period: Period, isUrgent: boolean, escortIds: string[] = []) {
     checkPeriod(period, LONGEST_OUTING)
     const group = await this.reach(groupId)
     await this.forgetOver()
@@ -181,7 +193,13 @@ export class GroupAbsences {
     await holdBack(ids, shownAt, this.trx)
     await this.write(ids, { is_cancelled: true, group_absence_id: absence.id }, shownAt)
     if (isUrgent) await showWaiting(ids, this.trx)
-    return absence
+    const teachers = new TeacherAbsences(this.rights, this.trx)
+    const duty = `Sortie : ${group.name}`
+    const { alreadyAway } = await teachers.declareEach(escortIds, period, {
+      duty,
+      outingId: absence.id,
+    })
+    return { id: absence.id, alreadyAway }
   }
 
   /**
@@ -197,6 +215,7 @@ export class GroupAbsences {
     await this.reach(seen.groupId)
     const absence = await find()
     if (!absence) throw new AbsenceNotFound()
+    await TeacherAbsence.query({ client: this.trx }).where({ groupAbsenceId: id }).delete()
     const shownAt = whenShown(isUrgent)
     const linked = await this.listLinked(absence)
     await absence.merge({ seenUntil: DateTime.now() }).save()
@@ -283,12 +302,12 @@ export class GroupAbsences {
 
 /**
  * Tells what an outing would do before somebody notes it: every lesson of these
- * pupils, and those that it cancels. The outing is really written, then undone:
+ * pupils, those that it cancels, and those that the escorts leave to others. The outing is really written, then undone:
  * the answer follows the same rules.
  */
 export async function previewOuting(
   rights: Rights,
-  { groupId, period }: { groupId: string; period: Period },
+  { groupId, period, escortIds }: { groupId: string; period: Period; escortIds?: string[] },
   trx: TransactionClientContract
 ) {
   const { schoolYearId } = await Group.findOrFail(groupId, { client: trx })
@@ -296,12 +315,19 @@ export async function previewOuting(
   const held = await loadHeld(schoolYearId, days, trx)
   const groupIds = [groupId, ...held.flatMap((one) => one.groupIds)]
   const sharesPupils = await loadSharing(groupIds, trx)
-  const absence = await new GroupAbsences(rights, trx).declare(groupId, period, true)
-  const cancelled = await Occurrence.query({ client: trx }).where('groupAbsenceId', absence.id)
+  const outings = new GroupAbsences(rights, trx)
+  const outing = await outings.declare(groupId, period, true, escortIds)
+  const cancelled = await Occurrence.query({ client: trx }).where('groupAbsenceId', outing.id)
+  const given = await Occurrence.query({ client: trx })
+    .where({ schoolYearId, isCancelled: false })
+    .whereBetween('heldOn', [days.from, days.to])
+    .whereHas('teachers', (teacher) => teacher.whereIn('people.id', escortIds ?? []))
   return {
     ids: held
       .filter((one) => covers(period, one) && sharesPupils([groupId], one.groupIds, one.heldOn))
       .map(({ id }) => id),
-    cancelledIds: cancelled.map(({ id }) => id),
+    cancelledIds: cancelled.map((one) => one.id),
+    leftIds: given.filter((one) => covers(period, one)).map((one) => one.id),
+    alreadyAway: outing.alreadyAway,
   }
 }

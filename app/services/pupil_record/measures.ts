@@ -65,7 +65,9 @@ const SHOWN_TO_FAMILY = [
 /**
  * What can take the place of a lesson. The rest is changed without looking at the timetable.
  */
-const MOVED = ['type', 'startsOn', 'startMinute', 'endMinute', 'roomId'] as const
+const MOVED = [
+  ...['type', 'startsOn', 'startMinute', 'endMinute', 'roomId', 'supervisorId'],
+] as (keyof MeasureShape)[]
 
 /**
  * Punishments and sanctions. A punishment is given by anybody at work, and its author corrects it
@@ -83,8 +85,8 @@ export default class Measures {
     if (publication !== 'usual') grants.push(...(await this.open('record.handle', pupilId)))
     const shape = shapeOf(given)
     const origin = await this.originOf(pupilId, given, shape)
-    await checkFree(shape, pupilId, null, this.trx)
     await this.checkSupervisor(shape)
+    await checkFree(shape, { pupilId, measureId: null, givenBy: this.rights.personId }, this.trx)
     const givenOn = this.rights.day
     const shownFrom = await momentOf(publication, this.trx)
     const row = await Measure.create(
@@ -159,9 +161,13 @@ export default class Measures {
     }
     if (isPunishment(row.type)) Object.assign(shape, { decidedBy: null, heardOn: null })
     await this.checkIncidentNames(row.pupilId, row.incidentId, shape)
-    if (MOVED.some((name) => shape[name] !== row[name]))
-      await checkFree(shape, row.pupilId, id, this.trx)
     if (shape.supervisorId !== row.supervisorId) await this.checkSupervisor(shape)
+    if (MOVED.some((name) => shape[name] !== row[name]))
+      await checkFree(
+        shape,
+        { pupilId: row.pupilId, measureId: id, givenBy: row.authorId },
+        this.trx
+      )
     row.merge(shape)
     const isNew = SHOWN_TO_FAMILY.some((name) => name in row.$dirty)
     if (row.givenOn) row.erasedOn = lastDayOf(row.type, row.givenOn, row.shownFrom)
