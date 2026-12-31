@@ -111,7 +111,10 @@ export default class TransitSettings {
 
   private async find(id: string) {
     await lockSchoolSettings(this.trx)
-    const network = await TransitNetwork.query({ client: this.trx }).where({ id }).first()
+    const network = await TransitNetwork.query({ client: this.trx })
+      .where({ id })
+      .forUpdate()
+      .first()
     if (!network) throw new NetworkNotFound()
     return network
   }

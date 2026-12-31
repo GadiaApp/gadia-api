@@ -2,7 +2,7 @@ import dns from 'node:dns'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer, type RequestListener } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { type AddressInfo, createServer as createPlain } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from '@japa/runner'
@@ -189,5 +189,27 @@ test.group('Public files', () => {
     )
     await assert.rejects(() => readPublicFile(url, LIMITS), 'The server answered 404')
     await assert.rejects(() => readPublicFile(`${url}/long`, LIMITS), 'The answer is too long')
+  })
+})
+
+test.group('Another protocol', () => {
+  test('is refused at once', async ({ assert, cleanup }) => {
+    config.set('identity.allowsLocalProvider', true)
+    const server = createPlain((socket) => {
+      socket.on('error', () => {})
+      socket.once('data', () =>
+        socket.write(
+          'HTTP/1.1 101 Switching Protocols\r\nConnection: upgrade\r\nUpgrade: x\r\n\r\n'
+        )
+      )
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    cleanup(() => {
+      config.set('identity.allowsLocalProvider', false)
+      server.close()
+    })
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    await assert.rejects(() => readPublicFile(url, LIMITS), /another protocol/)
   })
 })

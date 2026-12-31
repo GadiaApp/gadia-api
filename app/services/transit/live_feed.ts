@@ -39,6 +39,14 @@ export interface TransitAlert {
   periods: { from: number | null; until: number | null }[]
 }
 
+/**
+ * The largest networks of France stay far below. A feed made of empty values would otherwise fill
+ * the memory of the server that reads it.
+ */
+const MOST_FIELDS = 1_500_000
+const MOST_ENTITIES = 50_000
+const LONGEST_NOTICE = 300
+
 const LONGEST_NUMBER = 10
 const LARGEST_SCALE = 128 ** 6
 const CANCELLED = 3
@@ -63,8 +71,17 @@ class Message {
   private readonly blocks = new Map<number, Uint8Array[]>()
   private position = 0
 
-  constructor(private readonly bytes: Uint8Array) {
-    while (this.position < bytes.length) this.readField()
+  /**
+   * "budget" is shared by all the messages of a feed
+   */
+  constructor(
+    private readonly bytes: Uint8Array,
+    private readonly budget: { fields: number }
+  ) {
+    while (this.position < bytes.length) {
+      if (budget.fields-- <= 0) throw new FeedUnreadable('The feed holds too much')
+      this.readField()
+    }
   }
 
   number(field: number) {
@@ -77,12 +94,23 @@ class Message {
   }
 
   messages(field: number) {
-    return (this.blocks.get(field) ?? []).map((block) => new Message(block))
+    return (this.blocks.get(field) ?? []).map((block) => new Message(block, this.budget))
   }
 
   message(field: number) {
     const block = this.blocks.get(field)?.at(-1)
-    return block ? new Message(block) : null
+    return block ? new Message(block, this.budget) : null
+  }
+
+  count(field: number) {
+    return this.blocks.get(field)?.length ?? 0
+  }
+
+  /**
+   * One after another: a large feed is never decoded as a whole
+   */
+  *each(field: number) {
+    for (const block of this.blocks.get(field) ?? []) yield new Message(block, this.budget)
   }
 
   private readField() {
@@ -142,10 +170,11 @@ class Message {
  * Every feed starts with a header that has a version
  */
 function openFeed(bytes: Uint8Array) {
-  const feed = new Message(bytes)
+  const feed = new Message(bytes, { fields: MOST_FIELDS })
   const header = feed.message(1)
   if (!header?.text(1)) throw new FeedUnreadable('This is not a live feed')
-  return { at: header.number(3), entities: feed.messages(2) }
+  if (feed.count(2) > MOST_ENTITIES) throw new FeedUnreadable('The feed holds too much')
+  return { at: header.number(3), entities: feed.each(2) }
 }
 
 const dayOf = (text: string | null) =>
@@ -170,7 +199,7 @@ function describeStop(stop: Message): LiveStop {
  */
 export function readUpdates(bytes: Uint8Array): { at: number | null; trips: LiveTrip[] } {
   const { at, entities } = openFeed(bytes)
-  const trips = entities.flatMap((entity) => {
+  const trips = Iterator.from(entities).flatMap((entity) => {
     const update = entity.message(3)
     const trip = update?.message(1)
     const tripId = trip?.text(1)
@@ -185,7 +214,7 @@ export function readUpdates(bytes: Uint8Array): { at: number | null; trips: Live
       },
     ]
   })
-  return { at, trips }
+  return { at, trips: [...trips] }
 }
 
 /**
@@ -195,11 +224,13 @@ function inFrench(text: Message | null) {
   const versions = text?.messages(1) ?? []
   const french = versions.find((one) => one.text(2)?.toLowerCase().startsWith('fr'))
   const plain = versions.find((one) => !one.text(2))
-  return (french ?? plain ?? versions.at(0))?.text(1)?.trim() ?? ''
+  const found = (french ?? plain ?? versions.at(0))?.text(1)?.trim() ?? ''
+  return found.length > LONGEST_NOTICE ? `${found.slice(0, LONGEST_NOTICE - 1)}…` : found
 }
 
 export function readAlerts(bytes: Uint8Array): TransitAlert[] {
-  return openFeed(bytes).entities.flatMap((entity) => {
+  const { entities } = openFeed(bytes)
+  const alerts = Iterator.from(entities).flatMap((entity) => {
     const alert = entity.message(5)
     const text = inFrench(alert?.message(10) ?? null)
     if (!alert || !text) return []
@@ -215,4 +246,5 @@ export function readAlerts(bytes: Uint8Array): TransitAlert[] {
       },
     ]
   })
+  return [...alerts]
 }

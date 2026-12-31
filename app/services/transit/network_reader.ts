@@ -23,7 +23,7 @@ const LIMITS = { timeoutMs: 3 * 60_000, mostBytes: 200 * 1024 * 1024 }
 /**
  * Days kept in advance: a network whose file can no longer be read is still shown for a while
  */
-const DAYS_AHEAD = 30
+export const DAYS_AHEAD = 30
 const ROWS_PER_QUERY = 1000
 
 /**
@@ -98,11 +98,22 @@ async function saveDepartures(
  * be read, the former ones stay.
  */
 export default class NetworkReader {
+  /**
+   * Readings follow each other: a large file takes a good part of the memory of the worker
+   */
+  private static former: Promise<unknown> = Promise.resolve()
+
   protected download(url: string, path: string) {
     return savePublicFile(url, path, LIMITS)
   }
 
   async read(networkId: string) {
+    const reading = NetworkReader.former.then(() => this.readNow(networkId))
+    NetworkReader.former = reading.catch(() => {})
+    return reading
+  }
+
+  private async readNow(networkId: string) {
     const network = await TransitNetwork.find(networkId)
     if (!network) return
     const startedAt = DateTime.now()
@@ -121,17 +132,23 @@ export default class NetworkReader {
           to: day.plus({ days: DAYS_AHEAD }).toISODate()!,
         }
       )
-      await this.save(network.id, stations, timetable, chosen, startedAt)
+      await this.save(network, stations, timetable, chosen, startedAt)
     } catch (error) {
-      await TransitNetwork.query().where({ id: networkId }).update({ failedAt: startedAt })
+      await TransitNetwork.query()
+        .where({ id: networkId, requestedAt: network.requestedAt })
+        .update({ failedAt: DateTime.max(startedAt, network.requestedAt) })
       throw error
     } finally {
       await rm(folder, { recursive: true, force: true })
     }
   }
 
+  /**
+   * A choice made during the reading, or another reading that ended before, makes this one useless:
+   * the job of that choice brings what is missing.
+   */
   private async save(
-    id: string,
+    { id, requestedAt, readAt }: TransitNetwork,
     stations: Station[],
     timetable: Timetable,
     chosen: TransitStation[],
@@ -139,11 +156,15 @@ export default class NetworkReader {
   ) {
     await db.transaction(async (trx) => {
       const network = await TransitNetwork.query({ client: trx }).where({ id }).forUpdate().first()
-      if (!network) return
+      const isLate =
+        network?.requestedAt.toMillis() !== requestedAt.toMillis() ||
+        network?.readAt?.toMillis() !== readAt?.toMillis()
+      if (!network || isLate) return
       await saveStations(id, stations, trx)
       await saveDepartures(id, timetable, chosen, trx)
       const { validUntil, zone } = timetable
-      await network.merge({ validUntil, zone, readAt: startedAt, failedAt: null }).save()
+      const read = DateTime.max(startedAt, requestedAt)
+      await network.merge({ validUntil, zone, readAt: read, failedAt: null }).save()
     })
   }
 }

@@ -39,7 +39,7 @@ export function readLive({ updatesUrl, alertsUrl }: Followed): Live {
     updatesUrl &&
     feedOf(updates, updatesUrl).get(async () => {
       const { at, trips: value } = readUpdates(await readPublicFile(updatesUrl, LIMITS))
-      return { value, at: at ? at * 1000 : Date.now() }
+      return { value, at: at ? Math.min(at * 1000, Date.now()) : Date.now() }
     })
   const found =
     alertsUrl &&

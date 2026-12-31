@@ -1,8 +1,10 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
+import type TransitNetwork from '#models/transit_network'
 import TransitStation from '#models/transit_station'
 import type { TransitAlert } from '#services/transit/live_feed'
 import { readLive } from '#services/transit/live_times'
+import { DAYS_AHEAD } from '#services/transit/network_reader'
 import {
   listNextDepartures,
   type NextDeparture,
@@ -15,7 +17,12 @@ const AHEAD_SECONDS = 3 * 3600
  * A bus this late is still awaited at its stop
  */
 const LATE_SECONDS = 3600
-const DAY_SECONDS = 86_400
+const HALF_A_DAY = 12 * 3600
+
+/**
+ * The buses of the night belong to the day before
+ */
+const END_OF_NIGHT = 6
 const MOST_SHOWN = 12
 
 /**
@@ -56,9 +63,9 @@ interface Row {
  * that two days are read.
  */
 async function readPlanned(networkId: string, stationIds: string[], now: DateTime) {
-  const seconds = now.diff(now.startOf('day'), 'seconds').seconds
-  const read = (day: DateTime, offset: number): Promise<Row[]> =>
-    db
+  const read = (day: DateTime): Promise<Row[]> => {
+    const seconds = now.diff(day.set({ hour: 12 }).startOf('hour'), 'seconds').seconds + HALF_A_DAY
+    return db
       .from('transit_departures as departures')
       .join('transit_service_days as days', (join) =>
         join
@@ -68,12 +75,13 @@ async function readPlanned(networkId: string, stationIds: string[], now: DateTim
       )
       .whereIn('departures.station_id', stationIds)
       .whereBetween('departures.seconds', [
-        Math.floor(seconds + offset - LATE_SECONDS),
-        Math.ceil(seconds + offset + AHEAD_SECONDS),
+        Math.floor(seconds - LATE_SECONDS),
+        Math.ceil(seconds + AHEAD_SECONDS),
       ])
       .select('departures.*')
       .then((rows: Row[]) => rows.map((row) => ({ ...row, day: day.toISODate()! })))
-  const found = await Promise.all([read(now, 0), read(now.minus({ days: 1 }), DAY_SECONDS)])
+  }
+  const found = await Promise.all([read(now), read(now.minus({ days: 1 }))])
   return found.flat()
 }
 
@@ -92,6 +100,16 @@ function noticeOf({ routeId, stopId }: NextDeparture, alerts: TransitAlert[]) {
 }
 
 /**
+ * Whether what is kept says something of this moment: the network describes it, and its file was read
+ * lately enough
+ */
+function isCovered({ validUntil, readAt }: TransitNetwork, now: DateTime) {
+  if (!validUntil || !readAt) return false
+  const day = now.minus({ hours: END_OF_NIGHT }).toISODate()!
+  return day <= validUntil && now < readAt.plus({ days: DAYS_AHEAD })
+}
+
+/**
  * Reads what leaves next from these stations, whatever their network
  */
 export async function readBoard(stationIds: string[], now: DateTime): Promise<StationBoard> {
@@ -107,8 +125,7 @@ export async function readBoard(stationIds: string[], now: DateTime): Promise<St
     const { network } = own[0]
     const zone = network.zone ?? 'Europe/Paris'
     const here = now.setZone(zone)
-    const isCovered = network.validUntil !== null && here.toISODate()! <= network.validUntil
-    if (!isCovered) continue
+    if (!isCovered(network, here)) continue
     isAvailable = true
     sources.add(network.name)
 

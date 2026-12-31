@@ -63,6 +63,16 @@ type Row = Record<string, string | undefined>
 const MOST_BYTES = 2 * 1024 ** 3
 const MOST_FILES = 60
 const MOST_DEPARTURES = 200_000
+const MOST_STOPS = 200_000
+const MOST_TRIPS = 2_000_000
+
+/**
+ * Beyond this many places with one name, they are no longer told apart nor gathered
+ */
+const MOST_NAMESAKES = 300
+
+const LONGEST_NAME = 120
+const LONGEST_LINE_NAME = 20
 const LONGEST_LINE = 100_000
 const SHORTEST_HEADWAY = 30
 
@@ -193,9 +203,11 @@ function gatherPlaces(stations: Station[]) {
   for (const own of Map.groupBy(inOrder, ({ name }) => name).values()) {
     const places: Station[] = []
     for (const station of own) {
-      const known = places.find((place) => metresBetween(place, station) <= SAME_PLACE_METRES)
+      const known =
+        places.length < MOST_NAMESAKES &&
+        places.find((place) => metresBetween(place, station) <= SAME_PLACE_METRES)
       if (!known) places.push(station)
-      placeOf.set(station.id, known ?? station)
+      placeOf.set(station.id, known || station)
     }
   }
   return placeOf
@@ -217,7 +229,9 @@ async function readStops(archive: Archive): Promise<Stops> {
   const columns = ['stop_id', 'stop_name']
   const optional = ['stop_lat', 'stop_lon', 'location_type', 'parent_station']
   for await (const row of archive.lines('stops.txt', columns, optional)) {
-    const { stop_id: id = '', stop_name: name = '', location_type: kind = '' } = row
+    if (known.size === MOST_STOPS) throw new TimetableUnreadable('Too many stops')
+    const { stop_id: id = '', location_type: kind = '' } = row
+    const name = (row.stop_name ?? '').slice(0, LONGEST_NAME)
     const [latitude, longitude] = [Number(row.stop_lat || 0), Number(row.stop_lon || 0)]
     known.set(id, { id, name, latitude, longitude })
     if (PLACES_TO_BOARD.has(kind)) parentOf.set(id, row.parent_station || id)
@@ -344,7 +358,8 @@ async function readLines(archive: Archive) {
   const lines = new Map<string, string>()
   const names = ['route_short_name', 'route_long_name']
   for await (const row of archive.lines('routes.txt', ['route_id'], names)) {
-    lines.set(row.route_id!, row.route_short_name || row.route_long_name || '')
+    const name = row.route_short_name || row.route_long_name || ''
+    lines.set(row.route_id!, name.slice(0, LONGEST_LINE_NAME))
   }
   return lines
 }
@@ -384,6 +399,7 @@ async function readHours(archive: Archive, { stationOf }: Stops, stationIds: str
     const [tripId, stopId, sequence] = [row.trip_id!, row.stop_id!, Number(row.stop_sequence)]
     const last = lastOf.get(tripId)
     if (!last || sequence > last.sequence) lastOf.set(tripId, { sequence, stopId })
+    if (lastOf.size > MOST_TRIPS) throw new TimetableUnreadable('Too many trips')
     const seconds = secondsOf(row.departure_time)
     if (seconds !== null) startOf.set(tripId, Math.min(seconds, startOf.get(tripId) ?? seconds))
     const stationId = stationOf.get(stopId)
@@ -432,10 +448,11 @@ async function completeHours(archive: Archive, hours: Hour[]) {
 /**
  * Starts of the trips that a network describes as "every ten minutes, from 7 to 9"
  */
-async function readRepeatedStarts(archive: Archive) {
+async function readRepeatedStarts(archive: Archive, wanted: Set<string>) {
   const startsOf = new Map<string, number[]>()
   if (!archive.has('frequencies.txt')) return startsOf
   const columns = ['trip_id', 'start_time', 'end_time', 'headway_secs']
+  let count = 0
   for await (const row of archive.lines('frequencies.txt', columns)) {
     const [from, until] = [secondsOf(row.start_time), secondsOf(row.end_time)]
     const step = Number(row.headway_secs)
@@ -444,7 +461,11 @@ async function readRepeatedStarts(archive: Archive) {
     }
     const starts = startsOf.get(row.trip_id!) ?? []
     startsOf.set(row.trip_id!, starts)
-    for (let start = from; start < until; start += step) starts.push(start)
+    if (!wanted.has(row.trip_id!)) continue
+    for (let start = from; start < until; start += step) {
+      if (count++ === MOST_DEPARTURES) throw new TimetableUnreadable('Too many departures')
+      starts.push(start)
+    }
   }
   return startsOf
 }
@@ -462,10 +483,11 @@ export function readDepartures(
     const zone = await readZone(archive)
     const stops = await readStops(archive)
     const lines = await readLines(archive)
-    const startsOf = await readRepeatedStarts(archive)
     const { daysOf, validUntil } = await readServiceDays(archive, period)
     const { kept, lastOf, startOf } = await readHours(archive, stops, stationIds)
-    const trips = await readTrips(archive, new Set(kept.map(({ tripId }) => tripId)))
+    const wanted = new Set(kept.map(({ tripId }) => tripId))
+    const trips = await readTrips(archive, wanted)
+    const startsOf = await readRepeatedStarts(archive, wanted)
 
     const boarding = kept.filter(({ tripId, sequence }) => {
       const trip = trips.get(tripId)
@@ -481,7 +503,7 @@ export function readDepartures(
         routeId,
         serviceId,
         line: lines.get(routeId) ?? '',
-        destination: [towards, destination].find(namesPlace) ?? end ?? '',
+        destination: ([towards, destination].find(namesPlace) ?? end ?? '').slice(0, LONGEST_NAME),
       }
       const starts = startsOf.get(tripId)
       if (!starts) departures.push({ ...shared, tripId, seconds })

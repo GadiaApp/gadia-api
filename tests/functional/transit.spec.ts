@@ -58,11 +58,15 @@ T2,25:20:00,END,2`,
 }
 
 class LocalReader extends NetworkReader {
-  constructor(private content: Buffer) {
+  constructor(
+    private content: Buffer,
+    private before?: () => Promise<unknown>
+  ) {
     super()
   }
 
   protected async download(_url: string, path: string) {
+    await this.before?.()
     await writeFile(path, this.content)
   }
 }
@@ -188,6 +192,31 @@ test.group('Transit networks', (group) => {
     assert.equal(network.state, 'failed')
     assert.deepEqual(network.stations, [{ id: station.id, name: station.name }])
     assert.lengthOf(await TransitDeparture.all(), 2)
+  })
+
+  test('wait for the next reading when the choice changes meanwhile', async ({
+    client,
+    assert,
+  }) => {
+    const { list, follow, find, choose } = await setup(client)
+    const { id } = await follow()
+    const [end] = await find(id, 'gare')
+    const change = () => choose(id, [end.id])
+    await new LocalReader(pack(TIMETABLE), change).read(id)
+    const [awaited] = await list()
+    assert.equal(awaited.state, 'reading')
+    await read(id)
+    const [network] = await list()
+    assert.equal(network.state, 'ready')
+    assert.isEmpty(await TransitDeparture.all())
+  })
+
+  test('say so when nothing new was read for a month', async ({ client, assert }) => {
+    const { follow, board } = await setup(client)
+    const { id, station } = await follow()
+    await TransitNetwork.query().where({ id }).update({ validUntil: '2027-07-02' })
+    const content = await board([station.id], '2026-11-02T10:00:00Z')
+    assert.isFalse(content.isAvailable)
   })
 
   test('tell when they could never be read', async ({ client, assert }) => {

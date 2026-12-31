@@ -24,28 +24,22 @@ export interface CatalogueEntry {
   alertsUrl: string | null
 }
 
-const datasetsValidator = vine.create(
-  vine.object({
-    datasets: vine.array(
-      vine.object({
-        type: vine.string().optional(),
-        title: vine.string(),
-        resources: vine.array(
-          vine.object({
-            id: vine.number(),
-            title: vine.string().optional(),
-            format: vine.string().optional(),
-            url: vine.string().optional(),
-            is_available: vine.boolean().optional(),
-            features: vine.array(vine.string()).optional(),
-          })
-        ),
-      })
-    ),
-  })
-)
+const datasetValidator = vine.create({
+  type: vine.string(),
+  title: vine.string().maxLength(500),
+  resources: vine.array(
+    vine.object({
+      id: vine.number(),
+      title: vine.string().nullable().optional(),
+      format: vine.string().nullable().optional(),
+      url: vine.string().nullable().optional(),
+      is_available: vine.boolean().nullable().optional(),
+      features: vine.array(vine.string()).nullable().optional(),
+    })
+  ),
+})
 
-type Dataset = Awaited<ReturnType<typeof datasetsValidator.validate>>['datasets'][number]
+type Dataset = Awaited<ReturnType<typeof datasetValidator.validate>>
 
 /**
  * Lists what can be read of a dataset. With several live feeds, nobody can tell which one goes with
@@ -71,11 +65,19 @@ function listEntries({ title, resources }: Dataset): CatalogueEntry[] {
   }))
 }
 
+/**
+ * One dataset of another shape does not hide the others
+ */
 export async function parseCatalogue(content: Buffer): Promise<CatalogueEntry[]> {
-  const { datasets } = await datasetsValidator.validate({
-    datasets: JSON.parse(content.toString('utf8')),
-  })
-  return datasets.filter(({ type }) => type === 'public-transit').flatMap(listEntries)
+  const datasets: unknown = JSON.parse(content.toString('utf8'))
+  if (!Array.isArray(datasets)) throw new Error('The catalogue is not a list')
+  const entries: CatalogueEntry[] = []
+  for (const one of datasets) {
+    if (one?.type !== 'public-transit') continue
+    const [error, dataset] = await datasetValidator.tryValidate(one)
+    if (!error) entries.push(...listEntries(dataset))
+  }
+  return entries
 }
 
 const plain = (text: string) =>

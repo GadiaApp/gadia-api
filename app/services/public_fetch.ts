@@ -120,6 +120,11 @@ async function open(target: string | URL, init: RequestInit, timeoutMs: number) 
   return new Promise<IncomingMessage>((resolve, reject) => {
     const outgoing = send(url, { method, headers, signal, lookup, agent: false }, resolve)
     outgoing.on('error', reject)
+    outgoing.on('upgrade', (_answer, socket) => {
+      socket.destroy()
+      reject(new Error('The server answered with another protocol'))
+    })
+    outgoing.on('close', () => reject(new Error('The server closed the connection')))
     outgoing.end(body ? String(body) : undefined)
   })
 }

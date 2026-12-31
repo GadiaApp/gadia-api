@@ -42,6 +42,8 @@ const translated = (...texts: [string, string?][]) =>
     ])
   )
 
+const EMPTY = Array.from({ length: 50_001 }, (): [number, Value] => [2, ''])
+
 test.group('Live times', () => {
   test('give the hour of each stop, late or early', ({ assert }) => {
     const trip = message([1, 'trip-1'], [3, '20261231'], [5, '09'])
@@ -82,6 +84,7 @@ test.group('Live times', () => {
       { name: 'cut', bytes: feed(message([1, message([1, 'trip'])])).slice(0, -3) },
       { name: 'a web page', bytes: new TextEncoder().encode('<!doctype html><html></html>') },
       { name: 'empty', bytes: new Uint8Array() },
+      { name: 'full of empty values', bytes: message([1, message([1, '2.0'])], ...EMPTY) },
       { name: 'a number without end', bytes: new Uint8Array(40).fill(255) },
     ])
     .run(({ assert }, { bytes }) => {
@@ -90,6 +93,13 @@ test.group('Live times', () => {
 })
 
 test.group('Disruptions', () => {
+  test('with an endless text are cut', ({ assert }) => {
+    const alert = message([5, message([2, '07'])], [10, translated(['Travaux '.repeat(500)])])
+    const [{ text }] = readAlerts(alertFeed(alert))
+    assert.lengthOf(text, 300)
+    assert.isTrue(text.endsWith('…'))
+  })
+
   test('are read in French, with the lines, the stops and the periods', ({ assert }) => {
     const alert = message(
       [1, message([1, AT], [2, AT + 60])],

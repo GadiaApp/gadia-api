@@ -192,6 +192,14 @@ T1,00:09:00,Q2,3`
           'frequencies.txt': 'trip_id,start_time,end_time,headway_secs\nT1,07:00:00,09:00:00,0',
         }),
       },
+      {
+        name: 'said to run without end',
+        content: zip({
+          ...NETWORK,
+          'frequencies.txt': `trip_id,start_time,end_time,headway_secs
+${'T1,00:00:00,999:00:00,30\n'.repeat(5)}`,
+        }),
+      },
       { name: 'cut', content: save(pack(NETWORK).subarray(0, 300)) },
     ])
     .run(async ({ assert }, { content }) => {
