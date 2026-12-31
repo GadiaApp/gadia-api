@@ -94,6 +94,17 @@ test.group('Departures of a network', () => {
     ])
   })
 
+  test('are read in spite of a quote that is out of place', async ({ assert }) => {
+    const trips = NETWORK['trips.txt'].replace('Gare', '"Gare" TER')
+    const { departures } = await readDepartures(
+      zip({ ...NETWORK, 'trips.txt': trips }),
+      ['S1'],
+      PERIOD
+    )
+    assert.lengthOf(departures, 2)
+    assert.include(departures[0].destination, 'Gare')
+  })
+
   test('are only those of the chosen stations', async ({ assert }) => {
     const { departures } = await readDepartures(zip(NETWORK), ['ALONE'], PERIOD)
     assert.isEmpty(departures)

@@ -116,7 +116,12 @@ class Archive {
       entry: Entry
     ) => Promise<NodeJS.ReadableStream>
     const source = await open(entry)
-    const parser = parse({ bom: true, relax_column_count: true, max_record_size: LONGEST_LINE })
+    const parser = parse({
+      bom: true,
+      relax_column_count: true,
+      relax_quotes: true,
+      max_record_size: LONGEST_LINE,
+    })
     source.on('error', (error) => parser.destroy(error))
     source.on('data', (chunk: Buffer) => {
       this.left -= chunk.length
