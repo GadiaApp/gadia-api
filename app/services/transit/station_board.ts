@@ -15,9 +15,14 @@ import type { LineMode, LineSign } from '#services/transit/timetable_reader'
 const AHEAD_SECONDS = 3 * 3600
 
 /**
- * A bus this late is still awaited at its stop
+ * A small station has a few trains a day
  */
-const LATE_SECONDS = 3600
+const TRAIN_AHEAD_SECONDS = 6 * 3600
+
+/**
+ * A bus or a train this late is still awaited
+ */
+const LATE_SECONDS = 2 * 3600
 const HALF_A_DAY = 12 * 3600
 
 /**
@@ -79,8 +84,13 @@ async function readPlanned(networkId: string, stationIds: string[], now: DateTim
       .whereIn('departures.station_id', stationIds)
       .whereBetween('departures.seconds', [
         Math.floor(seconds - LATE_SECONDS),
-        Math.ceil(seconds + AHEAD_SECONDS),
+        Math.ceil(seconds + TRAIN_AHEAD_SECONDS),
       ])
+      .where((query) =>
+        query
+          .where('departures.mode', 'train')
+          .orWhere('departures.seconds', '<=', Math.ceil(seconds + AHEAD_SECONDS))
+      )
       .select('departures.*')
       .then((rows: Row[]) => rows.map((row) => ({ ...row, day: day.toISODate()! })))
   }
