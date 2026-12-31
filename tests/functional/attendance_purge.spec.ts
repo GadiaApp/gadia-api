@@ -30,7 +30,7 @@ test.group('Attendance | what is erased after a year', (group) => {
     const { say, mother, decide, reason } = await openFamily(client)
     await say(mother)
     await decide({ reasonId: reason.id, schoolState: 'accepted' })
-    const nothing = { absences: 0, statements: 0, notices: 0, letters: 0 }
+    const nothing = { absences: 0, statements: 0, notices: 0, letters: 0, offers: 0 }
     assert.deepEqual(await purge(A_YEAR_LATER), nothing)
   })
 
