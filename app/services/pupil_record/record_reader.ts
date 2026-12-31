@@ -107,7 +107,8 @@ export async function listDetentions(day: string, rights: Rights, client: QueryC
 
 /**
  * What a person has written this year, and the detentions that they watch over. They keep reading
- * it after the pupil has changed class.
+ * it after the pupil has changed class. They do not read who was added to their report later, and
+ * read about their own family as a family does.
  */
 export async function readOwnWritings(rights: Rights, client: QueryClientContract) {
   const { from } = await readYearDays(client)
@@ -120,19 +121,29 @@ export async function readOwnWritings(rights: Rights, client: QueryClientContrac
     .preload('people')
     .orderBy('happenedOn', 'desc')
     .orderBy('createdAt', 'desc')
+  const kin = await kinOf(rights, client)
+  const own = incidents.filter(
+    ({ people }) => !people.some(({ id, $extras }) => kin.has(id) && !$extras.pivot_is_reported)
+  )
+  for (const { people } of own)
+    people.splice(0, people.length, ...people.filter(({ $extras }) => $extras.pivot_is_reported))
   const measures = await measuresOf(client)
     .where({ authorId: personId })
+    .whereNotIn('pupilId', [...kin])
     .whereNotIn('type', [...HEAD_DECISIONS])
-  const entries = await entriesOf(client).where({ authorId: personId })
+  const entries = await entriesOf(client)
+    .where({ authorId: personId })
+    .whereNotIn('pupilId', [...kin])
   const watched = await measuresOf(client)
     .where({ supervisorId: personId })
+    .whereNotIn('pupilId', [...kin])
     .where('startsOn', '>=', from)
     .whereIn('state', ['given', 'done', 'missed'])
   const detentions = await describeAll(watched, [], client)
   return {
     grants: rights.of('record.write').slice(0, 1),
     content: {
-      incidents: await describeIncidents(incidents, client),
+      incidents: await describeIncidents(own, client),
       ...(await describeAll(measures, entries, client)),
       detentions: detentions.measures.map(describeDetention),
     },
@@ -140,15 +151,21 @@ export async function readOwnWritings(rights: Rights, client: QueryClientContrac
 }
 
 /**
- * Everything about one pupil, for those who handle it
+ * Everything about one pupil, for those who handle it. An incident where their own family was too is
+ * for a colleague.
  */
-export async function readPupilRecord(pupilId: string, client: QueryClientContract) {
-  const incidents = await Incident.query({ client })
+export async function readPupilRecord(
+  pupilId: string,
+  kin: Set<string>,
+  client: QueryClientContract
+) {
+  const rows = await keepUntilErased(Incident.query({ client }))
     .whereIn('id', client.from('incident_people').where('pupil_id', pupilId).select('incident_id'))
     .preload('kind')
     .preload('author')
     .preload('people')
     .orderBy('happenedOn', 'desc')
+  const incidents = rows.filter(({ people }) => !people.some(({ id }) => kin.has(id)))
   const measures = await measuresOf(client).where({ pupilId })
   const entries = await entriesOf(client).where({ pupilId })
   return {
@@ -164,10 +181,13 @@ export async function readPupilRecord(pupilId: string, client: QueryClientContra
 export async function readClassRecords(rights: Rights, client: QueryClientContract) {
   const now = DateTime.now().toJSDate()
   const inClass = (column: string) => rights.pupils('record.class', column) as any
+  const kin = [...(await kinOf(rights, client))]
   const shownMeasures = await measuresOf(client)
+    .whereNotIn('pupilId', kin)
     .where(inClass('measures.pupil_id'))
     .where('shownFrom', '<=', now)
   const shownEntries = await entriesOf(client)
+    .whereNotIn('pupilId', kin)
     .where(inClass('notebook_entries.pupil_id'))
     .where('shownFrom', '<=', now)
   const { measures, entries } = await describeAll(shownMeasures, shownEntries, client)

@@ -34,11 +34,11 @@ export default class Notebook {
     if (publication !== 'usual')
       grants.push(...(await openPupils('record.handle', pupilIds, this.rights, this.trx)))
     const writtenOn = this.rights.day
+    const shownFrom = await momentOf(publication, this.trx)
     const shared = {
-      ...{ ...said, writtenOn, version: 1 },
+      ...{ ...said, writtenOn, shownFrom, version: 1 },
       authorId: this.rights.personId,
-      shownFrom: await momentOf(publication, this.trx),
-      erasedOn: await lastDayOfEntry(writtenOn, this.trx),
+      erasedOn: lastDayOfEntry(writtenOn, shownFrom),
     }
     await NotebookEntry.createMany(
       pupilIds.map((pupilId) => ({ ...shared, pupilId })),
@@ -70,7 +70,8 @@ export default class Notebook {
     if (!isHandled) throw new EntryNotFound()
     if (isShown(row)) throw new AlreadyShown()
     const shownFrom = await momentOf(publication, this.trx)
-    await row.merge({ shownFrom, version: version + 1 }).save()
+    const erasedOn = lastDayOfEntry(row.writtenOn, shownFrom)
+    await row.merge({ shownFrom, erasedOn, version: version + 1 }).save()
     return { id, pupilId: row.pupilId, grants }
   }
 

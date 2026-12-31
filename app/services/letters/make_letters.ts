@@ -205,6 +205,8 @@ export default class LetterMaker {
     if (!known) throw new MeasureNotFound()
     const pupilIds = [known.pupilId]
     await lockPupils(pupilIds, this.trx)
+    const grant = await this.rights.explain('record.handle', known.pupilId, this.trx)
+    if (!grant) throw new MeasureNotFound()
     const used = await openForLetters(pupilIds, this.rights, this.trx, 'record.handle')
     const measure = await Measure.find(id, { client: this.trx })
     if (!measure) throw new MeasureNotFound()

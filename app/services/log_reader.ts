@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import type { SecurityEventKind } from '#contracts/logs'
-import type { Action } from '#contracts/rights'
+import { type Action, ACTIONS } from '#contracts/rights'
 import DataAccess from '#models/data_access'
 import Course from '#models/course'
 import Group from '#models/group'
@@ -10,6 +10,7 @@ import SecurityEvent from '#models/security_event'
 import Timetable from '#models/timetable'
 import FamilyService from '#services/family_service'
 import { describeName } from '#services/names'
+import type { Rights } from '#services/rights_service'
 import env from '#start/env'
 
 const PER_PAGE = 50
@@ -17,7 +18,14 @@ const PER_PAGE = 50
 /**
  * Targets that are not people
  */
-const THINGS = ['group', 'course', 'structure', 'import', 'timetable']
+const THINGS = ['group', 'course', 'structure', 'import', 'timetable', 'incident']
+
+/**
+ * What tells that a pupil has a problem, or needs help
+ */
+const CONFIDENTIAL = ACTIONS.filter((action) =>
+  /^(record|sanction|detention|support)\./.test(action)
+)
 
 interface Filters {
   personId?: string
@@ -127,27 +135,36 @@ export default class LogReader {
 
   /**
    * Whoever reads the log can be a parent too: it does not tell them who else has written to the
-   * school about their own family.
+   * school about their own family, nor what the school notes of it. Only those who handle the record
+   * of the pupils read whose record was opened.
    */
   async accesses(
     { action, ...filters }: Filters & { action?: Action },
-    { personId: readerId }: { personId: string }
+    reader: Pick<Rights, 'personId' | 'can'>
   ) {
     const { personId, before } = filters
+    const { personId: readerId } = reader
+    const isBlind = !reader.can('record.handle')
     const family = await new FamilyService().relativesOf(readerId)
     const query = DataAccess.query().whereNot((line) =>
       line
-        .where('action', 'absence.justify')
+        .whereIn('action', ['absence.justify', ...CONFIDENTIAL])
         .whereIn('targetId', [...family, readerId])
         .whereNot('personId', readerId)
     )
     between(query, filters)
     if (action) query.where({ action })
     if (personId) {
-      query.where((either) => either.where({ personId }).orWhere('targetId', personId))
+      query.where((either) =>
+        either.where({ personId }).orWhere((target) => {
+          target.where('targetId', personId)
+          if (isBlind) target.whereNotIn('action', CONFIDENTIAL)
+        })
+      )
     }
 
     const { rows, next } = await readPage(query, 'data_accesses', before)
+    const isHidden = ({ action: done }: DataAccess) => isBlind && CONFIDENTIAL.includes(done)
     const nameOf = await namePeople(rows.flatMap((row) => [row.personId, row.lentBy, row.targetId]))
     const groups = await Group.findMany(
       rows.filter(({ targetKind }) => targetKind === 'group').map(({ targetId }) => targetId!)
@@ -176,7 +193,8 @@ export default class LogReader {
         person: nameOf(row.personId),
         lentBy: nameOf(row.lentBy),
         targetKind: row.targetKind,
-        targetPerson: THINGS.includes(row.targetKind ?? '') ? null : nameOf(row.targetId),
+        targetPerson:
+          THINGS.includes(row.targetKind ?? '') || isHidden(row) ? null : nameOf(row.targetId),
         targetGroup: isGroup ? (groupNames.get(row.targetId!) ?? null) : null,
         targetCourse: courseNames.get(row.targetId ?? '') ?? null,
         targetTimetable: timetableNames.get(row.targetId ?? '') ?? null,

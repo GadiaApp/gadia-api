@@ -45,6 +45,15 @@ export class NamesAnotherPupil extends Exception {
   static message = 'This text names another pupil of the incident, and a family would read it'
 }
 
+/**
+ * A measure came from this incident: the pupil has to stay in it
+ */
+export class PersonHasMeasure extends Exception {
+  static status = 409
+  static code = 'E_PERSON_HAS_MEASURE'
+  static message = 'A pupil who has a measure from this incident cannot leave it'
+}
+
 export class PupilBusy extends Exception {
   static status = 409
   static code = 'E_PUPIL_BUSY'

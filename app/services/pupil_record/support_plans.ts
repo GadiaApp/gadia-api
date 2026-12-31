@@ -98,7 +98,7 @@ export async function listPlans(rights: Rights, client: QueryClientContract) {
 const agreedOn = (pupilIds: string[], day: string, client: QueryClientContract) =>
   activeOn(SupportPlan.query({ client }), day)
     .whereIn('pupilId', pupilIds)
-    .whereNotNull('agreedOn')
+    .where('agreedOn', '<=', day)
     .orderBy('startsOn')
 
 /**

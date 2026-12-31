@@ -64,7 +64,7 @@ export default class PupilRecordController {
     const kin = await kinOf(signedIn.rights, client)
     if (kin.has(params.id)) throw new OwnFamily(params.id)
     accessed(target, [grant])
-    return readPupilRecord(params.id, client)
+    return readPupilRecord(params.id, kin, client)
   }
 
   async family({ signedIn, accessed }: HttpContext) {

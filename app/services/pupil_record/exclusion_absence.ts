@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import AbsenceStatement from '#models/absence_statement'
 import type Measure from '#models/measure'
 import { absencesDuring, renew } from '#services/absences/statement_rules'
@@ -33,6 +33,22 @@ export async function announceExclusion(
   )
   await measure.merge({ statementId: row.id }).save()
   await renew(await absencesDuring(pupilId, period, trx))
+}
+
+/**
+ * Finds the absences that come from a decision which the family cannot read yet: their days would
+ * tell it.
+ */
+export async function findHiddenStatements(pupilIds: string[], client: QueryClientContract) {
+  const rows = await client
+    .from('measures')
+    .whereIn('pupil_id', pupilIds)
+    .whereNotNull('statement_id')
+    .where((query) =>
+      query.whereNull('shown_from').orWhere('shown_from', '>', DateTime.now().toJSDate())
+    )
+    .select('statement_id')
+  return new Set(rows.map((row) => row.statement_id as string))
 }
 
 export async function forgetExclusion(measure: Measure, trx: TransactionClientContract) {

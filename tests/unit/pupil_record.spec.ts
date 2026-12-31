@@ -49,6 +49,17 @@ test.group('Pupil record | names in a text', () => {
       assert.isTrue(isTold(text), text)
   })
 
+  test('finds one part of a compound name, however it is written', ({ assert }) => {
+    const [claire, loeuf] = [
+      { id: 'claire', firstName: 'Marie-Claire', lastName: 'De Dupont Leroy', usageName: null },
+      { id: 'loeuf', firstName: 'Jo', lastName: 'Lœuf', usageName: null },
+    ]
+    const known = [...people, claire, loeuf]
+    for (const text of ['A frappé Marie', 'A insulté Dupont', 'A poussé Loeuf'])
+      assert.isTrue(namesAnother(text, 'nina', known), text)
+    assert.isFalse(namesAnother('Une bagarre de couloir', 'nina', known))
+  })
+
   test('leaves the pupil, what they share, and a part of a word', ({ assert }) => {
     for (const text of ['Nina Roussel a crié', 'Une tomate a été lancée', 'Le ballon', 'Martine'])
       assert.isFalse(isTold(text), text)

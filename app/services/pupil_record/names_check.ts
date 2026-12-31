@@ -11,6 +11,8 @@ interface Named {
 
 const wordsOf = (text: string) =>
   text
+    .replace(/œ/gi, 'oe')
+    .replace(/æ/gi, 'ae')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
@@ -18,8 +20,22 @@ const wordsOf = (text: string) =>
     .filter(Boolean)
     .join(' ')
 
-const namesOf = ({ firstName, lastName, usageName }: Named) =>
-  [firstName, lastName, usageName ?? ''].map(wordsOf).filter((name) => name.length > 1)
+/**
+ * Words of a name that name nobody
+ */
+const PARTICLES = new Set(['les', 'des', 'del', 'von', 'van', 'der', 'den', 'dos', 'das', 'ben'])
+const SHORTEST_PART = 3
+
+/**
+ * Each name, and each part of a compound one: "Marie-Claire" can be called "Marie"
+ */
+const namesOf = ({ firstName, lastName, usageName }: Named) => {
+  const names = [firstName, lastName, usageName ?? ''].map(wordsOf)
+  const parts = names
+    .flatMap((name) => name.split(' '))
+    .filter((part) => part.length >= SHORTEST_PART && !PARTICLES.has(part))
+  return [...new Set([...names.filter((name) => name.length > 1), ...parts])]
+}
 
 /**
  * Tells whether a text names somebody else than the pupil whom it is about. A name that they share,

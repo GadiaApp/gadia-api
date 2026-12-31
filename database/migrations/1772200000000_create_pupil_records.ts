@@ -88,6 +88,7 @@ export default class extends BaseSchema {
       table.uuid('pupil_id').notNullable().references('people.id').index()
       table.string('part', 20).notNullable()
       table.primary(['incident_id', 'pupil_id'])
+      table.boolean('is_reported').notNullable()
       table.check("part in ('author', 'victim', 'witness')")
     })
 

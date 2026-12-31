@@ -6,7 +6,11 @@ import { namePupils } from '#services/attendance/pupils'
 import { schoolTime } from '#services/calendar'
 import { byName, describeName } from '#services/names'
 import { kinOf } from '#services/pupil_record/access'
-import { describeMeasure, withMeasureDetails } from '#services/pupil_record/describe'
+import {
+  describeMeasure,
+  keepUntilErased,
+  withMeasureDetails,
+} from '#services/pupil_record/describe'
 import type { Rights } from '#services/rights_service'
 
 const MOST_INCIDENTS = 500
@@ -45,26 +49,33 @@ export async function listIncidents(
   rights: Rights,
   client: QueryClientContract
 ) {
-  const rows = await withDetails(client)
+  const isWhole = rights
+    .of('record.handle')
+    .some(({ scope }) => scope.kind === 'school' && scope.levelIds === null)
+  const rows = await keepUntilErased(withDetails(client))
     .where({ state })
+    .where((query) => {
+      query.whereIn(
+        'id',
+        client
+          .from('incident_people')
+          .where(rights.pupils('record.handle', 'incident_people.pupil_id') as any)
+          .select('incident_id')
+      )
+      if (isWhole) query.orWhereDoesntHave('people', () => {})
+    })
     .orderBy('happenedOn', 'desc')
     .orderBy('createdAt', 'desc')
     .limit(MOST_INCIDENTS)
   const pupilIds = rows.flatMap(({ people }) => people.map(({ id }) => id))
   const reached = await rights.explainEach('record.handle', pupilIds, client)
-  const isWhole = rights
-    .of('record.handle')
-    .some(({ scope }) => scope.kind === 'school' && scope.levelIds === null)
-  const covered = rows.filter(({ people }) =>
-    people.length === 0 ? isWhole : people.some(({ id }) => reached.has(id))
-  )
   const kin = await kinOf(rights, client)
-  const open = covered.filter(({ people }) => !people.some(({ id }) => kin.has(id)))
+  const open = rows.filter(({ people }) => !people.some(({ id }) => kin.has(id)))
   return {
     grants: listed(rights, reached.values()),
     content: {
       incidents: await describeIncidents(open, client),
-      ownFamilyCount: covered.length - open.length,
+      ownFamilyCount: rows.length - open.length,
     },
   }
 }
@@ -74,12 +85,16 @@ const listed = (rights: Rights, used: Iterable<Grant>) => [
 ]
 
 /**
- * Finds an incident with what was decided after it
+ * Finds an incident with what was decided after it, for the pupils that somebody handles
  */
-export async function findIncident(id: string, client: QueryClientContract) {
-  return withDetails(client)
+export async function findIncident(id: string, rights: Rights, client: QueryClientContract) {
+  return keepUntilErased(withDetails(client))
     .where({ id })
-    .preload('measures', (query) => withMeasureDetails(query as any).orderBy('createdAt'))
+    .preload('measures', (query) =>
+      keepUntilErased(withMeasureDetails(query as any))
+        .where(rights.pupils('record.handle', 'measures.pupil_id') as any)
+        .orderBy('createdAt')
+    )
     .first()
 }
 

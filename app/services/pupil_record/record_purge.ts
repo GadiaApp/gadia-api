@@ -16,12 +16,20 @@ const INCIDENTS = `
     select from measures m where m.incident_id = i.id)`
 
 /**
+ * The absence stays justified, without the reason why
+ */
+const STATEMENTS = `
+  update absence_statements set text = null
+  where id in (select statement_id from measures where erased_on < :day)`
+
+/**
  * Erases what has left the file of the pupils. The signatures and the letters go with it.
  */
 export async function purgeRecords(now: DateTime = DateTime.now()) {
   const { day } = schoolTime(undefined, now)
   const planLimit = DateTime.fromISO(day).minus(PLANS_KEPT_FOR).toISODate()!
   return db.transaction(async (trx) => {
+    await trx.rawQuery(STATEMENTS, { day })
     const measures = await trx.from('measures').where('erased_on', '<', day).delete()
     const entries = await trx.from('notebook_entries').where('erased_on', '<', day).delete()
     const { rowCount: incidents } = await trx.rawQuery(INCIDENTS, { day })

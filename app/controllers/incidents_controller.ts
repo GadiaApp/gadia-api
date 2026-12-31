@@ -101,7 +101,7 @@ export default class IncidentsController {
     const target = { kind: 'incident', id: params.id } as const
     accessed({ ...target, id: null }, [])
     const client = db.connection()
-    const row = await findIncident(params.id, client)
+    const row = await findIncident(params.id, signedIn.rights, client)
     if (!row) throw new IncidentNotFound()
     const ids = row.people.map(({ id }) => id)
     const grants = await explainIncident(ids, signedIn.rights, client)

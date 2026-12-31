@@ -32,7 +32,7 @@ import {
 } from '#services/pupil_record/measure_rules'
 import { checkNames } from '#services/pupil_record/names_check'
 import { isShown, momentOf } from '#services/pupil_record/publication'
-import { lastDayOf } from '#services/pupil_record/retention'
+import { endOfYear, lastDayOf } from '#services/pupil_record/retention'
 import type { Rights } from '#services/rights_service'
 import { rolesOf } from '#services/role_service'
 import Incident from '#models/incident'
@@ -59,8 +59,13 @@ const HAS_OUTCOME = ['apology', 'work', 'detention', 'community_service']
  */
 const SHOWN_TO_FAMILY = [
   ...['type', 'reason', 'task', 'startsOn', 'endsOn', 'startMinute', 'endMinute'],
-  ...['roomId', 'hours', 'suspendedUntil'],
+  ...['roomId', 'hours', 'suspendedUntil', 'decidedBy'],
 ]
+
+/**
+ * What can take the place of a lesson. The rest is changed without looking at the timetable.
+ */
+const MOVED = ['type', 'startsOn', 'startMinute', 'endMinute', 'roomId'] as const
 
 /**
  * Punishments and sanctions. A punishment is given by anybody at work, and its author corrects it
@@ -81,13 +86,14 @@ export default class Measures {
     await checkFree(shape, pupilId, null, this.trx)
     await this.checkSupervisor(shape)
     const givenOn = this.rights.day
+    const shownFrom = await momentOf(publication, this.trx)
     const row = await Measure.create(
       {
         ...{ ...shape, ...origin, pupilId, givenOn, state: 'given', version: 1 },
         ...{ decidedBy: null, heardOn: null },
         authorId: this.rights.personId,
-        shownFrom: await momentOf(publication, this.trx),
-        erasedOn: await lastDayOf(shape.type, givenOn, this.trx),
+        shownFrom,
+        erasedOn: lastDayOf(shape.type, givenOn, shownFrom),
       },
       { client: this.trx }
     )
@@ -102,6 +108,7 @@ export default class Measures {
       {
         ...{ ...shape, ...origin, pupilId, state: 'prepared', version: 1 },
         authorId: this.rights.personId,
+        erasedOn: endOfYear(this.rights.day),
       },
       { client: this.trx }
     )
@@ -119,13 +126,14 @@ export default class Measures {
     const { row, grants } = await this.find(id, 'sanction.pronounce', version)
     if (row.state !== 'prepared') throw new MeasureStateRefused()
     const givenOn = this.rights.day
+    const shownFrom = await momentOf(publication, this.trx)
     checkDecided({ ...(row.$attributes as MeasureShape), decidedBy }, givenOn)
     await row
       .merge({
         ...{ decidedBy, givenOn, state: 'given', version: version + 1 },
         pronouncedBy: this.rights.personId,
-        shownFrom: await momentOf(publication, this.trx),
-        erasedOn: await lastDayOf(row.type, givenOn, this.trx),
+        shownFrom,
+        erasedOn: lastDayOf(row.type, givenOn, shownFrom),
       })
       .save()
     await announceExclusion(row, this.rights.personId, this.trx)
@@ -151,11 +159,12 @@ export default class Measures {
     }
     if (isPunishment(row.type)) Object.assign(shape, { decidedBy: null, heardOn: null })
     await this.checkIncidentNames(row.pupilId, row.incidentId, shape)
-    await checkFree(shape, row.pupilId, id, this.trx)
+    if (MOVED.some((name) => shape[name] !== row[name]))
+      await checkFree(shape, row.pupilId, id, this.trx)
     if (shape.supervisorId !== row.supervisorId) await this.checkSupervisor(shape)
     row.merge(shape)
     const isNew = SHOWN_TO_FAMILY.some((name) => name in row.$dirty)
-    if (row.givenOn) row.erasedOn = await lastDayOf(row.type, row.givenOn, this.trx)
+    if (row.givenOn) row.erasedOn = lastDayOf(row.type, row.givenOn, row.shownFrom)
     await row.merge({ version: version + 1 }).save()
     if (isNew && isShown(row)) await this.askAgain(row)
     if (isDecided) await announceExclusion(row, this.rights.personId, this.trx)
@@ -171,7 +180,7 @@ export default class Measures {
     await forgetExclusion(row, this.trx)
     if (!isShown(row)) await row.delete()
     else {
-      const erasedOn = await lastDayOf('warning', row.givenOn!, this.trx)
+      const erasedOn = lastDayOf('warning', row.givenOn!, row.shownFrom)
       await row.merge({ state: 'cancelled', erasedOn, version: version + 1 }).save()
       await this.askAgain(row)
     }
@@ -188,20 +197,27 @@ export default class Measures {
     await refuseOwnFamily([row.pupilId], this.rights, this.trx)
     if (row.version !== version) throw new ChangedMeanwhile()
     const isOpen = ['given', 'done', 'missed'].includes(row.state) && HAS_OUTCOME.includes(row.type)
-    if (!isOpen) throw new MeasureStateRefused()
+    const isWaiting = row.suspendedUntil !== null && row.liftedOn === null
+    if (!isOpen || isWaiting) throw new MeasureStateRefused()
     await row.merge({ state: outcome, version: version + 1 }).save()
     return this.done(row, grants)
   }
 
   /**
-   * Shows it to the family sooner, or holds it back
+   * Shows it to the family sooner, or holds it back. What the management has decided, only the
+   * management shows.
    */
   async publish(id: string, version: number, publication: Publication) {
     const { row, grants } = await this.find(id, 'record.handle', version)
     if (row.state === 'prepared') throw new MeasureStateRefused()
+    if (!isPunishment(row.type)) {
+      const grant = await this.rights.explain('sanction.pronounce', row.pupilId, this.trx)
+      if (!grant) throw new MeasureNotFound()
+    }
     if (isShown(row)) throw new AlreadyShown()
     const shownFrom = await momentOf(publication, this.trx)
-    await row.merge({ shownFrom, version: version + 1 }).save()
+    const erasedOn = lastDayOf(row.type, row.givenOn!, shownFrom)
+    await row.merge({ shownFrom, erasedOn, version: version + 1 }).save()
     return this.done(row, grants)
   }
 
@@ -219,7 +235,11 @@ export default class Measures {
     const { row, grants } = await this.find(id, 'sanction.pronounce', version)
     const isWaiting = row.state === 'given' && row.suspendedUntil !== null && row.liftedOn === null
     if (!isWaiting || row.suspendedUntil! < this.rights.day) throw new MeasureStateRefused()
-    const shape = shapeOf({ ...(row.$attributes as MeasureDetails), startsOn, endsOn })
+    const shape = shapeOf({
+      ...(row.$attributes as MeasureDetails),
+      startsOn: startsOn ?? row.startsOn,
+      endsOn: endsOn ?? row.endsOn,
+    })
     checkDecided({ ...shape, suspendedUntil: null }, this.rights.day)
     await row
       .merge({
@@ -258,9 +278,18 @@ export default class Measures {
     const row = await this.lock(id)
     const grant = await this.rights.explain(action, row.pupilId, this.trx)
     if (!grant) throw new MeasureNotFound()
-    await refuseOwnFamily([row.pupilId], this.rights, this.trx)
+    await refuseOwnFamily(await this.concernedBy(row), this.rights, this.trx)
     if (row.version !== version) throw new ChangedMeanwhile()
     return { row, grants: [grant] }
+  }
+
+  /**
+   * The pupil, and the others of the incident: the victim can be the child of the reader
+   */
+  private async concernedBy({ pupilId, incidentId }: Measure) {
+    if (!incidentId) return [pupilId]
+    const people = await peopleOf(incidentId, this.trx)
+    return [pupilId, ...people.map((one) => one.pupilId)]
   }
 
   private async openToChange(id: string, version: number) {
@@ -317,10 +346,10 @@ export default class Measures {
     if (!incident) throw new IncidentNotFound()
     const people = await peopleOf(incidentId, this.trx)
     const ids = people.map((one) => one.pupilId)
-    const isKnown =
-      incident.authorId === this.rights.personId ||
-      (await explainIncident(ids, this.rights, this.trx)) !== null
+    const isAuthor = incident.authorId === this.rights.personId
+    const isKnown = isAuthor || (await explainIncident(ids, this.rights, this.trx)) !== null
     if (!isKnown || !ids.includes(pupilId)) throw new IncidentNotFound()
+    if (!isAuthor) await refuseOwnFamily(ids, this.rights, this.trx)
     await checkNames([{ ...shape, pupilId }], ids, this.trx)
     return { incidentId, occurrenceId: incident.occurrenceId }
   }
@@ -331,6 +360,7 @@ export default class Measures {
     shape: MeasureShape
   ) {
     if (!incidentId) return
+    await Incident.query({ client: this.trx }).where('id', incidentId).forUpdate()
     const people = await peopleOf(incidentId, this.trx)
     await checkNames(
       [{ ...shape, pupilId }],

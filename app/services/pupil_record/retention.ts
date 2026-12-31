@@ -1,7 +1,6 @@
-import { DateTime } from 'luxon'
-import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type { DateTime } from 'luxon'
 import type { MeasureType } from '#contracts/pupil_record'
-import SchoolYear from '#models/school_year'
+import env from '#start/env'
 
 /**
  * School years that a measure stays after the one when it was given, as the code of education says
@@ -15,30 +14,35 @@ const YEARS: Partial<Record<MeasureType, number>> = {
 }
 
 const INCIDENT_YEARS = 1
+const LAST_DAY = '08-31'
 
 /**
- * Last day of the school year of a day, some years later. Between two years, the summer belongs to
- * the one that is over.
+ * Last day of the school year of a day, some years later. It lasts until the end of August: what
+ * is given in the last days of lessons can still be read during the summer.
  */
-async function endOfYear(day: string, later: number, client: QueryClientContract) {
-  const year = await SchoolYear.query({ client })
-    .where('startsOn', '<=', day)
-    .orderBy('startsOn', 'desc')
-    .first()
-  const last = year && year.endsOn > day ? year.endsOn : day
-  return DateTime.fromISO(last, { zone: 'utc' }).plus({ years: later }).toISODate()!
+export function endOfYear(day: string, later = 0) {
+  const year = Number(day.slice(0, 4))
+  const isAfterSummer = day.slice(5) > LAST_DAY
+  return `${year + (isAfterSummer ? 1 : 0) + later}-${LAST_DAY}`
+}
+
+/**
+ * Nothing goes away before the family could read it
+ */
+const readingDay = (day: string, shownFrom: DateTime | null) => {
+  const shownOn = shownFrom?.setZone(env.get('TZ')).toISODate() ?? day
+  return shownOn > day ? shownOn : day
 }
 
 /**
  * The last day when a measure can be read. Null for an expulsion, which is never erased.
  */
-export async function lastDayOf(type: MeasureType, givenOn: string, client: QueryClientContract) {
+export function lastDayOf(type: MeasureType, day: string, shownFrom: DateTime | null) {
   if (type === 'expulsion') return null
-  return endOfYear(givenOn, YEARS[type] ?? 0, client)
+  return endOfYear(readingDay(day, shownFrom), YEARS[type] ?? 0)
 }
 
-export const lastDayOfEntry = (day: string, client: QueryClientContract) =>
-  endOfYear(day, 0, client)
+export const lastDayOfEntry = (day: string, shownFrom: DateTime | null) =>
+  endOfYear(readingDay(day, shownFrom))
 
-export const lastDayOfIncident = (day: string, client: QueryClientContract) =>
-  endOfYear(day, INCIDENT_YEARS, client)
+export const lastDayOfIncident = (day: string) => endOfYear(day, INCIDENT_YEARS)

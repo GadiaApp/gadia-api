@@ -88,6 +88,11 @@ test.group('Letters | about a measure', (group) => {
     const written = await Letter.all()
     assert.isNotEmpty(written)
     for (const letter of written) assert.equal(letter.measureId, measureId)
+    const print = () => schoolLife.send('GET', `${LETTERS}/${written[0].id}/file`)
+    const printed = await print()
+    assert.equal(printed.status(), 200)
+    await day.act('/cancellation', {}, day.manager)
+    assert.equal(codeFrom(await print()), 'E_MEASURE_STATE')
     const missing = { templateId: template.id }
     assert.equal(
       await codeOf(schoolLife, 'POST', `${LETTERS}/preview`, missing),

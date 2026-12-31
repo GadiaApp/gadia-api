@@ -1,7 +1,11 @@
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { IncidentPart, IncidentState } from '#contracts/pupil_record'
 import type { Grant } from '#contracts/rights'
-import { IncidentKindRefused, IncidentNotFound } from '#exceptions/record_exceptions'
+import {
+  IncidentKindRefused,
+  IncidentNotFound,
+  PersonHasMeasure,
+} from '#exceptions/record_exceptions'
 import { ChangedMeanwhile } from '#exceptions/structure_exceptions'
 import { InvalidLinkDates } from '#exceptions/people_exceptions'
 import Incident from '#models/incident'
@@ -37,12 +41,21 @@ export interface IncidentHandling {
   answer?: string | null
 }
 
+/**
+ * "isReported" tells those whom the author has named: they do not read who was added later
+ */
+export interface KnownPerson extends PersonInvolved {
+  isReported: boolean
+}
+
 export async function peopleOf(incidentId: string, client: QueryClientContract) {
   const rows = await client
     .from('incident_people')
     .where('incident_id', incidentId)
-    .select('pupil_id', 'part')
-  return rows.map((row): PersonInvolved => ({ pupilId: row.pupil_id, part: row.part }))
+    .select('pupil_id', 'part', 'is_reported')
+  return rows.map((row): KnownPerson => ({
+    ...{ pupilId: row.pupil_id, part: row.part, isReported: row.is_reported },
+  }))
 }
 
 /**
@@ -89,12 +102,15 @@ export default class Incidents {
         occurrenceId: await this.knownLesson(said.occurrenceId),
         authorId: this.rights.personId,
         state: 'open',
-        erasedOn: await lastDayOfIncident(said.happenedOn, this.trx),
+        erasedOn: lastDayOfIncident(said.happenedOn),
         version: 1,
       },
       { client: this.trx }
     )
-    await this.write(row, people)
+    await this.write(
+      row,
+      people.map((one) => ({ ...one, isReported: true }))
+    )
     return { id: row.id, grants }
   }
 
@@ -120,23 +136,32 @@ export default class Incidents {
   /**
    * Somebody who is added was maybe already named to a family
    */
-  private async replacePeople(row: Incident, known: PersonInvolved[], people: PersonInvolved[]) {
+  private async replacePeople(row: Incident, known: KnownPerson[], people: PersonInvolved[]) {
     const before = new Set(known.map(({ pupilId }) => pupilId))
     const added = people.map(({ pupilId }) => pupilId).filter((id) => !before.has(id))
     if (added.length > 0) await openPupils('record.write', added, this.rights, this.trx)
     const measures = await Measure.query({ client: this.trx }).where('incidentId', row.id)
+    const stay = new Set(people.map(({ pupilId }) => pupilId))
+    if (measures.some(({ pupilId }) => !stay.has(pupilId))) throw new PersonHasMeasure()
     await checkNames(
       measures,
       people.map(({ pupilId }) => pupilId),
       this.trx
     )
     await this.trx.from('incident_people').where('incident_id', row.id).delete()
-    await this.write(row, people)
+    const reported = new Set(known.filter((one) => one.isReported).map(({ pupilId }) => pupilId))
+    await this.write(
+      row,
+      people.map((one) => ({ ...one, isReported: reported.has(one.pupilId) }))
+    )
   }
 
-  private async write({ id }: Incident, people: PersonInvolved[]) {
+  private async write({ id }: Incident, people: KnownPerson[]) {
     if (people.length === 0) return
-    const rows = people.map(({ pupilId, part }) => ({ incident_id: id, pupil_id: pupilId, part }))
+    const once = new Map(people.map((one) => [one.pupilId, one]))
+    const rows = [...once.values()].map(({ pupilId, part, isReported }) => ({
+      ...{ incident_id: id, pupil_id: pupilId, part, is_reported: isReported },
+    }))
     await this.trx.table('incident_people').multiInsert(rows)
   }
 

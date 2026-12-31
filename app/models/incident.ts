@@ -22,7 +22,7 @@ export default class Incident extends IncidentSchema {
   @manyToMany(() => Person, {
     pivotTable: 'incident_people',
     pivotRelatedForeignKey: 'pupil_id',
-    pivotColumns: ['part'],
+    pivotColumns: ['part', 'is_reported'],
   })
   declare people: ManyToMany<typeof Person>
 
