@@ -61,6 +61,7 @@ export const newTimetableValidator = vine.create({
   startsOn: day().optional(),
   endsOn: day().optional(),
   fromId: id().optional(),
+  keepsPlaces: flag().optional(),
 })
 
 export const timetableChangeValidator = vine.create({

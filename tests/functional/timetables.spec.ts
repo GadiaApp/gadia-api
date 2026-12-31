@@ -10,6 +10,7 @@ import Site from '#models/site'
 import Teaching from '#models/teaching'
 import Timetable from '#models/timetable'
 import { createTeaching, findCourse } from '#tests/helpers/courses'
+import { createRoom } from '#tests/helpers/days'
 import { signInStaff } from '#tests/helpers/family'
 import { lendRights } from '#tests/helpers/loans'
 import { listAccesses } from '#tests/helpers/logs'
@@ -78,6 +79,42 @@ test.group('Timetables', (group) => {
     const next = await createNextYear()
     const other = `/api/years/${next.id}/timetables`
     assert.equal(await codeOf(browser, 'POST', other, body), 'E_REFERENCE_NOT_FOUND')
+  })
+
+  test('are copied without their places when only the lessons are wanted', async ({
+    client,
+    assert,
+  }) => {
+    const { browser, year, id, split, read, list } = await createDraft(client)
+    await split([{ ...HOUR, count: 2 }])
+    const [lesson, other] = await list()
+    const room = await createRoom('B204')
+    const values = { version: 1, slotCount: 2, roomIds: [room.id] }
+    await dataOf(browser, 'PATCH', `/api/lessons/${lesson.id}`, values)
+    await placeLesson(lesson.id, 480, 590)
+    await dataOf(browser, 'POST', `/api/timetables/${id}/links`, {
+      kind: 'same_day',
+      isRequired: true,
+      lessonIds: [lesson.id, other.id],
+    })
+    const before = await read()
+
+    const body = { name: 'Copie', fromId: id, keepsPlaces: false }
+    const { id: copyId } = await dataOf(browser, 'POST', `${year}/timetables`, body)
+    const copy = await read(copyId)
+    assert.lengthOf(copy.lessons, 2)
+    for (const one of copy.lessons) {
+      assert.containsSubset(one, {
+        ...{ weekday: null, startMinute: null, endMinute: null, isLocked: false },
+        ...{ roomIds: [], version: 1 },
+      })
+    }
+    assert.sameMembers(
+      copy.lessons.map(({ slotCount }: any) => slotCount),
+      before.lessons.map(({ slotCount }: any) => slotCount)
+    )
+    assert.lengthOf(copy.links, 1)
+    assert.deepEqual(await read(), before)
   })
 
   test('only change while they are drafts', async ({ client, assert }) => {

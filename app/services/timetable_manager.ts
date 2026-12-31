@@ -15,7 +15,7 @@ import { bulkInsert } from '#services/bulk_insert'
 import { today } from '#services/calendar'
 import DayGrid from '#services/day_grid'
 import { insertLink } from '#services/lesson_link_writer'
-import { unplace } from '#services/lesson_place'
+import { NO_PLACE, unplace } from '#services/lesson_place'
 import { checkInside, lockOpenYear } from '#services/school_calendar'
 import { lockRow } from '#services/structure_change'
 
@@ -28,13 +28,19 @@ interface TimetableInput {
    * Timetable of the same year whose lessons are copied
    */
   fromId?: string
+
+  /**
+   * Whether the copies stay where they were on the grid, in their rooms. They do when it is not
+   * said.
+   */
+  keepsPlaces?: boolean
 }
 
-const LINKS = {
+const PEOPLE_LINKS = {
   lesson_teachers: ['teacher_id'],
   lesson_groups: ['group_id', 'school_year_id'],
-  lesson_rooms: ['room_id'],
 }
+const LINKS = { ...PEOPLE_LINKS, lesson_rooms: ['room_id'] }
 
 /**
  * Locks a draft, after its year: the changes of a year follow each other.
@@ -65,7 +71,10 @@ export default class TimetableManager {
   /**
    * Also tells which lesson each copy comes from.
    */
-  async make(yearId: string, { name, startsOn, endsOn, fromId }: TimetableInput) {
+  async make(
+    yearId: string,
+    { name, startsOn, endsOn, fromId, keepsPlaces = true }: TimetableInput
+  ) {
     const { trx: client } = this
     const year = await lockOpenYear(yearId, client)
     const from = fromId
@@ -79,7 +88,9 @@ export default class TimetableManager {
     checkInside(dates, year)
     const values = { schoolYearId: yearId, name, state: 'draft' as const, ...dates }
     const timetable = await Timetable.create(values, { client })
-    const copies = from ? await this.copyLessons(from.id, timetable.id) : new Map<string, string>()
+    const copies = from
+      ? await this.copyLessons(from.id, timetable.id, keepsPlaces)
+      : new Map<string, string>()
     return { timetable, copies }
   }
 
@@ -102,17 +113,22 @@ export default class TimetableManager {
     await timetable.delete()
   }
 
-  private async copyLessons(fromId: string, timetableId: string) {
+  /**
+   * Without the places, what was accepted about them no longer means anything. The type of room
+   * that a lesson needs stays, and so do the links between the lessons.
+   */
+  private async copyLessons(fromId: string, timetableId: string, keepsPlaces: boolean) {
     const { trx: client } = this
     const lessons = await Lesson.query({ client }).where('timetableId', fromId).orderBy('id')
     const copies = new Map(lessons.map(({ id }) => [id, randomUUID()]))
     const rows = lessons.map((lesson) => {
       const { createdAt, updatedAt, ...values } = lesson.$attributes
-      return { ...values, id: copies.get(lesson.id)!, timetableId, version: 1 }
+      const place = keepsPlaces ? {} : NO_PLACE
+      return { ...values, ...place, id: copies.get(lesson.id)!, timetableId, version: 1 }
     })
     await bulkInsert(Lesson, rows, client)
     const pairs = [...copies].map(([former, copy]) => ({ former, copy }))
-    for (const [table, columns] of Object.entries(LINKS)) {
+    for (const [table, columns] of Object.entries(keepsPlaces ? LINKS : PEOPLE_LINKS)) {
       const names = columns.join(', ')
       await client.rawQuery(
         `insert into ${table} (lesson_id, ${names})
@@ -123,6 +139,7 @@ export default class TimetableManager {
       )
     }
     await this.copyLessonLinks(fromId, timetableId, copies)
+    if (!keepsPlaces) return copies
     await this.copyAgreements(fromId, timetableId, copies)
     await this.unplaceOffGrid(lessons, copies)
     return copies
