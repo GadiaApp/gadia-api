@@ -168,7 +168,7 @@ test.group('Spaces of a session', (group) => {
     const { martin, provider, outside } = await splitSpaces(client)
     await StaffRole.create({ personId: martin.id, role: 'management', startsOn: START })
     const session = await describe(outside)
-    assert.deepEqual(session, { step: 'setup', firstName: 'Claire' })
+    assert.deepEqual(session, { step: 'setup', firstName: 'Claire', openedAt: session.openedAt })
     const rights = await load(martin.id, { kind: 'provider', providerId: provider.id })
     assert.deepEqual(rights.roles, ['teacher'])
     assert.include(rights.strictestRoles, 'management')
@@ -180,9 +180,11 @@ test.group('Spaces of a session', (group) => {
     await openSpace('management', false)
     assert.equal(await stepOf(browser), 'closed')
     const waiting = await signInAs(client, person.id)
-    assert.deepEqual(await describe(waiting), { step: 'code' })
+    const pending = await describe(waiting)
+    assert.deepEqual(pending, { step: 'code', openedAt: pending.openedAt })
     await waiting.send('POST', '/api/auth/mfa/code', { code: '000000' })
-    assert.deepEqual(await describe(waiting), { step: 'code' })
+    const pendingAgain = await describe(waiting)
+    assert.deepEqual(pendingAgain, { step: 'code', openedAt: pendingAgain.openedAt })
   })
 
   test('are not called closed for somebody without any role', async ({ client, assert }) => {

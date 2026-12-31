@@ -85,10 +85,10 @@ test.group('Second step of the sign-in', (group) => {
     const account = await createActive()
     const { code } = await protect(account)
     const { browser, enter, data } = await start(client)
-    assert.deepEqual(data, { step: 'code' })
+    assert.deepEqual(data, { step: 'code', openedAt: data.openedAt })
     assert.match(browser.setCookies.join(), /Max-Age=600;/)
     const session = await browser.send('GET', '/api/auth/session')
-    assert.deepEqual(session.body().data, { step: 'code' })
+    assert.deepEqual(session.body().data, { step: 'code', openedAt: session.body().data.openedAt })
     assert.deepEqual([...browser.cookies.keys()], ['gadia_session'])
     assert.notInclude(await listKinds(), 'signed_in')
     const former = browser.cookies.get('gadia_session')!
@@ -105,7 +105,11 @@ test.group('Second step of the sign-in', (group) => {
       asksDevice: false,
       isShared: false,
     }
-    assert.deepEqual(done.body().data, { step: 'done', ...expected })
+    assert.deepEqual(done.body().data, {
+      step: 'done',
+      openedAt: done.body().data.openedAt,
+      ...expected,
+    })
     assert.sameMembers([...browser.cookies.keys()], ['gadia_session', 'gadia_device'])
     assert.notEqual(browser.cookies.get('gadia_session'), former)
     assert.isNull(await new SessionService().find(former))
@@ -119,10 +123,14 @@ test.group('Second step of the sign-in', (group) => {
     const account = await createActive()
     await giveRole(account, 'admin')
     const setup = await start(client)
-    assert.deepEqual(setup.data, { step: 'setup', firstName: 'Paul' })
+    assert.deepEqual(setup.data, {
+      step: 'setup',
+      firstName: 'Paul',
+      openedAt: setup.data.openedAt,
+    })
     await protect(account)
     const pending = await start(client)
-    assert.deepEqual(pending.data, { step: 'code' })
+    assert.deepEqual(pending.data, { step: 'code', openedAt: pending.data.openedAt })
 
     const open: string[] = []
     for (const { method, pattern } of listClosedRoutes()) {
@@ -207,7 +215,10 @@ test.group('Second step of the sign-in', (group) => {
     const [{ code }] = await new ActivationService().issue([account.id])
     const browser = new TestBrowser(client)
     const activated = await browser.send('POST', '/api/auth/activation', { ...LOGIN, code })
-    assert.deepEqual(activated.body().data, { step: 'code' })
+    assert.deepEqual(activated.body().data, {
+      step: 'code',
+      openedAt: activated.body().data.openedAt,
+    })
     const entered = await browser.send('POST', '/api/auth/mfa/code', { code: oneTime() })
     assert.equal(entered.body().data.step, 'done')
   })
@@ -223,7 +234,11 @@ test.group('Second step of the sign-in', (group) => {
     const devices = await browser.send('GET', '/api/account/sessions')
     devices.assertStatus(403)
     const session = await browser.send('GET', '/api/auth/session')
-    assert.deepEqual(session.body().data, { step: 'setup', firstName: 'Paul' })
+    assert.deepEqual(session.body().data, {
+      step: 'setup',
+      firstName: 'Paul',
+      openedAt: session.body().data.openedAt,
+    })
     await protect(account)
     const after = await browser.send('GET', '/api/account/sessions')
     after.assertStatus(200)

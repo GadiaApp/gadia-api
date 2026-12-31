@@ -10,7 +10,11 @@ import ExternalIdentity from '#models/external_identity'
 import { readAuthor } from '#services/managed_change'
 import { refuseOldProof } from '#services/recent_proof'
 import { describeSession } from '#services/signed_in_account'
-import AccountLinks, { listLinks, unlink } from '#services/sign_in_methods/account_links'
+import AccountLinks, {
+  listLinks,
+  listProvidersFor,
+  unlink,
+} from '#services/sign_in_methods/account_links'
 import { openProvider, signInPageUrl } from '#services/sign_in_methods/identity_providers'
 import { canHavePassword } from '#services/sign_in_methods/password_rule'
 import { forgetPending, readPending } from '#services/sign_in_methods/pending_link'
@@ -54,14 +58,14 @@ export default class AccountLinksController {
     if (opened !== 'kept') return completeSignIn(ctx, opened)
     forgetPending(ctx)
     const { account, rights, step, session } = current!
-    const state = { asksDevice: false, isShared: session.isShared }
-    return describeSession(account, rights, step, state)
+    return describeSession(account, rights, step, session, false)
   }
 
   async index({ signedIn }: HttpContext) {
     const { account, rights } = signedIn
     return {
       links: await listLinks(account, rights.day),
+      providers: await listProvidersFor(account.personId, rights.day),
       hasPassword: account.passwordHash !== null,
       canHavePassword: await canHavePassword(account.personId, rights.day),
     }

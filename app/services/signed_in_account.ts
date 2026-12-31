@@ -4,6 +4,7 @@ import type { Role } from '#contracts/session'
 import type { Elsewhere } from '#contracts/sign_in'
 import type Account from '#models/account'
 import Person from '#models/person'
+import type Session from '#models/session'
 import type { Rights } from '#services/rights_service'
 import { describeElsewhere } from '#services/sign_in_methods/space_methods'
 
@@ -13,7 +14,12 @@ import { describeElsewhere } from '#services/sign_in_methods/space_methods'
  * lent by a colleague included; each route still decides. "elsewhere" lists the
  * spaces of the person that this way in does not open.
  */
-export type DescribedSession =
+export type DescribedSession = {
+  /**
+   * Tells one session from another in the same browser: it can come from a provider, without any page
+   */
+  openedAt: string
+} & (
   | { step: 'code' }
   | { step: 'closed'; elsewhere: Elsewhere[] }
   | { step: 'setup'; firstName: string }
@@ -37,27 +43,25 @@ export type DescribedSession =
        */
       isShared: boolean
     }
-
-interface DeviceState {
-  asksDevice: boolean
-  isShared: boolean
-}
+)
 
 export async function describeSession(
   { personId, login }: Account,
   rights: Rights,
   step: SignInStep,
-  { asksDevice, isShared }: DeviceState
+  { isShared, createdAt }: Session,
+  asksDevice: boolean
 ): Promise<DescribedSession> {
-  if (step === 'code') return { step }
+  const openedAt = createdAt.toUTC().toISO()!
+  if (step === 'code') return { step, openedAt }
   const elsewhere = await describeElsewhere(rights.closedRoles)
-  if (step === 'closed') return { step, elsewhere }
+  if (step === 'closed') return { step, openedAt, elsewhere }
   const { firstName, lastName, usageName } = await Person.findOrFail(personId)
-  if (step === 'setup') return { step, firstName }
+  if (step === 'setup') return { step, openedAt, firstName }
   const { roles, actions } = rights
   const canLend = roles.some(isWorkRole)
   return {
-    ...{ step, login, firstName, lastName: usageName || lastName },
+    ...{ step, openedAt, login, firstName, lastName: usageName || lastName },
     ...{ roles, actions, canLend, elsewhere, asksDevice, isShared },
   }
 }

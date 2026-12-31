@@ -92,6 +92,26 @@ test.group('Personal devices', (group) => {
     assert.isTrue(opened.isShared, 'with a password')
   })
 
+  test('let a page close a forgotten session without touching the next one', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, come } = await setup(client, cleanup)
+    await come('paul')
+    const { openedAt } = await dataOf(browser, 'GET', '/api/auth/session')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await come('lea')
+    const kept = await dataOf(browser, 'POST', '/api/auth/logout', { openedAt })
+    assert.isNull(kept.provider)
+    const session = await dataOf(browser, 'GET', '/api/auth/session')
+    assert.notEqual(session.openedAt, openedAt)
+    const now = { openedAt: session.openedAt }
+    const closed = await dataOf(browser, 'POST', '/api/auth/logout', now)
+    assert.equal(closed.provider.name, 'Mon ENT')
+    assert.equal(await codeOf(browser, 'GET', '/api/auth/session'), 'E_SIGNED_OUT')
+  })
+
   test('are asked about once, for each person', async ({ client, assert, cleanup }) => {
     const { come, answer } = await setup(client, cleanup)
     await come('paul')

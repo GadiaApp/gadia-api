@@ -18,7 +18,7 @@ export default class SecondStepController {
     const browser = readBrowser(ctx, session.isShared)
     if (step !== 'code') {
       const asksDevice = await isDeviceUnknown(session, browser.device)
-      return describeSession(account, rights, step, { asksDevice, isShared: session.isShared })
+      return describeSession(account, rights, step, session, asksDevice)
     }
 
     const source = { address: ctx.request.ip(), login: account.login, device: browser.device }

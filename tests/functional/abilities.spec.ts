@@ -125,7 +125,8 @@ test.group('Abilities | session', (group) => {
     const { martin } = await createFamilies()
     const browser = await signInAs(client, martin.id)
     await StaffRole.create({ personId: martin.id, role: 'admin', startsOn: DAY })
-    assert.deepEqual(await readSession(browser), { step: 'setup', firstName: 'Claire' })
+    const setup = await readSession(browser)
+    assert.deepEqual(setup, { step: 'setup', firstName: 'Claire', openedAt: setup.openedAt })
   })
 })
 

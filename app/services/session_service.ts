@@ -137,9 +137,13 @@ export default class SessionService {
   /**
    * Closes the session at the request of the person who uses it. Closing one
    * that is already gone does nothing. Returns the provider that opened it: the person may
-   * still be signed in there.
+   * still be signed in there. Another session than the one opened at "openedAt" stays: "other".
    */
-  async signOut(token: string, source: Source): Promise<string | null> {
+  async signOut(
+    token: string,
+    source: Source,
+    openedAt?: string
+  ): Promise<{ providerId: string | null } | 'other' | null> {
     return db.transaction(async (trx) => {
       const session = await Session.query({ client: trx })
         .where('tokenHash', hashToken(token))
@@ -148,12 +152,15 @@ export default class SessionService {
         .forUpdate()
         .first()
       if (!session) return null
+      const isOther =
+        openedAt && DateTime.fromISO(openedAt).toMillis() !== session.createdAt.toMillis()
+      if (isOther) return 'other'
 
       await session.delete()
       const { personId } = session.account
       const entry = { personId, actorId: personId, source }
       await new SecurityLog().record({ kind: 'signed_out', ...entry }, trx)
-      return session.externalIdentityId ? session.externalIdentity.providerId : null
+      return { providerId: session.externalIdentity?.providerId ?? null }
     })
   }
 

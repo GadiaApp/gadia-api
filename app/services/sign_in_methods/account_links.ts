@@ -44,7 +44,7 @@ import SessionService from '#services/session_service'
 import type { PendingLink } from '#services/sign_in_methods/pending_link'
 import { isEnough } from '#services/sign_in_methods/outside_sign_in'
 import { isPersonalDevice } from '#services/personal_devices'
-import { openRoles } from '#services/sign_in_methods/space_methods'
+import { openRoles, readSpaces, waysInto } from '#services/sign_in_methods/space_methods'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
 /**
@@ -280,6 +280,15 @@ export async function listLinks(
     })
   }
   return shown
+}
+
+/**
+ * Lists the providers that open a space of this person: linking another one would give nothing.
+ */
+export async function listProvidersFor(personId: string, day: string) {
+  const held = await rolesOf(personId, day)
+  const roles = held.map(({ role }) => role)
+  return waysInto(roles, await readSpaces()).providers
 }
 
 /**
