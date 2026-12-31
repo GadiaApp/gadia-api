@@ -2,7 +2,7 @@ import { once } from 'node:events'
 import { promisify } from 'node:util'
 import { parse } from 'csv-parse'
 import { DateTime } from 'luxon'
-import { type Entry, fromBuffer, type Options, type ZipFile } from 'yauzl'
+import { type Entry, open as openZip, type Options, type ZipFile } from 'yauzl'
 
 /**
  * Reader of GTFS, the format of the timetables of the transit networks: an archive of CSV files.
@@ -58,7 +58,7 @@ export interface Timetable {
 
 type Row = Record<string, string | undefined>
 
-const MOST_BYTES = 1024 ** 3
+const MOST_BYTES = 2 * 1024 ** 3
 const MOST_FILES = 60
 const MOST_DEPARTURES = 200_000
 const LONGEST_LINE = 100_000
@@ -71,7 +71,7 @@ const ADDED = '1'
 const REMOVED = '2'
 const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
-const openArchive = promisify<Buffer, Options, ZipFile>(fromBuffer)
+const openArchive = promisify<string, Options, ZipFile>(openZip)
 
 /**
  * Files of an archive, by name. Some networks put them in a folder.
@@ -97,9 +97,18 @@ class Archive {
     private readonly entries: Map<string, Entry>
   ) {}
 
-  static async open(content: Buffer) {
-    const archive = await openArchive(content, { lazyEntries: true, autoClose: false })
-    return new Archive(archive, await listEntries(archive))
+  static async open(path: string) {
+    const archive = await openArchive(path, { lazyEntries: true, autoClose: false })
+    try {
+      return new Archive(archive, await listEntries(archive))
+    } catch (error) {
+      archive.close()
+      throw error
+    }
+  }
+
+  close() {
+    this.archive.close()
   }
 
   has(name: string) {
@@ -146,14 +155,18 @@ class Archive {
 }
 
 async function reading<Result>(
-  content: Buffer,
+  path: string,
   read: (archive: Archive) => Promise<Result>
 ): Promise<Result> {
+  let archive: Archive | null = null
   try {
-    return await read(await Archive.open(content))
+    archive = await Archive.open(path)
+    return await read(archive)
   } catch (error) {
     if (error instanceof TimetableUnreadable) throw error
     throw new TimetableUnreadable('This is not a timetable', { cause: error })
+  } finally {
+    archive?.close()
   }
 }
 
@@ -187,8 +200,8 @@ async function readStops(archive: Archive): Promise<Stops> {
 /**
  * Reads where people can get in
  */
-export function readStations(content: Buffer): Promise<Station[]> {
-  return reading(content, async (archive) => {
+export function readStations(path: string): Promise<Station[]> {
+  return reading(path, async (archive) => {
     const { stations } = await readStops(archive)
     return stations
   })
@@ -397,11 +410,11 @@ async function readRepeatedStarts(archive: Archive) {
  * trip is not a departure.
  */
 export function readDepartures(
-  content: Buffer,
+  path: string,
   stationIds: string[],
   period: { from: string; to: string }
 ): Promise<Timetable> {
-  return reading(content, async (archive) => {
+  return reading(path, async (archive) => {
     const zone = await readZone(archive)
     const stops = await readStops(archive)
     const lines = await readLines(archive)

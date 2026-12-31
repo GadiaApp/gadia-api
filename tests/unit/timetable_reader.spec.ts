@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { crc32, deflateRawSync } from 'node:zlib'
 import { test } from '@japa/runner'
 import {
@@ -9,7 +12,7 @@ import {
 /**
  * Writes an archive, as a network publishes it
  */
-function zip(files: Record<string, string>): Buffer {
+function pack(files: Record<string, string>): Buffer {
   const parts: Buffer[] = []
   const index: Buffer[] = []
   let offset = 0
@@ -66,6 +69,17 @@ WEEK,1,1,1,1,1,0,0,20270104,20270115`,
 WEEK,20270106,2
 SPECIAL,20270109,1`,
 }
+
+const folder = mkdtempSync(join(tmpdir(), 'gadia-'))
+process.on('exit', () => rmSync(folder, { recursive: true }))
+let count = 0
+
+function save(content: Buffer) {
+  const path = join(folder, `${count++}.zip`)
+  writeFileSync(path, content)
+  return path
+}
+const zip = (files: Record<string, string>) => save(pack(files))
 
 const PERIOD = { from: '2027-01-04', to: '2027-01-10' }
 const failure = (promise: Promise<unknown>) => promise.catch((error) => error)
@@ -174,7 +188,7 @@ T1,00:09:00,Q2,3`
 
   test('refuse a file that is {name}')
     .with([
-      { name: 'not an archive', content: Buffer.from('<html>') },
+      { name: 'not an archive', content: save(Buffer.from('<html>')) },
       { name: 'without its stops', content: zip({ 'routes.txt': 'route_id\nR1' }) },
       {
         name: 'without the hours',
@@ -187,7 +201,7 @@ T1,00:09:00,Q2,3`
           'frequencies.txt': 'trip_id,start_time,end_time,headway_secs\nT1,07:00:00,09:00:00,0',
         }),
       },
-      { name: 'cut', content: zip(NETWORK).subarray(0, 300) },
+      { name: 'cut', content: save(pack(NETWORK).subarray(0, 300)) },
     ])
     .run(async ({ assert }, { content }) => {
       const error = await failure(readDepartures(content, ['S1'], PERIOD))
