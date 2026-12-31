@@ -14018,9 +14018,6 @@
                                               "station": {
                                                 "type": "string"
                                               },
-                                              "line": {
-                                                "type": "string"
-                                              },
                                               "destination": {
                                                 "type": "string"
                                               },
@@ -14033,15 +14030,33 @@
                                               "notice": {
                                                 "type": "string",
                                                 "nullable": true
+                                              },
+                                              "line": {
+                                                "type": "string"
+                                              },
+                                              "mode": {
+                                                "type": "string",
+                                                "enum": ["metro", "other", "tram"]
+                                              },
+                                              "color": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "textColor": {
+                                                "type": "string",
+                                                "nullable": true
                                               }
                                             },
                                             "required": [
                                               "station",
-                                              "line",
                                               "destination",
                                               "at",
                                               "isLive",
-                                              "notice"
+                                              "notice",
+                                              "line",
+                                              "mode",
+                                              "color",
+                                              "textColor"
                                             ]
                                           }
                                         },
@@ -16248,9 +16263,6 @@
                                               "station": {
                                                 "type": "string"
                                               },
-                                              "line": {
-                                                "type": "string"
-                                              },
                                               "destination": {
                                                 "type": "string"
                                               },
@@ -16263,15 +16275,33 @@
                                               "notice": {
                                                 "type": "string",
                                                 "nullable": true
+                                              },
+                                              "line": {
+                                                "type": "string"
+                                              },
+                                              "mode": {
+                                                "type": "string",
+                                                "enum": ["metro", "other", "tram"]
+                                              },
+                                              "color": {
+                                                "type": "string",
+                                                "nullable": true
+                                              },
+                                              "textColor": {
+                                                "type": "string",
+                                                "nullable": true
                                               }
                                             },
                                             "required": [
                                               "station",
-                                              "line",
                                               "destination",
                                               "at",
                                               "isLive",
-                                              "notice"
+                                              "notice",
+                                              "line",
+                                              "mode",
+                                              "color",
+                                              "textColor"
                                             ]
                                           }
                                         },

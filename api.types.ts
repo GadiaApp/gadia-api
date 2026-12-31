@@ -2680,11 +2680,14 @@ export interface Api {
               sources: Array<string>
               departures: Array<{
                 station: string
-                line: string
                 destination: string
                 at: string
                 isLive: boolean
                 notice: string | null
+                line: string
+                mode: 'metro' | 'other' | 'tram'
+                color: string | null
+                textColor: string | null
               }>
               kind: 'departures'
             }
@@ -3179,11 +3182,14 @@ export interface Api {
               sources: Array<string>
               departures: Array<{
                 station: string
-                line: string
                 destination: string
                 at: string
                 isLive: boolean
                 notice: string | null
+                line: string
+                mode: 'metro' | 'other' | 'tram'
+                color: string | null
+                textColor: string | null
               }>
               kind: 'departures'
             }

@@ -81,6 +81,9 @@ async function saveDepartures(
       sequence: one.sequence,
       seconds: one.seconds,
       line: one.line,
+      mode: one.mode,
+      color: one.color,
+      textColor: one.textColor,
       destination: one.destination,
     })),
     trx

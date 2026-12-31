@@ -10,6 +10,7 @@ import {
   type NextDeparture,
   type PlannedDeparture,
 } from '#services/transit/next_departures'
+import type { LineMode, LineSign } from '#services/transit/timetable_reader'
 
 const AHEAD_SECONDS = 3 * 3600
 
@@ -28,9 +29,8 @@ const MOST_SHOWN = 12
 /**
  * A departure as a display shows it
  */
-export interface ShownDeparture {
+export interface ShownDeparture extends LineSign {
   station: string
-  line: string
   destination: string
   at: string
   isLive: boolean
@@ -54,6 +54,9 @@ interface Row {
   sequence: number
   seconds: number
   line: string
+  mode: LineMode
+  color: string | null
+  text_color: string | null
   destination: string
   day: string
 }
@@ -139,7 +142,11 @@ export async function readBoard(stationIds: string[], now: DateTime): Promise<St
     const planned = rows.map((row): PlannedDeparture => ({
       ...{ stopId: row.stop_code, tripId: row.trip_code, routeId: row.route_code },
       ...{ sequence: row.sequence, seconds: row.seconds, day: row.day },
-      ...{ line: row.line, destination: row.destination },
+      line: row.line,
+      mode: row.mode,
+      color: row.color,
+      textColor: row.text_color,
+      destination: row.destination,
     }))
     const { trips, alerts } = readLive(network)
     const active = alerts.filter((one) => isNow(one, now))
@@ -147,6 +154,9 @@ export async function readBoard(stationIds: string[], now: DateTime): Promise<St
       departures.push({
         station: stationOf.get(next.stopId)!,
         line: next.line,
+        mode: next.mode,
+        color: next.color,
+        textColor: next.textColor,
         destination: next.destination,
         at: next.at.toUTC().startOf('minute').toISO()!,
         isLive: next.isLive,

@@ -8,6 +8,7 @@ const at = (text: string) => DateTime.fromISO(text, { zone: ZONE })
 const HOUR = 3600
 
 const planned = (values: Partial<PlannedDeparture> = {}): PlannedDeparture => ({
+  ...{ mode: 'other', color: null, textColor: null },
   ...{ stopId: 'Q1', tripId: 'T1', routeId: 'R1', sequence: 3, line: '9', destination: 'Gare' },
   ...{ day: '2027-01-05', seconds: 8 * HOUR },
   ...values,

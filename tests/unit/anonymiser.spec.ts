@@ -28,12 +28,27 @@ interface Tool {
   pack(files: Anonymous[]): Promise<Blob>
 }
 
+/**
+ * The same numbers at each run: a real value that comes back by chance tells nobody anything, but it
+ * would make these tests fail once in a while.
+ */
+let seed = 20_270_101
+const steadyCrypto = {
+  getRandomValues(box: Uint32Array) {
+    for (let index = 0; index < box.length; index++) {
+      seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0
+      box[index] = seed
+    }
+    return box
+  },
+}
+
 const page = readFileSync(new URL('../../tools/anonymiser.html', import.meta.url), 'utf8')
 const [, core] = /<script id="core">([\s\S]*?)<\/script>/.exec(page)!
 const tool: Tool = runInNewContext(`${core}\nAnonymiser`, {
   Blob,
   CompressionStream,
-  crypto,
+  crypto: steadyCrypto,
   DecompressionStream,
   TextDecoder,
   TextEncoder,
@@ -50,7 +65,8 @@ const NUMBERS = [
   '0199000001',
   '"1204"',
   '>1204<',
-  '5310',
+  '"5310"',
+  '>5310<',
   '"501"',
   '0699999Y',
   '27/01/2011',

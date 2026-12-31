@@ -17,9 +17,9 @@ Q1,Lycée quai A,44.8,-0.5,0,S1
 Q2,Lycée quai B,44.8,-0.5,,S1
 ALONE,Mairie,44.9,-0.6,,
 E1,Une porte,44.8,-0.5,2,S1`,
-  'routes.txt': `route_id,route_short_name,route_long_name
-R1,A,Ligne A
-R2,,Navette`,
+  'routes.txt': `route_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+R1,A,Ligne A,0,E50040,FFFFFF
+R2,,Navette,3,,`,
   'trips.txt': `route_id,service_id,trip_id,trip_headsign
 R1,WEEK,T1,Gare
 R2,SPECIAL,T2,`,
@@ -91,10 +91,12 @@ test.group('Departures of a network', () => {
       {
         ...{ stationId: 'S1', stopId: 'Q1', tripId: 'T1', routeId: 'R1', serviceId: 'WEEK' },
         ...{ sequence: 1, seconds: 28_800, line: 'A', destination: 'Gare' },
+        ...{ mode: 'tram', color: '#e50040', textColor: '#ffffff' },
       },
       {
         ...{ stationId: 'S1', stopId: 'Q2', tripId: 'T2', routeId: 'R2', serviceId: 'SPECIAL' },
         ...{ sequence: 7, seconds: 90_330, line: 'Navette', destination: 'Mairie' },
+        ...{ mode: 'other', color: null, textColor: null },
       },
     ])
   })
@@ -109,6 +111,20 @@ test.group('Departures of a network', () => {
     assert.lengthOf(departures, 2)
     assert.include(departures[0].destination, 'Gare')
   })
+
+  test('have the sign of their line: {type}, {color}')
+    .with([
+      { type: '1', color: '2DA3DD,', sign: ['metro', '#2da3dd', '#000000'] },
+      { type: '900', color: 'ffffff,000000', sign: ['tram', null, null] },
+      { type: '', color: 'red,white', sign: ['other', null, null] },
+    ])
+    .run(async ({ assert }, { type, color, sign }) => {
+      const routes = NETWORK['routes.txt'].replace('0,E50040,FFFFFF', `${type},${color}`)
+      const files = { ...NETWORK, 'routes.txt': routes }
+      const { departures } = await readDepartures(zip(files), ['S1'], PERIOD)
+      const [first] = departures
+      assert.deepEqual([first.mode, first.color, first.textColor], sign)
+    })
 
   test('are only those of the chosen stations', async ({ assert }) => {
     const { departures } = await readDepartures(zip(NETWORK), ['ALONE'], PERIOD)
