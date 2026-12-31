@@ -11,6 +11,7 @@ import { namePupils } from '#services/attendance/pupils'
 import { schoolTime } from '#services/calendar'
 import { groupBy } from '#services/group_by'
 import { byName } from '#services/names'
+import { findHiddenStatements } from '#services/pupil_record/exclusion_absence'
 import type { Rights } from '#services/rights_service'
 import { readLeaveRules } from '#services/study/leave_rules'
 
@@ -61,9 +62,9 @@ export async function readFamilyBoard(rights: Rights, client: QueryClientContrac
     .whereNull('voidedAt')
     .orderBy('heldOn', 'desc')
     .orderBy('startMinute', 'desc')
-  const statements = await findStatements(ids, { from: days.from, to: null }, client).preload(
-    'reason'
-  )
+  const said = await findStatements(ids, { from: days.from, to: null }, client).preload('reason')
+  const hidden = await findHiddenStatements(ids, client)
+  const statements = said.filter(({ id }) => !hidden.has(id))
   const shown = await AbsenceReason.query({ client }).where('isShownToFamily', true)
   const reasons = new Map(shown.map(({ id, name }) => [id, name]))
   const noted = await listNoted(days, ids, client)
@@ -79,20 +80,20 @@ export async function readFamilyBoard(rights: Rights, client: QueryClientContrac
 
   const children = ids.map((id) => {
     const canJustify = justified.has(id)
-    const said = statementsOf(id)
+    const told = statementsOf(id)
     const away = absencesOf(id)
     const own = canJustify
-      ? said.filter(({ authorId, isFromSchool }) => authorId === rights.personId && !isFromSchool)
+      ? told.filter(({ authorId, isFromSchool }) => authorId === rights.personId && !isFromSchool)
       : []
     return {
       pupil: names.get(id)!,
       canJustify,
       leave: leaveOf(id),
       absences: away.map((row) =>
-        describeForFamily(row, { statements: said, noted, reasons, canJustify })
+        describeForFamily(row, { statements: told, noted, reasons, canJustify })
       ),
       lates: latesOf(id).map(describeLate),
-      announced: joinPeriods(said.filter(isToCome)),
+      announced: joinPeriods(told.filter(isToCome)),
       statements: own.map((row) => ({
         ...describeStatement(row),
         canWithdraw: !away.some((one) => isDecided(one) && touches(row, one)),

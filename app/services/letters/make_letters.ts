@@ -1,15 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LetterContent, LetterKind } from '#contracts/letters'
-import type { Grant } from '#contracts/rights'
+import type { Action, Grant } from '#contracts/rights'
 import { RecipientsChanged } from '#exceptions/attendance_exceptions'
 import { LetterIncomplete } from '#exceptions/letter_exceptions'
 import { OwnFamily } from '#exceptions/management_exceptions'
+import { MeasureNotFound, MeasureStateRefused } from '#exceptions/record_exceptions'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import type Absence from '#models/absence'
 import Guardianship from '#models/guardianship'
 import Letter from '#models/letter'
 import LetterTemplate from '#models/letter_template'
+import Measure from '#models/measure'
 import SchoolSettings from '#models/school_settings'
 import { lockPupils } from '#services/absences/refresh'
 import { type AbsenceSeen, openSeen } from '#services/absences/seen_absences'
@@ -21,6 +23,7 @@ import FamilyService from '#services/family_service'
 import { groupBy } from '#services/group_by'
 import { fillBody, fillLine, type LetterValues } from '#services/letters/compose'
 import { writeDay, writeMonth, writeTime } from '#services/letters/dates'
+import { describeForLetter } from '#services/letters/measure_text'
 import { groupHouseholds, type Household } from '#services/letters/households'
 import { byName, describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
@@ -36,12 +39,18 @@ export interface LetterRequest {
   pupilIds?: string[]
   month?: string
   meeting?: { day: string; minute: number; place: string }
+
+  /**
+   * For a letter about a punishment or a sanction: the pupil is its own
+   */
+  measureId?: string
 }
 
 interface Opened {
   pupilIds: string[]
   absences: Absence[]
   used: Map<string, Grant>
+  measure?: Measure
 }
 
 interface Planned {
@@ -102,7 +111,7 @@ export default class LetterMaker {
    * or lost their access since.
    */
   async make(request: LetterRequest, recipients: string[]) {
-    const { planned, used, template } = await this.plan(request)
+    const { planned, used, template, measure } = await this.plan(request)
     const found = new Set(planned.flatMap(({ content }) => content.recipients.map(({ id }) => id)))
     if (
       found.size === 0 ||
@@ -116,6 +125,7 @@ export default class LetterMaker {
         ...{ batchId, pupilId, content },
         authorId: this.rights.personId,
         name: template.name,
+        measureId: measure?.id ?? null,
       })),
       { client: this.trx }
     )
@@ -131,12 +141,14 @@ export default class LetterMaker {
 
   private async plan(request: LetterRequest) {
     const template = await lockRow(LetterTemplate, request.templateId, this.trx)
-    const { pupilIds, absences, used } = await this.open(template.kind, request)
+    const { pupilIds, absences, used, measure } = await this.open(template.kind, request)
     const names = await namePupils(pupilIds, today(), this.trx)
     const settings = await SchoolSettings.first({ client: this.trx })
     const school = settings?.name ?? ''
     const householdsOf = await this.findHouseholds(pupilIds)
-    const valuesOf = await this.readValues(template.kind, request, absences, pupilIds)
+    const valuesOf = measure
+      ? () => describeForLetter(measure)
+      : await this.readValues(template.kind, request, absences, pupilIds)
     const absencesOf = groupBy(absences, ({ pupilId }) => pupilId)
 
     const planned: Planned[] = pupilIds
@@ -166,7 +178,7 @@ export default class LetterMaker {
       names,
       pupilIds: pupilIds.filter((id) => householdsOf(id).length === 0),
     }
-    return { planned, used, template, alone }
+    return { planned, used, template, alone, measure }
   }
 
   private async open(kind: LetterKind, request: LetterRequest): Promise<Opened> {
@@ -175,12 +187,31 @@ export default class LetterMaker {
       const { rows, used } = await openSeen(request.absences, this.rights, this.trx)
       return { pupilIds: [...used.keys()], absences: rows.toSorted(inOrder), used }
     }
+    if (kind === 'measure') return this.openMeasure(request.measureId)
     const pupilIds = request.pupilIds ?? []
     const isComplete = kind === 'threshold' ? request.month : request.meeting
     if (pupilIds.length === 0 || !isComplete) throw new LetterIncomplete()
     await lockPupils(pupilIds, this.trx)
     const used = await openForLetters(pupilIds, this.rights, this.trx)
     return { pupilIds, absences: [], used }
+  }
+
+  /**
+   * A letter leaves once the measure is decided, and not while it is kept from the family
+   */
+  private async openMeasure(id: string | undefined): Promise<Opened> {
+    if (!id) throw new LetterIncomplete()
+    const known = await Measure.find(id, { client: this.trx })
+    if (!known) throw new MeasureNotFound()
+    const pupilIds = [known.pupilId]
+    await lockPupils(pupilIds, this.trx)
+    const grant = await this.rights.explain('record.handle', known.pupilId, this.trx)
+    if (!grant) throw new MeasureNotFound()
+    const used = await openForLetters(pupilIds, this.rights, this.trx, 'record.handle')
+    const measure = await Measure.find(id, { client: this.trx })
+    if (!measure) throw new MeasureNotFound()
+    if (!measure.shownFrom || measure.state === 'cancelled') throw new MeasureStateRefused()
+    return { pupilIds, absences: [], used, measure }
   }
 
   private async findHouseholds(pupilIds: string[]) {
@@ -242,9 +273,10 @@ export default class LetterMaker {
 export async function openForLetters(
   pupilIds: string[],
   rights: Rights,
-  trx?: TransactionClientContract
+  trx?: TransactionClientContract,
+  action: Action = 'attendance.handle'
 ) {
-  const used = await rights.explainEach('attendance.handle', pupilIds, trx)
+  const used = await rights.explainEach(action, pupilIds, trx)
   if (used.size < pupilIds.length) throw new PupilNotFound()
   const family = await new FamilyService(trx).relativesOf(rights.personId)
   const relative = pupilIds.find((id) => id === rights.personId || family.has(id))

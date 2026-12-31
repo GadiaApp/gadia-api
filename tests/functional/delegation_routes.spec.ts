@@ -63,6 +63,7 @@ test.group('Loans | routes', (group) => {
       'lesson.room',
       'room.book',
       'attendance.call',
+      'record.write',
     ])
   })
 

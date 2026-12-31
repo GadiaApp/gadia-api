@@ -1,7 +1,7 @@
 /**
  * What a letter is about. It decides what the template can say.
  */
-export const LETTER_KINDS = ['absences', 'threshold', 'summons'] as const
+export const LETTER_KINDS = ['absences', 'threshold', 'summons', 'measure'] as const
 export type LetterKind = (typeof LETTER_KINDS)[number]
 
 const COMMON = ['élève', 'classe', 'établissement'] as const
@@ -14,6 +14,7 @@ export const LETTER_VARIABLES = {
   absences: [...COMMON, 'absences'],
   threshold: [...COMMON, 'demi-journées', 'mois'],
   summons: [...COMMON, 'jour', 'heure', 'lieu'],
+  measure: [...COMMON, 'mesure', 'motif', 'précisions'],
 } as const satisfies Record<LetterKind, readonly string[]>
 
 export type LetterVariable = (typeof LETTER_VARIABLES)[LetterKind][number]

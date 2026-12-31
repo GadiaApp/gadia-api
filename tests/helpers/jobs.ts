@@ -8,6 +8,7 @@ import SendEmailCheckJob from '#jobs/send_email_check_job'
 import SendFamilyNoticeJob from '#jobs/send_family_notice_job'
 import SendNoticeJob from '#jobs/send_notice_job'
 import SendPasswordResetJob from '#jobs/send_password_reset_job'
+import SendRecordNoticeJob from '#jobs/send_record_notice_job'
 
 const JOBS: Record<string, new () => Job> = {
   ApplyImportJob,
@@ -18,6 +19,7 @@ const JOBS: Record<string, new () => Job> = {
   SendFamilyNoticeJob,
   SendNoticeJob,
   SendPasswordResetJob,
+  SendRecordNoticeJob,
 }
 
 export async function listJobs() {

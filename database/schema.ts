@@ -1050,6 +1050,58 @@ export class ImportSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class IncidentKindSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'name', 'position', 'updatedAt', 'withdrawnAt'] as const
+  $columns = IncidentKindSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
+  @column()
+  declare position: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column.dateTime()
+  declare withdrawnAt: DateTime | null
+}
+
+export class IncidentSchema extends UuidModel {
+  static $columns = ['answer', 'authorId', 'createdAt', 'erasedOn', 'facts', 'happenedOn', 'id', 'kindId', 'minute', 'notes', 'occurrenceId', 'place', 'state', 'updatedAt', 'version'] as const
+  $columns = IncidentSchema.$columns
+  @column()
+  declare answer: string | null
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @dayColumn()
+  declare erasedOn: string
+  @column()
+  declare facts: string
+  @dayColumn()
+  declare happenedOn: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kindId: string
+  @column()
+  declare minute: number | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare occurrenceId: string | null
+  @column()
+  declare place: string | null
+  @column()
+  declare state: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
 export class LeaveRuleSchema extends UuidModel {
   static $columns = ['authorId', 'createdAt', 'endsOn', 'id', 'permission', 'pupilId', 'regime', 'startsOn', 'updatedAt'] as const
   $columns = LeaveRuleSchema.$columns
@@ -1168,7 +1220,7 @@ export class LetterTemplateSchema extends UuidModel {
 }
 
 export class LetterSchema extends UuidModel {
-  static $columns = ['authorId', 'batchId', 'content', 'createdAt', 'id', 'name', 'pupilId', 'updatedAt'] as const
+  static $columns = ['authorId', 'batchId', 'content', 'createdAt', 'id', 'measureId', 'name', 'pupilId', 'updatedAt'] as const
   $columns = LetterSchema.$columns
   @column()
   declare authorId: string
@@ -1180,6 +1232,8 @@ export class LetterSchema extends UuidModel {
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare measureId: string | null
   @column()
   declare name: string
   @column()
@@ -1249,6 +1303,69 @@ export class LunchRuleSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class MeasureSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'decidedBy', 'endMinute', 'endsOn', 'erasedOn', 'givenOn', 'heardOn', 'hours', 'id', 'incidentId', 'liftedOn', 'occurrenceId', 'pronouncedBy', 'pupilId', 'reason', 'roomId', 'shownFrom', 'startMinute', 'startsOn', 'state', 'statementId', 'supervisorId', 'suspendedUntil', 'task', 'type', 'updatedAt', 'version', 'warnedAt'] as const
+  $columns = MeasureSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare decidedBy: string | null
+  @column()
+  declare endMinute: number | null
+  @dayColumn()
+  declare endsOn: string | null
+  @dayColumn()
+  declare erasedOn: string | null
+  @dayColumn()
+  declare givenOn: string | null
+  @dayColumn()
+  declare heardOn: string | null
+  @column()
+  declare hours: number | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare incidentId: string | null
+  @dayColumn()
+  declare liftedOn: string | null
+  @column()
+  declare occurrenceId: string | null
+  @column()
+  declare pronouncedBy: string | null
+  @column()
+  declare pupilId: string
+  @column()
+  declare reason: string
+  @column()
+  declare roomId: string | null
+  @column.dateTime()
+  declare shownFrom: DateTime | null
+  @column()
+  declare startMinute: number | null
+  @dayColumn()
+  declare startsOn: string | null
+  @column()
+  declare state: string
+  @column()
+  declare statementId: string | null
+  @column()
+  declare supervisorId: string | null
+  @dayColumn()
+  declare suspendedUntil: string | null
+  @column()
+  declare task: string | null
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+  @column.dateTime()
+  declare warnedAt: DateTime | null
+}
+
 export class MfaMethodSchema extends UuidModel {
   static $columns = ['accountId', 'confirmedAt', 'createdAt', 'id', 'kind', 'lastUsedStep', 'secret', 'updatedAt'] as const
   $columns = MfaMethodSchema.$columns
@@ -1268,6 +1385,37 @@ export class MfaMethodSchema extends UuidModel {
   declare secret: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class NotebookEntrySchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'erasedOn', 'id', 'kind', 'needsSignature', 'pupilId', 'shownFrom', 'text', 'updatedAt', 'version', 'warnedAt', 'writtenOn'] as const
+  $columns = NotebookEntrySchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @dayColumn()
+  declare erasedOn: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare needsSignature: boolean
+  @column()
+  declare pupilId: string
+  @column.dateTime()
+  declare shownFrom: DateTime | null
+  @column()
+  declare text: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+  @column.dateTime()
+  declare warnedAt: DateTime | null
+  @dayColumn()
+  declare writtenOn: string
 }
 
 export class OccurrenceSchema extends UuidModel {
@@ -1370,6 +1518,23 @@ export class PersonSchema extends UuidModel {
   declare usageName: string | null
 }
 
+export class RecordSignatureSchema extends UuidModel {
+  static $columns = ['createdAt', 'entryId', 'guardianId', 'id', 'measureId', 'updatedAt'] as const
+  $columns = RecordSignatureSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare entryId: string | null
+  @column()
+  declare guardianId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare measureId: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class RollCallSubmissionSchema extends UuidModel {
   static $columns = ['authorId', 'createdAt', 'deviceTime', 'digest', 'id', 'outcome', 'rollCallId', 'updatedAt'] as const
   $columns = RollCallSubmissionSchema.$columns
@@ -1443,7 +1608,7 @@ export class RoomSchema extends UuidModel {
 }
 
 export class SchoolSettingSchema extends UuidModel {
-  static $columns = ['contactHours', 'contactPhone', 'countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'officialCode', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
+  static $columns = ['contactHours', 'contactPhone', 'countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'officialCode', 'publicationMinute', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
   $columns = SchoolSettingSchema.$columns
   @column()
   declare contactHours: string | null
@@ -1469,6 +1634,8 @@ export class SchoolSettingSchema extends UuidModel {
   declare name: string | null
   @column()
   declare officialCode: string | null
+  @column()
+  declare publicationMinute: number | null
   @column()
   declare reminderDays: number
   @column()
@@ -1733,6 +1900,33 @@ export class SubjectSchema extends UuidModel {
   declare shortName: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SupportPlanSchema extends UuidModel {
+  static $columns = ['adjustments', 'agreedOn', 'authorId', 'createdAt', 'endsOn', 'id', 'pupilId', 'startsOn', 'type', 'updatedAt', 'version'] as const
+  $columns = SupportPlanSchema.$columns
+  @column()
+  declare adjustments: any
+  @dayColumn()
+  declare agreedOn: string | null
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @dayColumn()
+  declare endsOn: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pupilId: string
+  @dayColumn()
+  declare startsOn: string
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
 }
 
 export class TeacherAbsenceSchema extends UuidModel {

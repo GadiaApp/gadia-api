@@ -322,6 +322,7 @@ export interface Api {
             | 'attendance.settings'
             | 'attendance.study'
             | 'class.manage'
+            | 'detention.watch'
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
@@ -335,13 +336,21 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'pupil.timetable'
+            | 'record.class'
+            | 'record.follow'
+            | 'record.handle'
+            | 'record.sign'
+            | 'record.write'
             | 'rights.adjust'
             | 'room.book'
+            | 'sanction.pronounce'
             | 'school.update'
             | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'support.apply'
+            | 'support.manage'
             | 'timetable.build'
             | 'timetable.change'
             | 'timetable.view'
@@ -488,6 +497,7 @@ export interface Api {
             | 'attendance.settings'
             | 'attendance.study'
             | 'class.manage'
+            | 'detention.watch'
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
@@ -501,13 +511,21 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'pupil.timetable'
+            | 'record.class'
+            | 'record.follow'
+            | 'record.handle'
+            | 'record.sign'
+            | 'record.write'
             | 'rights.adjust'
             | 'room.book'
+            | 'sanction.pronounce'
             | 'school.update'
             | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'support.apply'
+            | 'support.manage'
             | 'timetable.build'
             | 'timetable.change'
             | 'timetable.view'
@@ -2332,6 +2350,7 @@ export interface Api {
         | 'attendance.settings'
         | 'attendance.study'
         | 'class.manage'
+        | 'detention.watch'
         | 'display.manage'
         | 'display.write'
         | 'family_account.manage'
@@ -2345,13 +2364,21 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'pupil.timetable'
+        | 'record.class'
+        | 'record.follow'
+        | 'record.handle'
+        | 'record.sign'
+        | 'record.write'
         | 'rights.adjust'
         | 'room.book'
+        | 'sanction.pronounce'
         | 'school.update'
         | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'support.apply'
+        | 'support.manage'
         | 'timetable.build'
         | 'timetable.change'
         | 'timetable.view'
@@ -2374,6 +2401,7 @@ export interface Api {
           | 'attendance.settings'
           | 'attendance.study'
           | 'class.manage'
+          | 'detention.watch'
           | 'display.manage'
           | 'display.write'
           | 'family_account.manage'
@@ -2387,13 +2415,21 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'pupil.timetable'
+          | 'record.class'
+          | 'record.follow'
+          | 'record.handle'
+          | 'record.sign'
+          | 'record.write'
           | 'rights.adjust'
           | 'room.book'
+          | 'sanction.pronounce'
           | 'school.update'
           | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'support.apply'
+          | 'support.manage'
           | 'timetable.build'
           | 'timetable.change'
           | 'timetable.view'
@@ -2419,6 +2455,7 @@ export interface Api {
           | 'attendance.settings'
           | 'attendance.study'
           | 'class.manage'
+          | 'detention.watch'
           | 'display.manage'
           | 'display.write'
           | 'family_account.manage'
@@ -2432,13 +2469,21 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'pupil.timetable'
+          | 'record.class'
+          | 'record.follow'
+          | 'record.handle'
+          | 'record.sign'
+          | 'record.write'
           | 'rights.adjust'
           | 'room.book'
+          | 'sanction.pronounce'
           | 'school.update'
           | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'support.apply'
+          | 'support.manage'
           | 'timetable.build'
           | 'timetable.change'
           | 'timetable.view'
@@ -2472,6 +2517,7 @@ export interface Api {
         | 'attendance.settings'
         | 'attendance.study'
         | 'class.manage'
+        | 'detention.watch'
         | 'display.manage'
         | 'display.write'
         | 'family_account.manage'
@@ -2485,13 +2531,21 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'pupil.timetable'
+        | 'record.class'
+        | 'record.follow'
+        | 'record.handle'
+        | 'record.sign'
+        | 'record.write'
         | 'rights.adjust'
         | 'room.book'
+        | 'sanction.pronounce'
         | 'school.update'
         | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'support.apply'
+        | 'support.manage'
         | 'timetable.build'
         | 'timetable.change'
         | 'timetable.view'
@@ -4164,6 +4218,172 @@ export interface Api {
       failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
     }
   }
+  'incidents.change_kind': {
+    method: 'PATCH'
+    url: '/api/incident-kinds/:id'
+    params: { id: string | number }
+    query: {}
+    body: { name?: string | null; isWithdrawn?: boolean | number | string | null }
+    response: null
+  }
+  'incidents.configure': {
+    method: 'PUT'
+    url: '/api/record-settings'
+    params: {}
+    query: {}
+    body: { publicationMinute: number | string | null }
+    response: null
+  }
+  'incidents.create_kind': {
+    method: 'POST'
+    url: '/api/incident-kinds'
+    params: {}
+    query: {}
+    body: { name: string }
+    response: { id: string }
+  }
+  'incidents.index': {
+    method: 'GET'
+    url: '/api/incidents'
+    params: {}
+    query: { state?: 'handled' | 'open' | null }
+    body: {}
+    response: {
+      incidents: Array<{
+        kind: { id: string; name: string }
+        author: { id: string; firstName: string; lastName: string }
+        reportedAt: string
+        answer: string | null
+        people: Array<{
+          part: 'author' | 'victim' | 'witness'
+          className: string | null
+          id: string
+          firstName: string
+          lastName: string
+        }>
+        happenedOn: string
+        minute: number | null
+        place: string | null
+        facts: string
+        id: string
+        version: number
+        state: 'handled' | 'open'
+      }>
+      ownFamilyCount: number
+    }
+  }
+  'incidents.report': {
+    method: 'POST'
+    url: '/api/incidents'
+    params: {}
+    query: {}
+    body: {
+      minute?: number | string | null
+      place?: string | null
+      occurrenceId?: string | null
+      people: Array<{ pupilId: string; part: 'author' | 'victim' | 'witness' }>
+      facts: string
+      happenedOn: string
+      kindId: string
+    }
+    response: { id: string }
+  }
+  'incidents.settings': {
+    method: 'GET'
+    url: '/api/record-settings'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      kinds: Array<{ isWithdrawn: boolean; id: string; name: string }>
+      publicationMinute: number | null
+    }
+  }
+  'incidents.show': {
+    method: 'GET'
+    url: '/api/incidents/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      notes: string | null
+      measures: Array<{
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        heardOn: string | null
+        erasedOn: string | null
+        incidentId: string | null
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        writtenBy: { id: string; firstName: string; lastName: string }
+        supervisor: { id: string; firstName: string; lastName: string } | null
+        author: { id: string; firstName: string; lastName: string }
+        suspendedUntil: string | null
+        liftedOn: string | null
+        givenOn: string | null
+        decidedBy: 'board' | 'head' | null
+        room: { id: string; name: string } | null
+        startMinute: number | null
+        endMinute: number | null
+        startsOn: string | null
+        endsOn: string | null
+        reason: string
+        task: string | null
+        hours: number | null
+        id: string
+        version: number
+        type:
+          | 'access_ban'
+          | 'apology'
+          | 'class_exclusion'
+          | 'community_service'
+          | 'detention'
+          | 'expulsion'
+          | 'lesson_exclusion'
+          | 'reprimand'
+          | 'school_exclusion'
+          | 'warning'
+          | 'work'
+        state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+      }>
+      kind: { id: string; name: string }
+      author: { id: string; firstName: string; lastName: string }
+      reportedAt: string
+      answer: string | null
+      people: Array<{
+        part: 'author' | 'victim' | 'witness'
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+      happenedOn: string
+      minute: number | null
+      place: string | null
+      facts: string
+      id: string
+      version: number
+      state: 'handled' | 'open'
+    }
+  }
+  'incidents.update': {
+    method: 'PUT'
+    url: '/api/incidents/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      people?: Array<{ pupilId: string; part: 'author' | 'victim' | 'witness' }> | null
+      state?: 'handled' | 'open' | null
+      answer?: string | null
+      kindId?: string | null
+      notes?: string | null
+      version: number | string
+    }
+    response: null
+  }
   'info.show': {
     method: 'GET'
     url: '/api'
@@ -4578,7 +4798,7 @@ export interface Api {
     query: {}
     body: {
       name: string
-      kind: 'absences' | 'summons' | 'threshold'
+      kind: 'absences' | 'measure' | 'summons' | 'threshold'
       subject: string
       body: string
     }
@@ -4594,7 +4814,7 @@ export interface Api {
       letterhead: string | null
       templates: Array<{
         id: string
-        kind: 'absences' | 'summons' | 'threshold'
+        kind: 'absences' | 'measure' | 'summons' | 'threshold'
         name: string
         subject: string
         body: string
@@ -4603,6 +4823,7 @@ export interface Api {
         absences: ['élève', 'classe', 'établissement', 'absences']
         threshold: ['élève', 'classe', 'établissement', 'demi-journées', 'mois']
         summons: ['élève', 'classe', 'établissement', 'jour', 'heure', 'lieu']
+        measure: ['élève', 'classe', 'établissement', 'mesure', 'motif', 'précisions']
       }
     }
   }
@@ -4621,7 +4842,7 @@ export interface Api {
     query: {}
     body: {
       name: string
-      kind: 'absences' | 'summons' | 'threshold'
+      kind: 'absences' | 'measure' | 'summons' | 'threshold'
       subject: string
       body: string
     }
@@ -4634,6 +4855,7 @@ export interface Api {
     query: {}
     body: {
       month?: string | null
+      measureId?: string | null
       absences?: Array<{ id: string; version: number | string }> | null
       pupilIds?: Array<string> | null
       meeting?: { day: string; minute: number | string; place: string } | null
@@ -4649,6 +4871,7 @@ export interface Api {
     query: {}
     body: {
       month?: string | null
+      measureId?: string | null
       absences?: Array<{ id: string; version: number | string }> | null
       pupilIds?: Array<string> | null
       meeting?: { day: string; minute: number | string; place: string } | null
@@ -4764,6 +4987,7 @@ export interface Api {
         | 'attendance.settings'
         | 'attendance.study'
         | 'class.manage'
+        | 'detention.watch'
         | 'display.manage'
         | 'display.write'
         | 'family_account.manage'
@@ -4777,13 +5001,21 @@ export interface Api {
         | 'pupil.identity'
         | 'pupil.record'
         | 'pupil.timetable'
+        | 'record.class'
+        | 'record.follow'
+        | 'record.handle'
+        | 'record.sign'
+        | 'record.write'
         | 'rights.adjust'
         | 'room.book'
+        | 'sanction.pronounce'
         | 'school.update'
         | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'support.apply'
+        | 'support.manage'
         | 'timetable.build'
         | 'timetable.change'
         | 'timetable.view'
@@ -4808,6 +5040,7 @@ export interface Api {
           | 'attendance.settings'
           | 'attendance.study'
           | 'class.manage'
+          | 'detention.watch'
           | 'display.manage'
           | 'display.write'
           | 'family_account.manage'
@@ -4821,13 +5054,21 @@ export interface Api {
           | 'pupil.identity'
           | 'pupil.record'
           | 'pupil.timetable'
+          | 'record.class'
+          | 'record.follow'
+          | 'record.handle'
+          | 'record.sign'
+          | 'record.write'
           | 'rights.adjust'
           | 'room.book'
+          | 'sanction.pronounce'
           | 'school.update'
           | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'support.apply'
+          | 'support.manage'
           | 'timetable.build'
           | 'timetable.change'
           | 'timetable.view'
@@ -4849,6 +5090,7 @@ export interface Api {
           | 'display_message'
           | 'group'
           | 'import'
+          | 'incident'
           | 'lesson'
           | 'list'
           | 'log'
@@ -5007,6 +5249,214 @@ export interface Api {
       }>
       next: string | null
     }
+  }
+  'measures.cancel': {
+    method: 'POST'
+    url: '/api/measures/:id/cancellation'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string }
+    response: null
+  }
+  'measures.conclude': {
+    method: 'PUT'
+    url: '/api/measures/:id/outcome'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string; outcome: 'done' | 'given' | 'missed' }
+    response: null
+  }
+  'measures.detentions': {
+    method: 'GET'
+    url: '/api/detentions/:day'
+    params: { day: string | number }
+    query: {}
+    body: {}
+    response: {
+      detentions: Array<{
+        room: { id: string; name: string } | null
+        supervisor: { id: string; firstName: string; lastName: string } | null
+        startsOn: string | null
+        startMinute: number | null
+        endMinute: number | null
+        id: string
+        version: number
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+        task: string | null
+      }>
+    }
+  }
+  'measures.index': {
+    method: 'GET'
+    url: '/api/measures'
+    params: {}
+    query: { view?: 'all' | 'held' | 'prepared' | 'todo' | null }
+    body: {}
+    response: {
+      measures: Array<{
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        heardOn: string | null
+        erasedOn: string | null
+        incidentId: string | null
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        writtenBy: { id: string; firstName: string; lastName: string }
+        supervisor: { id: string; firstName: string; lastName: string } | null
+        author: { id: string; firstName: string; lastName: string }
+        suspendedUntil: string | null
+        liftedOn: string | null
+        givenOn: string | null
+        decidedBy: 'board' | 'head' | null
+        room: { id: string; name: string } | null
+        startMinute: number | null
+        endMinute: number | null
+        startsOn: string | null
+        endsOn: string | null
+        reason: string
+        task: string | null
+        hours: number | null
+        id: string
+        version: number
+        type:
+          | 'access_ban'
+          | 'apology'
+          | 'class_exclusion'
+          | 'community_service'
+          | 'detention'
+          | 'expulsion'
+          | 'lesson_exclusion'
+          | 'reprimand'
+          | 'school_exclusion'
+          | 'warning'
+          | 'work'
+        state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+      }>
+    }
+  }
+  'measures.lift': {
+    method: 'POST'
+    url: '/api/measures/:id/lifting'
+    params: { id: string | number }
+    query: {}
+    body: { startsOn?: string | null; endsOn?: string | null; version: number | string }
+    response: null
+  }
+  'measures.prepare': {
+    method: 'POST'
+    url: '/api/sanctions'
+    params: {}
+    query: {}
+    body: {
+      startsOn?: string | null
+      startMinute?: number | string | null
+      endsOn?: string | null
+      endMinute?: number | string | null
+      hours?: number | string | null
+      roomId?: string | null
+      decidedBy?: 'board' | 'head' | null
+      occurrenceId?: string | null
+      heardOn?: string | null
+      incidentId?: string | null
+      supervisorId?: string | null
+      suspendedUntil?: string | null
+      task?: string | null
+      pupilId: string
+      reason: string
+      type:
+        | 'access_ban'
+        | 'class_exclusion'
+        | 'community_service'
+        | 'expulsion'
+        | 'reprimand'
+        | 'school_exclusion'
+        | 'warning'
+    }
+    response: { id: string }
+  }
+  'measures.pronounce': {
+    method: 'POST'
+    url: '/api/measures/:id/pronouncement'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      decidedBy: 'board' | 'head'
+      publication: 'held' | 'now' | 'usual'
+    }
+    response: null
+  }
+  'measures.publish': {
+    method: 'PUT'
+    url: '/api/measures/:id/publication'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string; publication: 'held' | 'now' | 'usual' }
+    response: null
+  }
+  'measures.punish': {
+    method: 'POST'
+    url: '/api/punishments'
+    params: {}
+    query: {}
+    body: {
+      startsOn?: string | null
+      startMinute?: number | string | null
+      endsOn?: string | null
+      endMinute?: number | string | null
+      hours?: number | string | null
+      roomId?: string | null
+      decidedBy?: 'board' | 'head' | null
+      occurrenceId?: string | null
+      heardOn?: string | null
+      incidentId?: string | null
+      supervisorId?: string | null
+      suspendedUntil?: string | null
+      task?: string | null
+      publication?: 'held' | 'now' | 'usual' | null
+      pupilId: string
+      reason: string
+      type: 'apology' | 'detention' | 'lesson_exclusion' | 'work'
+    }
+    response: { id: string }
+  }
+  'measures.update': {
+    method: 'PUT'
+    url: '/api/measures/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      startsOn?: string | null
+      startMinute?: number | string | null
+      endsOn?: string | null
+      endMinute?: number | string | null
+      hours?: number | string | null
+      roomId?: string | null
+      decidedBy?: 'board' | 'head' | null
+      heardOn?: string | null
+      supervisorId?: string | null
+      suspendedUntil?: string | null
+      task?: string | null
+      version: number | string
+      reason: string
+      type:
+        | 'access_ban'
+        | 'apology'
+        | 'class_exclusion'
+        | 'community_service'
+        | 'detention'
+        | 'expulsion'
+        | 'lesson_exclusion'
+        | 'reprimand'
+        | 'school_exclusion'
+        | 'warning'
+        | 'work'
+    }
+    response: null
   }
   'mfa.confirm': {
     method: 'POST'
@@ -5188,6 +5638,74 @@ export interface Api {
       accountsToActivate: number
     }
   }
+  'notebook.index': {
+    method: 'GET'
+    url: '/api/notebook-entries'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      entries: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        author: { id: string; firstName: string; lastName: string }
+        needsSignature: boolean
+        writtenOn: string
+        id: string
+        version: number
+        kind: 'news' | 'praise' | 'remark'
+        text: string
+      }>
+    }
+  }
+  'notebook.publish': {
+    method: 'PUT'
+    url: '/api/notebook-entries/:id/publication'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string; publication: 'held' | 'now' | 'usual' }
+    response: null
+  }
+  'notebook.remove': {
+    method: 'POST'
+    url: '/api/notebook-entries/:id/remove'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string }
+    response: null
+  }
+  'notebook.update': {
+    method: 'PUT'
+    url: '/api/notebook-entries/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      kind: 'news' | 'praise' | 'remark'
+      text: string
+      version: number | string
+      needsSignature: boolean | number | string
+    }
+    response: null
+  }
+  'notebook.write': {
+    method: 'POST'
+    url: '/api/notebook-entries'
+    params: {}
+    query: {}
+    body: {
+      publication?: 'held' | 'now' | 'usual' | null
+      kind: 'news' | 'praise' | 'remark'
+      text: string
+      pupilIds: Array<string>
+      needsSignature: boolean | number | string
+    }
+    response: null
+  }
   'outside_sign_in.hear_sign_out': {
     method: 'POST'
     url: '/api/auth/providers/:id/logout'
@@ -5261,6 +5779,7 @@ export interface Api {
             | 'attendance.settings'
             | 'attendance.study'
             | 'class.manage'
+            | 'detention.watch'
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
@@ -5274,13 +5793,21 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'pupil.timetable'
+            | 'record.class'
+            | 'record.follow'
+            | 'record.handle'
+            | 'record.sign'
+            | 'record.write'
             | 'rights.adjust'
             | 'room.book'
+            | 'sanction.pronounce'
             | 'school.update'
             | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'support.apply'
+            | 'support.manage'
             | 'timetable.build'
             | 'timetable.change'
             | 'timetable.view'
@@ -5699,6 +6226,356 @@ export interface Api {
         pupil: { className: string | null; id: string; firstName: string; lastName: string }
       }>
     }
+  }
+  'pupil_record.classes': {
+    method: 'GET'
+    url: '/api/records/classes'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      measures: Array<{
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        erasedOn: string | null
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        writtenBy: { id: string; firstName: string; lastName: string }
+        supervisor: { id: string; firstName: string; lastName: string } | null
+        author: { id: string; firstName: string; lastName: string }
+        suspendedUntil: string | null
+        liftedOn: string | null
+        givenOn: string | null
+        decidedBy: 'board' | 'head' | null
+        room: { id: string; name: string } | null
+        startMinute: number | null
+        endMinute: number | null
+        startsOn: string | null
+        endsOn: string | null
+        reason: string
+        task: string | null
+        hours: number | null
+        id: string
+        version: number
+        type:
+          | 'access_ban'
+          | 'apology'
+          | 'class_exclusion'
+          | 'community_service'
+          | 'detention'
+          | 'expulsion'
+          | 'lesson_exclusion'
+          | 'reprimand'
+          | 'school_exclusion'
+          | 'warning'
+          | 'work'
+        state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+      }>
+      entries: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        author: { id: string; firstName: string; lastName: string }
+        needsSignature: boolean
+        writtenOn: string
+        id: string
+        version: number
+        kind: 'news' | 'praise' | 'remark'
+        text: string
+      }>
+    }
+  }
+  'pupil_record.family': {
+    method: 'GET'
+    url: '/api/family/record'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      children: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        canSign: boolean
+        measures: Array<{
+          isSigned: boolean
+          isSignedByMe: boolean
+          reason: string | null
+          task: string | null
+          author: { id: string; firstName: string; lastName: string }
+          suspendedUntil: string | null
+          liftedOn: string | null
+          givenOn: string | null
+          decidedBy: 'board' | 'head' | null
+          room: { id: string; name: string } | null
+          startMinute: number | null
+          endMinute: number | null
+          startsOn: string | null
+          endsOn: string | null
+          hours: number | null
+          id: string
+          version: number
+          type:
+            | 'access_ban'
+            | 'apology'
+            | 'class_exclusion'
+            | 'community_service'
+            | 'detention'
+            | 'expulsion'
+            | 'lesson_exclusion'
+            | 'reprimand'
+            | 'school_exclusion'
+            | 'warning'
+            | 'work'
+          state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+        }>
+        entries: Array<{
+          isSigned: boolean
+          isSignedByMe: boolean
+          author: { id: string; firstName: string; lastName: string }
+          needsSignature: boolean
+          writtenOn: string
+          id: string
+          version: number
+          kind: 'news' | 'praise' | 'remark'
+          text: string
+        }>
+        plans: Array<{
+          type: 'pai' | 'pap' | 'ppre' | 'pps'
+          startsOn: string
+          endsOn: string
+          adjustments: Array<string>
+        }>
+      }>
+    }
+  }
+  'pupil_record.group_pupils': {
+    method: 'GET'
+    url: '/api/records/groups/:id/pupils'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      pupils: Array<{ className: string | null; id: string; firstName: string; lastName: string }>
+    }
+  }
+  'pupil_record.groups': {
+    method: 'GET'
+    url: '/api/records/groups'
+    params: {}
+    query: {}
+    body: {}
+    response: { groups: Array<{ id: string; name: string; kind: 'class' | 'group' }> }
+  }
+  'pupil_record.mine': {
+    method: 'GET'
+    url: '/api/records/mine'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      detentions: Array<{
+        room: { id: string; name: string } | null
+        supervisor: { id: string; firstName: string; lastName: string } | null
+        startsOn: string | null
+        startMinute: number | null
+        endMinute: number | null
+        id: string
+        version: number
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+        task: string | null
+      }>
+      measures: Array<{
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        heardOn: string | null
+        erasedOn: string | null
+        incidentId: string | null
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        writtenBy: { id: string; firstName: string; lastName: string }
+        supervisor: { id: string; firstName: string; lastName: string } | null
+        author: { id: string; firstName: string; lastName: string }
+        suspendedUntil: string | null
+        liftedOn: string | null
+        givenOn: string | null
+        decidedBy: 'board' | 'head' | null
+        room: { id: string; name: string } | null
+        startMinute: number | null
+        endMinute: number | null
+        startsOn: string | null
+        endsOn: string | null
+        reason: string
+        task: string | null
+        hours: number | null
+        id: string
+        version: number
+        type:
+          | 'access_ban'
+          | 'apology'
+          | 'class_exclusion'
+          | 'community_service'
+          | 'detention'
+          | 'expulsion'
+          | 'lesson_exclusion'
+          | 'reprimand'
+          | 'school_exclusion'
+          | 'warning'
+          | 'work'
+        state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+      }>
+      entries: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        author: { id: string; firstName: string; lastName: string }
+        needsSignature: boolean
+        writtenOn: string
+        id: string
+        version: number
+        kind: 'news' | 'praise' | 'remark'
+        text: string
+      }>
+      incidents: Array<{
+        kind: { id: string; name: string }
+        author: { id: string; firstName: string; lastName: string }
+        reportedAt: string
+        answer: string | null
+        people: Array<{
+          part: 'author' | 'victim' | 'witness'
+          className: string | null
+          id: string
+          firstName: string
+          lastName: string
+        }>
+        happenedOn: string
+        minute: number | null
+        place: string | null
+        facts: string
+        id: string
+        version: number
+        state: 'handled' | 'open'
+      }>
+    }
+  }
+  'pupil_record.pupil': {
+    method: 'GET'
+    url: '/api/pupils/:id/record'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      measures: Array<{
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        heardOn: string | null
+        erasedOn: string | null
+        incidentId: string | null
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        writtenBy: { id: string; firstName: string; lastName: string }
+        supervisor: { id: string; firstName: string; lastName: string } | null
+        author: { id: string; firstName: string; lastName: string }
+        suspendedUntil: string | null
+        liftedOn: string | null
+        givenOn: string | null
+        decidedBy: 'board' | 'head' | null
+        room: { id: string; name: string } | null
+        startMinute: number | null
+        endMinute: number | null
+        startsOn: string | null
+        endsOn: string | null
+        reason: string
+        task: string | null
+        hours: number | null
+        id: string
+        version: number
+        type:
+          | 'access_ban'
+          | 'apology'
+          | 'class_exclusion'
+          | 'community_service'
+          | 'detention'
+          | 'expulsion'
+          | 'lesson_exclusion'
+          | 'reprimand'
+          | 'school_exclusion'
+          | 'warning'
+          | 'work'
+        state: 'cancelled' | 'done' | 'given' | 'missed' | 'prepared'
+      }>
+      entries: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        shownFrom: string | null
+        isShown: boolean
+        signatures: Array<{
+          guardian: { id: string; firstName: string; lastName: string }
+          signedAt: string
+        }>
+        author: { id: string; firstName: string; lastName: string }
+        needsSignature: boolean
+        writtenOn: string
+        id: string
+        version: number
+        kind: 'news' | 'praise' | 'remark'
+        text: string
+      }>
+      incidents: Array<{
+        kind: { id: string; name: string }
+        author: { id: string; firstName: string; lastName: string }
+        reportedAt: string
+        answer: string | null
+        people: Array<{
+          part: 'author' | 'victim' | 'witness'
+          className: string | null
+          id: string
+          firstName: string
+          lastName: string
+        }>
+        happenedOn: string
+        minute: number | null
+        place: string | null
+        facts: string
+        id: string
+        version: number
+        state: 'handled' | 'open'
+      }>
+    }
+  }
+  'pupil_record.search': {
+    method: 'GET'
+    url: '/api/records/pupils'
+    params: {}
+    query: { name: string }
+    body: {}
+    response: {
+      pupils: Array<{ className: string | null; id: string; firstName: string; lastName: string }>
+      hasMore: boolean
+    }
+  }
+  'pupil_record.sign': {
+    method: 'POST'
+    url: '/api/family/record/signatures'
+    params: {}
+    query: {}
+    body: { kind: 'entry' | 'measure'; id: string; version: number | string }
+    response: null
   }
   'pupils.show': {
     method: 'GET'
@@ -7002,6 +7879,7 @@ export interface Api {
             | 'attendance.settings'
             | 'attendance.study'
             | 'class.manage'
+            | 'detention.watch'
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
@@ -7015,13 +7893,21 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'pupil.timetable'
+            | 'record.class'
+            | 'record.follow'
+            | 'record.handle'
+            | 'record.sign'
+            | 'record.write'
             | 'rights.adjust'
             | 'room.book'
+            | 'sanction.pronounce'
             | 'school.update'
             | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'support.apply'
+            | 'support.manage'
             | 'timetable.build'
             | 'timetable.change'
             | 'timetable.view'
@@ -7102,6 +7988,7 @@ export interface Api {
             | 'attendance.settings'
             | 'attendance.study'
             | 'class.manage'
+            | 'detention.watch'
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
@@ -7115,13 +8002,21 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'pupil.timetable'
+            | 'record.class'
+            | 'record.follow'
+            | 'record.handle'
+            | 'record.sign'
+            | 'record.write'
             | 'rights.adjust'
             | 'room.book'
+            | 'sanction.pronounce'
             | 'school.update'
             | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'support.apply'
+            | 'support.manage'
             | 'timetable.build'
             | 'timetable.change'
             | 'timetable.view'
@@ -7194,6 +8089,7 @@ export interface Api {
             | 'attendance.settings'
             | 'attendance.study'
             | 'class.manage'
+            | 'detention.watch'
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
@@ -7207,13 +8103,21 @@ export interface Api {
             | 'pupil.identity'
             | 'pupil.record'
             | 'pupil.timetable'
+            | 'record.class'
+            | 'record.follow'
+            | 'record.handle'
+            | 'record.sign'
+            | 'record.write'
             | 'rights.adjust'
             | 'room.book'
+            | 'sanction.pronounce'
             | 'school.update'
             | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'support.apply'
+            | 'support.manage'
             | 'timetable.build'
             | 'timetable.change'
             | 'timetable.view'
@@ -7776,6 +8680,77 @@ export interface Api {
       isActive?: boolean | number | string | null
       isGeneric?: boolean | number | string | null
       shortName?: string | null
+    }
+    response: null
+  }
+  'support_plans.adjustments': {
+    method: 'GET'
+    url: '/api/adjustments'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      pupils: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        adjustments: Array<string>
+      }>
+    }
+  }
+  'support_plans.create': {
+    method: 'POST'
+    url: '/api/support-plans'
+    params: {}
+    query: {}
+    body: {
+      startsOn: string
+      endsOn: string
+      pupilId: string
+      type: 'pai' | 'pap' | 'ppre' | 'pps'
+      adjustments: Array<string>
+      agreedOn: string | null
+    }
+    response: { id: string }
+  }
+  'support_plans.index': {
+    method: 'GET'
+    url: '/api/support-plans'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      plans: Array<{
+        pupil: { className: string | null; id: string; firstName: string; lastName: string }
+        isOver: boolean
+        id: string
+        version: number
+        agreedOn: string | null
+        type: 'pai' | 'pap' | 'ppre' | 'pps'
+        startsOn: string
+        endsOn: string
+        adjustments: Array<string>
+      }>
+    }
+  }
+  'support_plans.remove': {
+    method: 'POST'
+    url: '/api/support-plans/:id/remove'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string }
+    response: null
+  }
+  'support_plans.update': {
+    method: 'PUT'
+    url: '/api/support-plans/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      startsOn: string
+      endsOn: string
+      version: number | string
+      type: 'pai' | 'pap' | 'ppre' | 'pps'
+      adjustments: Array<string>
+      agreedOn: string | null
     }
     response: null
   }
