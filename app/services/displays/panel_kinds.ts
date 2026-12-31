@@ -11,6 +11,7 @@ import messages from '#services/displays/panels/messages'
 import nextDates from '#services/displays/panels/next_dates'
 import openSubstitutions from '#services/displays/panels/open_substitutions'
 import roomLessons from '#services/displays/panels/room_lessons'
+import weather from '#services/displays/panels/weather'
 
 const PANELS = {
   room_lessons: roomLessons,
@@ -21,6 +22,7 @@ const PANELS = {
   next_dates: nextDates,
   open_substitutions: openSubstitutions,
   departures,
+  weather,
   image,
 }
 

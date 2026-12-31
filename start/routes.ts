@@ -83,6 +83,7 @@ const PupilRecordController = () => import('#controllers/pupil_record_controller
 const SupportPlansController = () => import('#controllers/support_plans_controller')
 const SubstitutionOffersController = () => import('#controllers/substitution_offers_controller')
 const TransitController = () => import('#controllers/transit_controller')
+const WeatherController = () => import('#controllers/weather_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -214,6 +215,8 @@ router
   .group(() => {
     router.put('/api/school', [SchoolController, 'update'])
     router.put('/api/settings/substitution-offers', [SubstitutionOffersController, 'changeSetting'])
+    router.get('/api/settings/weather/towns', [WeatherController, 'search'])
+    router.put('/api/settings/weather', [WeatherController, 'update'])
     router.get('/api/settings/transit/catalogue', [TransitController, 'search'])
     router.post('/api/settings/transit/networks', [TransitController, 'add'])
     router.delete('/api/settings/transit/networks/:id', [TransitController, 'remove'])
@@ -403,7 +406,10 @@ router
   .use(middleware.access('lesson.take'))
 
 router
-  .get('/api/settings/transit', [TransitController, 'show'])
+  .group(() => {
+    router.get('/api/settings/transit', [TransitController, 'show'])
+    router.get('/api/settings/weather', [WeatherController, 'show'])
+  })
   .use(middleware.access(['display.manage', 'school.update']))
 
 router

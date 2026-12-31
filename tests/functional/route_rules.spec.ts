@@ -119,6 +119,7 @@ const WITHOUT_PROOF = [
   'PUT /api/occurrences/:id/note',
   'PUT /api/occurrences/:id/room-choice',
   'PUT /api/settings/substitution-offers',
+  'PUT /api/settings/weather',
   'POST /api/settings/transit/networks',
   'DELETE /api/settings/transit/networks/:id',
   'PUT /api/settings/transit/networks/:id/stations',

@@ -58,5 +58,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   SOLVER_URL: Env.schema.string.optional(),
   SOLVER_KEY: Env.schema.string.optional(),
 
+  METEO_FRANCE_KEY: Env.schema.string.optional(),
+
   LOG_RETENTION_DAYS: logRetention,
 })

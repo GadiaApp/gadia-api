@@ -1608,7 +1608,7 @@ export class RoomSchema extends UuidModel {
 }
 
 export class SchoolSettingSchema extends UuidModel {
-  static $columns = ['contactHours', 'contactPhone', 'countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'offersSubstitutions', 'officialCode', 'publicationMinute', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
+  static $columns = ['contactHours', 'contactPhone', 'countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'offersSubstitutions', 'officialCode', 'publicationMinute', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt', 'weatherLatitude', 'weatherLongitude', 'weatherTown'] as const
   $columns = SchoolSettingSchema.$columns
   @column()
   declare contactHours: string | null
@@ -1646,6 +1646,12 @@ export class SchoolSettingSchema extends UuidModel {
   declare secondThreshold: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare weatherLatitude: number | null
+  @column()
+  declare weatherLongitude: number | null
+  @column()
+  declare weatherTown: string | null
 }
 
 export class SchoolYearSchema extends UuidModel {
