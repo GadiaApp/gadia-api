@@ -4,12 +4,14 @@ import { DisplayContentRefused } from '#exceptions/display_exceptions'
 import type { PanelContext } from '#services/displays/panel'
 import absentTeachers from '#services/displays/panels/absent_teachers'
 import dayChanges from '#services/displays/panels/day_changes'
+import departures from '#services/displays/panels/departures'
 import freeRooms from '#services/displays/panels/free_rooms'
 import image from '#services/displays/panels/image'
 import messages from '#services/displays/panels/messages'
 import nextDates from '#services/displays/panels/next_dates'
 import openSubstitutions from '#services/displays/panels/open_substitutions'
 import roomLessons from '#services/displays/panels/room_lessons'
+import weather from '#services/displays/panels/weather'
 
 const PANELS = {
   room_lessons: roomLessons,
@@ -19,6 +21,8 @@ const PANELS = {
   messages,
   next_dates: nextDates,
   open_substitutions: openSubstitutions,
+  departures,
+  weather,
   image,
 }
 

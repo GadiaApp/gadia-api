@@ -49,6 +49,7 @@ export const MOST_PENDING_CODES = 500
  */
 export interface PanelSettings {
   roomIds?: string[]
+  stationIds?: string[]
   hours?: number
   showsTeachers?: boolean
   siteId?: string | null

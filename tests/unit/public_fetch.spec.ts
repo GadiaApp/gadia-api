@@ -1,7 +1,10 @@
 import dns from 'node:dns'
 import { once } from 'node:events'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer, type RequestListener } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { type AddressInfo, createServer as createPlain } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from '@japa/runner'
 import type { TestContext } from '@japa/runner/core'
 import config from '@adonisjs/core/services/config'
@@ -9,7 +12,9 @@ import {
   AddressRefused,
   isPublicAddress,
   publicFetch,
-} from '#services/sign_in_methods/public_fetch'
+  readPublicFile,
+  savePublicFile,
+} from '#services/public_fetch'
 
 type Cleanup = TestContext['cleanup']
 
@@ -143,5 +148,68 @@ test.group('Public fetch', () => {
     })
     const { status } = await publicFetch(url)
     assert.deepEqual([status, count], [302, 1])
+  })
+})
+
+const LIMITS = { timeoutMs: 2000, mostBytes: 1000 }
+
+test.group('Public files', () => {
+  test('are found behind a redirection', async ({ assert, cleanup }) => {
+    const folder = await mkdtemp(join(tmpdir(), 'gadia-'))
+    cleanup(() => rm(folder, { recursive: true }))
+    const url = await listen(cleanup, ({ url: path }, response) => {
+      if (path === '/file') response.end('timetable')
+      else response.writeHead(302, { location: '/file' }).end()
+    })
+    assert.equal(String(await readPublicFile(`${url}/catalogue`, LIMITS)), 'timetable')
+    await savePublicFile(`${url}/catalogue`, join(folder, 'file'), LIMITS)
+    assert.equal(await readFile(join(folder, 'file'), 'utf8'), 'timetable')
+  })
+
+  test('are refused when a redirection leads to {$self}')
+    .with(['http://10.0.0.1/', 'https://169.254.169.254/latest', 'file:///etc/hosts'])
+    .run(async ({ assert, cleanup }, location) => {
+      const url = await listen(cleanup, (_, response) =>
+        response.writeHead(302, { location }).end()
+      )
+      const error = await readPublicFile(url, LIMITS).catch((failure) => failure)
+      assert.instanceOf(error, AddressRefused)
+    })
+
+  test('are refused when they turn in circles', async ({ assert, cleanup }) => {
+    const url = await listen(cleanup, (_, response) =>
+      response.writeHead(302, { location: '/again' }).end()
+    )
+    await assert.rejects(() => readPublicFile(url, LIMITS), 'Too many redirections')
+  })
+
+  test('are refused when they are missing, or too long', async ({ assert, cleanup }) => {
+    const url = await listen(cleanup, ({ url: path }, response) =>
+      response.writeHead(path === '/long' ? 200 : 404).end('x'.repeat(2000))
+    )
+    await assert.rejects(() => readPublicFile(url, LIMITS), 'The server answered 404')
+    await assert.rejects(() => readPublicFile(`${url}/long`, LIMITS), 'The answer is too long')
+  })
+})
+
+test.group('Another protocol', () => {
+  test('is refused at once', async ({ assert, cleanup }) => {
+    config.set('identity.allowsLocalProvider', true)
+    const server = createPlain((socket) => {
+      socket.on('error', () => {})
+      socket.once('data', () =>
+        socket.write(
+          'HTTP/1.1 101 Switching Protocols\r\nConnection: upgrade\r\nUpgrade: x\r\n\r\n'
+        )
+      )
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    cleanup(() => {
+      config.set('identity.allowsLocalProvider', false)
+      server.close()
+    })
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    await assert.rejects(() => readPublicFile(url, LIMITS), /another protocol/)
   })
 })

@@ -20,7 +20,7 @@ import {
   ProviderRefused,
   ProviderUnreachable,
 } from '#exceptions/provider_exceptions'
-import { publicFetch } from '#services/sign_in_methods/public_fetch'
+import { publicFetch } from '#services/public_fetch'
 import { keyedHash } from '#services/secret'
 
 export interface ProviderKeys {

@@ -1,11 +1,18 @@
 import dns from 'node:dns'
+import { createWriteStream } from 'node:fs'
 import { request as httpRequest, type IncomingMessage } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { BlockList, isIP, isIPv6, type LookupFunction } from 'node:net'
+import { pipeline } from 'node:stream/promises'
 import config from '@adonisjs/core/services/config'
 
-const TIMEOUT_MS = 5000
-const MOST_BYTES = 1024 * 1024
+export interface Limits {
+  timeoutMs: number
+  mostBytes: number
+}
+
+const SHORT: Limits = { timeoutMs: 5000, mostBytes: 1024 * 1024 }
+const MOST_REDIRECTIONS = 3
 const LOCAL = '127.0.0.1'
 
 const PRIVATE_V4: [string, number][] = [
@@ -81,26 +88,21 @@ function refuseUnsafe({ protocol, hostname, username, password }: URL, isLocal: 
   }
 }
 
-async function readBody(answer: IncomingMessage): Promise<Buffer<ArrayBuffer>> {
-  const parts: Buffer[] = []
+/**
+ * Counts what really comes: the length that a server announces can lie
+ */
+async function* limited(answer: IncomingMessage, mostBytes: number) {
   let size = 0
   for await (const part of answer) {
     size += part.length
-    if (size > MOST_BYTES) throw new Error('The answer is too long')
-    parts.push(part)
+    if (size > mostBytes) throw new Error('The answer is too long')
+    yield part as Buffer
   }
-  return Buffer.concat(parts)
 }
 
 const WITHOUT_BODY = new Set([204, 205, 304])
 
-/**
- * Same as "fetch", towards the servers of the internet only. An administrator types
- * the address: without these limits, a stolen account could read the network of the
- * server. A redirection is given back as it is, and the whole answer has to come
- * within a few seconds.
- */
-export async function publicFetch(target: string | URL, init: RequestInit = {}): Promise<Response> {
+async function open(target: string | URL, init: RequestInit, timeoutMs: number) {
   const url = new URL(target)
   const isLocal = allowsLocal() && url.protocol === 'http:' && url.hostname === LOCAL
   refuseUnsafe(url, isLocal)
@@ -110,17 +112,36 @@ export async function publicFetch(target: string | URL, init: RequestInit = {}):
     ...Object.fromEntries(new Headers(init.headers)),
     'accept-encoding': 'identity',
   }
-  const timeout = AbortSignal.timeout(TIMEOUT_MS)
+  const timeout = AbortSignal.timeout(timeoutMs)
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
   const send = isLocal ? httpRequest : httpsRequest
   const lookup = isLocal ? undefined : lookupPublic
 
-  const answer = await new Promise<IncomingMessage>((resolve, reject) => {
+  return new Promise<IncomingMessage>((resolve, reject) => {
     const outgoing = send(url, { method, headers, signal, lookup, agent: false }, resolve)
     outgoing.on('error', reject)
+    outgoing.on('upgrade', (_answer, socket) => {
+      socket.destroy()
+      reject(new Error('The server answered with another protocol'))
+    })
+    outgoing.on('close', () => reject(new Error('The server closed the connection')))
     outgoing.end(body ? String(body) : undefined)
   })
-  const content = await readBody(answer)
+}
+
+/**
+ * Same as "fetch", towards the servers of the internet only. An administrator types
+ * the address: without these limits, a stolen account could read the network of the
+ * server. A redirection is given back as it is, and the whole answer has to come
+ * within a few seconds.
+ */
+export async function publicFetch(
+  target: string | URL,
+  init: RequestInit = {},
+  { timeoutMs, mostBytes }: Limits = SHORT
+): Promise<Response> {
+  const answer = await open(target, init, timeoutMs)
+  const content = Buffer.concat(await Array.fromAsync(limited(answer, mostBytes)))
   const status = answer.statusCode ?? 500
   return new Response(WITHOUT_BODY.has(status) ? null : content, {
     status,
@@ -128,4 +149,37 @@ export async function publicFetch(target: string | URL, init: RequestInit = {}):
       (values ?? []).map((value): [string, string] => [name, value])
     ),
   })
+}
+
+/**
+ * Follows the redirections of open data, which often lives elsewhere than in its catalogue. Each
+ * address is checked as the first one.
+ */
+async function follow(target: string, timeoutMs: number): Promise<IncomingMessage> {
+  const deadline = Date.now() + timeoutMs
+  let url = new URL(target)
+  for (let count = 0; count <= MOST_REDIRECTIONS; count++) {
+    const answer = await open(url, {}, Math.max(1, deadline - Date.now()))
+    const { statusCode = 500, headers } = answer
+    if (statusCode === 200) return answer
+    answer.destroy()
+    if (statusCode < 300 || statusCode >= 400 || !headers.location) {
+      throw new Error(`The server answered ${statusCode}`)
+    }
+    url = new URL(headers.location, url)
+  }
+  throw new Error('Too many redirections')
+}
+
+export async function readPublicFile(target: string, limits: Limits): Promise<Buffer> {
+  const answer = await follow(target, limits.timeoutMs)
+  return Buffer.concat(await Array.fromAsync(limited(answer, limits.mostBytes)))
+}
+
+/**
+ * Writes the answer as it comes: a large file never stands in the memory
+ */
+export async function savePublicFile(target: string, path: string, limits: Limits): Promise<void> {
+  const answer = await follow(target, limits.timeoutMs)
+  await pipeline(limited(answer, limits.mostBytes), createWriteStream(path))
 }

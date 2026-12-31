@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { MOST_STATIONS } from '#services/transit/transit_settings'
 import { ACADEMIES, type Academy } from '#contracts/academies'
 import {
   DISPLAY_KINDS,
@@ -39,6 +40,7 @@ export const newDisplayValidator = vine.create({
 const settings = () =>
   vine.object({
     roomIds: vine.array(id()).distinct().maxLength(40).optional(),
+    stationIds: vine.array(id()).distinct().maxLength(MOST_STATIONS).optional(),
     hours: vine.number().withoutDecimals().optional(),
     showsTeachers: flag().optional(),
     siteId: id().nullable().optional(),

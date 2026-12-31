@@ -71,6 +71,7 @@ test.group('Worker', (group) => {
         { id: 'purge-imports', cronExpression: '15 4 * * *' },
         { id: 'purge-calculations', cronExpression: '25 4 * * *' },
         { id: 'purge-attendance', cronExpression: '35 4 * * *' },
+        { id: 'read-timetables', cronExpression: '50 4 * * *' },
         { id: 'purge-displays', cronExpression: '20 4 * * *' },
         { id: 'purge-records', cronExpression: '40 4 * * *' },
         { id: 'warn-of-records', cronExpression: '*/10 * * * *' },

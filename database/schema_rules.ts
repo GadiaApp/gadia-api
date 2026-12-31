@@ -40,6 +40,7 @@ export const TABLES_WITHOUT_MODEL = [
   'staff_role_levels',
   'subject_teachers',
   'term_plan_levels',
+  'transit_service_days',
   'unfinished_sign_ins',
 ]
 
