@@ -7,6 +7,7 @@ import IdentityProvider from '#models/identity_provider'
 import { today } from '#services/calendar'
 import type { CurrentSession } from '#services/current_session'
 import MfaService from '#services/mfa_service'
+import { isPersonalDevice } from '#services/personal_devices'
 import RightsService from '#services/rights_service'
 import { hashToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
@@ -76,6 +77,8 @@ export async function openFromOutside(
       await new SecurityLog().record({ ...entry, actorId: personId, source: browser }, trx)
     }
     const outside = { identityId: link.id, sessionHash, providerName, isProved: false }
-    return new SignInService().openSession(account, browser, trx, isVerified, outside)
+    const isShared = !(await isPersonalDevice(accountId, browser.device, trx))
+    const place = { ...browser, isShared }
+    return new SignInService().openSession(account, place, trx, isVerified, outside)
   })
 }

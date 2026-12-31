@@ -9,6 +9,7 @@ import PeopleDirectory, { explainSearch } from '#services/people_directory'
 import PersonScope from '#services/person_scope'
 import PersonService, { type PersonChange } from '#services/person_service'
 import { refuseOldProof } from '#services/recent_proof'
+import { listLinks, readLastUnlinked } from '#services/sign_in_methods/account_links'
 import { openStaffNumber } from '#services/staff_number'
 import WardDirectory from '#services/ward_directory'
 import { idValidator } from '#validators/id'
@@ -32,7 +33,7 @@ export default class PeopleController {
   /**
    * Shows the record only to those who can change it, with each name as it is
    * written: everywhere else, the usage name replaces the last name. Says why the
-   * other routes would refuse a change.
+   * other routes would refuse a change. "ways" tells how the person comes in.
    */
   async show(ctx: HttpContext) {
     const { params } = await ctx.request.validateUsing(idValidator)
@@ -63,11 +64,20 @@ export default class PeopleController {
         postalAddress: person.postalAddress,
         isContactConfidential: person.isContactConfidential,
       }
+      const { account } = person
+      const canSeeAccount = account !== null && blocked.account === null
       return {
         ...identity,
         record: record.length > 0 ? details : null,
         wards: wards.children,
         blocked,
+        ways: canSeeAccount
+          ? {
+              links: await listLinks(account, rights.day, trx),
+              hasPassword: account.passwordHash !== null,
+              lastUnlinked: await readLastUnlinked(person.id, trx),
+            }
+          : null,
         hasSecondStep: blocked.account
           ? null
           : person.account !== null && (await new MfaService().isProtected(person.account.id, trx)),

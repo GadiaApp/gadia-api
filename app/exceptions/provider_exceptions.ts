@@ -45,6 +45,12 @@ export class NoPendingLink extends Exception {
   static message = 'Nobody waits to link an account in this browser: come from the provider again'
 }
 
+export class LinkNotFound extends Exception {
+  static status = 404
+  static code = 'E_LINK_NOT_FOUND'
+  static message = 'This account has no such link'
+}
+
 export class IdentityTaken extends Exception {
   static status = 409
   static code = 'E_IDENTITY_TAKEN'

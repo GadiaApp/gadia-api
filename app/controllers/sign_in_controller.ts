@@ -5,13 +5,15 @@ import {
   forgetSession,
   readBrowser,
   readSessionToken,
+  writeCookies,
 } from '#services/browser_cookies'
+import { answerDevice, isDeviceUnknown } from '#services/personal_devices'
 import { readSource } from '#services/request_source'
 import SessionService from '#services/session_service'
 import SignInService from '#services/sign_in_service'
 import { describeSession } from '#services/signed_in_account'
 import { completeSignIn } from '#services/complete_sign_in'
-import { signInValidator } from '#validators/sign_in'
+import { deviceValidator, signInValidator } from '#validators/sign_in'
 
 export default class SignInController {
   async signIn(ctx: HttpContext) {
@@ -24,8 +26,25 @@ export default class SignInController {
     return completeSignIn(ctx, opened)
   }
 
-  async show({ signedIn }: HttpContext) {
-    return describeSession(signedIn.account, signedIn.rights, signedIn.step)
+  async show(ctx: HttpContext) {
+    const { account, rights, step, session } = ctx.signedIn
+    const asksDevice = await isDeviceUnknown(session, readBrowser(ctx, true).device)
+    return describeSession(account, rights, step, asksDevice)
+  }
+
+  /**
+   * Remembers whether this browser is on a personal device. Only then does the session last
+   * as long as one of a Gadia account.
+   */
+  async answerDevice(ctx: HttpContext) {
+    const { isPersonal } = await ctx.request.validateUsing(deviceValidator)
+    const { session, rights, step } = ctx.signedIn
+    const { device } = readBrowser(ctx, true)
+    const deviceToken = await answerDevice(session, device, isPersonal)
+    const token = readSessionToken(ctx)!
+    const roles = rights.strictestRoles
+    writeCookies(ctx, { token, deviceToken, isShared: !isPersonal, roles, step })
+    return null
   }
 
   async signOut(ctx: HttpContext) {

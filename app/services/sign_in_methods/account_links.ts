@@ -1,9 +1,12 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { Author } from '#contracts/logs'
+import type { Role } from '#contracts/session'
 import type { Entry } from '#contracts/sign_in'
 import {
   CodeExpired,
   IdentityTaken,
+  LinkNotFound,
   NoPendingLink,
   SecondStepNeeded,
   SomebodyElse,
@@ -18,19 +21,25 @@ import {
 import Account from '#models/account'
 import ExternalIdentity from '#models/external_identity'
 import IdentityProvider from '#models/identity_provider'
+import Person from '#models/person'
+import SecurityEvent from '#models/security_event'
 import ActivationService from '#services/activation_service'
 import { today } from '#services/calendar'
 import type { CurrentSession } from '#services/current_session'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
 import MfaService from '#services/mfa_service'
+import { describeName } from '#services/names'
 import { warnOwner } from '#services/notices'
 import PasswordService from '#services/password_service'
 import RightsService from '#services/rights_service'
+import { rolesOf } from '#services/role_service'
 import SecondStepService from '#services/second_step_service'
 import { hashToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import type { PendingLink } from '#services/sign_in_methods/pending_link'
+import { isPersonalDevice } from '#services/personal_devices'
+import { openRoles } from '#services/sign_in_methods/space_methods'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
 /**
@@ -128,7 +137,9 @@ export default class AccountLinks {
     const sessionHash = sessionId && hashToken(sessionId)
     const outside = { identityId: link.id, sessionHash, providerName: provider.name }
     const opening = { ...outside, isProved: true }
-    return new SignInService().openSession(account, browser, trx, true, opening)
+    const isShared = !(await isPersonalDevice(account.id, browser.device, trx))
+    const place = { ...browser, isShared }
+    return new SignInService().openSession(account, place, trx, true, opening)
   }
 
   /**
@@ -173,4 +184,86 @@ export default class AccountLinks {
     const { isClosed } = await new RightsService().load(personId, today(), entry)
     if (isClosed) throw new SpaceClosed()
   }
+}
+
+export interface ShownLink {
+  id: string
+  provider: string
+  linkedAt: string
+  lastUsedAt: string | null
+
+  /**
+   * Spaces of the person that it opens today
+   */
+  opens: Role[]
+}
+
+/**
+ * Lists the links of an account, the first one first. Never says who the person is for the
+ * provider.
+ */
+export async function listLinks(
+  { id, personId }: Account,
+  day: string,
+  client?: TransactionClientContract
+): Promise<ShownLink[]> {
+  const links = await ExternalIdentity.query({ client })
+    .where('accountId', id)
+    .preload('provider')
+    .orderBy('createdAt')
+  if (links.length === 0) return []
+
+  const held = await rolesOf(personId, day, client)
+  const shown: ShownLink[] = []
+  for (const link of links) {
+    const open = await openRoles({ kind: 'provider', providerId: link.providerId }, client)
+    shown.push({
+      id: link.id,
+      provider: link.provider.name,
+      linkedAt: link.createdAt.toUTC().toISO()!,
+      lastUsedAt: link.lastUsedAt?.toUTC().toISO() ?? null,
+      opens: held.map(({ role }) => role).filter((role) => open.has(role)),
+    })
+  }
+  return shown
+}
+
+/**
+ * Tells who removed a link of this person for the last time
+ */
+export async function readLastUnlinked(personId: string, client?: TransactionClientContract) {
+  const event = await SecurityEvent.query({ client })
+    .where({ kind: 'provider_unlinked', personId })
+    .orderBy('createdAt', 'desc')
+    .first()
+  if (!event) return null
+  const actor = event.actorId ? await Person.find(event.actorId, { client }) : null
+  return { at: event.createdAt.toUTC().toISO()!, by: actor && describeName(actor) }
+}
+
+/**
+ * Removes a link: its sessions end with it. Without any other way in, the account waits for a
+ * new sheet. The account is locked by whoever calls it.
+ */
+export async function unlink(
+  account: Account,
+  linkId: string,
+  author: Author,
+  trx: TransactionClientContract
+) {
+  const link = await ExternalIdentity.query({ client: trx })
+    .where({ id: linkId, accountId: account.id })
+    .preload('provider')
+    .first()
+  if (!link) throw new LinkNotFound()
+
+  await link.delete()
+  const left = await ExternalIdentity.query({ client: trx }).where('accountId', account.id).first()
+  if (!left && account.passwordHash === null && account.status === 'active') {
+    await account.merge({ status: 'pending' }).save()
+  }
+  const { personId } = account
+  const entry = { kind: 'provider_unlinked' as const, personId, detail: link.provider.name }
+  await new SecurityLog().record({ ...entry, ...author }, trx)
+  await warnOwner(account, 'provider_unlinked', trx)
 }

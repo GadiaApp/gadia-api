@@ -1,6 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { forgetLinkToken, readSessionToken, writeCookies } from '#services/browser_cookies'
+import {
+  forgetLinkToken,
+  readBrowser,
+  readSessionToken,
+  writeCookies,
+} from '#services/browser_cookies'
 import { today } from '#services/calendar'
+import { isDeviceUnknown } from '#services/personal_devices'
 import RightsService from '#services/rights_service'
 import SessionService, { entryOf, readStep } from '#services/session_service'
 import type SignInService from '#services/sign_in_service'
@@ -27,10 +33,11 @@ export async function openInBrowser(ctx: HttpContext, opened: Opened) {
     roles: rights.strictestRoles,
     step,
   })
-  return { account, rights, step }
+  const device = deviceToken ?? readBrowser(ctx, true).device
+  return { account, rights, step, asksDevice: await isDeviceUnknown(session, device) }
 }
 
 export async function completeSignIn(ctx: HttpContext, opened: Opened) {
-  const { account, rights, step } = await openInBrowser(ctx, opened)
-  return describeSession(account, rights, step)
+  const { account, rights, step, asksDevice } = await openInBrowser(ctx, opened)
+  return describeSession(account, rights, step, asksDevice)
 }

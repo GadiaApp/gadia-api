@@ -30,10 +30,13 @@ export const linkValidator = vine.create({
   secondCode: code().optional(),
 })
 
+export const deviceValidator = vine.create({ isPersonal: vine.boolean({ strict: true }) })
+
 export const secondStepValidator = vine.create({ code: code() })
 
 export const proofValidator = vine.create({
   code: code().optional(),
+  printedCode: code().optional(),
   password: password().optional(),
 })
 

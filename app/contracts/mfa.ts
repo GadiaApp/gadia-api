@@ -45,9 +45,10 @@ export const canHaveSecondStep = (roles: Role[]) => roles.some((role) => role !=
 export const PROOF_LIFETIME = { minutes: 10 }
 
 /**
- * What a person gives to prove who they are
+ * What a person gives to prove who they are. Somebody who only comes from a provider has
+ * nothing else than a new sheet of the school: the provider does not ask who is there.
  */
-export type Proof = 'code' | 'password'
+export type Proof = 'code' | 'password' | 'printed_code'
 
 /**
  * Changes that need a recent proof: whoever finds a computer left open cannot

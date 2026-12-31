@@ -7,6 +7,7 @@ import Person from '#models/person'
 import AccountService from '#services/account_service'
 import ActivationService from '#services/activation_service'
 import type { CodeRights } from '#services/code_issuers'
+import KnownDevices from '#services/known_devices'
 import { keepAnAdmin } from '#services/last_admin'
 import { activeOn } from '#services/calendar'
 import MfaService from '#services/mfa_service'
@@ -15,6 +16,7 @@ import { warnOwner } from '#services/notices'
 import { cancelLinks } from '#services/recovery_email'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
+import { unlink } from '#services/sign_in_methods/account_links'
 
 /**
  * Changes the accounts of other people. The caller has already checked that they
@@ -100,6 +102,17 @@ export default class AccountManager {
     await new SessionService().closeAll(account.id, undefined, this.trx)
     await this.log('mfa_removed', personId)
     await warnOwner(account, 'second_step_removed', this.trx)
+  }
+
+  /**
+   * For an account that somebody else opens: they are signed out everywhere, and no browser is
+   * known any more.
+   */
+  async removeLink(personId: string, linkId: string) {
+    const account = await this.find(personId)
+    await unlink(account, linkId, this.author, this.trx)
+    await new SessionService().closeAll(account.id, undefined, this.trx)
+    await new KnownDevices().forgetAll(account.id, this.trx)
   }
 
   private log(kind: 'account_disabled' | 'account_enabled' | 'mfa_removed', personId: string) {

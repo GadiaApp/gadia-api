@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Author, SERVER, type Source } from '#contracts/logs'
-import { WeakPassword, WrongCode } from '#exceptions/sign_in_exceptions'
+import { TooManyAttempts, WeakPassword, WrongCode } from '#exceptions/sign_in_exceptions'
 import Account from '#models/account'
 import { type CodeRights, isStillTrusted } from '#services/code_issuers'
 import KnownDevices from '#services/known_devices'
@@ -150,6 +150,27 @@ export default class ActivationService {
       ? await this.validCodes(code, trx).where({ account_id: accountId }).delete()
       : 0
     if (Number(used) === 0) throw new WrongCode()
+  }
+
+  /**
+   * Uses the code of somebody who is signed in, to prove who they are. It waits after a few
+   * failures, as a password does.
+   */
+  async prove({ id, personId }: Account, code: string, source: Source) {
+    const attempt = await this.attempts.reserveKey('password', id)
+    if (!attempt.allowed) throw new TooManyAttempts(attempt.retryAfter)
+    try {
+      await db.transaction(async (trx) => {
+        await Account.query({ client: trx }).where({ id }).forUpdate().firstOrFail()
+        await this.useCode(id, code, trx)
+        await this.attempts.clear(attempt.key, trx)
+      })
+    } catch (error) {
+      if (error instanceof WrongCode) {
+        await this.log.record({ kind: 'code_refused', personId, actorId: personId, source })
+      }
+      throw error
+    }
   }
 
   /**
