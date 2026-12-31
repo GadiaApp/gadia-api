@@ -66,6 +66,23 @@ async function openSports(client: ApiClient) {
   }
 }
 
+/**
+ * The same, once a calculation has kept the gymnasium for each week
+ */
+async function openKept(client: ApiClient) {
+  const sports = await openSports(client)
+  const { sport, gym } = sports
+  const typical = await Lesson.findOrFail(sport.lessonId)
+  await typical.merge({ isRoomPending: true }).save()
+  await typical.related('rooms').sync([gym.id])
+  const real = await Occurrence.query().where('lessonId', typical.id)
+  for (const one of real) {
+    await one.merge({ isRoomPending: true }).save()
+    await one.related('rooms').sync([gym.id])
+  }
+  return sports
+}
+
 test.group('Room choices', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   onSchoolDay(group)
@@ -201,5 +218,89 @@ test.group('Room choices', (group) => {
       rooms: [{ name: 'Piscine' }],
       hasOtherRooms: false,
     })
+  })
+
+  test('confirms the room that the timetable keeps', async ({ client, assert }) => {
+    const { aliBrowser, url, choose, shown, gym } = await openKept(client)
+    assert.containsSubset(await shown(), { isRoomPending: true, rooms: [] })
+    const choice = await dataOf(aliBrowser, 'GET', url())
+    assert.deepEqual([choice.roomId, choice.keptRoomId], [null, gym.id])
+    assert.equal(choice.rooms.length, 2)
+    assert.isNull(await choose({ roomId: gym.id }))
+    assert.containsSubset(await shown(), {
+      isRoomPending: false,
+      hasOtherRooms: false,
+      rooms: [{ name: 'Gymnase' }],
+    })
+    const after = await dataOf(aliBrowser, 'GET', url())
+    assert.deepEqual([after.roomId, after.keptRoomId], [gym.id, null])
+  })
+
+  test('takes another room than the one that is kept, then gives it back', async ({
+    client,
+    assert,
+  }) => {
+    const { chooseUntil, roomsOn, shown, act, lessonOf, courses, gym } = await openKept(client)
+    assert.deepEqual(await chooseUntil(LAST), { changed: 3, skipped: [] })
+    assert.deepEqual(await roomsOn(LAST), ['Piscine'])
+    assert.containsSubset(await shown(), { hasOtherRooms: false, rooms: [{ name: 'Piscine' }] })
+    const maths = await lessonOf(courses.maths.id, LATER)
+    assert.isNull(await act('PUT', maths, 'rooms', { roomIds: [gym.id] }))
+    assert.deepEqual(await chooseUntil(LAST, { roomId: null }), {
+      changed: 2,
+      skipped: [{ day: LATER, reason: 'taken' }],
+    })
+    assert.deepEqual(await roomsOn(LATER), ['Piscine'])
+    assert.deepEqual(await roomsOn(LAST), ['Gymnase'])
+    assert.containsSubset(await shown(), { isRoomPending: true, rooms: [] })
+  })
+
+  test('tells no change when the school confirms a room, the same evening', async ({
+    client,
+    assert,
+  }) => {
+    const { act, sport, gym, shown, school, readDay, classOfPaul, browser, manager } =
+      await openKept(client)
+    const typical = await Lesson.findOrFail(sport.lessonId)
+    await typical.merge({ roomTypeId: null }).save()
+    const { pupilId } = await Enrolment.query().where('groupId', classOfPaul.id).firstOrFail()
+    goTo('2026-10-04T20:30:00Z')
+    await renewSession(client, school.browser, school.person.id)
+    await renewSession(client, browser, manager.id)
+    assert.isNull(await act('PUT', sport, 'rooms', { roomIds: [gym.id], isUrgent: false }))
+    const pupil = await signInAs(client, pupilId)
+    assert.containsSubset(await shown(pupil, `pupils/${pupilId}`), {
+      rooms: [{ name: 'Gymnase' }],
+      hasOtherRooms: false,
+      isRoomPending: false,
+      isRoomOpen: true,
+    })
+    assert.notInclude(JSON.stringify(await readDay()), sport.id)
+  })
+
+  test('leaves to the school the room that it keeps itself', async ({ client, assert }) => {
+    const { choose, act, sport, pool } = await openKept(client)
+    assert.isNull(await act('PUT', sport, 'rooms', { roomIds: [pool.id], isPending: true }))
+    assert.equal(await choose(), 'E_ROOM_TYPE')
+  })
+
+  test('says on the floor who still has to confirm', async ({ client, assert }) => {
+    const { choose, pool, gym, browser, manager, ali, aliBrowser } = await openKept(client)
+    goTo(`${MONDAY}T06:30:00Z`)
+    await renewSession(client, browser, manager.id)
+    await renewSession(client, aliBrowser, ali.id)
+    const floor = await linkDisplay(client, browser)
+    const roomIds = [pool.id, gym.id]
+    await floor.save([
+      pageOf({ kind: 'room_lessons', settings: { roomIds, hours: 2, showsTeachers: false } }),
+    ])
+    const content = () => pick(floor.read(), ({ pages }) => pages[0].panels[0])
+    const before = await content()
+    assert.deepEqual([before.lessons.length, before.waiting.length], [0, 1])
+    assert.notInclude(JSON.stringify(before.waiting), 'Gymnase')
+    assert.isNull(await choose({ roomId: gym.id }))
+    const after = await content()
+    assert.deepEqual([after.lessons.length, after.waiting.length], [1, 0])
+    assert.equal(after.lessons[0].roomId, gym.id)
   })
 })

@@ -25,7 +25,7 @@ export interface RoomChoice {
   version: number
 
   /**
-   * Null to give the room back
+   * Null to give the room back. The one that the timetable keeps for the lesson is then kept again.
    */
   roomId: string | null
 
@@ -61,12 +61,18 @@ const load = (lesson: Occurrence) =>
   )
 
 /**
+ * The room that the timetable keeps for a lesson, until somebody confirms it or takes another one
+ */
+const keptRoomOf = ({ lesson }: Occurrence) =>
+  lesson.isRoomPending ? (lesson.rooms.at(0)?.id ?? null) : null
+
+/**
  * The type that the teacher chooses from. Null when the timetable gives a room, or when the school
- * has decided on one of another kind, or keeps one that nobody is told about yet.
+ * has decided on one of another kind, or keeps one itself that day without telling anybody.
  */
 function openTypeOf(lesson: Occurrence) {
   const type = roomTypeOf(lesson)
-  const isKept = lesson.isRoomPending && lesson.rooms.length > 0
+  const isKept = lesson.hasOwnRooms && lesson.isRoomPending && lesson.rooms.length > 0
   const isUsual = lesson.rooms.every(({ types }) => types.some(({ id }) => id === type?.id))
   return type && isUsual && !isKept ? type : null
 }
@@ -92,7 +98,12 @@ export async function readRoomChoice(id: string, rights: Rights, client: QueryCl
   return {
     version,
     roomType: type.name,
-    roomId: lesson.rooms.at(0)?.id ?? null,
+    roomId: lesson.isRoomPending ? null : (lesson.rooms.at(0)?.id ?? null),
+
+    /**
+     * Kept for this lesson, and only confirmed once the teacher says so
+     */
+    keptRoomId: lesson.isRoomPending ? (lesson.rooms.at(0)?.id ?? null) : null,
     rooms: rooms
       .filter((room) => isFree(snapshot, room.id, lesson))
       .map((room) => ({ id: room.id, name: room.name, capacity: room.capacity }))
@@ -105,7 +116,8 @@ async function write(lesson: Occurrence, roomId: string | null, trx: Transaction
   const { version } = lesson
   lesson.merge({ hasOwnRooms: roomId !== null, isRoomPending, version: version + 1 })
   await lesson.save()
-  await lesson.related('rooms').sync(roomId ? [roomId] : [], true, trx)
+  const shownId = roomId ?? keptRoomOf(lesson)
+  await lesson.related('rooms').sync(shownId ? [shownId] : [], true, trx)
 }
 
 /**
@@ -124,7 +136,7 @@ async function findNext(lesson: Occurrence, until: string, trx: TransactionClien
 }
 
 /**
- * Says in which room of the planned type a lesson takes place. The timetable never gave one, so
+ * Says in which room of the planned type a lesson takes place. The timetable never told of one, so
  * nothing has changed for anybody: it shows at once, and sends no alert.
  */
 export async function chooseRoom(
@@ -150,7 +162,10 @@ export async function chooseRoom(
   const days = [lesson, ...next].map(({ heldOn }) => heldOn).toSorted()
   const period = { from: days[0], to: days.at(-1)! }
   const snapshot = await DaySnapshot.load(lesson.schoolYearId, period, trx)
-  const isTaken = (one: Occurrence) => roomId !== null && !isFree(snapshot, roomId, one)
+  const isTaken = (one: Occurrence) => {
+    const wanted = roomId ?? keptRoomOf(one)
+    return wanted !== null && !isFree(snapshot, wanted, one)
+  }
   if (isTaken(lesson)) throw new LessonClash(['room_busy'])
   await write(lesson, roomId, trx)
 

@@ -197,6 +197,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -711,6 +712,7 @@ export interface Api {
           hasOtherTeachers: boolean
           hasOtherRooms: boolean
           roomType: string | null
+          isRoomOpen: boolean
           planned: { date: string; startMinute: number; endMinute: number } | null
           subject: {
             id: string
@@ -741,6 +743,7 @@ export interface Api {
           hasOtherTeachers: boolean
           hasOtherRooms: boolean
           roomType: string | null
+          isRoomOpen: boolean
           planned: { date: string; startMinute: number; endMinute: number } | null
           subject: {
             id: string
@@ -1814,6 +1817,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1852,6 +1856,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1890,6 +1895,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1924,6 +1930,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1971,6 +1978,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -2052,6 +2060,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -2083,6 +2092,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5588,6 +5598,7 @@ export interface Api {
             hasOtherTeachers: boolean
             hasOtherRooms: boolean
             roomType: string | null
+            isRoomOpen: boolean
             planned: { date: string; startMinute: number; endMinute: number } | null
             subject: {
               id: string
@@ -5752,6 +5763,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5832,6 +5844,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5857,6 +5870,7 @@ export interface Api {
       version: number
       roomType: string
       roomId: string | null
+      keptRoomId: string | null
       rooms: Array<{ id: string; name: string; capacity: number | null }>
     }
   }
@@ -5972,6 +5986,7 @@ export interface Api {
           hasOtherTeachers: boolean
           hasOtherRooms: boolean
           roomType: string | null
+          isRoomOpen: boolean
           planned: { date: string; startMinute: number; endMinute: number } | null
           subject: {
             id: string
@@ -6035,6 +6050,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6074,6 +6090,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6136,6 +6153,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6175,6 +6193,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6221,6 +6240,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6260,6 +6280,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6306,6 +6327,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6345,6 +6367,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6391,6 +6414,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6430,6 +6454,7 @@ export interface Api {
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
         roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
