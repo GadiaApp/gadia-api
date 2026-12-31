@@ -103,7 +103,7 @@ test.group('Spaces of a session', (group) => {
             assert.equal(code, 'done')
           } else {
             assert.equal(session.step, 'closed')
-            assert.deepEqual(Object.keys(session).toSorted(), ['elsewhere', 'step'])
+            assert.deepEqual(Object.keys(session).toSorted(), ['elsewhere', 'openedAt', 'step'])
             assert.equal(session.elsewhere[0].role, role)
             assert.equal(code, 'E_SPACE_CLOSED')
           }
