@@ -5,7 +5,9 @@ import PurgeDeletedFilesJob from '#jobs/purge_deleted_files_job'
 import PurgeDisplaysJob from '#jobs/purge_displays_job'
 import PurgeImportsJob from '#jobs/purge_imports_job'
 import PurgeLogsJob from '#jobs/purge_logs_job'
+import PurgeRecordsJob from '#jobs/purge_records_job'
 import PurgeSignInDataJob from '#jobs/purge_sign_in_data_job'
+import WarnOfRecordsJob from '#jobs/warn_of_records_job'
 
 /**
  * Called by the worker only. Preloading this file would make every ace command,
@@ -29,5 +31,7 @@ export async function registerSchedules() {
     .cron('25 4 * * *')
     .timezone(timeZone)
   await PurgeAttendanceJob.schedule({}).id('purge-attendance').cron('35 4 * * *').timezone(timeZone)
+  await PurgeRecordsJob.schedule({}).id('purge-records').cron('40 4 * * *').timezone(timeZone)
+  await WarnOfRecordsJob.schedule({}).id('warn-of-records').cron('*/10 * * * *').timezone(timeZone)
   await PurgeDisplaysJob.schedule({}).id('purge-displays').cron('20 4 * * *').timezone(timeZone)
 }

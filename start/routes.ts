@@ -76,6 +76,11 @@ const CalendarsController = () => import('#controllers/calendars_controller')
 const DisplaysController = () => import('#controllers/displays_controller')
 const DisplayMessagesController = () => import('#controllers/display_messages_controller')
 const AlertsController = () => import('#controllers/alerts_controller')
+const IncidentsController = () => import('#controllers/incidents_controller')
+const MeasuresController = () => import('#controllers/measures_controller')
+const NotebookController = () => import('#controllers/notebook_controller')
+const PupilRecordController = () => import('#controllers/pupil_record_controller')
+const SupportPlansController = () => import('#controllers/support_plans_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -475,6 +480,9 @@ router
 
 router
   .group(() => {
+    router.post('/api/incident-kinds', [IncidentsController, 'createKind'])
+    router.patch('/api/incident-kinds/:id', [IncidentsController, 'changeKind'])
+    router.put('/api/record-settings', [IncidentsController, 'configure'])
     router.get('/api/attendance/settings', [AttendanceController, 'settings'])
     router.put('/api/attendance/settings', [AttendanceController, 'configure'])
     router.post('/api/letter-templates', [LetterTemplatesController, 'create'])
@@ -588,3 +596,71 @@ router
     router.delete('/api/alert-models/:id', [AlertsController, 'removeModel'])
   })
   .use(middleware.access('alert.manage'))
+
+router
+  .group(() => {
+    router.get('/api/record-settings', [IncidentsController, 'settings'])
+    router.get('/api/records/mine', [PupilRecordController, 'mine'])
+    router.post('/api/incidents', [IncidentsController, 'report'])
+    router.post('/api/punishments', [MeasuresController, 'punish'])
+    router.put('/api/measures/:id', [MeasuresController, 'update'])
+    router.post('/api/measures/:id/cancellation', [MeasuresController, 'cancel'])
+    router.post('/api/notebook-entries', [NotebookController, 'write'])
+    router.put('/api/notebook-entries/:id', [NotebookController, 'update'])
+    router.post('/api/notebook-entries/:id/remove', [NotebookController, 'remove'])
+  })
+  .use(middleware.access('record.write'))
+
+router
+  .group(() => {
+    router.get('/api/incidents', [IncidentsController, 'index'])
+    router.get('/api/incidents/:id', [IncidentsController, 'show'])
+    router.put('/api/incidents/:id', [IncidentsController, 'handle'])
+    router.get('/api/measures', [MeasuresController, 'index'])
+    router.post('/api/sanctions', [MeasuresController, 'prepare'])
+    router.put('/api/measures/:id/publication', [MeasuresController, 'publish'])
+    router.get('/api/notebook-entries', [NotebookController, 'index'])
+    router.put('/api/notebook-entries/:id/publication', [NotebookController, 'publish'])
+    router.get('/api/pupils/:id/record', [PupilRecordController, 'pupil'])
+  })
+  .use(middleware.access('record.handle'))
+
+router
+  .group(() => {
+    router.post('/api/measures/:id/pronouncement', [MeasuresController, 'pronounce'])
+    router.post('/api/measures/:id/lifting', [MeasuresController, 'lift'])
+  })
+  .use(middleware.access('sanction.pronounce'))
+
+router
+  .get('/api/detentions/:day', [MeasuresController, 'detentions'])
+  .use(middleware.access('detention.watch'))
+
+router
+  .put('/api/measures/:id/outcome', [MeasuresController, 'conclude'])
+  .use(middleware.access(['record.write', 'detention.watch']))
+
+router
+  .get('/api/records/classes', [PupilRecordController, 'classes'])
+  .use(middleware.access('record.class'))
+
+router
+  .get('/api/family/record', [PupilRecordController, 'family'])
+  .use(middleware.access('record.follow'))
+
+router
+  .post('/api/family/record/signatures', [PupilRecordController, 'sign'])
+  .use(middleware.access('record.sign'))
+
+router
+  .group(() => {
+    router.get('/api/support-plans', [SupportPlansController, 'index'])
+    router.post('/api/support-plans', [SupportPlansController, 'create'])
+    router.put('/api/support-plans/:id', [SupportPlansController, 'update'])
+    router.post('/api/support-plans/:id/remove', [SupportPlansController, 'remove'])
+  })
+  .use(middleware.access('support.manage'))
+
+router
+  .get('/api/adjustments', [SupportPlansController, 'adjustments'])
+  .use(middleware.access('support.apply'))

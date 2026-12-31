@@ -28,7 +28,17 @@ import type { GuardianAccess } from '#models/guardianship'
  * - absence.follow: absences of one's children, or one's own
  * - absence.justify: announce and explain the absences of a child
  * - attendance.study: call the pupils without a lesson, and tell who can go out
- * - attendance.settings: reasons of the absences
+ * - attendance.settings: reasons of the absences and of the incidents, and when a family reads
+ *   what is new
+ * - record.write: report an incident, give a punishment and write in the notebook of a pupil
+ * - record.handle: read and handle all that, and prepare the sanctions
+ * - record.class: punishments, sanctions and notebook of a class, for its head teachers
+ * - record.follow: what the school tells a family of its children, or a pupil of themselves
+ * - record.sign: tell that one has read it
+ * - sanction.pronounce: decide the sanctions
+ * - detention.watch: who has a detention on a day, and whether they came
+ * - support.manage: what the school adapts for a pupil, and in which frame
+ * - support.apply: what to adapt for the pupils that one teaches, without the frame
  * - display.manage: link the information displays, and choose what they show
  * - display.write: messages of the displays, urgent ones too
  * - alert.start: show a security alert or a drill
@@ -68,6 +78,15 @@ export const ACTIONS = [
   'attendance.settings',
   'absence.follow',
   'absence.justify',
+  'record.write',
+  'record.handle',
+  'record.class',
+  'record.follow',
+  'record.sign',
+  'sanction.pronounce',
+  'detention.watch',
+  'support.manage',
+  'support.apply',
   'display.manage',
   'display.write',
   'alert.start',
@@ -118,8 +137,14 @@ export const isAdjustable = (key: string): key is RightSetting =>
   (ADJUSTABLE as readonly string[]).includes(key)
 
 const RIGHTS: Record<Role, readonly Action[]> = {
-  pupil: ['pupil.identity', 'pupil.record', 'pupil.timetable', 'absence.follow'],
-  guardian: ['pupil.identity', 'pupil.record', 'pupil.timetable', 'absence.follow'],
+  pupil: ['pupil.identity', 'pupil.record', 'pupil.timetable', 'absence.follow', 'record.follow'],
+  guardian: [
+    'pupil.identity',
+    'pupil.record',
+    'pupil.timetable',
+    'absence.follow',
+    'record.follow',
+  ],
   teacher: [
     'pupil.identity',
     'structure.view',
@@ -129,6 +154,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'lesson.room',
     'room.book',
     'attendance.call',
+    'record.write',
+    'support.apply',
   ],
   supervisor: [
     'pupil.identity',
@@ -138,6 +165,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'pupil.timetable',
     'attendance.day',
     'attendance.study',
+    'record.write',
+    'detention.watch',
   ],
   school_life: [
     'pupil.identity',
@@ -156,6 +185,10 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'attendance.day',
     'attendance.handle',
     'attendance.study',
+    'record.write',
+    'record.handle',
+    'detention.watch',
+    'support.manage',
     'display.write',
     'alert.start',
   ],
@@ -184,6 +217,11 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'attendance.handle',
     'attendance.study',
     'attendance.settings',
+    'record.write',
+    'record.handle',
+    'sanction.pronounce',
+    'detention.watch',
+    'support.manage',
     'display.manage',
     'display.write',
     'alert.start',
@@ -230,6 +268,11 @@ const NEVER_LENT: Action[] = [
   'absence.reason',
   'attendance.class',
   'attendance.handle',
+  'record.handle',
+  'record.class',
+  'sanction.pronounce',
+  'support.manage',
+  'support.apply',
   'alert.start',
   'alert.end',
   'alert.manage',
@@ -280,21 +323,23 @@ export function grantsOf(personId: string, roles: HeldRole[], enabled: Set<Right
  * What the head teachers of a class can do. Unlike the others, it does not come with a role, but
  * with the class, and stops with it.
  */
-export const headTeacherGrant = (personId: string): Grant => ({
-  action: 'attendance.class',
-  scope: { kind: 'headed' },
-  role: 'teacher',
-  personId,
-  lentBy: null,
-})
+export const headTeacherGrants = (personId: string): Grant[] =>
+  (['attendance.class', 'record.class'] as const).map((action) => ({
+    action,
+    scope: { kind: 'headed' },
+    role: 'teacher',
+    personId,
+    lentBy: null,
+  }))
 
 /**
- * Only the guardians with a full access explain the absences: those who follow read them.
+ * Only the guardians with a full access explain the absences and sign: those who follow read.
  */
-export const justifyingGrant = (personId: string): Grant => ({
-  action: 'absence.justify',
-  scope: { kind: 'children', access: ['full'] },
-  role: 'guardian',
-  personId,
-  lentBy: null,
-})
+export const fullAccessGrants = (personId: string): Grant[] =>
+  (['absence.justify', 'record.sign'] as const).map((action) => ({
+    action,
+    scope: { kind: 'children', access: ['full'] },
+    role: 'guardian',
+    personId,
+    lentBy: null,
+  }))

@@ -15,6 +15,7 @@ export const TABLES_WITHOUT_MODEL = [
   'import_columns',
   'import_decisions',
   'imported_values',
+  'incident_people',
   'known_devices',
   'lesson_groups',
   'lesson_link_members',
