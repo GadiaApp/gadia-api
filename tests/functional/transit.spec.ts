@@ -48,7 +48,8 @@ const TIMETABLE = {
 S,Lycée Hélène-Boucher,,1
 Q,Quai A,S,0
 END,Gare,,`,
-  'routes.txt': 'route_id,route_short_name\nR,9',
+  'routes.txt':
+    'route_id,route_short_name,route_type,route_color,route_text_color\nR,9,3,2DA3DD,FFFFFF',
   'trips.txt': 'route_id,service_id,trip_id,trip_headsign\nR,DAY,T1,Gare\nR,DAY,T2,Gare',
   'stop_times.txt': `trip_id,departure_time,stop_id,stop_sequence
 T1,12:30:00,Q,1
@@ -159,6 +160,7 @@ test.group('Transit networks', (group) => {
       departures: [
         {
           ...{ station: 'Lycée Hélène-Boucher', line: '9', destination: 'Gare' },
+          ...{ mode: 'other', color: '#2da3dd', textColor: '#ffffff' },
           ...{ at: '2026-10-01T10:30:00.000Z', isLive: false, notice: null },
         },
       ],

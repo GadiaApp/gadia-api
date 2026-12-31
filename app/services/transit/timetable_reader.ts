@@ -19,7 +19,22 @@ export interface Station {
   longitude: number
 }
 
-export interface Departure {
+/**
+ * A tram and a metro have their own sign in most towns. The others are drawn alike.
+ */
+export type LineMode = 'tram' | 'metro' | 'other'
+
+/**
+ * How the network draws a line. The colours are such as "#e50040", or null when it gives none.
+ */
+export interface LineSign {
+  line: string
+  mode: LineMode
+  color: string | null
+  textColor: string | null
+}
+
+export interface Departure extends LineSign {
   stationId: string
 
   /**
@@ -39,7 +54,6 @@ export interface Departure {
    * Since the start of the day of service. Past midnight, it is more than a day.
    */
   seconds: number
-  line: string
   destination: string
 }
 
@@ -354,12 +368,45 @@ async function readTrips(archive: Archive, wanted: Set<string>) {
   return trips
 }
 
+/**
+ * The first numbers are those of the format, and the others those of its extension
+ */
+function modeOf(type = ''): LineMode {
+  const number = Number(type || Number.NaN)
+  if (number === 0 || number === 5 || (number >= 900 && number < 1000)) return 'tram'
+  return number === 1 || (number >= 400 && number < 500) ? 'metro' : 'other'
+}
+
+const colorOf = (text = '') => (/^[\da-f]{6}$/i.test(text) ? `#${text.toLowerCase()}` : null)
+
+/**
+ * White is what the format means by "no colour", and black goes with any other one
+ */
+function signOf(row: Row): LineSign {
+  const name = row.route_short_name || row.route_long_name || ''
+  const color = colorOf(row.route_color)
+  const isPlain = color === null || color === '#ffffff'
+  return {
+    line: name.slice(0, LONGEST_LINE_NAME),
+    mode: modeOf(row.route_type),
+    color: isPlain ? null : color,
+    textColor: isPlain ? null : (colorOf(row.route_text_color) ?? '#000000'),
+  }
+}
+
+const UNKNOWN_LINE: LineSign = { line: '', mode: 'other', color: null, textColor: null }
+
 async function readLines(archive: Archive) {
-  const lines = new Map<string, string>()
-  const names = ['route_short_name', 'route_long_name']
-  for await (const row of archive.lines('routes.txt', ['route_id'], names)) {
-    const name = row.route_short_name || row.route_long_name || ''
-    lines.set(row.route_id!, name.slice(0, LONGEST_LINE_NAME))
+  const lines = new Map<string, LineSign>()
+  const optional = [
+    'route_short_name',
+    'route_long_name',
+    'route_type',
+    'route_color',
+    'route_text_color',
+  ]
+  for await (const row of archive.lines('routes.txt', ['route_id'], optional)) {
+    lines.set(row.route_id!, signOf(row))
   }
   return lines
 }
@@ -502,7 +549,7 @@ export function readDepartures(
         ...place,
         routeId,
         serviceId,
-        line: lines.get(routeId) ?? '',
+        ...(lines.get(routeId) ?? UNKNOWN_LINE),
         destination: ([towards, destination].find(namesPlace) ?? end ?? '').slice(0, LONGEST_NAME),
       }
       const starts = startsOf.get(tripId)

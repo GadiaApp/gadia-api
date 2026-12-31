@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon'
 import type { LiveStop, LiveTrip } from '#services/transit/live_feed'
-import type { Departure } from '#services/transit/timetable_reader'
+import type { Departure, LineSign } from '#services/transit/timetable_reader'
 
 /**
  * A departure of the timetable, on one day of service
@@ -9,8 +9,7 @@ export interface PlannedDeparture extends Omit<Departure, 'stationId' | 'service
   day: string
 }
 
-export interface NextDeparture {
-  line: string
+export interface NextDeparture extends LineSign {
   destination: string
   routeId: string
   stopId: string
@@ -64,7 +63,7 @@ export function listNextDepartures(
 ): NextDeparture[] {
   const tripsOf = Map.groupBy(trips ?? [], ({ tripId }) => tripId)
   const next = departures.flatMap((departure): NextDeparture[] => {
-    const { line, destination, routeId, stopId, tripId, day } = departure
+    const { line, mode, color, textColor, destination, routeId, stopId, tripId, day } = departure
     const planned = timeOf(departure, zone)
     const same = tripId === null ? [] : (tripsOf.get(tripId) ?? [])
     const trip = same.find((one) => one.day === null || one.day === day)
@@ -75,7 +74,8 @@ export function listNextDepartures(
     const live = stop?.time
       ? DateTime.fromSeconds(stop.time, { zone })
       : planned.plus({ seconds: stop?.delay ?? 0 })
-    return [{ line, destination, routeId, stopId, at: live, isLive }]
+    const sign = { line, mode, color, textColor }
+    return [{ ...sign, destination, routeId, stopId, at: live, isLive }]
   })
   return next
     .filter((one) => one.at >= now.startOf('minute'))

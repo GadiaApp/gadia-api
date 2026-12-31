@@ -2127,8 +2127,10 @@ export class TimetableSchema extends UuidModel {
 }
 
 export class TransitDepartureSchema extends UuidModel {
-  static $columns = ['createdAt', 'destination', 'id', 'line', 'routeCode', 'seconds', 'sequence', 'serviceCode', 'stationId', 'stopCode', 'tripCode', 'updatedAt'] as const
+  static $columns = ['color', 'createdAt', 'destination', 'id', 'line', 'mode', 'routeCode', 'seconds', 'sequence', 'serviceCode', 'stationId', 'stopCode', 'textColor', 'tripCode', 'updatedAt'] as const
   $columns = TransitDepartureSchema.$columns
+  @column()
+  declare color: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -2137,6 +2139,8 @@ export class TransitDepartureSchema extends UuidModel {
   declare id: string
   @column()
   declare line: string
+  @column()
+  declare mode: string
   @column()
   declare routeCode: string
   @column()
@@ -2149,6 +2153,8 @@ export class TransitDepartureSchema extends UuidModel {
   declare stationId: string
   @column()
   declare stopCode: string
+  @column()
+  declare textColor: string | null
   @column()
   declare tripCode: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
