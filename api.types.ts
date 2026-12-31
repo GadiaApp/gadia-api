@@ -2676,6 +2676,32 @@ export interface Api {
         panels: Array<
           | {
               id: string
+              isAvailable: boolean
+              sources: Array<string>
+              departures: Array<{
+                station: string
+                line: string
+                destination: string
+                at: string
+                isLive: boolean
+                notice: string | null
+              }>
+              kind: 'departures'
+            }
+          | {
+              id: string
+              isAvailable: boolean
+              town: string | null
+              readAt: string | null
+              moments: Array<{
+                hour: number | null
+                sky: 'bright' | 'cloud' | 'rain' | 'snow' | 'sun'
+                temperature: number
+              }>
+              kind: 'weather'
+            }
+          | {
+              id: string
               kind: 'absent_teachers'
               span: 'today' | 'week'
               absences: Array<{
@@ -3008,6 +3034,7 @@ export interface Api {
           kind: string
           settings: {
             roomIds?: Array<string>
+            stationIds?: Array<string>
             hours?: number
             showsTeachers?: boolean
             siteId?: string | null
@@ -3091,12 +3118,14 @@ export interface Api {
           kind:
             | 'absent_teachers'
             | 'day_changes'
+            | 'departures'
             | 'free_rooms'
             | 'image'
             | 'messages'
             | 'next_dates'
             | 'open_substitutions'
             | 'room_lessons'
+            | 'weather'
           settings: {
             until?: string | null
             text?: string | null
@@ -3143,6 +3172,32 @@ export interface Api {
         layout: 'one' | 'three' | 'two'
         seconds: number
         panels: Array<
+          | {
+              id: string
+              isAvailable: boolean
+              sources: Array<string>
+              departures: Array<{
+                station: string
+                line: string
+                destination: string
+                at: string
+                isLive: boolean
+                notice: string | null
+              }>
+              kind: 'departures'
+            }
+          | {
+              id: string
+              isAvailable: boolean
+              town: string | null
+              readAt: string | null
+              moments: Array<{
+                hour: number | null
+                sky: 'bright' | 'cloud' | 'rain' | 'snow' | 'sun'
+                temperature: number
+              }>
+              kind: 'weather'
+            }
           | {
               id: string
               kind: 'absent_teachers'
@@ -3415,12 +3470,14 @@ export interface Api {
           kind:
             | 'absent_teachers'
             | 'day_changes'
+            | 'departures'
             | 'free_rooms'
             | 'image'
             | 'messages'
             | 'next_dates'
             | 'open_substitutions'
             | 'room_lessons'
+            | 'weather'
           settings: {
             until?: string | null
             text?: string | null
@@ -9140,7 +9197,13 @@ export interface Api {
     url: '/api/years/:id/timetables'
     params: { id: string | number }
     query: {}
-    body: { startsOn?: string | null; endsOn?: string | null; fromId?: string | null; name: string }
+    body: {
+      startsOn?: string | null
+      endsOn?: string | null
+      fromId?: string | null
+      keepsPlaces?: boolean | number | string | null
+      name: string
+    }
     response: { id: string }
   }
   'timetables.index': {
@@ -9181,6 +9244,95 @@ export interface Api {
       endsOn?: string | null
       version: number | string
     }
+    response: null
+  }
+  'transit.add': {
+    method: 'POST'
+    url: '/api/settings/transit/networks'
+    params: {}
+    query: {}
+    body: { resourceId: string }
+    response: { id: string }
+  }
+  'transit.choose': {
+    method: 'PUT'
+    url: '/api/settings/transit/networks/:id/stations'
+    params: { id: string | number }
+    query: {}
+    body: { stationIds: Array<string> }
+    response: null
+  }
+  'transit.remove': {
+    method: 'DELETE'
+    url: '/api/settings/transit/networks/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'transit.search': {
+    method: 'GET'
+    url: '/api/settings/transit/catalogue'
+    params: {}
+    query: { search: string }
+    body: {}
+    response: {
+      networks: Array<{
+        hasLiveTimes: boolean
+        resourceId: string
+        name: string
+        detail: string | null
+      }>
+    }
+  }
+  'transit.show': {
+    method: 'GET'
+    url: '/api/settings/transit'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      networks: Array<{
+        id: string
+        name: string
+        hasLiveTimes: boolean
+        state: 'failed' | 'reading' | 'ready'
+        validUntil: string | null
+        readAt: string | null
+        stations: Array<{ id: string; name: string }>
+      }>
+    }
+  }
+  'transit.stations': {
+    method: 'GET'
+    url: '/api/settings/transit/networks/:id/stations'
+    params: { id: string | number }
+    query: { search: string }
+    body: {}
+    response: { stations: Array<{ id: string; name: string; latitude: number; longitude: number }> }
+  }
+  'weather.search': {
+    method: 'GET'
+    url: '/api/settings/weather/towns'
+    params: {}
+    query: { search: string }
+    body: {}
+    response: { towns: Array<{ code: string; name: string; department: string }> }
+  }
+  'weather.show': {
+    method: 'GET'
+    url: '/api/settings/weather'
+    params: {}
+    query: {}
+    body: {}
+    response: { hasKey: boolean; town: string | null }
+  }
+  'weather.update': {
+    method: 'PUT'
+    url: '/api/settings/weather'
+    params: {}
+    query: {}
+    body: { townCode: string | null }
     response: null
   }
 }

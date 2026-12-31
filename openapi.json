@@ -14001,6 +14001,120 @@
                                         "id": {
                                           "type": "string"
                                         },
+                                        "isAvailable": {
+                                          "type": "boolean"
+                                        },
+                                        "sources": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "departures": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "station": {
+                                                "type": "string"
+                                              },
+                                              "line": {
+                                                "type": "string"
+                                              },
+                                              "destination": {
+                                                "type": "string"
+                                              },
+                                              "at": {
+                                                "type": "string"
+                                              },
+                                              "isLive": {
+                                                "type": "boolean"
+                                              },
+                                              "notice": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "station",
+                                              "line",
+                                              "destination",
+                                              "at",
+                                              "isLive",
+                                              "notice"
+                                            ]
+                                          }
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["departures"]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "isAvailable",
+                                        "sources",
+                                        "departures",
+                                        "kind"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "isAvailable": {
+                                          "type": "boolean"
+                                        },
+                                        "town": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "readAt": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "moments": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "hour": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "sky": {
+                                                "type": "string",
+                                                "enum": ["bright", "cloud", "rain", "snow", "sun"]
+                                              },
+                                              "temperature": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": ["hour", "sky", "temperature"]
+                                          }
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["weather"]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "isAvailable",
+                                        "town",
+                                        "readAt",
+                                        "moments",
+                                        "kind"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
                                         "kind": {
                                           "type": "string",
                                           "enum": ["absent_teachers"]
@@ -15524,6 +15638,12 @@
                                               "type": "string"
                                             }
                                           },
+                                          "stationIds": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
                                           "hours": {
                                             "type": "number"
                                           },
@@ -15814,12 +15934,14 @@
                                 "enum": [
                                   "absent_teachers",
                                   "day_changes",
+                                  "departures",
                                   "free_rooms",
                                   "image",
                                   "messages",
                                   "next_dates",
                                   "open_substitutions",
-                                  "room_lessons"
+                                  "room_lessons",
+                                  "weather"
                                 ]
                               },
                               "settings": {
@@ -16096,6 +16218,120 @@
                                 "type": "array",
                                 "items": {
                                   "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "isAvailable": {
+                                          "type": "boolean"
+                                        },
+                                        "sources": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "departures": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "station": {
+                                                "type": "string"
+                                              },
+                                              "line": {
+                                                "type": "string"
+                                              },
+                                              "destination": {
+                                                "type": "string"
+                                              },
+                                              "at": {
+                                                "type": "string"
+                                              },
+                                              "isLive": {
+                                                "type": "boolean"
+                                              },
+                                              "notice": {
+                                                "type": "string",
+                                                "nullable": true
+                                              }
+                                            },
+                                            "required": [
+                                              "station",
+                                              "line",
+                                              "destination",
+                                              "at",
+                                              "isLive",
+                                              "notice"
+                                            ]
+                                          }
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["departures"]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "isAvailable",
+                                        "sources",
+                                        "departures",
+                                        "kind"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "isAvailable": {
+                                          "type": "boolean"
+                                        },
+                                        "town": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "readAt": {
+                                          "type": "string",
+                                          "nullable": true
+                                        },
+                                        "moments": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "hour": {
+                                                "type": "number",
+                                                "nullable": true
+                                              },
+                                              "sky": {
+                                                "type": "string",
+                                                "enum": ["bright", "cloud", "rain", "snow", "sun"]
+                                              },
+                                              "temperature": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": ["hour", "sky", "temperature"]
+                                          }
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["weather"]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "isAvailable",
+                                        "town",
+                                        "readAt",
+                                        "moments",
+                                        "kind"
+                                      ]
+                                    },
                                     {
                                       "type": "object",
                                       "properties": {
@@ -17251,12 +17487,14 @@
                                 "enum": [
                                   "absent_teachers",
                                   "day_changes",
+                                  "departures",
                                   "free_rooms",
                                   "image",
                                   "messages",
                                   "next_dates",
                                   "open_substitutions",
-                                  "room_lessons"
+                                  "room_lessons",
+                                  "weather"
                                 ]
                               },
                               "settings": {
@@ -49918,6 +50156,10 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "keepsPlaces": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "name": {
                     "type": "string"
                   }
@@ -50182,6 +50424,647 @@
                   }
                 },
                 "required": ["version"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/transit/networks": {
+      "post": {
+        "operationId": "transit.add",
+        "summary": "transit.add",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["transit"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resourceId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["resourceId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/transit/networks/{id}/stations": {
+      "put": {
+        "operationId": "transit.choose",
+        "summary": "transit.choose",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["transit"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stationIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["stationIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "transit.stations",
+        "summary": "transit.stations",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["transit"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "stations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "latitude": {
+                                "type": "number"
+                              },
+                              "longitude": {
+                                "type": "number"
+                              }
+                            },
+                            "required": ["id", "name", "latitude", "longitude"]
+                          }
+                        }
+                      },
+                      "required": ["stations"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/transit/networks/{id}": {
+      "delete": {
+        "operationId": "transit.remove",
+        "summary": "transit.remove",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["transit"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/transit/catalogue": {
+      "get": {
+        "operationId": "transit.search",
+        "summary": "transit.search",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["transit"],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "networks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "hasLiveTimes": {
+                                "type": "boolean"
+                              },
+                              "resourceId": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "detail": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["hasLiveTimes", "resourceId", "name", "detail"]
+                          }
+                        }
+                      },
+                      "required": ["networks"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/transit": {
+      "get": {
+        "operationId": "transit.show",
+        "summary": "transit.show",
+        "description": "Needs the right \"display.manage,school.update\".",
+        "tags": ["transit"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "networks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "hasLiveTimes": {
+                                "type": "boolean"
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["failed", "reading", "ready"]
+                              },
+                              "validUntil": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "readAt": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "stations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "name"]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "hasLiveTimes",
+                              "state",
+                              "validUntil",
+                              "readAt",
+                              "stations"
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["networks"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/weather/towns": {
+      "get": {
+        "operationId": "weather.search",
+        "summary": "weather.search",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["weather"],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "towns": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "department": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["code", "name", "department"]
+                          }
+                        }
+                      },
+                      "required": ["towns"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/weather": {
+      "get": {
+        "operationId": "weather.show",
+        "summary": "weather.show",
+        "description": "Needs the right \"display.manage,school.update\".",
+        "tags": ["weather"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "hasKey": {
+                          "type": "boolean"
+                        },
+                        "town": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["hasKey", "town"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "weather.update",
+        "summary": "weather.update",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["weather"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "townCode": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": ["townCode"]
               }
             }
           }
