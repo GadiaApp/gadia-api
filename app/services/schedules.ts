@@ -16,6 +16,7 @@ import { readRoomBookings } from '#services/bookings/room_bookings'
 import { covers } from '#services/day_changes/period'
 import {
   HAS_OTHER_ROOMS,
+  isRoomOpen,
   hasOtherRooms,
   roomTypeOf,
   withRoomChoice,
@@ -134,6 +135,11 @@ export function describeLesson(one: Occurrence) {
     hasOtherTeachers: one.hasOwnTeachers,
     hasOtherRooms: hasOtherRooms(one),
     roomType: roomTypeOf(one)?.name ?? null,
+
+    /**
+     * The timetable tells of no room: to say which one is not a change
+     */
+    isRoomOpen: isRoomOpen(one),
     planned: one.isMoved
       ? {
           date: one.plannedOn,
@@ -533,7 +539,7 @@ export async function readWaitingLessons(day: string, roomIds: string[]): Promis
   const lessons = await withDetails(
     Occurrence.query()
       .where({ heldOn: day, isCancelled: false })
-      .whereDoesntHave('rooms', (room) => room)
+      .where((open) => open.where('isRoomPending', true).orWhereDoesntHave('rooms', (room) => room))
       .whereHas('lesson', (lesson) =>
         lesson.whereHas('roomType', (type) =>
           type.whereRaw(

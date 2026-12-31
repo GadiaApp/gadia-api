@@ -256,6 +256,14 @@ export default abstract class LessonWriter {
     if (choice.isUrgent) await showWaiting([lesson.id], this.trx)
   }
 
+  /**
+   * For what is not a change: it shows at once, and what waits for the morning still does.
+   */
+  protected async saveQuietly(lesson: Occurrence) {
+    await lesson.merge({ version: lesson.version + 1 }).save()
+    this.changed.add(lesson.id)
+  }
+
   protected async note(personId: string, { subject, groups, heldOn }: Occurrence) {
     const names = groups.map(({ name }) => name).toSorted()
     const detail = [subject.name, names.join(', '), heldOn].join(' | ')
