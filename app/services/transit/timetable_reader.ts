@@ -283,10 +283,14 @@ interface Trip {
   destination: string
 }
 
-async function readTrips(archive: Archive) {
+/**
+ * Only the trips that stop where the school chose: a large network has half a million of them
+ */
+async function readTrips(archive: Archive, wanted: Set<string>) {
   const trips = new Map<string, Trip>()
   const columns = ['route_id', 'service_id', 'trip_id']
   for await (const row of archive.lines('trips.txt', columns, ['trip_headsign'])) {
+    if (!wanted.has(row.trip_id!)) continue
     trips.set(row.trip_id!, {
       routeId: row.route_id!,
       serviceId: row.service_id!,
@@ -418,10 +422,10 @@ export function readDepartures(
     const zone = await readZone(archive)
     const stops = await readStops(archive)
     const lines = await readLines(archive)
-    const trips = await readTrips(archive)
     const startsOf = await readRepeatedStarts(archive)
     const { daysOf, validUntil } = await readServiceDays(archive, period)
     const { kept, lastOf, startOf } = await readHours(archive, stops, stationIds)
+    const trips = await readTrips(archive, new Set(kept.map(({ tripId }) => tripId)))
 
     const boarding = kept.filter(({ tripId, sequence }) => {
       const trip = trips.get(tripId)
