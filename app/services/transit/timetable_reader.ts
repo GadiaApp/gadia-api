@@ -15,6 +15,8 @@ export class TimetableUnreadable extends Error {}
 export interface Station {
   id: string
   name: string
+  latitude: number
+  longitude: number
 }
 
 export interface Departure {
@@ -170,6 +172,35 @@ async function reading<Result>(
   }
 }
 
+const METRES_PER_DEGREE = 111_320
+const SAME_PLACE_METRES = 400
+
+function metresBetween(one: Station, other: Station) {
+  const north = (one.latitude - other.latitude) * METRES_PER_DEGREE
+  const width = Math.cos((one.latitude * Math.PI) / 180)
+  const east = (one.longitude - other.longitude) * METRES_PER_DEGREE * width
+  return Math.hypot(north, east)
+}
+
+/**
+ * Large networks have several stations with one name on the same square, one for the tram and others
+ * for the buses. Whoever waits there sees one place. Two towns can also share a name: those stay
+ * apart. Tells the place of each station.
+ */
+function gatherPlaces(stations: Station[]) {
+  const placeOf = new Map<string, Station>()
+  const inOrder = stations.toSorted((one, other) => (one.id < other.id ? -1 : 1))
+  for (const own of Map.groupBy(inOrder, ({ name }) => name).values()) {
+    const places: Station[] = []
+    for (const station of own) {
+      const known = places.find((place) => metresBetween(place, station) <= SAME_PLACE_METRES)
+      if (!known) places.push(station)
+      placeOf.set(station.id, known ?? station)
+    }
+  }
+  return placeOf
+}
+
 interface Stops {
   stations: Station[]
   names: Map<string, string>
@@ -181,20 +212,29 @@ interface Stops {
 }
 
 async function readStops(archive: Archive): Promise<Stops> {
-  const names = new Map<string, string>()
-  const stationOf = new Map<string, string>()
-  const optional = ['location_type', 'parent_station']
-  for await (const row of archive.lines('stops.txt', ['stop_id', 'stop_name'], optional)) {
+  const known = new Map<string, Station>()
+  const parentOf = new Map<string, string>()
+  const columns = ['stop_id', 'stop_name']
+  const optional = ['stop_lat', 'stop_lon', 'location_type', 'parent_station']
+  for await (const row of archive.lines('stops.txt', columns, optional)) {
     const { stop_id: id = '', stop_name: name = '', location_type: kind = '' } = row
-    names.set(id, name)
-    if (PLACES_TO_BOARD.has(kind)) stationOf.set(id, row.parent_station || id)
-    else if (kind === STATION) stationOf.set(id, id)
+    const [latitude, longitude] = [Number(row.stop_lat || 0), Number(row.stop_lon || 0)]
+    known.set(id, { id, name, latitude, longitude })
+    if (PLACES_TO_BOARD.has(kind)) parentOf.set(id, row.parent_station || id)
+    else if (kind === STATION) parentOf.set(id, id)
   }
-  const stations = [...new Set(stationOf.values())].flatMap((id) => {
-    const name = names.get(id)
-    return name ? [{ id, name }] : []
+  const stations = [...new Set(parentOf.values())].flatMap((id) => {
+    const station = known.get(id)
+    return station?.name ? [station] : []
   })
-  return { stations, names, stationOf }
+  const placeOf = gatherPlaces(stations)
+  return {
+    stations: [...new Set(placeOf.values())],
+    names: new Map([...known].map(([id, { name }]) => [id, name])),
+    stationOf: new Map(
+      [...parentOf].map(([id, parent]) => [id, placeOf.get(parent)?.id ?? parent])
+    ),
+  }
 }
 
 /**

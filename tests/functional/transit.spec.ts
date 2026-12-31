@@ -186,7 +186,7 @@ test.group('Transit networks', (group) => {
     await assert.rejects(() => read(id, broken))
     const [network] = await list()
     assert.equal(network.state, 'failed')
-    assert.deepEqual(network.stations, [station])
+    assert.deepEqual(network.stations, [{ id: station.id, name: station.name }])
     assert.lengthOf(await TransitDeparture.all(), 2)
   })
 

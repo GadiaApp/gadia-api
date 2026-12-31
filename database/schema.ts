@@ -2181,7 +2181,7 @@ export class TransitNetworkSchema extends UuidModel {
 }
 
 export class TransitStationSchema extends UuidModel {
-  static $columns = ['code', 'createdAt', 'id', 'isChosen', 'name', 'networkId', 'updatedAt'] as const
+  static $columns = ['code', 'createdAt', 'id', 'isChosen', 'latitude', 'longitude', 'name', 'networkId', 'updatedAt'] as const
   $columns = TransitStationSchema.$columns
   @column()
   declare code: string
@@ -2191,6 +2191,10 @@ export class TransitStationSchema extends UuidModel {
   declare id: string
   @column()
   declare isChosen: boolean
+  @column()
+  declare latitude: number
+  @column()
+  declare longitude: number
   @column()
   declare name: string
   @column()

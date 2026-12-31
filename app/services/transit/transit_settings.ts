@@ -55,7 +55,7 @@ export async function searchStations(networkId: string, search: string) {
     query.whereRaw('unaccent(name) ilike unaccent(?)', [`%${escape(word)}%`])
   }
   const stations = await query.orderBy('name').limit(MOST_FOUND)
-  return stations.map(({ id, name }) => ({ id, name }))
+  return stations.map(({ id, name, latitude, longitude }) => ({ id, name, latitude, longitude }))
 }
 
 /**

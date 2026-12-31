@@ -53,9 +53,34 @@ const failure = (promise: Promise<unknown>) => promise.catch((error) => error)
 test.group('Stations of a network', () => {
   test('gather their platforms, and leave out their doors', async ({ assert }) => {
     assert.deepEqual(await readStations(zip(NETWORK)), [
-      { id: 'S1', name: 'Lycée, entrée' },
-      { id: 'ALONE', name: 'Mairie' },
+      { id: 'ALONE', name: 'Mairie', latitude: 44.9, longitude: -0.6 },
+      { id: 'S1', name: 'Lycée, entrée', latitude: 44.8, longitude: -0.5 },
     ])
+  })
+
+  test('with one name are one place when they are close', async ({ assert }) => {
+    const stops = `stop_id,stop_name,stop_lat,stop_lon
+BUS,Mairie,44.8000,-0.5000
+TRAM,Mairie,44.8020,-0.5000
+FAR,Mairie,44.8500,-0.5000`
+    const hours = `trip_id,departure_time,stop_id,stop_sequence
+T1,08:00:00,TRAM,1
+T1,08:10:00,BUS,2
+T1,08:20:00,FAR,3`
+    const path = zip({ ...NETWORK, 'stops.txt': stops, 'stop_times.txt': hours })
+    const stations = await readStations(path)
+    assert.deepEqual(
+      stations.map(({ id }) => id),
+      ['BUS', 'FAR']
+    )
+    const { departures } = await readDepartures(path, ['BUS'], PERIOD)
+    assert.deepEqual(
+      departures.map(({ stationId, stopId }) => [stationId, stopId]),
+      [
+        ['BUS', 'TRAM'],
+        ['BUS', 'BUS'],
+      ]
+    )
   })
 })
 

@@ -32,6 +32,8 @@ export default class extends BaseSchema {
         .onDelete('CASCADE')
       table.text('code').notNullable()
       table.text('name').notNullable()
+      table.double('latitude').notNullable()
+      table.double('longitude').notNullable()
       table.boolean('is_chosen').notNullable().defaultTo(false)
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').notNullable()

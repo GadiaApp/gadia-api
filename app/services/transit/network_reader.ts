@@ -36,8 +36,8 @@ async function saveStations(
   trx: TransactionClientContract
 ) {
   const now = new Date()
-  const rows = stations.map(({ id: code, name }) => ({
-    ...{ id: randomUUID(), network_id: networkId, code, name },
+  const rows = stations.map(({ id: code, name, latitude, longitude }) => ({
+    ...{ id: randomUUID(), network_id: networkId, code, name, latitude, longitude },
     ...{ created_at: now, updated_at: now },
   }))
   for (let start = 0; start < rows.length; start += ROWS_PER_QUERY) {
@@ -46,7 +46,7 @@ async function saveStations(
       .table('transit_stations')
       .insert(rows.slice(start, start + ROWS_PER_QUERY))
       .onConflict(['network_id', 'code'])
-      .merge(['name', 'updated_at'])
+      .merge(['name', 'latitude', 'longitude', 'updated_at'])
   }
   await TransitStation.query({ client: trx })
     .where({ networkId, isChosen: false })
