@@ -26,17 +26,21 @@ import SecurityEvent from '#models/security_event'
 import ActivationService from '#services/activation_service'
 import { today } from '#services/calendar'
 import type { CurrentSession } from '#services/current_session'
+import KnownDevices from '#services/known_devices'
+import { keepAnAdmin } from '#services/last_admin'
 import LoginAttempts from '#services/login_attempts'
 import { normalizeLogin } from '#services/login_name'
 import MfaService from '#services/mfa_service'
 import { describeName } from '#services/names'
 import { warnOwner } from '#services/notices'
 import PasswordService from '#services/password_service'
+import { forgetRecovery } from '#services/recovery_email'
 import RightsService from '#services/rights_service'
 import { rolesOf } from '#services/role_service'
 import SecondStepService from '#services/second_step_service'
 import { hashToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
+import SessionService from '#services/session_service'
 import type { PendingLink } from '#services/sign_in_methods/pending_link'
 import { isEnough } from '#services/sign_in_methods/outside_sign_in'
 import { isPersonalDevice } from '#services/personal_devices'
@@ -77,7 +81,8 @@ export default class AccountLinks {
    * Links the account and signs the person in. Every reason to refuse comes before the
    * printed code is used: a sheet is never spent for nothing. A second step is asked before
    * the link is made: a stolen password would otherwise give a lasting way in. A session that
-   * already opens as much stays: "kept".
+   * already opens as much stays: "kept". A printed code ends the former ways in, as it does
+   * when a password is chosen with it.
    */
   async link(
     pending: PendingLink,
@@ -109,6 +114,8 @@ export default class AccountLinks {
           browser,
           trx
         )
+        if (proof.code)
+          await this.endFormerWays(owner, isKept ? current.session.id : undefined, trx)
         if (isKept) return 'kept' as const
         return this.open(pending, link, owner, providerName, browser, trx)
       })
@@ -150,6 +157,24 @@ export default class AccountLinks {
       await warnOwner(account, 'provider_linked', trx)
     }
     return { link, owner: account, providerName: provider.name }
+  }
+
+  /**
+   * The school prints a sheet for who lost their account: somebody else may know the password.
+   * The other links stay, as after an activation. The owner is warned of the link before their
+   * address is forgotten.
+   */
+  private async endFormerWays(
+    account: Account,
+    keptSessionId: string | undefined,
+    trx: TransactionClientContract
+  ) {
+    if (account.passwordHash !== null) {
+      await keepAnAdmin(today(), trx, () => account.merge({ passwordHash: null }).save())
+    }
+    await forgetRecovery(account, trx)
+    await new SessionService().closeAll(account.id, keptSessionId, trx)
+    await new KnownDevices().forgetAll(account.id, trx)
   }
 
   private async open(
