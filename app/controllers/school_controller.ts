@@ -13,9 +13,9 @@ const TARGET = { kind: 'setting', id: null } as const
 
 export default class SchoolController {
   async show() {
-    const { name, logoId } = await new SchoolIdentity().read()
+    const { name, logoId, contact } = await new SchoolIdentity().read()
     const { isReady: canSendMail } = new Mailer()
-    return { name, logo: logoId && `/api/school/logo/${logoId}`, canSendMail }
+    return { name, logo: logoId && `/api/school/logo/${logoId}`, canSendMail, contact }
   }
 
   /**
@@ -31,8 +31,8 @@ export default class SchoolController {
   }
 
   async update(ctx: HttpContext) {
-    const { name } = await ctx.request.validateUsing(schoolValidator)
-    await this.change(ctx, (school, trx) => school.rename(name, readAuthor(ctx), trx))
+    const values = await ctx.request.validateUsing(schoolValidator)
+    await this.change(ctx, (school, trx) => school.describe(values, readAuthor(ctx), trx))
     return null
   }
 

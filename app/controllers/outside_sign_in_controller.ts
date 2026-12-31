@@ -1,19 +1,20 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import type { SignInStep } from '#contracts/mfa'
-import { ProviderRefused, ProviderUnreachable } from '#exceptions/provider_exceptions'
-import { countStart, limitRefusals } from '#services/address_limit'
 import {
-  readBrowser,
-  readEntryToken,
-  readSessionToken,
-  writeEntryToken,
-} from '#services/browser_cookies'
+  NoticeRefused,
+  ProviderRefused,
+  ProviderUnreachable,
+} from '#exceptions/provider_exceptions'
+import { countStart, limitRefusals } from '#services/address_limit'
+import { readBrowser, readEntryToken, writeEntryToken } from '#services/browser_cookies'
 import { openInBrowser } from '#services/complete_sign_in'
 import { newToken } from '#services/secret'
-import SessionService from '#services/session_service'
+import { readCurrent } from '#services/current_session'
 import { openProvider, returnUrlOf } from '#services/sign_in_methods/identity_providers'
 import { openFromOutside, type OutsideProblem } from '#services/sign_in_methods/outside_sign_in'
+import { keepPending } from '#services/sign_in_methods/pending_link'
+import { hearSignOut } from '#services/sign_in_methods/provider_notices'
 import ProviderClient, {
   type Outsider,
   type ProviderAccess,
@@ -31,17 +32,17 @@ type Problem =
   | 'ent-injoignable'
   | 'ent-refuse'
   | 'ent-demande-expiree'
-  | 'ent-compte-non-relie'
   | 'ent-compte-indisponible'
   | 'ent-autre-compte'
   | 'trop-essais'
   | 'espace-ferme'
 
-const PROBLEMS: Record<OutsideProblem, Problem> = {
-  unlinked: 'ent-compte-non-relie',
+const PROBLEMS: Record<Exclude<OutsideProblem, 'unlinked'>, Problem> = {
   unavailable: 'ent-compte-indisponible',
   somebody_else: 'ent-autre-compte',
 }
+
+const LONGEST_NOTICE = 10_000
 
 const signInPage = (problem: Problem) => `/connexion?probleme=${problem}`
 
@@ -54,15 +55,6 @@ function nextPage(step: SignInStep, returnTo: string): string {
 
 const findProvider = async (id: unknown): Promise<ProviderAccess | null> =>
   vine.helpers.isUUID(String(id)) ? openProvider(String(id)) : null
-
-/**
- * Finds who is signed in here. A session that waits for a code is nobody yet.
- */
-async function readCurrent(ctx: HttpContext) {
-  const token = readSessionToken(ctx)
-  const found = token ? await new SessionService().find(token, undefined, false) : null
-  return found?.step === 'code' ? null : found
-}
 
 /**
  * Lets people come in from an identity provider. The browser opens both addresses by
@@ -96,6 +88,18 @@ export default class OutsideSignInController {
   }
 
   /**
+   * Called by the provider itself, without any browser. The standard names the field.
+   */
+  async hearSignOut({ request, params }: HttpContext) {
+    const token: unknown = request.input('logout_token')
+    const isReadable = typeof token === 'string' && token.length <= LONGEST_NOTICE
+    const provider = await findProvider(params.id)
+    if (!provider || !isReadable) throw new NoticeRefused()
+    await hearSignOut(provider, token, request.ip())
+    return null
+  }
+
+  /**
    * Opens the session, and returns the next page. The request is used before the
    * provider is asked anything.
    */
@@ -121,6 +125,10 @@ export default class OutsideSignInController {
     if (typeof outsider === 'string') return signInPage(outsider)
     const opened = await openFromOutside(provider, outsider, readBrowser(ctx, true), current)
     if (opened === 'kept') return returnTo
+    if (opened === 'unlinked') {
+      keepPending(ctx, { ...outsider, providerId: provider.id, returnTo })
+      return '/relier'
+    }
     if (typeof opened === 'string') return signInPage(PROBLEMS[opened])
     const { step } = await openInBrowser(ctx, opened)
     return nextPage(step, returnTo)

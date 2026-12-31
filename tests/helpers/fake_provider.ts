@@ -79,6 +79,7 @@ export async function startFakeProvider() {
     issuer,
     authorization_endpoint: `${origin}/oauth2/auth`,
     token_endpoint: `${origin}/oauth2/token`,
+    end_session_endpoint: `${origin}/logout`,
     jwks_uri: `${issuer}/jwks`,
     response_types_supported: ['code'],
     subject_types_supported: ['public'],
@@ -87,13 +88,10 @@ export async function startFakeProvider() {
     code_challenge_methods_supported: spoiled.methods ?? ['plain'],
   })
 
-  async function sign(subject: string, nonce: string | null) {
+  async function signClaims(own: Record<string, unknown>) {
     const now = Math.floor(Date.now() / 1000)
-    const claims = {
-      ...{ iss: issuer, aud: CLIENT.clientId, sub: subject, iat: now, exp: now + 300 },
-      ...{ nonce, sid: `sid-${subject}`, name: 'Émile Colin', email: 'emile@example.org' },
-      ...spoiled.claims,
-    }
+    const base = { iss: issuer, aud: CLIENT.clientId, iat: now, exp: now + 300 }
+    const claims = { ...base, ...own, ...spoiled.claims }
     if (spoiled.algorithm === 'none') return new UnsecuredJWT(claims).encode()
     if (spoiled.algorithm === 'HS256') {
       const secret = new TextEncoder().encode(CLIENT.clientSecret)
@@ -102,6 +100,12 @@ export async function startFakeProvider() {
     const { privateKey } = spoiled.key ? unknownKey : key
     return new SignJWT(claims).setProtectedHeader({ alg: 'RS256', kid: key.kid }).sign(privateKey)
   }
+
+  const sign = (subject: string, nonce: string | null) =>
+    signClaims({
+      ...{ sub: subject, nonce, sid: `sid-${subject}` },
+      ...{ name: 'Émile Colin', email: 'emile@example.org' },
+    })
 
   async function exchange(
     response: ServerResponse,
@@ -140,6 +144,15 @@ export async function startFakeProvider() {
       back.search = new URLSearchParams({ code, state: asked.get('state')! }).toString()
       return back.href
     },
+    /**
+     * Writes what it sends when somebody signs out there
+     */
+    writeNotice: (own: Record<string, unknown>) =>
+      signClaims({
+        jti: randomUUID(),
+        events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
+        ...own,
+      }),
     spoil(change: Partial<Spoiled>) {
       spoiled = change
     },

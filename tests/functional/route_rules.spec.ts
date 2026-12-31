@@ -18,8 +18,12 @@ const PUBLIC = [
   'GET /api/health/ready',
   'GET /api/school',
   'GET /api/auth/methods',
+  'GET /api/auth/link',
+  'POST /api/auth/link',
+  'DELETE /api/auth/link',
   'GET /api/auth/providers/:id/start',
   'GET /api/auth/providers/:id/return',
+  'POST /api/auth/providers/:id/logout',
   'GET /api/school/logo/:id',
   'POST /api/auth/activation',
   'POST /api/auth/activation/check',
@@ -35,6 +39,9 @@ const PUBLIC = [
  * grave ones.
  */
 const WITHOUT_PROOF = [
+  'DELETE /api/account/links/:id',
+  'DELETE /api/people/:id/account/links/:linkId',
+  'POST /api/auth/device',
   'POST /api/settings/sign-in/preview',
   'POST /api/timetables/:id/solver-check',
   'POST /api/timetables/:id/calculations',

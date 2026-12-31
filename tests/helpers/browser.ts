@@ -38,6 +38,13 @@ export class TestBrowser {
     return response.headers().location ?? null
   }
 
+  /**
+   * Sends what a form or another server sends
+   */
+  async submit(url: string, fields: Record<string, string>) {
+    return this.finish(this.prepare('POST', url).form(fields))
+  }
+
   async upload(method: Method, url: string, field: string, content: Buffer, filename: string) {
     return this.finish(this.prepare(method, url).file(field, content, { filename }))
   }

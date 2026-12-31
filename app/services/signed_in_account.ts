@@ -26,12 +26,18 @@ export type DescribedSession =
       actions: Action[]
       canLend: boolean
       elsewhere: Elsewhere[]
+
+      /**
+       * Nobody has said yet whether this browser is on a personal device
+       */
+      asksDevice: boolean
     }
 
 export async function describeSession(
   { personId, login }: Account,
   rights: Rights,
-  step: SignInStep
+  step: SignInStep,
+  asksDevice: boolean
 ): Promise<DescribedSession> {
   if (step === 'code') return { step }
   const elsewhere = await describeElsewhere(rights.closedRoles)
@@ -42,6 +48,6 @@ export async function describeSession(
   const canLend = roles.some(isWorkRole)
   return {
     ...{ step, login, firstName, lastName: usageName || lastName },
-    ...{ roles, actions, canLend, elsewhere },
+    ...{ roles, actions, canLend, elsewhere, asksDevice },
   }
 }

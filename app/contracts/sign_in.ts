@@ -29,6 +29,11 @@ export const ANY_ENTRY: Entry = { kind: 'any' }
 export const REQUEST_LIFETIME = { minutes: 10 }
 
 /**
+ * Time to link an account, once back
+ */
+export const LINK_LIFETIME = { minutes: 15 }
+
+/**
  * Link that opens a session, and what the provider said about it
  */
 export interface Outside {

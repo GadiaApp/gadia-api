@@ -110,3 +110,7 @@ export const codesValidator = vine.create({
   personIds: vine.array(personId()).minLength(1).maxLength(200),
   yearId: vine.string().uuid().toLowerCase().optional(),
 })
+
+export const accountLinkValidator = vine.create({
+  params: vine.object({ id: vine.string().uuid(), linkId: vine.string().uuid() }),
+})

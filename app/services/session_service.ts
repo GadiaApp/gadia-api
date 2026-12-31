@@ -136,21 +136,24 @@ export default class SessionService {
 
   /**
    * Closes the session at the request of the person who uses it. Closing one
-   * that is already gone does nothing.
+   * that is already gone does nothing. Returns the provider that opened it: the person may
+   * still be signed in there.
    */
-  async signOut(token: string, source: Source) {
-    await db.transaction(async (trx) => {
+  async signOut(token: string, source: Source): Promise<string | null> {
+    return db.transaction(async (trx) => {
       const session = await Session.query({ client: trx })
         .where('tokenHash', hashToken(token))
         .preload('account')
+        .preload('externalIdentity')
         .forUpdate()
         .first()
-      if (!session) return
+      if (!session) return null
 
       await session.delete()
       const { personId } = session.account
       const entry = { personId, actorId: personId, source }
       await new SecurityLog().record({ kind: 'signed_out', ...entry }, trx)
+      return session.externalIdentityId ? session.externalIdentity.providerId : null
     })
   }
 

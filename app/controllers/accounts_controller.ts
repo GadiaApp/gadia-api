@@ -7,7 +7,7 @@ import { changePeople, readAuthor } from '#services/managed_change'
 import PersonScope from '#services/person_scope'
 import { stateOf } from '#services/school_calendar'
 import { idValidator } from '#validators/id'
-import { codesValidator } from '#validators/people'
+import { accountLinkValidator, codesValidator } from '#validators/people'
 
 export default class AccountsController {
   async issueCodes(ctx: HttpContext) {
@@ -51,6 +51,14 @@ export default class AccountsController {
 
   async removeSecondStep(ctx: HttpContext) {
     await this.change(ctx, (manager, id) => manager.removeSecondStep(id))
+    return null
+  }
+
+  async removeLink(ctx: HttpContext) {
+    const { params } = await ctx.request.validateUsing(accountLinkValidator)
+    await this.change(ctx, (manager, id) =>
+      manager.removeLink(id, params.linkId, ctx.signedIn.rights.day)
+    )
     return null
   }
 

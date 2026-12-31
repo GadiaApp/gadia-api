@@ -19,6 +19,7 @@ import { inTransaction } from '#services/queue_service'
 import { newToken } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
+import { refuseUselessPassword } from '#services/sign_in_methods/password_rule'
 
 /**
  * What the browser says when a person signs in
@@ -167,6 +168,7 @@ export default class SignInService {
     const account = await Account.query().where('id', accountId).preload('person').firstOrFail()
     const stored = account.passwordHash
     await this.checkPassword(account, currentPassword, source)
+    await refuseUselessPassword(account.personId)
     const problem = this.passwords.check(newPassword, account.login, account.person)
     if (problem) throw new WeakPassword('newPassword', problem)
 

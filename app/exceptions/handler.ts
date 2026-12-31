@@ -41,6 +41,16 @@ export interface ErrorResponse extends BasicResponse {
     count?: number
 
     /**
+     * How many attempts are left before a wait
+     */
+    remaining?: number
+
+    /**
+     * When a printed code stopped working
+     */
+    expiredAt?: string
+
+    /**
      * What is already taken at the time of a lesson
      */
     clashes?: DayClash[]
@@ -97,6 +107,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       ...(own && 'needs' in own ? { needs: own.needs as Proof } : {}),
       ...(own && 'personId' in own ? { personId: own.personId as string } : {}),
       ...(own && 'count' in own ? { count: own.count as number } : {}),
+      ...(own && 'remaining' in own ? { remaining: own.remaining as number } : {}),
+      ...(own && 'expiredAt' in own ? { expiredAt: own.expiredAt as string } : {}),
       ...(own && 'clashes' in own ? { clashes: own.clashes as DayClash[] } : {}),
     }
   }

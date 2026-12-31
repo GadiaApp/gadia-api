@@ -20,15 +20,32 @@ export async function lockSchoolSettings(client: TransactionClientContract) {
   return SchoolSettings.query({ client }).forUpdate().firstOrFail()
 }
 
+interface SchoolChange {
+  name: string
+
+  /**
+   * How families reach the office, for a new code
+   */
+  contactPhone?: string | null
+  contactHours?: string | null
+}
+
 /**
- * Name and logo of the school
+ * Name and logo of the school, and how to reach it
  */
 export default class SchoolIdentity {
   constructor(private files = new FileService()) {}
 
   async read() {
     const settings = await SchoolSettings.first()
-    return { name: settings?.name ?? null, logoId: settings?.logoId ?? null }
+    return {
+      name: settings?.name ?? null,
+      logoId: settings?.logoId ?? null,
+      contact: {
+        phone: settings?.contactPhone ?? null,
+        hours: settings?.contactHours ?? null,
+      },
+    }
   }
 
   /**
@@ -41,9 +58,12 @@ export default class SchoolIdentity {
     return { type: settings.logo.contentType, content: await this.files.read(id) }
   }
 
-  async rename(name: string, author: Author, trx: TransactionClientContract) {
+  /**
+   * A field that is not given stays as it is.
+   */
+  async describe(values: SchoolChange, author: Author, trx: TransactionClientContract) {
     const settings = await this.lock(trx)
-    await settings.merge({ name }).save()
+    await settings.merge(values).save()
     await this.log('name', author, trx)
   }
 

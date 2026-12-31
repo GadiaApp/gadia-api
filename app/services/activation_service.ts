@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { type Author, SERVER, type Source } from '#contracts/logs'
-import { WeakPassword, WrongCode } from '#exceptions/sign_in_exceptions'
+import { TooManyAttempts, WeakPassword, WrongCode } from '#exceptions/sign_in_exceptions'
 import Account from '#models/account'
 import { type CodeRights, isStillTrusted } from '#services/code_issuers'
 import KnownDevices from '#services/known_devices'
@@ -15,6 +15,7 @@ import { forgetRecovery } from '#services/recovery_email'
 import { keyedHash } from '#services/secret'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
+import { refuseUselessPassword } from '#services/sign_in_methods/password_rule'
 import SignInService, { type Browser } from '#services/sign_in_service'
 
 interface Activation extends Browser {
@@ -103,7 +104,8 @@ export default class ActivationService {
    * Tells whose code it is, before a password is chosen
    */
   async check(login: string, code: string, source: Source) {
-    const { person } = await this.findAccount(login, code, source)
+    const { person, personId } = await this.findAccount(login, code, source)
+    await refuseUselessPassword(personId)
     return { firstName: person.firstName }
   }
 
@@ -116,17 +118,15 @@ export default class ActivationService {
   async activate({ login, code, password, ...browser }: Activation) {
     const account = await this.findAccount(login, code, browser)
     const { id, person } = account
+    await refuseUselessPassword(account.personId)
     const problem = this.passwords.check(password, account.login, person)
     if (problem) throw new WeakPassword('password', problem)
 
     const passwordHash = await this.passwords.hash(password)
     return db.transaction(async (trx) => {
       const current = await Account.query({ client: trx }).where({ id }).forUpdate().firstOrFail()
-      const isTrusted = await this.isTrusted(id, trx)
-      const used = isTrusted
-        ? await this.validCodes(code, trx).where({ account_id: id }).delete()
-        : 0
-      if (current.status === 'disabled' || Number(used) === 0) throw new WrongCode()
+      if (current.status === 'disabled') throw new WrongCode()
+      await this.useCode(id, code, trx)
 
       await current.merge({ passwordHash, status: 'active' }).save()
       await this.attempts.clearLogin(current.login, browser.device, trx)
@@ -142,10 +142,59 @@ export default class ActivationService {
   }
 
   /**
+   * Uses the code of an account that is locked: it works once.
+   */
+  async useCode(accountId: string, code: string, trx: TransactionClientContract) {
+    const isTrusted = await this.isTrusted(accountId, trx)
+    const used = isTrusted
+      ? await this.validCodes(code, trx).where({ account_id: accountId }).delete()
+      : 0
+    if (Number(used) === 0) throw new WrongCode()
+  }
+
+  /**
+   * Uses the code of somebody who is signed in, to prove who they are. It waits after a few
+   * failures, as a password does.
+   */
+  async prove({ id, personId }: Account, code: string, source: Source) {
+    const attempt = await this.attempts.reserveKey('password', id)
+    if (!attempt.allowed) throw new TooManyAttempts(attempt.retryAfter)
+    try {
+      await db.transaction(async (trx) => {
+        await Account.query({ client: trx }).where({ id }).forUpdate().firstOrFail()
+        await this.useCode(id, code, trx)
+        await this.attempts.clear(attempt.key, trx)
+      })
+    } catch (error) {
+      if (error instanceof WrongCode) {
+        await this.log.record({ kind: 'code_refused', personId, actorId: personId, source })
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Tells when the code of this account stopped working, or null: any other login or code
+   * says nothing. The code of somebody who lost their right is not told either.
+   */
+  async expiryOf(login: string, code: string): Promise<DateTime | null> {
+    const row = await db
+      .from('activation_codes')
+      .join('accounts', 'accounts.id', 'account_id')
+      .where({ login: normalizeLogin(login), code_hash: hashCode(code) })
+      .whereNot('status', 'disabled')
+      .where('expires_at', '<=', DateTime.now().toJSDate())
+      .select('account_id', 'expires_at')
+      .first()
+    if (!row || !(await this.isTrusted(row.account_id))) return null
+    return DateTime.fromJSDate(row.expires_at)
+  }
+
+  /**
    * Makes the same queries for any wrong pair: the time of the answer does not
    * tell whether the login exists.
    */
-  private async findAccount(login: string, code: string, source: Source) {
+  async findAccount(login: string, code: string, source: Source) {
     const account = await Account.query()
       .where('login', normalizeLogin(login))
       .whereNot('status', 'disabled')

@@ -2,6 +2,11 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import { LONGEST_SESSION } from '#contracts/session'
 
+/**
+ * A code that is over is kept for a while, only to say so to whoever still has the sheet
+ */
+const EXPLAINED_CODES = { days: 60 }
+
 export default class SignInPurgeService {
   /**
    * Removes the sessions that no role can use any more, the expired codes, the
@@ -19,7 +24,7 @@ export default class SignInPurgeService {
       .delete()
     const codes = await db
       .from('activation_codes')
-      .where('expires_at', '<=', now.toJSDate())
+      .where('expires_at', '<=', now.minus(EXPLAINED_CODES).toJSDate())
       .delete()
     const devices = await db.from('known_devices').where('last_used_at', '<=', oldest).delete()
     const attempts = await db
@@ -31,7 +36,12 @@ export default class SignInPurgeService {
       .whereNull('confirmed_at')
       .where('updated_at', '<=', now.minus({ hours: 24 }).toJSDate())
       .delete()
-    for (const table of ['email_checks', 'password_resets', 'sign_in_requests']) {
+    for (const table of [
+      'email_checks',
+      'password_resets',
+      'sign_in_requests',
+      'logout_receipts',
+    ]) {
       await db.from(table).where('expires_at', '<=', now.toJSDate()).delete()
     }
     return {

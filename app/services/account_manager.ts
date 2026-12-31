@@ -2,18 +2,21 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Author } from '#contracts/logs'
 import { AccountDisabled, AccountNotFound } from '#exceptions/management_exceptions'
 import Account from '#models/account'
+import ExternalIdentity from '#models/external_identity'
 import Person from '#models/person'
 import AccountService from '#services/account_service'
 import ActivationService from '#services/activation_service'
 import type { CodeRights } from '#services/code_issuers'
+import KnownDevices from '#services/known_devices'
 import { keepAnAdmin } from '#services/last_admin'
 import { activeOn } from '#services/calendar'
 import MfaService from '#services/mfa_service'
 import { byLabel, byName, describeName } from '#services/names'
 import { warnOwner } from '#services/notices'
-import { cancelLinks } from '#services/recovery_email'
+import { cancelLinks, forgetRecovery } from '#services/recovery_email'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
+import { unlink } from '#services/sign_in_methods/account_links'
 
 /**
  * Changes the accounts of other people. The caller has already checked that they
@@ -74,13 +77,17 @@ export default class AccountManager {
   }
 
   /**
-   * Gives back the former password, if there was one.
+   * Gives back the former password and links, if there were some.
    */
   async enable(personId: string) {
     const account = await this.find(personId)
     if (account.status !== 'disabled') return
 
-    await account.merge({ status: account.passwordHash ? 'active' : 'pending' }).save()
+    const link = await ExternalIdentity.query({ client: this.trx })
+      .where('accountId', account.id)
+      .first()
+    const hasWayIn = account.passwordHash !== null || link !== null
+    await account.merge({ status: hasWayIn ? 'active' : 'pending' }).save()
     await this.log('account_enabled', personId)
   }
 
@@ -95,6 +102,22 @@ export default class AccountManager {
     await new SessionService().closeAll(account.id, undefined, this.trx)
     await this.log('mfa_removed', personId)
     await warnOwner(account, 'second_step_removed', this.trx)
+  }
+
+  /**
+   * For an account that somebody else opens. Whatever could bring them back ends too: the
+   * password, the recovery address, the sessions and the known browsers. The person needs a new
+   * sheet, unless another link is left.
+   */
+  async removeLink(personId: string, linkId: string, day: string) {
+    const account = await this.find(personId)
+    await keepAnAdmin(day, this.trx, async () => {
+      await account.merge({ passwordHash: null }).save()
+      await unlink(account, linkId, this.author, this.trx)
+    })
+    await forgetRecovery(account, this.trx)
+    await new SessionService().closeAll(account.id, undefined, this.trx)
+    await new KnownDevices().forgetAll(account.id, this.trx)
   }
 
   private log(kind: 'account_disabled' | 'account_enabled' | 'mfa_removed', personId: string) {

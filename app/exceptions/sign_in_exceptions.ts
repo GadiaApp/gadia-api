@@ -66,6 +66,21 @@ export class SignedOut extends Exception {
   static message = 'Sign in first'
 }
 
+/**
+ * Whoever finds a session left open cannot make it last
+ */
+export class DeviceTooLate extends Exception {
+  static status = 409
+  static code = 'E_DEVICE_TOO_LATE'
+  static message = 'This can only be said just after coming from a provider'
+}
+
+export class PasswordNotAllowed extends Exception {
+  static status = 403
+  static code = 'E_PASSWORD_NOT_ALLOWED'
+  static message = 'The school opens the spaces of this person without a Gadia password'
+}
+
 export class SpaceClosed extends Exception {
   static status = 403
   static code = 'E_SPACE_CLOSED'

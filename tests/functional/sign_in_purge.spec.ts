@@ -32,11 +32,11 @@ test.group('Purge of the sign-in data', (group) => {
     await db
       .from('activation_codes')
       .where('account_id', id)
-      .update({ expires_at: ago({ minutes: 1 }) })
+      .update({ expires_at: ago({ days: 61 }) })
     await db
       .from('activation_codes')
       .where('account_id', anne.id)
-      .update({ expires_at: ago({ minutes: -1 }) })
+      .update({ expires_at: ago({ days: 59 }) })
     await db.table('known_devices').multiInsert([
       { account_id: id, device_hash: 'kept', last_used_at: ago({ days: 179 }) },
       { account_id: id, device_hash: 'old', last_used_at: ago({ days: 181 }) },
@@ -71,6 +71,10 @@ test.group('Purge of the sign-in data', (group) => {
       { state_hash: 'old', ...request, expires_at: ago({ minutes: 1 }) },
       { state_hash: 'kept', ...request, expires_at: ago({ minutes: -1 }) },
     ])
+    await db.table('logout_receipts').multiInsert([
+      { provider_id: providerId, notice_hash: 'old', expires_at: ago({ minutes: 1 }) },
+      { provider_id: providerId, notice_hash: 'kept', expires_at: ago({ minutes: -1 }) },
+    ])
 
     const removed = await new SignInPurgeService().run(NOW)
     assert.deepEqual(removed, { sessions: 2, codes: 1, devices: 1, attempts: 1 })
@@ -86,6 +90,7 @@ test.group('Purge of the sign-in data', (group) => {
     assert.deepEqual(await left('email_checks', 'account_id'), [anne.id])
     assert.deepEqual(await left('password_resets', 'token_hash'), ['kept'])
     assert.deepEqual(await left('sign_in_requests', 'state_hash'), ['kept'])
+    assert.deepEqual(await left('logout_receipts', 'notice_hash'), ['kept'])
     assert.lengthOf(await Account.all(), 2)
   })
 })

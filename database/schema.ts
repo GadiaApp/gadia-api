@@ -1443,8 +1443,12 @@ export class RoomSchema extends UuidModel {
 }
 
 export class SchoolSettingSchema extends UuidModel {
-  static $columns = ['countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'officialCode', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
+  static $columns = ['contactHours', 'contactPhone', 'countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'officialCode', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
   $columns = SchoolSettingSchema.$columns
+  @column()
+  declare contactHours: string | null
+  @column()
+  declare contactPhone: string | null
   @column()
   declare countsPartHalfDays: boolean
   @column.dateTime({ autoCreate: true })

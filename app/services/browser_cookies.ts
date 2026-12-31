@@ -3,11 +3,11 @@ import { Duration } from 'luxon'
 import security from '#config/security'
 import { CODE_WAIT, type SignInStep } from '#contracts/mfa'
 import { sessionLimits, type Role } from '#contracts/session'
-import { REQUEST_LIFETIME } from '#contracts/sign_in'
+import { LINK_LIFETIME, REQUEST_LIFETIME } from '#contracts/sign_in'
 import { readSource } from '#services/request_source'
 import type { Browser } from '#services/sign_in_service'
 
-type Cookie = 'session' | 'device' | 'display' | 'entry'
+type Cookie = 'session' | 'device' | 'display' | 'entry' | 'link'
 
 const DEVICE_LIFETIME = '180 days'
 
@@ -61,6 +61,19 @@ export const readEntryToken = (ctx: HttpContext) => read(ctx, 'entry')
 
 export function writeEntryToken(ctx: HttpContext, token: string) {
   write(ctx, 'entry', token, Duration.fromObject(REQUEST_LIFETIME).as('seconds'))
+}
+
+/**
+ * Somebody whom a provider knows, sealed, until their account is linked
+ */
+export const readLinkToken = (ctx: HttpContext) => read(ctx, 'link')
+
+export function writeLinkToken(ctx: HttpContext, token: string) {
+  write(ctx, 'link', token, Duration.fromObject(LINK_LIFETIME).as('seconds'))
+}
+
+export function forgetLinkToken(ctx: HttpContext) {
+  if (readLinkToken(ctx)) write(ctx, 'link', '', -1)
 }
 
 export const readDisplayToken = (ctx: HttpContext) => read(ctx, 'display')
