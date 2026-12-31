@@ -93,6 +93,53 @@ test.group('Linking an account', (group) => {
     assert.isNull(await codeOf(former, 'POST', '/api/auth/login', { login, password: PASSWORD }))
   })
 
+  test('ends the former ways in with a printed code: {$self}')
+    .with(['new session', 'kept session'] as const)
+    .run(async ({ client, assert, cleanup }, kind) => {
+      const mail = await useMail(cleanup)
+      const { browser, signIn, paul } = await setup(client, cleanup)
+      const former = await signInAs(client, paul.id)
+      const used = kind === 'kept session' ? await signInAs(client, paul.id) : browser
+      const account = await Account.findByOrFail('personId', paul.id)
+      const { id: accountId, login } = account
+      const recoveryEmailVerifiedAt = DateTime.now().minus({ days: 8 })
+      await account.merge({ recoveryEmail: 'paul@example.org', recoveryEmailVerifiedAt }).save()
+      const [{ code }] = await new ActivationService().issue([accountId])
+      await signIn(used)
+      const session = await dataOf(used, 'POST', PATH, { login, code })
+      assert.equal(session.step, 'done')
+
+      await account.refresh()
+      assert.deepEqual([account.status, account.recoveryEmail], ['active', null])
+      assert.equal(await codeOf(former, 'GET', '/api/auth/session'), 'E_SIGNED_OUT')
+      assert.isNull(await codeOf(used, 'GET', '/api/auth/session'))
+      const credentials = { login, password: PASSWORD }
+      const refused = await codeOf(former, 'POST', '/api/auth/login', credentials)
+      assert.equal(refused, 'E_WRONG_CREDENTIALS')
+      await runJobs()
+      const subjects = mail.messages.map(({ subject }) => subject)
+      assert.include(subjects, 'Votre compte a été relié')
+    })
+
+  test('never takes the password of the last administrator', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, signIn, id } = await setup(client, cleanup)
+    const account = await createActive()
+    const { personId, login } = account
+    await StaffRole.create({ personId, role: 'admin', startsOn: '2020-01-01' })
+    await openSpace('admin', true, [id])
+    const { code: secondCode } = await protect(account)
+    const [{ code }] = await new ActivationService().issue([account.id])
+    await signIn()
+    const proof = { login, code, secondCode: secondCode() }
+    assert.equal(await codeOf(browser, 'POST', PATH, proof), 'E_LAST_ADMIN')
+    assert.lengthOf(await db.from('activation_codes'), 1)
+    assert.equal(await countLinks(), 0)
+  })
+
   test('keeps a session that already opens as much', async ({ client, assert, cleanup }) => {
     const { signIn, paul } = await setup(client, cleanup)
     const browser = await signInAs(client, paul.id)
