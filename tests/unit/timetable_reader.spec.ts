@@ -111,6 +111,18 @@ test.group('Departures of a network', () => {
     assert.equal(validUntil, '2027-01-15')
   })
 
+  test('name their last stop when the network only writes {$self}')
+    .with(['886251', 'Retour', 'L02-A01'])
+    .run(async ({ assert }, code) => {
+      const trips = NETWORK['trips.txt'].replace('Gare', code)
+      const { departures } = await readDepartures(
+        zip({ ...NETWORK, 'trips.txt': trips }),
+        ['S1'],
+        PERIOD
+      )
+      assert.equal(departures[0].destination, 'Lycée quai B')
+    })
+
   test('without an hour are placed between the stops that have one', async ({ assert }) => {
     const hours = `trip_id,departure_time,stop_id,stop_sequence
 T1,08:20:00,Q2,5

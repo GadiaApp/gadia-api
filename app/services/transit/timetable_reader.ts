@@ -253,6 +253,12 @@ async function readServiceDays(archive: Archive, period: { from: string; to: str
   return { daysOf, validUntil }
 }
 
+/**
+ * Some networks write the number of a train or "Aller" where the others name a place. Nobody at a
+ * stop knows them.
+ */
+const namesPlace = (text: string) => /\p{L}{3}/u.test(text) && !/^(aller|retour)$/i.test(text)
+
 interface Trip {
   routeId: string
   serviceId: string
@@ -407,12 +413,13 @@ export function readDepartures(
     const departures: Departure[] = []
     for (const { towards, tripId, seconds, ...place } of timed) {
       const { routeId, serviceId, destination } = trips.get(tripId)!
+      const end = stops.names.get(lastOf.get(tripId)!.stopId)
       const shared = {
         ...place,
         routeId,
         serviceId,
         line: lines.get(routeId) ?? '',
-        destination: towards || destination || stops.names.get(lastOf.get(tripId)!.stopId) || '',
+        destination: [towards, destination].find(namesPlace) ?? end ?? '',
       }
       const starts = startsOf.get(tripId)
       if (!starts) departures.push({ ...shared, tripId, seconds })
