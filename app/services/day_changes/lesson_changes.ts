@@ -21,7 +21,7 @@ import LessonWriter, {
   TEACHERS,
 } from '#services/day_changes/lesson_writer'
 import { grantsOver, usedGrants } from '#services/day_changes/reach'
-import { roomTypeOf, withRoomChoice } from '#services/day_changes/room_types'
+import { isRoomOpen, roomTypeOf, withRoomChoice } from '#services/day_changes/room_types'
 import DaySnapshot, { type Candidate } from '#services/day_changes/snapshot'
 import { findEnd } from '#services/day_changes/usual_length'
 import { findClashes } from '#services/occurrences/clashes'
@@ -224,10 +224,13 @@ export default class LessonChanges extends LessonWriter {
     await this.checkFree(lesson, { roomIds }, ROOMS)
     const write = async (one: Occurrence) => {
       const own = { ...choice, id: one.id }
-      await this.hold(own)
+      await one.load('lesson', withRoomChoice)
+      const isChange = !isRoomOpen(one)
+      if (isChange) await this.hold(own)
       one.merge({ hasOwnRooms: true, isRoomPending: isPending })
       await one.related('rooms').sync(roomIds, true, this.trx)
-      await this.save(one, own)
+      if (isChange) await this.save(one, own)
+      else await this.saveQuietly(one)
     }
     await write(lesson)
     return this.repeat(lesson, until, async (one, snapshot) => {
