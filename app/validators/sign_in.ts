@@ -30,11 +30,6 @@ export const linkValidator = vine.create({
   secondCode: code().optional(),
 })
 
-/**
- * Named by the standard
- */
-export const noticeValidator = vine.create({ logout_token: vine.string().maxLength(10_000) })
-
 export const deviceValidator = vine.create({ isPersonal: vine.boolean({ strict: true }) })
 
 export const secondStepValidator = vine.create({ code: code() })

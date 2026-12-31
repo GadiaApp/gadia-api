@@ -19,9 +19,11 @@ export interface ApiError {
     code: string
     message: string
     fields?: Array<{ field: string; rule: string; message: string }>
-    needs?: 'code' | 'password'
+    needs?: 'code' | 'password' | 'printed_code'
     personId?: string
     count?: number
+    remaining?: number
+    expiredAt?: string
     clashes?: Array<'pupils_away' | 'pupils_busy' | 'room_busy' | 'teacher_away' | 'teacher_busy'>
   }
   requestId: string
@@ -236,6 +238,148 @@ export interface Api {
     body: {}
     response: null
   }
+  'account_links.forget': {
+    method: 'DELETE'
+    url: '/api/auth/link'
+    params: {}
+    query: {}
+    body: {}
+    response: null
+  }
+  'account_links.index': {
+    method: 'GET'
+    url: '/api/account/links'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      links: Array<{
+        id: string
+        provider: string
+        linkedAt: string
+        lastUsedAt: string | null
+        opens: Array<
+          'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+        >
+      }>
+      hasPassword: boolean
+      canHavePassword: boolean
+    }
+  }
+  'account_links.link': {
+    method: 'POST'
+    url: '/api/auth/link'
+    params: {}
+    query: {}
+    body: {
+      code?: string | null
+      password?: string | null
+      secondCode?: string | null
+      login: string
+    }
+    response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
+      | { step: 'code' }
+      | {
+          step: 'done'
+          login: string
+          firstName: string
+          lastName: string
+          roles: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
+          actions: Array<
+            | 'absence.follow'
+            | 'absence.justify'
+            | 'absence.reason'
+            | 'alert.end'
+            | 'alert.manage'
+            | 'alert.start'
+            | 'attendance.call'
+            | 'attendance.class'
+            | 'attendance.correct'
+            | 'attendance.day'
+            | 'attendance.handle'
+            | 'attendance.settings'
+            | 'attendance.study'
+            | 'class.manage'
+            | 'display.manage'
+            | 'display.write'
+            | 'family_account.manage'
+            | 'import.run'
+            | 'lesson.note'
+            | 'lesson.room'
+            | 'log.read'
+            | 'person.update'
+            | 'pupil.enrol'
+            | 'pupil.guardians'
+            | 'pupil.identity'
+            | 'pupil.record'
+            | 'pupil.timetable'
+            | 'rights.adjust'
+            | 'room.book'
+            | 'school.update'
+            | 'sign_in.adjust'
+            | 'staff.manage'
+            | 'structure.manage'
+            | 'structure.view'
+            | 'timetable.build'
+            | 'timetable.change'
+            | 'timetable.view'
+          >
+          canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+          asksDevice: boolean
+        }
+      | { step: 'setup'; firstName: string }
+  }
+  'account_links.remove': {
+    method: 'DELETE'
+    url: '/api/account/links/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'account_links.show_pending': {
+    method: 'GET'
+    url: '/api/auth/link'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      provider: { id: string; name: string }
+      shownName: string | null
+      signOutUrl: string | null
+    }
+  }
   'accounts.disable': {
     method: 'POST'
     url: '/api/people/:id/account/disable'
@@ -266,6 +410,14 @@ export interface Api {
       firstName: string
       lastName: string
     }>
+  }
+  'accounts.remove_link': {
+    method: 'DELETE'
+    url: '/api/people/:id/account/links/:linkId'
+    params: { id: string | number; linkId: string | number }
+    query: {}
+    body: {}
+    response: null
   }
   'accounts.remove_second_step': {
     method: 'DELETE'
@@ -365,6 +517,7 @@ export interface Api {
             providers: Array<{ id: string; name: string }>
             message: string | null
           }>
+          asksDevice: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -4738,6 +4891,9 @@ export interface Api {
         | 'password_link_sent'
         | 'password_refused'
         | 'password_reset'
+        | 'provider_linked'
+        | 'provider_signed_out'
+        | 'provider_unlinked'
         | 'recovery_email_changed'
         | 'right_lent'
         | 'right_returned'
@@ -4796,6 +4952,9 @@ export interface Api {
           | 'password_link_sent'
           | 'password_refused'
           | 'password_reset'
+          | 'provider_linked'
+          | 'provider_signed_out'
+          | 'provider_unlinked'
           | 'recovery_email_changed'
           | 'right_lent'
           | 'right_returned'
@@ -4843,7 +5002,7 @@ export interface Api {
     url: '/api/auth/proof'
     params: {}
     query: {}
-    body: { code?: string | null; password?: string | null }
+    body: { code?: string | null; password?: string | null; printedCode?: string | null }
     response: null
   }
   'mfa.remove': {
@@ -4941,6 +5100,9 @@ export interface Api {
           | 'password_link_sent'
           | 'password_refused'
           | 'password_reset'
+          | 'provider_linked'
+          | 'provider_signed_out'
+          | 'provider_unlinked'
           | 'recovery_email_changed'
           | 'right_lent'
           | 'right_returned'
@@ -5006,6 +5168,14 @@ export interface Api {
       coursesWithTeacher: number
       accountsToActivate: number
     }
+  }
+  'outside_sign_in.hear_sign_out': {
+    method: 'POST'
+    url: '/api/auth/providers/:id/logout'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
   }
   'password_reset.ask': {
     method: 'POST'
@@ -5108,6 +5278,7 @@ export interface Api {
             providers: Array<{ id: string; name: string }>
             message: string | null
           }>
+          asksDevice: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -5177,6 +5348,22 @@ export interface Api {
         staffRecord: string | null
         roles: string | null
       }
+      ways: {
+        links: Array<{
+          id: string
+          provider: string
+          linkedAt: string
+          lastUsedAt: string | null
+          opens: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
+        }>
+        hasPassword: boolean
+        lastUnlinked: {
+          at: string
+          by: { id: string; firstName: string; lastName: string } | null
+        } | null
+      } | null
       hasSecondStep: boolean | null
       roles: Array<
         'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
@@ -6568,14 +6755,19 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: { name: string | null; logo: string | null; canSendMail: boolean }
+    response: {
+      name: string | null
+      logo: string | null
+      canSendMail: boolean
+      contact: { phone: string | null; hours: string | null }
+    }
   }
   'school.update': {
     method: 'PUT'
     url: '/api/school'
     params: {}
     query: {}
-    body: { name: string }
+    body: { contactHours?: string | null; contactPhone?: string | null; name: string }
     response: null
   }
   'school_hours.propose_weeks': {
@@ -6809,8 +7001,17 @@ export interface Api {
             providers: Array<{ id: string; name: string }>
             message: string | null
           }>
+          asksDevice: boolean
         }
       | { step: 'setup'; firstName: string }
+  }
+  'sign_in.answer_device': {
+    method: 'POST'
+    url: '/api/auth/device'
+    params: {}
+    query: {}
+    body: { isPersonal: boolean | number | string }
+    response: null
   }
   'sign_in.show': {
     method: 'GET'
@@ -6897,6 +7098,7 @@ export interface Api {
             providers: Array<{ id: string; name: string }>
             message: string | null
           }>
+          asksDevice: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6985,6 +7187,7 @@ export interface Api {
             providers: Array<{ id: string; name: string }>
             message: string | null
           }>
+          asksDevice: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6994,14 +7197,14 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: null
+    response: { provider: '' | { name: string; signOutUrl: string | null } | null }
   }
   'sign_in_settings.add': {
     method: 'POST'
     url: '/api/settings/identity-providers'
     params: {}
     query: {}
-    body: { name: string; issuer: string; clientSecret: string; clientId: string }
+    body: { name: string; clientSecret: string; clientId: string; issuer: string }
     response: { id: string }
   }
   'sign_in_settings.change': {
@@ -7024,8 +7227,8 @@ export interface Api {
       }> | null
       name: string
       isActive: boolean | number | string
-      issuer: string
       clientId: string
+      issuer: string
     }
     response: null
   }
@@ -7060,7 +7263,7 @@ export interface Api {
     url: '/api/settings/identity-providers/check'
     params: {}
     query: {}
-    body: { id?: string | null; clientSecret?: string | null; issuer: string; clientId: string }
+    body: { id?: string | null; clientSecret?: string | null; clientId: string; issuer: string }
     response: { outcome: 'found' | 'unreachable' | 'wrong_answer' }
   }
   'sign_in_settings.choose': {
@@ -7130,6 +7333,7 @@ export interface Api {
         isReadable: boolean
         linkCount: number
         returnUrl: string
+        logoutUrl: string
         secretSavedAt: string
         lastCheck: { at: string; worked: boolean } | null
         id: string

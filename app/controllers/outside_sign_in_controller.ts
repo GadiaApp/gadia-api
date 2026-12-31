@@ -24,7 +24,6 @@ import {
   readReturnAddress,
   useRequest,
 } from '#services/sign_in_methods/sign_in_requests'
-import { noticeValidator } from '#validators/sign_in'
 
 /**
  * What the sign-in page explains, in its address
@@ -42,6 +41,8 @@ const PROBLEMS: Record<Exclude<OutsideProblem, 'unlinked'>, Problem> = {
   unavailable: 'ent-compte-indisponible',
   somebody_else: 'ent-autre-compte',
 }
+
+const LONGEST_NOTICE = 10_000
 
 const signInPage = (problem: Problem) => `/connexion?probleme=${problem}`
 
@@ -87,12 +88,13 @@ export default class OutsideSignInController {
   }
 
   /**
-   * Called by the provider itself, without any browser
+   * Called by the provider itself, without any browser. The standard names the field.
    */
   async hearSignOut({ request, params }: HttpContext) {
-    const { logout_token: token } = await request.validateUsing(noticeValidator)
+    const token: unknown = request.input('logout_token')
+    const isReadable = typeof token === 'string' && token.length <= LONGEST_NOTICE
     const provider = await findProvider(params.id)
-    if (!provider) throw new NoticeRefused()
+    if (!provider || !isReadable) throw new NoticeRefused()
     await hearSignOut(provider, token, request.ip())
     return null
   }

@@ -1374,6 +1374,546 @@
         }
       }
     },
+    "/api/auth/link": {
+      "delete": {
+        "operationId": "account_links.forget",
+        "summary": "account_links.forget",
+        "description": "Open to everybody.",
+        "tags": ["account_links"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "account_links.link",
+        "summary": "account_links.link",
+        "description": "Open to everybody.",
+        "tags": ["account_links"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "password": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "secondCode": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "login": {
+                    "type": "string"
+                  }
+                },
+                "required": ["login"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["closed"]
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
+                            }
+                          },
+                          "required": ["step", "elsewhere"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["code"]
+                            }
+                          },
+                          "required": ["step"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["done"]
+                            },
+                            "login": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            },
+                            "roles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "admin",
+                                  "guardian",
+                                  "management",
+                                  "pupil",
+                                  "school_life",
+                                  "supervisor",
+                                  "teacher"
+                                ]
+                              }
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "absence.follow",
+                                  "absence.justify",
+                                  "absence.reason",
+                                  "alert.end",
+                                  "alert.manage",
+                                  "alert.start",
+                                  "attendance.call",
+                                  "attendance.class",
+                                  "attendance.correct",
+                                  "attendance.day",
+                                  "attendance.handle",
+                                  "attendance.settings",
+                                  "attendance.study",
+                                  "class.manage",
+                                  "display.manage",
+                                  "display.write",
+                                  "family_account.manage",
+                                  "import.run",
+                                  "lesson.note",
+                                  "lesson.room",
+                                  "log.read",
+                                  "person.update",
+                                  "pupil.enrol",
+                                  "pupil.guardians",
+                                  "pupil.identity",
+                                  "pupil.record",
+                                  "pupil.timetable",
+                                  "rights.adjust",
+                                  "room.book",
+                                  "school.update",
+                                  "sign_in.adjust",
+                                  "staff.manage",
+                                  "structure.manage",
+                                  "structure.view",
+                                  "timetable.build",
+                                  "timetable.change",
+                                  "timetable.view"
+                                ]
+                              }
+                            },
+                            "canLend": {
+                              "type": "boolean"
+                            },
+                            "elsewhere": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "admin",
+                                      "guardian",
+                                      "management",
+                                      "pupil",
+                                      "school_life",
+                                      "supervisor",
+                                      "teacher"
+                                    ]
+                                  },
+                                  "isGadiaAllowed": {
+                                    "type": "boolean"
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "name"]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["role", "isGadiaAllowed", "providers", "message"]
+                              }
+                            },
+                            "asksDevice": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "step",
+                            "login",
+                            "firstName",
+                            "lastName",
+                            "roles",
+                            "actions",
+                            "canLend",
+                            "elsewhere",
+                            "asksDevice"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": ["setup"]
+                            },
+                            "firstName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["step", "firstName"]
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "account_links.show_pending",
+        "summary": "account_links.show_pending",
+        "description": "Open to everybody.",
+        "tags": ["account_links"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "name"]
+                        },
+                        "shownName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "signOutUrl": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["provider", "shownName", "signOutUrl"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/links": {
+      "get": {
+        "operationId": "account_links.index",
+        "summary": "account_links.index",
+        "description": "For any person who is signed in.",
+        "tags": ["account_links"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "links": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "linkedAt": {
+                                "type": "string"
+                              },
+                              "lastUsedAt": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "opens": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "admin",
+                                    "guardian",
+                                    "management",
+                                    "pupil",
+                                    "school_life",
+                                    "supervisor",
+                                    "teacher"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": ["id", "provider", "linkedAt", "lastUsedAt", "opens"]
+                          }
+                        },
+                        "hasPassword": {
+                          "type": "boolean"
+                        },
+                        "canHavePassword": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["links", "hasPassword", "canHavePassword"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/links/{id}": {
+      "delete": {
+        "operationId": "account_links.remove",
+        "summary": "account_links.remove",
+        "description": "For any person who is signed in.",
+        "tags": ["account_links"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/people/{id}/account/disable": {
       "post": {
         "operationId": "accounts.disable",
@@ -1557,6 +2097,69 @@
                         },
                         "required": ["login", "code", "classes", "id", "firstName", "lastName"]
                       }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/people/{id}/account/links/{linkId}": {
+      "delete": {
+        "operationId": "accounts.remove_link",
+        "summary": "accounts.remove_link",
+        "description": "Needs the right \"family_account.manage\".",
+        "tags": ["accounts"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -1866,6 +2469,9 @@
                                 },
                                 "required": ["role", "isGadiaAllowed", "providers", "message"]
                               }
+                            },
+                            "asksDevice": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -1876,7 +2482,8 @@
                             "roles",
                             "actions",
                             "canLend",
-                            "elsewhere"
+                            "elsewhere",
+                            "asksDevice"
                           ]
                         },
                         {
@@ -25025,6 +25632,9 @@
                 "password_link_sent",
                 "password_refused",
                 "password_reset",
+                "provider_linked",
+                "provider_signed_out",
+                "provider_unlinked",
                 "recovery_email_changed",
                 "right_lent",
                 "right_returned",
@@ -25143,6 +25753,9 @@
                                   "password_link_sent",
                                   "password_refused",
                                   "password_reset",
+                                  "provider_linked",
+                                  "provider_signed_out",
+                                  "provider_unlinked",
                                   "recovery_email_changed",
                                   "right_lent",
                                   "right_returned",
@@ -25381,6 +25994,10 @@
                     "nullable": true
                   },
                   "password": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "printedCode": {
                     "type": "string",
                     "nullable": true
                   }
@@ -25943,6 +26560,9 @@
                                   "password_link_sent",
                                   "password_refused",
                                   "password_reset",
+                                  "provider_linked",
+                                  "provider_signed_out",
+                                  "provider_unlinked",
                                   "recovery_email_changed",
                                   "right_lent",
                                   "right_returned",
@@ -26174,6 +26794,62 @@
                         "coursesWithTeacher",
                         "accountsToActivate"
                       ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/providers/{id}/logout": {
+      "post": {
+        "operationId": "outside_sign_in.hear_sign_out",
+        "summary": "outside_sign_in.hear_sign_out",
+        "description": "Open to everybody.",
+        "tags": ["outside_sign_in"],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -26553,6 +27229,9 @@
                                 },
                                 "required": ["role", "isGadiaAllowed", "providers", "message"]
                               }
+                            },
+                            "asksDevice": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -26563,7 +27242,8 @@
                             "roles",
                             "actions",
                             "canLend",
-                            "elsewhere"
+                            "elsewhere",
+                            "asksDevice"
                           ]
                         },
                         {
@@ -26949,6 +27629,79 @@
                           },
                           "required": ["account", "record", "staffRecord", "roles"]
                         },
+                        "ways": {
+                          "type": "object",
+                          "properties": {
+                            "links": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "linkedAt": {
+                                    "type": "string"
+                                  },
+                                  "lastUsedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "opens": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "admin",
+                                        "guardian",
+                                        "management",
+                                        "pupil",
+                                        "school_life",
+                                        "supervisor",
+                                        "teacher"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": ["id", "provider", "linkedAt", "lastUsedAt", "opens"]
+                              }
+                            },
+                            "hasPassword": {
+                              "type": "boolean"
+                            },
+                            "lastUnlinked": {
+                              "type": "object",
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "by": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"],
+                                  "nullable": true
+                                }
+                              },
+                              "required": ["at", "by"],
+                              "nullable": true
+                            }
+                          },
+                          "required": ["links", "hasPassword", "lastUnlinked"],
+                          "nullable": true
+                        },
                         "hasSecondStep": {
                           "type": "boolean",
                           "nullable": true
@@ -26996,6 +27749,7 @@
                         "record",
                         "wards",
                         "blocked",
+                        "ways",
                         "hasSecondStep",
                         "roles",
                         "account",
@@ -36103,9 +36857,23 @@
                         },
                         "canSendMail": {
                           "type": "boolean"
+                        },
+                        "contact": {
+                          "type": "object",
+                          "properties": {
+                            "phone": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "hours": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": ["phone", "hours"]
                         }
                       },
-                      "required": ["name", "logo", "canSendMail"]
+                      "required": ["name", "logo", "canSendMail", "contact"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -36137,6 +36905,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "contactHours": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "contactPhone": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "name": {
                     "type": "string"
                   }
@@ -37371,6 +38147,9 @@
                                 },
                                 "required": ["role", "isGadiaAllowed", "providers", "message"]
                               }
+                            },
+                            "asksDevice": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -37381,7 +38160,8 @@
                             "roles",
                             "actions",
                             "canLend",
-                            "elsewhere"
+                            "elsewhere",
+                            "asksDevice"
                           ]
                         },
                         {
@@ -37398,6 +38178,67 @@
                           "required": ["step", "firstName"]
                         }
                       ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/device": {
+      "post": {
+        "operationId": "sign_in.answer_device",
+        "summary": "sign_in.answer_device",
+        "description": "For any person who is signed in.",
+        "tags": ["sign_in"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isPersonal": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isPersonal"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -37625,6 +38466,9 @@
                                 },
                                 "required": ["role", "isGadiaAllowed", "providers", "message"]
                               }
+                            },
+                            "asksDevice": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -37635,7 +38479,8 @@
                             "roles",
                             "actions",
                             "canLend",
-                            "elsewhere"
+                            "elsewhere",
+                            "asksDevice"
                           ]
                         },
                         {
@@ -37903,6 +38748,9 @@
                                 },
                                 "required": ["role", "isGadiaAllowed", "providers", "message"]
                               }
+                            },
+                            "asksDevice": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -37913,7 +38761,8 @@
                             "roles",
                             "actions",
                             "canLend",
-                            "elsewhere"
+                            "elsewhere",
+                            "asksDevice"
                           ]
                         },
                         {
@@ -37974,8 +38823,31 @@
                     },
                     "data": {
                       "type": "object",
-                      "nullable": true,
-                      "enum": [null]
+                      "properties": {
+                        "provider": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [""]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "signOutUrl": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              },
+                              "required": ["name", "signOutUrl"]
+                            }
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": ["provider"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -38012,17 +38884,17 @@
                   "name": {
                     "type": "string"
                   },
-                  "issuer": {
-                    "type": "string"
-                  },
                   "clientSecret": {
                     "type": "string"
                   },
                   "clientId": {
                     "type": "string"
+                  },
+                  "issuer": {
+                    "type": "string"
                   }
                 },
-                "required": ["name", "issuer", "clientSecret", "clientId"]
+                "required": ["name", "clientSecret", "clientId", "issuer"]
               }
             }
           }
@@ -38128,14 +39000,14 @@
                   "isActive": {
                     "type": "boolean"
                   },
-                  "issuer": {
+                  "clientId": {
                     "type": "string"
                   },
-                  "clientId": {
+                  "issuer": {
                     "type": "string"
                   }
                 },
-                "required": ["name", "isActive", "issuer", "clientId"]
+                "required": ["name", "isActive", "clientId", "issuer"]
               }
             }
           }
@@ -38306,14 +39178,14 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "issuer": {
+                  "clientId": {
                     "type": "string"
                   },
-                  "clientId": {
+                  "issuer": {
                     "type": "string"
                   }
                 },
-                "required": ["issuer", "clientId"]
+                "required": ["clientId", "issuer"]
               }
             }
           }
@@ -38490,6 +39362,9 @@
                               "returnUrl": {
                                 "type": "string"
                               },
+                              "logoutUrl": {
+                                "type": "string"
+                              },
                               "secretSavedAt": {
                                 "type": "string"
                               },
@@ -38526,6 +39401,7 @@
                               "isReadable",
                               "linkCount",
                               "returnUrl",
+                              "logoutUrl",
                               "secretSavedAt",
                               "lastCheck",
                               "id",
@@ -42650,13 +43526,19 @@
               },
               "needs": {
                 "type": "string",
-                "enum": ["code", "password"]
+                "enum": ["code", "password", "printed_code"]
               },
               "personId": {
                 "type": "string"
               },
               "count": {
                 "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "expiredAt": {
+                "type": "string"
               },
               "clashes": {
                 "type": "array",
