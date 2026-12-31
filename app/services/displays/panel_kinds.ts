@@ -4,6 +4,7 @@ import { DisplayContentRefused } from '#exceptions/display_exceptions'
 import type { PanelContext } from '#services/displays/panel'
 import absentTeachers from '#services/displays/panels/absent_teachers'
 import dayChanges from '#services/displays/panels/day_changes'
+import departures from '#services/displays/panels/departures'
 import freeRooms from '#services/displays/panels/free_rooms'
 import image from '#services/displays/panels/image'
 import messages from '#services/displays/panels/messages'
@@ -19,6 +20,7 @@ const PANELS = {
   messages,
   next_dates: nextDates,
   open_substitutions: openSubstitutions,
+  departures,
   image,
 }
 

@@ -82,6 +82,7 @@ const NotebookController = () => import('#controllers/notebook_controller')
 const PupilRecordController = () => import('#controllers/pupil_record_controller')
 const SupportPlansController = () => import('#controllers/support_plans_controller')
 const SubstitutionOffersController = () => import('#controllers/substitution_offers_controller')
+const TransitController = () => import('#controllers/transit_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -213,6 +214,11 @@ router
   .group(() => {
     router.put('/api/school', [SchoolController, 'update'])
     router.put('/api/settings/substitution-offers', [SubstitutionOffersController, 'changeSetting'])
+    router.get('/api/settings/transit/catalogue', [TransitController, 'search'])
+    router.post('/api/settings/transit/networks', [TransitController, 'add'])
+    router.delete('/api/settings/transit/networks/:id', [TransitController, 'remove'])
+    router.get('/api/settings/transit/networks/:id/stations', [TransitController, 'stations'])
+    router.put('/api/settings/transit/networks/:id/stations', [TransitController, 'choose'])
     router.put('/api/school/logo', [SchoolController, 'replaceLogo'])
     router.delete('/api/school/logo', [SchoolController, 'removeLogo'])
   })
@@ -395,6 +401,10 @@ router
     router.post('/api/substitution-offers/:id/decline', [SubstitutionOffersController, 'decline'])
   })
   .use(middleware.access('lesson.take'))
+
+router
+  .get('/api/settings/transit', [TransitController, 'show'])
+  .use(middleware.access(['display.manage', 'school.update']))
 
 router
   .get('/api/settings/substitution-offers', [SubstitutionOffersController, 'showSetting'])

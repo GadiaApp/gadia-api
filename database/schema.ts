@@ -2120,6 +2120,85 @@ export class TimetableSchema extends UuidModel {
   declare version: number
 }
 
+export class TransitDepartureSchema extends UuidModel {
+  static $columns = ['createdAt', 'destination', 'id', 'line', 'routeCode', 'seconds', 'sequence', 'serviceCode', 'stationId', 'stopCode', 'tripCode', 'updatedAt'] as const
+  $columns = TransitDepartureSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare destination: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare line: string
+  @column()
+  declare routeCode: string
+  @column()
+  declare seconds: number
+  @column()
+  declare sequence: number
+  @column()
+  declare serviceCode: string
+  @column()
+  declare stationId: string
+  @column()
+  declare stopCode: string
+  @column()
+  declare tripCode: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class TransitNetworkSchema extends UuidModel {
+  static $columns = ['alertsUrl', 'createdAt', 'failedAt', 'id', 'name', 'readAt', 'requestedAt', 'resourceId', 'timetableUrl', 'updatedAt', 'updatesUrl', 'validUntil', 'zone'] as const
+  $columns = TransitNetworkSchema.$columns
+  @column()
+  declare alertsUrl: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare failedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
+  @column.dateTime()
+  declare readAt: DateTime | null
+  @column.dateTime()
+  declare requestedAt: DateTime
+  @column()
+  declare resourceId: string
+  @column()
+  declare timetableUrl: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatesUrl: string | null
+  @dayColumn()
+  declare validUntil: string | null
+  @column()
+  declare zone: string | null
+}
+
+export class TransitStationSchema extends UuidModel {
+  static $columns = ['code', 'createdAt', 'id', 'isChosen', 'name', 'networkId', 'updatedAt'] as const
+  $columns = TransitStationSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isChosen: boolean
+  @column()
+  declare name: string
+  @column()
+  declare networkId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class UnavailabilitySchema extends UuidModel {
   static $columns = ['createdAt', 'endMinute', 'groupId', 'id', 'isRequired', 'roomId', 'schoolYearId', 'startMinute', 'teacherId', 'updatedAt', 'weekday', 'weeks'] as const
   $columns = UnavailabilitySchema.$columns
