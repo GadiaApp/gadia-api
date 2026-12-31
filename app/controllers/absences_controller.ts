@@ -96,24 +96,32 @@ export default class AbsencesController {
   async declareGroup(ctx: HttpContext) {
     const {
       groupId,
+      escortIds,
       isUrgent = false,
       ...period
     } = await ctx.request.validateUsing(outingValidator)
-    const { id } = await changeOuting(ctx, undefined, (outings) =>
-      outings.declare(groupId, period, isUrgent)
+    const { id, alreadyAway } = await changeOuting(ctx, undefined, (outings) =>
+      outings.declare(groupId, period, isUrgent, escortIds)
     )
-    return { id }
+    return { id, alreadyAway }
   }
 
   async previewGroup(ctx: HttpContext) {
-    const { groupId, isUrgent, ...period } = await ctx.request.validateUsing(outingValidator)
+    const { groupId, escortIds, isUrgent, ...period } =
+      await ctx.request.validateUsing(outingValidator)
     ctx.showsNobody()
     const trx = await db.transaction()
     try {
-      const outing = { groupId, period }
-      const { ids, cancelledIds } = await previewOuting(ctx.signedIn.rights, outing, trx)
-      const lessons = await withDetails(Occurrence.query({ client: trx }).whereIn('id', ids))
+      const outing = { groupId, period, escortIds }
+      const found = await previewOuting(ctx.signedIn.rights, outing, trx)
+      const { ids, cancelledIds, leftIds, alreadyAway } = found
+      const read = (known: string[]) =>
+        withDetails(Occurrence.query({ client: trx }).whereIn('id', known))
+      const lessons = await read(ids)
+      const left = await read(leftIds)
       return {
+        alreadyAway,
+        left: left.map(describeLesson),
         lessons: lessons.map((one) => ({
           ...describeLesson(one),
           isCancelled: cancelledIds.includes(one.id),

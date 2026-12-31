@@ -769,6 +769,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "escortIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
                   "isUrgent": {
                     "type": "boolean",
                     "nullable": true
@@ -828,9 +835,15 @@
                       "properties": {
                         "id": {
                           "type": "string"
+                        },
+                        "alreadyAway": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       },
-                      "required": ["id"]
+                      "required": ["id", "alreadyAway"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -975,6 +988,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "escortIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
                   "isUrgent": {
                     "type": "boolean",
                     "nullable": true
@@ -1032,6 +1052,198 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "alreadyAway": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "left": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "isCancelled": {
+                                "type": "boolean"
+                              },
+                              "hasOtherTeachers": {
+                                "type": "boolean"
+                              },
+                              "hasOtherRooms": {
+                                "type": "boolean"
+                              },
+                              "roomType": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "isRoomOpen": {
+                                "type": "boolean"
+                              },
+                              "planned": {
+                                "type": "object",
+                                "properties": {
+                                  "date": {
+                                    "type": "string"
+                                  },
+                                  "startMinute": {
+                                    "type": "number"
+                                  },
+                                  "endMinute": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["date", "startMinute", "endMinute"],
+                                "nullable": true
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "shortName": {
+                                    "type": "string"
+                                  },
+                                  "colour": {
+                                    "type": "number"
+                                  },
+                                  "isGeneric": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["id", "name", "shortName", "colour", "isGeneric"]
+                              },
+                              "groups": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["class", "group"]
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "kind", "name"]
+                                }
+                              },
+                              "teachers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                }
+                              },
+                              "replacedTeachers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                }
+                              },
+                              "rooms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "name"]
+                                }
+                              },
+                              "isRoomPending": {
+                                "type": "boolean"
+                              },
+                              "isExtra": {
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "note": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "isReplaced": {
+                                "type": "boolean"
+                              },
+                              "isAway": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "date",
+                              "startMinute",
+                              "endMinute",
+                              "isCancelled",
+                              "hasOtherTeachers",
+                              "hasOtherRooms",
+                              "roomType",
+                              "isRoomOpen",
+                              "planned",
+                              "subject",
+                              "groups",
+                              "teachers",
+                              "replacedTeachers",
+                              "rooms",
+                              "isRoomPending",
+                              "isExtra",
+                              "title",
+                              "note",
+                              "isReplaced",
+                              "isAway"
+                            ]
+                          }
+                        },
                         "lessons": {
                           "type": "array",
                           "items": {
@@ -1219,7 +1431,7 @@
                           }
                         }
                       },
-                      "required": ["lessons"]
+                      "required": ["alreadyAway", "left", "lessons"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -8340,6 +8552,12 @@
                   "subjectId": {
                     "type": "string"
                   },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "teachers": {
                     "type": "array",
                     "items": {
@@ -8374,15 +8592,9 @@
                       },
                       "required": ["teacherId"]
                     }
-                  },
-                  "groupIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
                   }
                 },
-                "required": ["subjectId", "teachers", "groupIds"]
+                "required": ["subjectId", "groupIds", "teachers"]
               }
             }
           }
@@ -8854,6 +9066,12 @@
                   "subjectId": {
                     "type": "string"
                   },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "teachers": {
                     "type": "array",
                     "items": {
@@ -8888,15 +9106,9 @@
                       },
                       "required": ["teacherId"]
                     }
-                  },
-                  "groupIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
                   }
                 },
-                "required": ["version", "subjectId", "teachers", "groupIds"]
+                "required": ["version", "subjectId", "groupIds", "teachers"]
               }
             }
           }
@@ -12173,6 +12385,24 @@
                                   }
                                 },
                                 "required": ["id", "name"]
+                              },
+                              "escorts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["id", "firstName", "lastName"]
+                                }
                               }
                             },
                             "required": [
@@ -12181,7 +12411,8 @@
                               "endsOn",
                               "endMinute",
                               "id",
-                              "group"
+                              "group",
+                              "escorts"
                             ]
                           }
                         },
@@ -15548,15 +15779,15 @@
                                     ],
                                     "nullable": true
                                   },
-                                  "siteId": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
                                   "roomIds": {
                                     "type": "array",
                                     "items": {
                                       "type": "string"
                                     },
+                                    "nullable": true
+                                  },
+                                  "siteId": {
+                                    "type": "string",
                                     "nullable": true
                                   },
                                   "heading": {
@@ -16926,15 +17157,15 @@
                                     ],
                                     "nullable": true
                                   },
-                                  "siteId": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
                                   "roomIds": {
                                     "type": "array",
                                     "items": {
                                       "type": "string"
                                     },
+                                    "nullable": true
+                                  },
+                                  "siteId": {
+                                    "type": "string",
                                     "nullable": true
                                   },
                                   "heading": {
@@ -25079,6 +25310,20 @@
                     "type": "boolean",
                     "nullable": true
                   },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
+                  "roomIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "nullable": true
+                  },
                   "isLocked": {
                     "type": "boolean",
                     "nullable": true
@@ -25104,20 +25349,6 @@
                         "type": "string"
                       }
                     ],
-                    "nullable": true
-                  },
-                  "groupIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "nullable": true
-                  },
-                  "roomIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
                     "nullable": true
                   },
                   "version": {
@@ -38811,6 +39042,44 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "detentions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "room": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "name"],
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "startMinute": {
+                                "type": "number"
+                              },
+                              "endMinute": {
+                                "type": "number"
+                              },
+                              "task": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": ["room", "id", "date", "startMinute", "endMinute", "task"]
+                          }
+                        },
                         "closures": {
                           "type": "array",
                           "items": {
@@ -39330,6 +39599,7 @@
                         }
                       },
                       "required": [
+                        "detentions",
                         "closures",
                         "lessons",
                         "duties",

@@ -16,6 +16,7 @@ import {
 } from '#services/pupil_record/describe'
 import { readPlansOf } from '#services/pupil_record/support_plans'
 import type { Rights } from '#services/rights_service'
+import type { Days } from '#services/schedules'
 
 /**
  * One guardian learns that the other one has signed, without their name: it can be anybody with an
@@ -80,3 +81,25 @@ export async function readFamilyRecord(rights: Rights, client: QueryClientContra
     content: { children: children.sort((one, other) => byName(one.pupil, other.pupil)) },
   }
 }
+
+/**
+ * The detentions that a family finds on the timetable of the pupil, once it can read them. The
+ * reason stays in the notebook.
+ */
+export async function readShownDetentions(pupilId: string, { from, to }: Days) {
+  const rows = await keepUntilErased(Measure.query())
+    .where({ pupilId, type: 'detention' })
+    .whereIn('state', ['given', 'done', 'missed'])
+    .where('shownFrom', '<=', DateTime.now().toJSDate())
+    .whereBetween('startsOn', [from, to])
+    .whereNotNull('startMinute')
+    .preload('room')
+    .orderBy('startsOn')
+    .orderBy('startMinute')
+  return rows.map(({ id, startsOn, startMinute, endMinute, room, task }) => ({
+    ...{ id, date: startsOn!, startMinute: startMinute!, endMinute: endMinute!, task },
+    room: room ? { id: room.id, name: room.name } : null,
+  }))
+}
+
+export type ShownDetention = Awaited<ReturnType<typeof readShownDetentions>>[number]

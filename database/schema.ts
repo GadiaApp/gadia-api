@@ -1930,7 +1930,7 @@ export class SupportPlanSchema extends UuidModel {
 }
 
 export class TeacherAbsenceSchema extends UuidModel {
-  static $columns = ['createdAt', 'declaredBy', 'endMinute', 'endsOn', 'id', 'kind', 'sealedReason', 'startMinute', 'startsOn', 'teacherId', 'title', 'updatedAt'] as const
+  static $columns = ['createdAt', 'declaredBy', 'endMinute', 'endsOn', 'groupAbsenceId', 'id', 'kind', 'sealedReason', 'startMinute', 'startsOn', 'teacherId', 'title', 'updatedAt'] as const
   $columns = TeacherAbsenceSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1940,6 +1940,8 @@ export class TeacherAbsenceSchema extends UuidModel {
   declare endMinute: number
   @dayColumn()
   declare endsOn: string
+  @column()
+  declare groupAbsenceId: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
