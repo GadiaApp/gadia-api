@@ -15990,6 +15990,13 @@
                                     "enum": ["today", "week", null],
                                     "nullable": true
                                   },
+                                  "stationIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "nullable": true
+                                  },
                                   "imageId": {
                                     "type": "string",
                                     "nullable": true
@@ -17541,6 +17548,13 @@
                                   "span": {
                                     "type": "string",
                                     "enum": ["today", "week", null],
+                                    "nullable": true
+                                  },
+                                  "stationIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
                                     "nullable": true
                                   },
                                   "imageId": {

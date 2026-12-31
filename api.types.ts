@@ -3135,6 +3135,7 @@ export interface Api {
             heading?: string | null
             showsTeachers?: boolean | number | string | null
             span?: 'today' | 'week' | null
+            stationIds?: Array<string> | null
             imageId?: string | null
             alt?: string | null
           }
@@ -3487,6 +3488,7 @@ export interface Api {
             heading?: string | null
             showsTeachers?: boolean | number | string | null
             span?: 'today' | 'week' | null
+            stationIds?: Array<string> | null
             imageId?: string | null
             alt?: string | null
           }

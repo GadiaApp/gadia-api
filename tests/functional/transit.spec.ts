@@ -10,6 +10,7 @@ import SchoolDay from '#services/displays/school_day'
 import { catalogue } from '#services/transit/catalogue'
 import NetworkReader from '#services/transit/network_reader'
 import { pack } from '#tests/helpers/archives'
+import { linkDisplay, pageOf } from '#tests/helpers/displays'
 import { signInStaff } from '#tests/helpers/family'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
@@ -162,6 +163,20 @@ test.group('Transit networks', (group) => {
         },
       ],
     })
+  })
+
+  test('are shown by a display that was set for them', async ({ client, assert }) => {
+    const { browser, follow } = await setup(client)
+    const { station } = await follow()
+    const display = await linkDisplay(client, browser)
+    const settings = { stationIds: [station.id] }
+    await display.save([pageOf({ kind: 'departures', settings })])
+    const { pages } = await display.read()
+    const [{ kind, isAvailable, sources }] = pages[0].panels
+    assert.deepEqual(
+      { kind, isAvailable, sources },
+      { kind: 'departures', isAvailable: true, sources: ['Réseau de Mont-de-Marsan'] }
+    )
   })
 
   test('keep the departures of the night on the day before', async ({ client, assert }) => {
