@@ -41,6 +41,7 @@ function zip(files: Record<string, string>): Buffer {
 }
 
 const NETWORK = {
+  'agency.txt': 'agency_name,agency_timezone\nTown,Europe/Paris',
   'stops.txt': `\uFEFFstop_id,stop_name,stop_lat,stop_lon,location_type,parent_station
 S1,"Lycée, entrée",44.8,-0.5,1,
 Q1,Lycée quai A,44.8,-0.5,0,S1
@@ -110,6 +111,37 @@ test.group('Departures of a network', () => {
     assert.equal(validUntil, '2027-01-15')
   })
 
+  test('without an hour are placed between the stops that have one', async ({ assert }) => {
+    const hours = `trip_id,departure_time,stop_id,stop_sequence
+T1,08:20:00,Q2,5
+T1,,Q1,2
+T1,08:00:00,ALONE,1`
+    const files = { ...NETWORK, 'stop_times.txt': hours }
+    const { departures } = await readDepartures(zip(files), ['S1'], PERIOD)
+    assert.deepEqual(
+      departures.map(({ stopId, seconds }) => [stopId, seconds]),
+      [['Q1', 8 * 3600 + 5 * 60]]
+    )
+  })
+
+  test('that come every few minutes have each their hour', async ({ assert }) => {
+    const hours = `trip_id,departure_time,stop_id,stop_sequence
+T1,00:00:00,ALONE,1
+T1,00:03:00,Q1,2
+T1,00:09:00,Q2,3`
+    const often = 'trip_id,start_time,end_time,headway_secs\nT1,07:00:00,07:30:00,600'
+    const files = { ...NETWORK, 'stop_times.txt': hours, 'frequencies.txt': often }
+    const { departures } = await readDepartures(zip(files), ['S1'], PERIOD)
+    assert.deepEqual(
+      departures.map(({ tripId, seconds }) => [tripId, seconds / 60]),
+      [
+        [null, 423],
+        [null, 433],
+        [null, 443],
+      ]
+    )
+  })
+
   test('can have exceptions only', async ({ assert }) => {
     const { 'calendar.txt': _, ...files } = NETWORK
     const { days, validUntil } = await readDepartures(zip(files), ['S1'], PERIOD)
@@ -124,6 +156,13 @@ test.group('Departures of a network', () => {
       {
         name: 'without the hours',
         content: zip({ ...NETWORK, 'stop_times.txt': 'trip_id,stop_id\nT1,Q1' }),
+      },
+      {
+        name: 'said to run without any pause',
+        content: zip({
+          ...NETWORK,
+          'frequencies.txt': 'trip_id,start_time,end_time,headway_secs\nT1,07:00:00,09:00:00,0',
+        }),
       },
       { name: 'cut', content: zip(NETWORK).subarray(0, 300) },
     ])
