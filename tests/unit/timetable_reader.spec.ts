@@ -1,0 +1,134 @@
+import { crc32, deflateRawSync } from 'node:zlib'
+import { test } from '@japa/runner'
+import {
+  readDepartures,
+  readStations,
+  TimetableUnreadable,
+} from '#services/transit/timetable_reader'
+
+/**
+ * Writes an archive, as a network publishes it
+ */
+function zip(files: Record<string, string>): Buffer {
+  const parts: Buffer[] = []
+  const index: Buffer[] = []
+  let offset = 0
+  for (const [name, text] of Object.entries(files)) {
+    const plain = Buffer.from(text)
+    const packed = deflateRawSync(plain)
+    const about = Buffer.alloc(26)
+    about.writeUInt16LE(20, 0)
+    about.writeUInt16LE(8, 4)
+    about.writeUInt32LE(crc32(plain), 10)
+    about.writeUInt32LE(packed.length, 14)
+    about.writeUInt32LE(plain.length, 18)
+    about.writeUInt16LE(name.length, 22)
+    const local = Buffer.concat([Buffer.from('PK\x03\x04'), about, Buffer.from(name), packed])
+    const place = Buffer.alloc(14)
+    place.writeUInt32LE(offset, 10)
+    index.push(Buffer.concat([Buffer.from('PK\x01\x02\x14\x00'), about, place, Buffer.from(name)]))
+    parts.push(local)
+    offset += local.length
+  }
+  const directory = Buffer.concat(index)
+  const end = Buffer.alloc(22)
+  end.write('PK\x05\x06', 'latin1')
+  end.writeUInt16LE(index.length, 8)
+  end.writeUInt16LE(index.length, 10)
+  end.writeUInt32LE(directory.length, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...parts, directory, end])
+}
+
+const NETWORK = {
+  'stops.txt': `\uFEFFstop_id,stop_name,stop_lat,stop_lon,location_type,parent_station
+S1,"Lycée, entrée",44.8,-0.5,1,
+Q1,Lycée quai A,44.8,-0.5,0,S1
+Q2,Lycée quai B,44.8,-0.5,,S1
+ALONE,Mairie,44.9,-0.6,,
+E1,Une porte,44.8,-0.5,2,S1`,
+  'routes.txt': `route_id,route_short_name,route_long_name
+R1,A,Ligne A
+R2,,Navette`,
+  'trips.txt': `route_id,service_id,trip_id,trip_headsign
+R1,WEEK,T1,Gare
+R2,SPECIAL,T2,`,
+  'stop_times.txt': `trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type
+T1,07:59:00,08:00:00,Q1,1,0
+T1,08:10:00,08:10:00,ALONE,2,1
+T1,08:20:00,08:20:00,Q2,3,0
+T2,25:05:00,25:05:30,Q2,7,
+T2,25:15:00,25:15:00,ALONE,9,`,
+  'calendar.txt': `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date
+WEEK,1,1,1,1,1,0,0,20270104,20270115`,
+  'calendar_dates.txt': `service_id,date,exception_type
+WEEK,20270106,2
+SPECIAL,20270109,1`,
+}
+
+const PERIOD = { from: '2027-01-04', to: '2027-01-10' }
+const failure = (promise: Promise<unknown>) => promise.catch((error) => error)
+
+test.group('Stations of a network', () => {
+  test('gather their platforms, and leave out their doors', async ({ assert }) => {
+    assert.deepEqual(await readStations(zip(NETWORK)), [
+      { id: 'S1', name: 'Lycée, entrée' },
+      { id: 'ALONE', name: 'Mairie' },
+    ])
+  })
+})
+
+test.group('Departures of a network', () => {
+  test('are those where one can get in, on every platform', async ({ assert }) => {
+    const { departures } = await readDepartures(zip(NETWORK), ['S1', 'ALONE'], PERIOD)
+    assert.deepEqual(departures, [
+      {
+        ...{ stationId: 'S1', stopId: 'Q1', tripId: 'T1', routeId: 'R1', serviceId: 'WEEK' },
+        ...{ sequence: 1, seconds: 28_800, line: 'A', destination: 'Gare' },
+      },
+      {
+        ...{ stationId: 'S1', stopId: 'Q2', tripId: 'T2', routeId: 'R2', serviceId: 'SPECIAL' },
+        ...{ sequence: 7, seconds: 90_330, line: 'Navette', destination: 'Mairie' },
+      },
+    ])
+  })
+
+  test('are only those of the chosen stations', async ({ assert }) => {
+    const { departures } = await readDepartures(zip(NETWORK), ['ALONE'], PERIOD)
+    assert.isEmpty(departures)
+  })
+
+  test('run on the days of the calendar and of its exceptions', async ({ assert }) => {
+    const { days, validUntil } = await readDepartures(zip(NETWORK), ['S1'], PERIOD)
+    assert.deepEqual(days, [
+      { serviceId: 'WEEK', day: '2027-01-04' },
+      { serviceId: 'WEEK', day: '2027-01-05' },
+      { serviceId: 'WEEK', day: '2027-01-07' },
+      { serviceId: 'WEEK', day: '2027-01-08' },
+      { serviceId: 'SPECIAL', day: '2027-01-09' },
+    ])
+    assert.equal(validUntil, '2027-01-15')
+  })
+
+  test('can have exceptions only', async ({ assert }) => {
+    const { 'calendar.txt': _, ...files } = NETWORK
+    const { days, validUntil } = await readDepartures(zip(files), ['S1'], PERIOD)
+    assert.deepEqual(days, [{ serviceId: 'SPECIAL', day: '2027-01-09' }])
+    assert.equal(validUntil, '2027-01-09')
+  })
+
+  test('refuse a file that is {name}')
+    .with([
+      { name: 'not an archive', content: Buffer.from('<html>') },
+      { name: 'without its stops', content: zip({ 'routes.txt': 'route_id\nR1' }) },
+      {
+        name: 'without the hours',
+        content: zip({ ...NETWORK, 'stop_times.txt': 'trip_id,stop_id\nT1,Q1' }),
+      },
+      { name: 'cut', content: zip(NETWORK).subarray(0, 300) },
+    ])
+    .run(async ({ assert }, { content }) => {
+      const error = await failure(readDepartures(content, ['S1'], PERIOD))
+      assert.instanceOf(error, TimetableUnreadable)
+    })
+})

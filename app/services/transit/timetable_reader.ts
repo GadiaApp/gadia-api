@@ -1,0 +1,327 @@
+import { once } from 'node:events'
+import { promisify } from 'node:util'
+import { parse } from 'csv-parse'
+import { DateTime } from 'luxon'
+import { type Entry, fromBuffer, type Options, type ZipFile } from 'yauzl'
+
+/**
+ * Reader of GTFS, the format of the timetables of the transit networks: an archive of CSV files.
+ * The one of a large town has millions of lines, so that they are read one after another, and only
+ * what the school chose is kept.
+ */
+
+export class TimetableUnreadable extends Error {}
+
+export interface Station {
+  id: string
+  name: string
+}
+
+export interface Departure {
+  stationId: string
+
+  /**
+   * The platform. The live feed names it, not the station.
+   */
+  stopId: string
+  tripId: string
+  routeId: string
+  serviceId: string
+  sequence: number
+
+  /**
+   * Since the start of the day of service. Past midnight, it is more than a day.
+   */
+  seconds: number
+  line: string
+  destination: string
+}
+
+export interface Timetable {
+  departures: Departure[]
+  days: { serviceId: string; day: string }[]
+
+  /**
+   * Last day that the network describes, or null when it describes none
+   */
+  validUntil: string | null
+}
+
+type Row = Record<string, string | undefined>
+
+const MOST_BYTES = 1024 ** 3
+const MOST_FILES = 60
+const MOST_DEPARTURES = 200_000
+const LONGEST_LINE = 100_000
+
+const STATION = '1'
+const PLACES_TO_BOARD = new Set(['', '0', '4'])
+const NO_PICKUP = '1'
+const ADDED = '1'
+const REMOVED = '2'
+const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+
+const openArchive = promisify<Buffer, Options, ZipFile>(fromBuffer)
+
+/**
+ * Files of an archive, by name. Some networks put them in a folder.
+ */
+async function listEntries(archive: ZipFile): Promise<Map<string, Entry>> {
+  if (archive.entryCount > MOST_FILES) throw new TimetableUnreadable('Too many files')
+  const entries = new Map<string, Entry>()
+  archive.on('entry', (entry: Entry) => {
+    entries.set(entry.fileName.split('/').at(-1)!, entry)
+    archive.readEntry()
+  })
+  const ended = once(archive, 'end')
+  archive.readEntry()
+  await ended
+  return entries
+}
+
+class Archive {
+  private left = MOST_BYTES
+
+  private constructor(
+    private readonly archive: ZipFile,
+    private readonly entries: Map<string, Entry>
+  ) {}
+
+  static async open(content: Buffer) {
+    const archive = await openArchive(content, { lazyEntries: true, autoClose: false })
+    return new Archive(archive, await listEntries(archive))
+  }
+
+  has(name: string) {
+    return this.entries.has(name)
+  }
+
+  /**
+   * Gives the lines of a file with the wanted columns only, in the order of "columns"
+   */
+  async *lines(name: string, columns: string[], optional: string[] = []) {
+    const entry = this.entries.get(name)
+    if (!entry) throw new TimetableUnreadable(`${name} is missing`)
+    const open = promisify(this.archive.openReadStream.bind(this.archive)) as (
+      entry: Entry
+    ) => Promise<NodeJS.ReadableStream>
+    const source = await open(entry)
+    const parser = parse({ bom: true, relax_column_count: true, max_record_size: LONGEST_LINE })
+    source.on('error', (error) => parser.destroy(error))
+    source.on('data', (chunk: Buffer) => {
+      this.left -= chunk.length
+      if (this.left < 0) parser.destroy(new TimetableUnreadable('The file is too long'))
+    })
+    source.pipe(parser)
+
+    let places: [string, number][] | null = null
+    for await (const values of parser as AsyncIterable<string[]>) {
+      if (!places) {
+        const headers = values.map((value) => value.trim())
+        const missing = columns.find((column) => !headers.includes(column))
+        if (missing) throw new TimetableUnreadable(`${missing} is missing in ${name}`)
+        places = [...columns, ...optional].map((column) => [column, headers.indexOf(column)])
+        continue
+      }
+      const row: Row = {}
+      for (const [column, place] of places) row[column] = values[place]?.trim()
+      yield row
+    }
+  }
+}
+
+async function reading<Result>(
+  content: Buffer,
+  read: (archive: Archive) => Promise<Result>
+): Promise<Result> {
+  try {
+    return await read(await Archive.open(content))
+  } catch (error) {
+    if (error instanceof TimetableUnreadable) throw error
+    throw new TimetableUnreadable('This is not a timetable', { cause: error })
+  }
+}
+
+interface Stops {
+  stations: Station[]
+  names: Map<string, string>
+
+  /**
+   * Station of each platform. A stop without platforms is its own station.
+   */
+  stationOf: Map<string, string>
+}
+
+async function readStops(archive: Archive): Promise<Stops> {
+  const names = new Map<string, string>()
+  const stationOf = new Map<string, string>()
+  const optional = ['location_type', 'parent_station']
+  for await (const row of archive.lines('stops.txt', ['stop_id', 'stop_name'], optional)) {
+    const { stop_id: id = '', stop_name: name = '', location_type: kind = '' } = row
+    names.set(id, name)
+    if (PLACES_TO_BOARD.has(kind)) stationOf.set(id, row.parent_station || id)
+    else if (kind === STATION) stationOf.set(id, id)
+  }
+  const stations = [...new Set(stationOf.values())].flatMap((id) => {
+    const name = names.get(id)
+    return name ? [{ id, name }] : []
+  })
+  return { stations, names, stationOf }
+}
+
+/**
+ * Reads where people can get in
+ */
+export function readStations(content: Buffer): Promise<Station[]> {
+  return reading(content, async (archive) => {
+    const { stations } = await readStops(archive)
+    return stations
+  })
+}
+
+const dayOf = (text = '') => {
+  if (!/^\d{8}$/.test(text)) throw new TimetableUnreadable('A day cannot be read')
+  return `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6)}`
+}
+
+/**
+ * Null when the network does not give the hour at this stop
+ */
+function secondsOf(text = '') {
+  const found = /^(\d{1,3}):(\d\d):(\d\d)$/.exec(text)
+  if (!found) return null
+  const [hours, minutes, seconds] = found.slice(1).map(Number)
+  return hours * 3600 + minutes * 60 + seconds
+}
+
+function listDays({ from, to }: { from: string; to: string }) {
+  const days: { day: string; weekday: string }[] = []
+  for (let one = DateTime.fromISO(from); one.toISODate()! <= to; one = one.plus({ days: 1 })) {
+    days.push({ day: one.toISODate()!, weekday: WEEKDAYS[one.weekday - 1] })
+  }
+  return days
+}
+
+/**
+ * Days when each service runs, within the period. The exceptions add days to the calendar, or remove
+ * some, and can also stand alone.
+ */
+async function readServiceDays(archive: Archive, period: { from: string; to: string }) {
+  const daysOf = new Map<string, Set<string>>()
+  const openDays = (id: string) => {
+    const days = daysOf.get(id) ?? new Set<string>()
+    daysOf.set(id, days)
+    return days
+  }
+  const wanted = listDays(period)
+  let validUntil: string | null = null
+  const reach = (day: string) => {
+    if (!validUntil || day > validUntil) validUntil = day
+  }
+
+  if (archive.has('calendar.txt')) {
+    const columns = ['service_id', ...WEEKDAYS, 'start_date', 'end_date']
+    for await (const row of archive.lines('calendar.txt', columns)) {
+      const [start, end] = [dayOf(row.start_date), dayOf(row.end_date)]
+      reach(end)
+      const days = openDays(row.service_id!)
+      for (const { day, weekday } of wanted) {
+        if (start <= day && day <= end && row[weekday] === '1') days.add(day)
+      }
+    }
+  }
+  if (archive.has('calendar_dates.txt')) {
+    const columns = ['service_id', 'date', 'exception_type']
+    for await (const row of archive.lines('calendar_dates.txt', columns)) {
+      const day = dayOf(row.date)
+      if (row.exception_type === ADDED) reach(day)
+      if (day < period.from || day > period.to) continue
+      if (row.exception_type === ADDED) openDays(row.service_id!).add(day)
+      if (row.exception_type === REMOVED) openDays(row.service_id!).delete(day)
+    }
+  }
+  return { daysOf, validUntil }
+}
+
+interface Trip {
+  routeId: string
+  serviceId: string
+  destination: string
+}
+
+async function readTrips(archive: Archive) {
+  const trips = new Map<string, Trip>()
+  const columns = ['route_id', 'service_id', 'trip_id']
+  for await (const row of archive.lines('trips.txt', columns, ['trip_headsign'])) {
+    trips.set(row.trip_id!, {
+      routeId: row.route_id!,
+      serviceId: row.service_id!,
+      destination: row.trip_headsign ?? '',
+    })
+  }
+  return trips
+}
+
+async function readLines(archive: Archive) {
+  const lines = new Map<string, string>()
+  const names = ['route_short_name', 'route_long_name']
+  for await (const row of archive.lines('routes.txt', ['route_id'], names)) {
+    lines.set(row.route_id!, row.route_short_name || row.route_long_name || '')
+  }
+  return lines
+}
+
+/**
+ * Reads the hours of the chosen stations. The end of a trip is not a departure, and the lines of a
+ * trip come in any order: its last stop is only known at the end of the file.
+ */
+async function readHours(archive: Archive, { stationOf }: Stops, stationIds: string[]) {
+  const chosen = new Set(stationIds)
+  const lastOf = new Map<string, { sequence: number; stopId: string }>()
+  const kept = []
+  const columns = ['trip_id', 'departure_time', 'stop_id', 'stop_sequence']
+  const optional = ['stop_headsign', 'pickup_type']
+  for await (const row of archive.lines('stop_times.txt', columns, optional)) {
+    const [tripId, stopId, sequence] = [row.trip_id!, row.stop_id!, Number(row.stop_sequence)]
+    const last = lastOf.get(tripId)
+    if (!last || sequence > last.sequence) lastOf.set(tripId, { sequence, stopId })
+    const stationId = stationOf.get(stopId)
+    const seconds = secondsOf(row.departure_time)
+    if (!stationId || !chosen.has(stationId) || seconds === null) continue
+    if (row.pickup_type === NO_PICKUP) continue
+    if (kept.length === MOST_DEPARTURES) throw new TimetableUnreadable('Too many departures')
+    kept.push({ tripId, stopId, stationId, sequence, seconds, towards: row.stop_headsign ?? '' })
+  }
+  return { kept, lastOf }
+}
+
+/**
+ * Reads the departures of these stations, and the days of the period when they run
+ */
+export function readDepartures(
+  content: Buffer,
+  stationIds: string[],
+  period: { from: string; to: string }
+): Promise<Timetable> {
+  return reading(content, async (archive) => {
+    const stops = await readStops(archive)
+    const lines = await readLines(archive)
+    const trips = await readTrips(archive)
+    const { daysOf, validUntil } = await readServiceDays(archive, period)
+    const { kept, lastOf } = await readHours(archive, stops, stationIds)
+
+    const departures = kept.flatMap(({ towards, ...one }) => {
+      const trip = trips.get(one.tripId)
+      const last = lastOf.get(one.tripId)!
+      if (!trip || one.sequence === last.sequence || !daysOf.get(trip.serviceId)?.size) return []
+      const { routeId, serviceId } = trip
+      const destination = towards || trip.destination || stops.names.get(last.stopId) || ''
+      return [{ ...one, routeId, serviceId, line: lines.get(routeId) ?? '', destination }]
+    })
+    const used = new Set(departures.map(({ serviceId }) => serviceId))
+    const days = [...daysOf].flatMap(([serviceId, own]) =>
+      used.has(serviceId) ? [...own].toSorted().map((day) => ({ serviceId, day })) : []
+    )
+    return { departures, days, validUntil }
+  })
+}
