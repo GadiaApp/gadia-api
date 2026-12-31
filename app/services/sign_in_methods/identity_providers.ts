@@ -69,6 +69,12 @@ export const returnUrlOf = (id: string) =>
   new URL(`/api/auth/providers/${id}/return`, env.get('APP_URL')).href
 
 /**
+ * Address that the provider tells when somebody signs out there
+ */
+const logoutUrlOf = (id: string) =>
+  new URL(`/api/auth/providers/${id}/logout`, env.get('APP_URL')).href
+
+/**
  * Address that a provider can send people to, once they have signed out there
  */
 export const signInPageUrl = () => new URL('/connexion', env.get('APP_URL')).href
@@ -101,6 +107,7 @@ export async function listProviders() {
       isReadable: openSecret(provider) !== null,
       linkCount: links.filter(({ providerId }) => providerId === id).length,
       returnUrl: returnUrlOf(id),
+      logoutUrl: logoutUrlOf(id),
       secretSavedAt: provider.secretSavedAt.toUTC().toISO()!,
       lastCheck: lastCheckedAt && {
         at: lastCheckedAt.toUTC().toISO()!,

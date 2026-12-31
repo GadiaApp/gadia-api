@@ -36,7 +36,12 @@ export default class SignInPurgeService {
       .whereNull('confirmed_at')
       .where('updated_at', '<=', now.minus({ hours: 24 }).toJSDate())
       .delete()
-    for (const table of ['email_checks', 'password_resets', 'sign_in_requests']) {
+    for (const table of [
+      'email_checks',
+      'password_resets',
+      'sign_in_requests',
+      'logout_receipts',
+    ]) {
       await db.from(table).where('expires_at', '<=', now.toJSDate()).delete()
     }
     return {

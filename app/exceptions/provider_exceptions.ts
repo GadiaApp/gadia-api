@@ -45,6 +45,12 @@ export class NoPendingLink extends Exception {
   static message = 'Nobody waits to link an account in this browser: come from the provider again'
 }
 
+export class NoticeRefused extends Exception {
+  static status = 400
+  static code = 'E_NOTICE_REFUSED'
+  static message = 'This notice is refused'
+}
+
 export class LinkNotFound extends Exception {
   static status = 404
   static code = 'E_LINK_NOT_FOUND'

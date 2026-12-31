@@ -75,7 +75,7 @@ test.group('Sign in', (group) => {
 
     const signedOutAgain = await browser.send('POST', '/api/auth/logout')
     signedOutAgain.assertStatus(200)
-    assert.isNull(dataOf(signedOutAgain))
+    assert.deepEqual(dataOf(signedOutAgain), { provider: null })
     assert.deepEqual([...browser.cookies.keys()], ['gadia_device'])
     assert.isEmpty(await Session.all())
     const twice = await browser.send('POST', '/api/auth/logout')

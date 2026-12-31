@@ -90,6 +90,7 @@ router
     router.delete('/api/auth/link', [AccountLinksController, 'forget'])
     router.get('/api/auth/providers/:id/start', [OutsideSignInController, 'start'])
     router.get('/api/auth/providers/:id/return', [OutsideSignInController, 'finish'])
+    router.post('/api/auth/providers/:id/logout', [OutsideSignInController, 'hearSignOut'])
     router.get('/api/school/logo/:id', [SchoolController, 'showLogo'])
     router.post('/api/display/code', [DisplayController, 'askCode'])
     router.get('/api/display-images/:id', [DisplayController, 'showImage'])

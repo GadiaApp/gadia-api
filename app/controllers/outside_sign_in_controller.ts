@@ -1,7 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import type { SignInStep } from '#contracts/mfa'
-import { ProviderRefused, ProviderUnreachable } from '#exceptions/provider_exceptions'
+import {
+  NoticeRefused,
+  ProviderRefused,
+  ProviderUnreachable,
+} from '#exceptions/provider_exceptions'
 import { countStart, limitRefusals } from '#services/address_limit'
 import { readBrowser, readEntryToken, writeEntryToken } from '#services/browser_cookies'
 import { openInBrowser } from '#services/complete_sign_in'
@@ -10,6 +14,7 @@ import { readCurrent } from '#services/current_session'
 import { openProvider, returnUrlOf } from '#services/sign_in_methods/identity_providers'
 import { openFromOutside, type OutsideProblem } from '#services/sign_in_methods/outside_sign_in'
 import { keepPending } from '#services/sign_in_methods/pending_link'
+import { hearSignOut } from '#services/sign_in_methods/provider_notices'
 import ProviderClient, {
   type Outsider,
   type ProviderAccess,
@@ -19,6 +24,7 @@ import {
   readReturnAddress,
   useRequest,
 } from '#services/sign_in_methods/sign_in_requests'
+import { noticeValidator } from '#validators/sign_in'
 
 /**
  * What the sign-in page explains, in its address
@@ -78,6 +84,17 @@ export default class OutsideSignInController {
 
   async finish(ctx: HttpContext) {
     return this.leadTo(ctx, await this.open(ctx))
+  }
+
+  /**
+   * Called by the provider itself, without any browser
+   */
+  async hearSignOut({ request, params }: HttpContext) {
+    const { logout_token: token } = await request.validateUsing(noticeValidator)
+    const provider = await findProvider(params.id)
+    if (!provider) throw new NoticeRefused()
+    await hearSignOut(provider, token, request.ip())
+    return null
   }
 
   /**

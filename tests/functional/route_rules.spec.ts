@@ -23,6 +23,7 @@ const PUBLIC = [
   'DELETE /api/auth/link',
   'GET /api/auth/providers/:id/start',
   'GET /api/auth/providers/:id/return',
+  'POST /api/auth/providers/:id/logout',
   'GET /api/school/logo/:id',
   'POST /api/auth/activation',
   'POST /api/auth/activation/check',

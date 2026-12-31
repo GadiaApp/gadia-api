@@ -10,10 +10,23 @@ import {
 import { answerDevice, isDeviceUnknown } from '#services/personal_devices'
 import { readSource } from '#services/request_source'
 import SessionService from '#services/session_service'
+import { openProvider, signInPageUrl } from '#services/sign_in_methods/identity_providers'
+import ProviderClient from '#services/sign_in_methods/provider_client'
 import SignInService from '#services/sign_in_service'
 import { describeSession } from '#services/signed_in_account'
 import { completeSignIn } from '#services/complete_sign_in'
 import { deviceValidator, signInValidator } from '#validators/sign_in'
+
+/**
+ * Tells how to leave the provider too. Without it, the next person on the computer would come
+ * back in with one click. No address means that the provider does not answer.
+ */
+async function describeExit(providerId: string) {
+  const provider = await openProvider(providerId)
+  if (!provider) return null
+  const signOutUrl = await new ProviderClient(provider).signOutUrl(signInPageUrl())
+  return { name: provider.name, signOutUrl }
+}
 
 export default class SignInController {
   async signIn(ctx: HttpContext) {
@@ -47,11 +60,14 @@ export default class SignInController {
     return null
   }
 
+  /**
+   * The session is closed first: a provider that does not answer keeps nobody in
+   */
   async signOut(ctx: HttpContext) {
     const token = readSessionToken(ctx)
-    if (token) await new SessionService().signOut(token, readSource(ctx))
+    const providerId = token ? await new SessionService().signOut(token, readSource(ctx)) : null
     forgetSession(ctx)
     forgetLinkToken(ctx)
-    return null
+    return { provider: providerId && (await describeExit(providerId)) }
   }
 }
