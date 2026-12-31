@@ -119,7 +119,7 @@ export default class IncidentsController {
     return this.change(ctx, 'record.write', null, (incidents) => incidents.report(said))
   }
 
-  async handle(ctx: HttpContext) {
+  async update(ctx: HttpContext) {
     const { params, ...values } = await ctx.request.validateUsing(incidentHandlingValidator)
     const known = await Incident.find(params.id)
     await this.change(ctx, 'record.handle', known?.id ?? null, (incidents) =>

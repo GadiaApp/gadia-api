@@ -600,6 +600,9 @@ router
 router
   .group(() => {
     router.get('/api/record-settings', [IncidentsController, 'settings'])
+    router.get('/api/records/pupils', [PupilRecordController, 'search'])
+    router.get('/api/records/groups', [PupilRecordController, 'groups'])
+    router.get('/api/records/groups/:id/pupils', [PupilRecordController, 'groupPupils'])
     router.get('/api/records/mine', [PupilRecordController, 'mine'])
     router.post('/api/incidents', [IncidentsController, 'report'])
     router.post('/api/punishments', [MeasuresController, 'punish'])
@@ -615,7 +618,7 @@ router
   .group(() => {
     router.get('/api/incidents', [IncidentsController, 'index'])
     router.get('/api/incidents/:id', [IncidentsController, 'show'])
-    router.put('/api/incidents/:id', [IncidentsController, 'handle'])
+    router.put('/api/incidents/:id', [IncidentsController, 'update'])
     router.get('/api/measures', [MeasuresController, 'index'])
     router.post('/api/sanctions', [MeasuresController, 'prepare'])
     router.put('/api/measures/:id/publication', [MeasuresController, 'publish'])

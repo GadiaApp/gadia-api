@@ -22193,505 +22193,6 @@
         }
       }
     },
-    "/api/incidents/{id}": {
-      "put": {
-        "operationId": "incidents",
-        "summary": "incidents",
-        "description": "Needs the right \"record.handle\".",
-        "tags": ["incidents"],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "people": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "pupilId": {
-                          "type": "string"
-                        },
-                        "part": {
-                          "type": "string",
-                          "enum": ["author", "victim", "witness"]
-                        }
-                      },
-                      "required": ["pupilId", "part"]
-                    },
-                    "nullable": true
-                  },
-                  "state": {
-                    "type": "string",
-                    "enum": ["handled", "open", null],
-                    "nullable": true
-                  },
-                  "kindId": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "notes": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "answer": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "version": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  }
-                },
-                "required": ["version"]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Answer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [true]
-                    },
-                    "requestId": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "type": "object",
-                      "nullable": true,
-                      "enum": [null]
-                    }
-                  },
-                  "required": ["success", "requestId", "data"]
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "operationId": "incidents.show",
-        "summary": "incidents.show",
-        "description": "Needs the right \"record.handle\".",
-        "tags": ["incidents"],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Answer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [true]
-                    },
-                    "requestId": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "notes": {
-                          "type": "string",
-                          "nullable": true
-                        },
-                        "measures": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "shownFrom": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isShown": {
-                                "type": "boolean"
-                              },
-                              "signatures": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "guardian": {
-                                      "type": "object",
-                                      "properties": {
-                                        "id": {
-                                          "type": "string"
-                                        },
-                                        "firstName": {
-                                          "type": "string"
-                                        },
-                                        "lastName": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": ["id", "firstName", "lastName"]
-                                    },
-                                    "signedAt": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": ["guardian", "signedAt"]
-                                }
-                              },
-                              "heardOn": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "erasedOn": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "incidentId": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "pupil": {
-                                "type": "object",
-                                "properties": {
-                                  "className": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "firstName": {
-                                    "type": "string"
-                                  },
-                                  "lastName": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": ["className", "id", "firstName", "lastName"]
-                              },
-                              "writtenBy": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "firstName": {
-                                    "type": "string"
-                                  },
-                                  "lastName": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": ["id", "firstName", "lastName"]
-                              },
-                              "supervisor": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "firstName": {
-                                    "type": "string"
-                                  },
-                                  "lastName": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": ["id", "firstName", "lastName"],
-                                "nullable": true
-                              },
-                              "author": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "firstName": {
-                                    "type": "string"
-                                  },
-                                  "lastName": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": ["id", "firstName", "lastName"]
-                              },
-                              "suspendedUntil": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "liftedOn": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "givenOn": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "decidedBy": {
-                                "type": "string",
-                                "enum": ["board", "head", null],
-                                "nullable": true
-                              },
-                              "room": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": ["id", "name"],
-                                "nullable": true
-                              },
-                              "startMinute": {
-                                "type": "number",
-                                "nullable": true
-                              },
-                              "endMinute": {
-                                "type": "number",
-                                "nullable": true
-                              },
-                              "startsOn": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "endsOn": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "reason": {
-                                "type": "string"
-                              },
-                              "task": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "hours": {
-                                "type": "number",
-                                "nullable": true
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "version": {
-                                "type": "number"
-                              },
-                              "type": {
-                                "type": "string",
-                                "enum": [
-                                  "access_ban",
-                                  "apology",
-                                  "class_exclusion",
-                                  "community_service",
-                                  "detention",
-                                  "expulsion",
-                                  "lesson_exclusion",
-                                  "reprimand",
-                                  "school_exclusion",
-                                  "warning",
-                                  "work"
-                                ]
-                              },
-                              "state": {
-                                "type": "string",
-                                "enum": ["cancelled", "done", "given", "missed", "prepared"]
-                              }
-                            },
-                            "required": [
-                              "shownFrom",
-                              "isShown",
-                              "signatures",
-                              "heardOn",
-                              "erasedOn",
-                              "incidentId",
-                              "pupil",
-                              "writtenBy",
-                              "supervisor",
-                              "author",
-                              "suspendedUntil",
-                              "liftedOn",
-                              "givenOn",
-                              "decidedBy",
-                              "room",
-                              "startMinute",
-                              "endMinute",
-                              "startsOn",
-                              "endsOn",
-                              "reason",
-                              "task",
-                              "hours",
-                              "id",
-                              "version",
-                              "type",
-                              "state"
-                            ]
-                          }
-                        },
-                        "kind": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string"
-                            },
-                            "name": {
-                              "type": "string"
-                            }
-                          },
-                          "required": ["id", "name"]
-                        },
-                        "author": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string"
-                            },
-                            "firstName": {
-                              "type": "string"
-                            },
-                            "lastName": {
-                              "type": "string"
-                            }
-                          },
-                          "required": ["id", "firstName", "lastName"]
-                        },
-                        "reportedAt": {
-                          "type": "string"
-                        },
-                        "answer": {
-                          "type": "string",
-                          "nullable": true
-                        },
-                        "people": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "part": {
-                                "type": "string",
-                                "enum": ["author", "victim", "witness"]
-                              },
-                              "className": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "id": {
-                                "type": "string"
-                              },
-                              "firstName": {
-                                "type": "string"
-                              },
-                              "lastName": {
-                                "type": "string"
-                              }
-                            },
-                            "required": ["part", "className", "id", "firstName", "lastName"]
-                          }
-                        },
-                        "happenedOn": {
-                          "type": "string"
-                        },
-                        "minute": {
-                          "type": "number",
-                          "nullable": true
-                        },
-                        "place": {
-                          "type": "string",
-                          "nullable": true
-                        },
-                        "facts": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "version": {
-                          "type": "number"
-                        },
-                        "state": {
-                          "type": "string",
-                          "enum": ["handled", "open"]
-                        }
-                      },
-                      "required": [
-                        "notes",
-                        "measures",
-                        "kind",
-                        "author",
-                        "reportedAt",
-                        "answer",
-                        "people",
-                        "happenedOn",
-                        "minute",
-                        "place",
-                        "facts",
-                        "id",
-                        "version",
-                        "state"
-                      ]
-                    }
-                  },
-                  "required": ["success", "requestId", "data"]
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/incident-kinds/{id}": {
       "patch": {
         "operationId": "incidents.change_kind",
@@ -23180,17 +22681,17 @@
                       "required": ["pupilId", "part"]
                     }
                   },
-                  "kindId": {
-                    "type": "string"
-                  },
                   "facts": {
                     "type": "string"
                   },
                   "happenedOn": {
                     "type": "string"
+                  },
+                  "kindId": {
+                    "type": "string"
                   }
                 },
-                "required": ["people", "kindId", "facts", "happenedOn"]
+                "required": ["people", "facts", "happenedOn", "kindId"]
               }
             }
           }
@@ -23218,6 +22719,505 @@
                         }
                       },
                       "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{id}": {
+      "get": {
+        "operationId": "incidents.show",
+        "summary": "incidents.show",
+        "description": "Needs the right \"record.handle\".",
+        "tags": ["incidents"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "notes": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "measures": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "shownFrom": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "isShown": {
+                                "type": "boolean"
+                              },
+                              "signatures": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "guardian": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "firstName": {
+                                          "type": "string"
+                                        },
+                                        "lastName": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["id", "firstName", "lastName"]
+                                    },
+                                    "signedAt": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["guardian", "signedAt"]
+                                }
+                              },
+                              "heardOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "erasedOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "incidentId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "pupil": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"]
+                              },
+                              "writtenBy": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "supervisor": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"],
+                                "nullable": true
+                              },
+                              "author": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "firstName", "lastName"]
+                              },
+                              "suspendedUntil": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "liftedOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "givenOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "decidedBy": {
+                                "type": "string",
+                                "enum": ["board", "head", null],
+                                "nullable": true
+                              },
+                              "room": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["id", "name"],
+                                "nullable": true
+                              },
+                              "startMinute": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "endMinute": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "startsOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "endsOn": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "task": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "hours": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "number"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "access_ban",
+                                  "apology",
+                                  "class_exclusion",
+                                  "community_service",
+                                  "detention",
+                                  "expulsion",
+                                  "lesson_exclusion",
+                                  "reprimand",
+                                  "school_exclusion",
+                                  "warning",
+                                  "work"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["cancelled", "done", "given", "missed", "prepared"]
+                              }
+                            },
+                            "required": [
+                              "shownFrom",
+                              "isShown",
+                              "signatures",
+                              "heardOn",
+                              "erasedOn",
+                              "incidentId",
+                              "pupil",
+                              "writtenBy",
+                              "supervisor",
+                              "author",
+                              "suspendedUntil",
+                              "liftedOn",
+                              "givenOn",
+                              "decidedBy",
+                              "room",
+                              "startMinute",
+                              "endMinute",
+                              "startsOn",
+                              "endsOn",
+                              "reason",
+                              "task",
+                              "hours",
+                              "id",
+                              "version",
+                              "type",
+                              "state"
+                            ]
+                          }
+                        },
+                        "kind": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "name"]
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "firstName", "lastName"]
+                        },
+                        "reportedAt": {
+                          "type": "string"
+                        },
+                        "answer": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "people": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "part": {
+                                "type": "string",
+                                "enum": ["author", "victim", "witness"]
+                              },
+                              "className": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["part", "className", "id", "firstName", "lastName"]
+                          }
+                        },
+                        "happenedOn": {
+                          "type": "string"
+                        },
+                        "minute": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "place": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "facts": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "number"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["handled", "open"]
+                        }
+                      },
+                      "required": [
+                        "notes",
+                        "measures",
+                        "kind",
+                        "author",
+                        "reportedAt",
+                        "answer",
+                        "people",
+                        "happenedOn",
+                        "minute",
+                        "place",
+                        "facts",
+                        "id",
+                        "version",
+                        "state"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "incidents.update",
+        "summary": "incidents.update",
+        "description": "Needs the right \"record.handle\".",
+        "tags": ["incidents"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "people": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "pupilId": {
+                          "type": "string"
+                        },
+                        "part": {
+                          "type": "string",
+                          "enum": ["author", "victim", "witness"]
+                        }
+                      },
+                      "required": ["pupilId", "part"]
+                    },
+                    "nullable": true
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": ["handled", "open", null],
+                    "nullable": true
+                  },
+                  "answer": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "kindId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": ["version"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -33238,6 +33238,149 @@
         }
       }
     },
+    "/api/records/groups/{id}/pupils": {
+      "get": {
+        "operationId": "pupil_record.group_pupils",
+        "summary": "pupil_record.group_pupils",
+        "description": "Needs the right \"record.write\".",
+        "tags": ["pupil_record"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "className": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["className", "id", "firstName", "lastName"]
+                          }
+                        }
+                      },
+                      "required": ["pupils"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/records/groups": {
+      "get": {
+        "operationId": "pupil_record.groups",
+        "summary": "pupil_record.groups",
+        "description": "Needs the right \"record.write\".",
+        "tags": ["pupil_record"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["class", "group"]
+                              }
+                            },
+                            "required": ["id", "name", "kind"]
+                          }
+                        }
+                      },
+                      "required": ["groups"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/records/mine": {
       "get": {
         "operationId": "pupil_record.mine",
@@ -34302,6 +34445,87 @@
                         }
                       },
                       "required": ["measures", "entries", "incidents"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/records/pupils": {
+      "get": {
+        "operationId": "pupil_record.search",
+        "summary": "pupil_record.search",
+        "description": "Needs the right \"record.write\".",
+        "tags": ["pupil_record"],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "className": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["className", "id", "firstName", "lastName"]
+                          }
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["pupils", "hasMore"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

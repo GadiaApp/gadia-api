@@ -4210,21 +4210,6 @@ export interface Api {
       failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
     }
   }
-  'incidents': {
-    method: 'PUT'
-    url: '/api/incidents/:id'
-    params: { id: string | number }
-    query: {}
-    body: {
-      people?: Array<{ pupilId: string; part: 'author' | 'victim' | 'witness' }> | null
-      state?: 'handled' | 'open' | null
-      kindId?: string | null
-      notes?: string | null
-      answer?: string | null
-      version: number | string
-    }
-    response: null
-  }
   'incidents.change_kind': {
     method: 'PATCH'
     url: '/api/incident-kinds/:id'
@@ -4289,9 +4274,9 @@ export interface Api {
       place?: string | null
       occurrenceId?: string | null
       people: Array<{ pupilId: string; part: 'author' | 'victim' | 'witness' }>
-      kindId: string
       facts: string
       happenedOn: string
+      kindId: string
     }
     response: { id: string }
   }
@@ -4375,6 +4360,21 @@ export interface Api {
       version: number
       state: 'handled' | 'open'
     }
+  }
+  'incidents.update': {
+    method: 'PUT'
+    url: '/api/incidents/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      people?: Array<{ pupilId: string; part: 'author' | 'victim' | 'witness' }> | null
+      state?: 'handled' | 'open' | null
+      answer?: string | null
+      kindId?: string | null
+      notes?: string | null
+      version: number | string
+    }
+    response: null
   }
   'info.show': {
     method: 'GET'
@@ -6343,6 +6343,24 @@ export interface Api {
       }>
     }
   }
+  'pupil_record.group_pupils': {
+    method: 'GET'
+    url: '/api/records/groups/:id/pupils'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      pupils: Array<{ className: string | null; id: string; firstName: string; lastName: string }>
+    }
+  }
+  'pupil_record.groups': {
+    method: 'GET'
+    url: '/api/records/groups'
+    params: {}
+    query: {}
+    body: {}
+    response: { groups: Array<{ id: string; name: string; kind: 'class' | 'group' }> }
+  }
   'pupil_record.mine': {
     method: 'GET'
     url: '/api/records/mine'
@@ -6527,6 +6545,17 @@ export interface Api {
         version: number
         state: 'handled' | 'open'
       }>
+    }
+  }
+  'pupil_record.search': {
+    method: 'GET'
+    url: '/api/records/pupils'
+    params: {}
+    query: { name: string }
+    body: {}
+    response: {
+      pupils: Array<{ className: string | null; id: string; firstName: string; lastName: string }>
+      hasMore: boolean
     }
   }
   'pupil_record.sign': {

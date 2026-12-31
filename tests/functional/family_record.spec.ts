@@ -84,6 +84,37 @@ test.group('Notebook', (group) => {
   })
 })
 
+test.group('Pupil record | who can be chosen', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('are the pupils that a teacher has, and everybody for the others', async ({
+    client,
+    assert,
+  }) => {
+    const day = await openRecords(client)
+    const { teacher, watcher, classmateOfPaul, classB, classOfPaul, mother } = day
+    const search = async (browser: TestBrowser, name: string) => {
+      const { pupils } = await dataOf(browser, 'GET', `/api/records/pupils?name=${name}`)
+      return pupils.map(({ firstName }: any) => firstName)
+    }
+    assert.deepEqual(await search(teacher, 'nina'), ['Nina'])
+    assert.isEmpty(await search(teacher, classmateOfPaul.firstName))
+    assert.lengthOf(await search(watcher.browser, classmateOfPaul.firstName), 1)
+    const listed = async (browser: TestBrowser, id: string) => {
+      const { pupils } = await dataOf(browser, 'GET', `/api/records/groups/${id}/pupils`)
+      return pupils.length
+    }
+    assert.isAbove(await listed(teacher, classB.id), 0)
+    assert.equal(await listed(teacher, classOfPaul.id), 0)
+    const { groups } = await dataOf(teacher, 'GET', '/api/records/groups')
+    const ids = groups.map(({ id }: any) => id)
+    assert.include(ids, classB.id)
+    assert.notInclude(ids, classOfPaul.id)
+    assert.equal(await codeOf(mother, 'GET', '/api/records/groups'), 'E_RIGHT_MISSING')
+  })
+})
+
 test.group('Family | record', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   onSchoolDay(group)
