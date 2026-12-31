@@ -14,6 +14,12 @@ import {
 import { ImportOpen } from '#exceptions/import_exceptions'
 import { CalculationOpen } from '#exceptions/solver_exceptions'
 import { PersonRefused } from '#exceptions/management_exceptions'
+import {
+  EntryNotFound,
+  IncidentNotFound,
+  MeasureNotFound,
+  PlanNotFound,
+} from '#exceptions/record_exceptions'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import {
   ChangedMeanwhile,
@@ -83,6 +89,10 @@ function logRefusal(ctx: HttpContext, target: Target, error: unknown) {
     RollCallPartial,
     SendingKnown,
     StatementNotFound,
+    IncidentNotFound,
+    MeasureNotFound,
+    EntryNotFound,
+    PlanNotFound,
   ].some((Refusal) => error instanceof Refusal)
   if (isRefused) ctx.accessed(target, [])
 }

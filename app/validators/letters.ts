@@ -60,6 +60,7 @@ const request = () => ({
       place: line(150),
     })
     .optional(),
+  measureId: id().optional(),
 })
 
 export const letterPreviewValidator = vine.create(request())

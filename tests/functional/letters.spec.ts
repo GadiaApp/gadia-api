@@ -10,6 +10,7 @@ import type { LetterKind } from '#contracts/letters'
 import { openFamily } from '#tests/helpers/absent_pupil'
 import type { TestBrowser } from '#tests/helpers/browser'
 import { addGuardian, signInStaff } from '#tests/helpers/family'
+import { openRecords, REASON } from '#tests/helpers/pupil_records'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { at, separateLevels } from '#tests/helpers/roll_calls'
 import { onSchoolDay } from '#tests/helpers/school_day'
@@ -24,6 +25,7 @@ const BODIES: Record<LetterKind, string> = {
   absences: 'Bonjour,\n\n{absences}\n\nLa vie scolaire',
   threshold: '{élève} : {demi-journées} en {mois}',
   summons: '{jour} à {heure}, {lieu}',
+  measure: '{mesure} : {motif}',
 }
 
 const createTemplate = (kind: LetterKind) =>
@@ -63,6 +65,41 @@ async function openLetters(client: ApiClient) {
 const codeFrom = (response: { body(): any }) => response.body().error?.code ?? null
 
 const dataFrom = (response: { body(): any }) => response.body().data
+
+test.group('Letters | about a measure', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  onSchoolDay(group)
+
+  test('says what was decided, once the family can read it', async ({ client, assert }) => {
+    const day = await openRecords(client)
+    const { schoolLife, prepare, pronounce, lastMeasure, anna, bruno } = day
+    const template = await createTemplate('measure')
+    await prepare({ type: 'reprimand' })
+    const { id: measureId } = await lastMeasure()
+    const request = { templateId: template.id, measureId }
+    const preview = () => codeOf(schoolLife, 'POST', `${LETTERS}/preview`, request)
+    assert.equal(await preview(), 'E_MEASURE_STATE')
+    await pronounce()
+    const { letters } = await dataOf(schoolLife, 'POST', `${LETTERS}/preview`, request)
+    assert.include(JSON.stringify(letters[0].blocks), `Blâme : ${REASON}`)
+    const recipients = [anna.id, bruno.id]
+    const made = await schoolLife.send('POST', LETTERS, { ...request, recipients })
+    assert.isNull(codeFrom(made))
+    const written = await Letter.all()
+    assert.isNotEmpty(written)
+    for (const letter of written) assert.equal(letter.measureId, measureId)
+    const print = () => schoolLife.send('GET', `${LETTERS}/${written[0].id}/file`)
+    const printed = await print()
+    assert.equal(printed.status(), 200)
+    await day.act('/cancellation', {}, day.manager)
+    assert.equal(codeFrom(await print()), 'E_MEASURE_STATE')
+    const missing = { templateId: template.id }
+    assert.equal(
+      await codeOf(schoolLife, 'POST', `${LETTERS}/preview`, missing),
+      'E_LETTER_INCOMPLETE'
+    )
+  })
+})
 
 test.group('Letters | making', (group) => {
   group.each.setup(() => testUtils.db().truncate())

@@ -16,7 +16,7 @@ import { inTransaction } from '#services/queue_service'
 /**
  * Those who can explain an absence. The others see it when they sign in.
  */
-async function findGuardians(pupilIds: string[], client: QueryClientContract) {
+export async function findGuardians(pupilIds: string[], client: QueryClientContract) {
   const query = Guardianship.query({ client })
     .whereIn('pupilId', pupilIds)
     .where('access', 'full')
@@ -28,7 +28,7 @@ async function findGuardians(pupilIds: string[], client: QueryClientContract) {
  * Finds the address that each person has chosen and checked. Without an account that opens, a
  * mail would send them to a door that stays closed.
  */
-async function findAddresses(personIds: string[], client: QueryClientContract) {
+export async function findAddresses(personIds: string[], client: QueryClientContract) {
   const accounts = await Account.query({ client })
     .whereIn('personId', personIds)
     .where('status', 'active')

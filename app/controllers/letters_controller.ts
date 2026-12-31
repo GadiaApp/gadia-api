@@ -3,8 +3,10 @@ import db from '@adonisjs/lucid/services/db'
 import type { Grant } from '#contracts/rights'
 import { LetterNotFound } from '#exceptions/letter_exceptions'
 import { OwnFamily } from '#exceptions/management_exceptions'
+import { MeasureStateRefused } from '#exceptions/record_exceptions'
 import { PupilNotFound } from '#exceptions/rights_exceptions'
 import Letter from '#models/letter'
+import Measure from '#models/measure'
 import { readAbsencesToRemind } from '#services/attendance/to_remind'
 import LetterMaker, { openForLetters } from '#services/letters/make_letters'
 import { printLetters } from '#services/letters/print'
@@ -87,6 +89,9 @@ export default class LettersController {
     const used = await openForLetters(pupilIds, rights).catch((error: unknown) =>
       this.refuse(ctx, error instanceof PupilNotFound ? new LetterNotFound() : error)
     )
+    const measureIds = rows.flatMap(({ measureId }) => measureId ?? [])
+    const cancelled = await Measure.query().whereIn('id', measureIds).where('state', 'cancelled')
+    if (cancelled.length > 0) this.refuse(ctx, new MeasureStateRefused())
     for (const id of pupilIds) ctx.accessed({ kind: 'pupil', id }, [used.get(id)!])
 
     const content = await withUploadSlot(rights.personId, async () =>

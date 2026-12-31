@@ -5,11 +5,11 @@ import {
   type Action,
   type Grant,
   type RightSetting,
+  fullAccessGrants,
   grantsOf,
-  headTeacherGrant,
+  headTeacherGrants,
   isLendable,
   isWork,
-  justifyingGrant,
 } from '#contracts/rights'
 import type { Role } from '#contracts/session'
 import type { Entry } from '#contracts/sign_in'
@@ -218,7 +218,7 @@ const LOANS = `
  * A class of the current year has this head teacher on the day
  */
 async function isHeadTeacher(personId: string, day: string, client: QueryClientContract) {
-  const { sql, bindings } = groupsOf(headTeacherGrant(personId), day)!
+  const { sql, bindings } = groupsOf(headTeacherGrants(personId)[0], day)!
   const { rows } = await client.rawQuery(`${sql} limit 1`, bindings as any)
   return rows.length > 0
 }
@@ -227,7 +227,7 @@ async function isHeadTeacher(personId: string, day: string, client: QueryClientC
  * A person has a full access to a child on the day
  */
 async function hasChild(personId: string, day: string, client: QueryClientContract) {
-  const { sql, bindings } = pupilsOf(justifyingGrant(personId), day)
+  const { sql, bindings } = pupilsOf(fullAccessGrants(personId)[0], day)
   const { rows } = await client.rawQuery(`${sql} limit 1`, bindings as any)
   return rows.length > 0
 }
@@ -247,9 +247,9 @@ export default class RightsService {
     const roles = held.map(({ role }) => role)
     const own = grantsOf(personId, held, enabled)
     if (roles.includes('teacher') && (await isHeadTeacher(personId, day, client)))
-      own.push(headTeacherGrant(personId))
+      own.push(...headTeacherGrants(personId))
     if (roles.includes('guardian') && (await hasChild(personId, day, client)))
-      own.push(justifyingGrant(personId))
+      own.push(...fullAccessGrants(personId))
     const lent = held.some(isWork) ? await this.loansTo(personId, day, enabled, client) : []
 
     const strictestRoles = [...roles, ...closedRoles, ...lent.flatMap((loan) => loan.roles)]
