@@ -355,6 +355,7 @@ export interface Api {
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
+            | 'lesson.take'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -530,6 +531,7 @@ export interface Api {
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
+            | 'lesson.take'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -2384,6 +2386,7 @@ export interface Api {
         | 'import.run'
         | 'lesson.note'
         | 'lesson.room'
+        | 'lesson.take'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -2435,6 +2438,7 @@ export interface Api {
           | 'import.run'
           | 'lesson.note'
           | 'lesson.room'
+          | 'lesson.take'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -2489,6 +2493,7 @@ export interface Api {
           | 'import.run'
           | 'lesson.note'
           | 'lesson.room'
+          | 'lesson.take'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -2551,6 +2556,7 @@ export interface Api {
         | 'import.run'
         | 'lesson.note'
         | 'lesson.room'
+        | 'lesson.take'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -2749,6 +2755,19 @@ export interface Api {
                     days: number
                   }
               >
+            }
+          | {
+              id: string
+              kind: 'open_substitutions'
+              lessons: Array<{
+                id: string
+                day: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                groups: Array<string | null>
+                rooms: Array<string>
+              }>
             }
           | {
               id: string
@@ -3076,6 +3095,7 @@ export interface Api {
             | 'image'
             | 'messages'
             | 'next_dates'
+            | 'open_substitutions'
             | 'room_lessons'
           settings: {
             until?: string | null
@@ -3204,6 +3224,19 @@ export interface Api {
                     days: number
                   }
               >
+            }
+          | {
+              id: string
+              kind: 'open_substitutions'
+              lessons: Array<{
+                id: string
+                day: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                groups: Array<string | null>
+                rooms: Array<string>
+              }>
             }
           | {
               id: string
@@ -3386,6 +3419,7 @@ export interface Api {
             | 'image'
             | 'messages'
             | 'next_dates'
+            | 'open_substitutions'
             | 'room_lessons'
           settings: {
             until?: string | null
@@ -5021,6 +5055,7 @@ export interface Api {
         | 'import.run'
         | 'lesson.note'
         | 'lesson.room'
+        | 'lesson.take'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -5074,6 +5109,7 @@ export interface Api {
           | 'import.run'
           | 'lesson.note'
           | 'lesson.room'
+          | 'lesson.take'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -5813,6 +5849,7 @@ export interface Api {
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
+            | 'lesson.take'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -7921,6 +7958,7 @@ export interface Api {
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
+            | 'lesson.take'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -8030,6 +8068,7 @@ export interface Api {
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
+            | 'lesson.take'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -8131,6 +8170,7 @@ export interface Api {
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
+            | 'lesson.take'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -8716,6 +8756,96 @@ export interface Api {
       isGeneric?: boolean | number | string | null
       shortName?: string | null
     }
+    response: null
+  }
+  'substitution_offers.change_setting': {
+    method: 'PUT'
+    url: '/api/settings/substitution-offers'
+    params: {}
+    query: {}
+    body: { isOn: boolean | number | string }
+    response: null
+  }
+  'substitution_offers.create': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/offer'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      isUrgent: boolean | number | string
+      teacherIds: Array<string>
+      absentId: string | null
+    }
+    response: null
+  }
+  'substitution_offers.day': {
+    method: 'GET'
+    url: '/api/days/:day/offers'
+    params: { day: string | number }
+    query: {}
+    body: {}
+    response: {
+      isOn: boolean
+      offers: Array<{
+        id: string
+        lessonId: string
+        isLate: boolean
+        teachers: Array<{ hasDeclined: boolean; id: string; firstName: string; lastName: string }>
+      }>
+    }
+  }
+  'substitution_offers.decline': {
+    method: 'POST'
+    url: '/api/substitution-offers/:id/decline'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'substitution_offers.mine': {
+    method: 'GET'
+    url: '/api/substitution-offers'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      offers: Array<{
+        id: string
+        isTaken: boolean
+        lesson: {
+          groups: Array<string>
+          rooms: Array<string>
+          date: string
+          startMinute: number
+          endMinute: number
+          subject: string
+        }
+      }>
+    }
+  }
+  'substitution_offers.show_setting': {
+    method: 'GET'
+    url: '/api/settings/substitution-offers'
+    params: {}
+    query: {}
+    body: {}
+    response: { isOn: boolean }
+  }
+  'substitution_offers.take': {
+    method: 'POST'
+    url: '/api/substitution-offers/:id/take'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'substitution_offers.withdraw': {
+    method: 'DELETE'
+    url: '/api/occurrences/:id/offer'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string; isUrgent: boolean | number | string }
     response: null
   }
   'support_plans.adjustments': {

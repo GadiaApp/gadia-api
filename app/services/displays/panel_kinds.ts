@@ -8,6 +8,7 @@ import freeRooms from '#services/displays/panels/free_rooms'
 import image from '#services/displays/panels/image'
 import messages from '#services/displays/panels/messages'
 import nextDates from '#services/displays/panels/next_dates'
+import openSubstitutions from '#services/displays/panels/open_substitutions'
 import roomLessons from '#services/displays/panels/room_lessons'
 
 const PANELS = {
@@ -17,6 +18,7 @@ const PANELS = {
   absent_teachers: absentTeachers,
   messages,
   next_dates: nextDates,
+  open_substitutions: openSubstitutions,
   image,
 }
 
