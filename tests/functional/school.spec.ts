@@ -15,6 +15,7 @@ const JPEG = Buffer.from('ffd8ffe000104a464946', 'hex')
 const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 ')])
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>')
 const LOGO = '/api/school/logo'
+const NO_CONTACT = { phone: null, hours: null }
 
 async function readSchool(client: ApiClient) {
   const response = await new TestBrowser(client).send('GET', '/api/school')
@@ -30,7 +31,12 @@ test.group('School', (group) => {
   onSchoolDay(group)
 
   test('has no name nor logo at first, and needs no session', async ({ client, assert }) => {
-    assert.deepEqual(await readSchool(client), { name: null, logo: null, canSendMail: false })
+    assert.deepEqual(await readSchool(client), {
+      name: null,
+      logo: null,
+      canSendMail: false,
+      contact: NO_CONTACT,
+    })
   })
 
   test('is named by the management and the administrator', async ({ client, assert }) => {
@@ -39,7 +45,12 @@ test.group('School', (group) => {
       const name = `Lycée ${role}`
       const response = await browser.send('PUT', '/api/school', { name: `  ${name} ` })
       response.assertStatus(200)
-      assert.deepEqual(await readSchool(client), { name, logo: null, canSendMail: false })
+      assert.deepEqual(await readSchool(client), {
+        name,
+        logo: null,
+        canSendMail: false,
+        contact: NO_CONTACT,
+      })
       const events = await listEvents()
       assert.deepInclude(events, { kind: 'school_changed', personId: null, actorId: person.id })
     }
@@ -48,6 +59,21 @@ test.group('School', (group) => {
       lines.map(({ action, targetKind }) => ({ action, targetKind })),
       Array.from({ length: 2 }, () => ({ action: 'school.update', targetKind: 'setting' }))
     )
+  })
+
+  test('says how to reach its office, when it wants to', async ({ client, assert }) => {
+    const { browser } = await signInStaff(client, 'management')
+    const change = async (values: object) => {
+      const response = await browser.send('PUT', '/api/school', { name: 'Lycée', ...values })
+      response.assertStatus(200)
+      const { contact } = await readSchool(client)
+      return contact
+    }
+    const contact = { phone: '05 00 00 00 00', hours: 'Du lundi au vendredi, de 8 h à 17 h' }
+    const all = { contactPhone: contact.phone, contactHours: contact.hours }
+    assert.deepEqual(await change(all), contact)
+    assert.deepEqual(await change({}), contact)
+    assert.deepEqual(await change({ contactHours: null }), { ...contact, hours: null })
   })
 
   test('is not changed by the others', async ({ client, assert }) => {
@@ -63,7 +89,12 @@ test.group('School', (group) => {
       ]
       for (const answer of answers) assert.equal(answer.body().error.code, 'E_RIGHT_MISSING')
     }
-    assert.deepEqual(await readSchool(client), { name: null, logo: null, canSendMail: false })
+    assert.deepEqual(await readSchool(client), {
+      name: null,
+      logo: null,
+      canSendMail: false,
+      contact: NO_CONTACT,
+    })
     assert.isEmpty(await StoredFile.all())
   })
 
@@ -146,7 +177,12 @@ test.group('School', (group) => {
 
     await browser.send('DELETE', LOGO)
     assert.equal(await statusOf(second.logo), 404)
-    assert.deepEqual(await readSchool(client), { name: 'Lycée', logo: null, canSendMail: false })
+    assert.deepEqual(await readSchool(client), {
+      name: 'Lycée',
+      logo: null,
+      canSendMail: false,
+      contact: NO_CONTACT,
+    })
     const kept = await StoredFile.query().whereNull('deletedAt')
     assert.deepEqual(
       kept.map(({ id }) => id),
