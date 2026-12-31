@@ -1608,7 +1608,7 @@ export class RoomSchema extends UuidModel {
 }
 
 export class SchoolSettingSchema extends UuidModel {
-  static $columns = ['contactHours', 'contactPhone', 'countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'officialCode', 'publicationMinute', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
+  static $columns = ['contactHours', 'contactPhone', 'countsPartHalfDays', 'createdAt', 'firstThreshold', 'halfDayCut', 'id', 'isOnly', 'letterhead', 'logoId', 'name', 'offersSubstitutions', 'officialCode', 'publicationMinute', 'reminderDays', 'rollCallDelay', 'secondThreshold', 'updatedAt'] as const
   $columns = SchoolSettingSchema.$columns
   @column()
   declare contactHours: string | null
@@ -1632,6 +1632,8 @@ export class SchoolSettingSchema extends UuidModel {
   declare logoId: string | null
   @column()
   declare name: string | null
+  @column()
+  declare offersSubstitutions: boolean
   @column()
   declare officialCode: string | null
   @column()
@@ -1898,6 +1900,46 @@ export class SubjectSchema extends UuidModel {
   declare name: string
   @column()
   declare shortName: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class SubstitutionOfferTeacherSchema extends UuidModel {
+  static $columns = ['declinedAt', 'offerId', 'teacherId'] as const
+  $columns = SubstitutionOfferTeacherSchema.$columns
+  @column.dateTime()
+  declare declinedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare offerId: string
+  @column()
+  declare teacherId: string
+}
+
+export class SubstitutionOfferSchema extends UuidModel {
+  static $columns = ['absentId', 'createdAt', 'endMinute', 'heldOn', 'id', 'isUrgent', 'occurrenceId', 'offeredBy', 'startMinute', 'takenAt', 'takenBy', 'updatedAt'] as const
+  $columns = SubstitutionOfferSchema.$columns
+  @column()
+  declare absentId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endMinute: number
+  @dayColumn()
+  declare heldOn: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isUrgent: boolean
+  @column()
+  declare occurrenceId: string
+  @column()
+  declare offeredBy: string
+  @column()
+  declare startMinute: number
+  @column.dateTime()
+  declare takenAt: DateTime | null
+  @column()
+  declare takenBy: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

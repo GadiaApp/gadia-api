@@ -15,6 +15,8 @@ import { groupBy } from '#services/group_by'
  */
 const KEPT_FOR = { years: 1 }
 
+const OFFERS_KEPT_FOR = { days: 30 }
+
 const FIRST_DAY = '1900-01-01'
 
 const REASONS = `
@@ -42,8 +44,19 @@ export default class AttendancePurgeService {
         statements: await this.eraseStatements(limit, trx),
         notices: await this.eraseOld('absence_notices', limit, trx),
         letters: await this.eraseOld('letters', limit, trx),
+        offers: await this.eraseOffers(now, trx),
       }
     })
+  }
+
+  /**
+   * Who refused a lesson is nobody's business once it is over.
+   */
+  private async eraseOffers(now: DateTime, trx: TransactionClientContract) {
+    const { day } = schoolTime(undefined, now)
+    const limit = DateTime.fromISO(day).minus(OFFERS_KEPT_FOR).toISODate()!
+    const erased = await trx.from('substitution_offers').where('held_on', '<', limit).delete()
+    return Number(erased)
   }
 
   /**

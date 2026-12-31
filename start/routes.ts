@@ -81,6 +81,7 @@ const MeasuresController = () => import('#controllers/measures_controller')
 const NotebookController = () => import('#controllers/notebook_controller')
 const PupilRecordController = () => import('#controllers/pupil_record_controller')
 const SupportPlansController = () => import('#controllers/support_plans_controller')
+const SubstitutionOffersController = () => import('#controllers/substitution_offers_controller')
 const PupilsController = () => import('#controllers/pupils_controller')
 
 router
@@ -211,6 +212,7 @@ router
 router
   .group(() => {
     router.put('/api/school', [SchoolController, 'update'])
+    router.put('/api/settings/substitution-offers', [SubstitutionOffersController, 'changeSetting'])
     router.put('/api/school/logo', [SchoolController, 'replaceLogo'])
     router.delete('/api/school/logo', [SchoolController, 'removeLogo'])
   })
@@ -346,6 +348,9 @@ router
     router.get('/api/days/:day', [DaysController, 'show'])
     router.get('/api/days/:day/lessons', [DaysController, 'lessons'])
     router.get('/api/days/:day/staff', [DaysController, 'staff'])
+    router.get('/api/days/:day/offers', [SubstitutionOffersController, 'day'])
+    router.put('/api/occurrences/:id/offer', [SubstitutionOffersController, 'create'])
+    router.delete('/api/occurrences/:id/offer', [SubstitutionOffersController, 'withdraw'])
     router.get('/api/occurrences/:id', [DaysController, 'lesson'])
     router.get('/api/occurrences/:id/neighbours', [DaysController, 'neighbours'])
     router.get('/api/occurrences/:id/substitutes', [DaysController, 'substitutes'])
@@ -382,6 +387,18 @@ router
     router.put('/api/occurrences/:id/note', [LessonNotesController, 'update'])
   })
   .use(middleware.access(['lesson.note', 'timetable.change']))
+
+router
+  .group(() => {
+    router.get('/api/substitution-offers', [SubstitutionOffersController, 'mine'])
+    router.post('/api/substitution-offers/:id/take', [SubstitutionOffersController, 'take'])
+    router.post('/api/substitution-offers/:id/decline', [SubstitutionOffersController, 'decline'])
+  })
+  .use(middleware.access('lesson.take'))
+
+router
+  .get('/api/settings/substitution-offers', [SubstitutionOffersController, 'showSetting'])
+  .use(middleware.access(['timetable.change', 'display.manage', 'school.update']))
 
 router
   .group(() => {

@@ -1815,6 +1815,7 @@
                                   "import.run",
                                   "lesson.note",
                                   "lesson.room",
+                                  "lesson.take",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -2697,6 +2698,7 @@
                                   "import.run",
                                   "lesson.note",
                                   "lesson.room",
+                                  "lesson.take",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -13277,6 +13279,7 @@
                               "import.run",
                               "lesson.note",
                               "lesson.room",
+                              "lesson.take",
                               "log.read",
                               "person.update",
                               "pupil.enrol",
@@ -13354,6 +13357,7 @@
                                     "import.run",
                                     "lesson.note",
                                     "lesson.room",
+                                    "lesson.take",
                                     "log.read",
                                     "person.update",
                                     "pupil.enrol",
@@ -13441,6 +13445,7 @@
                                     "import.run",
                                     "lesson.note",
                                     "lesson.room",
+                                    "lesson.take",
                                     "log.read",
                                     "person.update",
                                     "pupil.enrol",
@@ -13547,6 +13552,7 @@
                         "import.run",
                         "lesson.note",
                         "lesson.room",
+                        "lesson.take",
                         "log.read",
                         "person.update",
                         "pupil.enrol",
@@ -14374,6 +14380,64 @@
                                         }
                                       },
                                       "required": ["id", "kind", "dates"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["open_substitutions"]
+                                        },
+                                        "lessons": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "day": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "rooms": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "day",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "groups",
+                                              "rooms"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "lessons"]
                                     },
                                     {
                                       "type": "object",
@@ -15754,6 +15818,7 @@
                                   "image",
                                   "messages",
                                   "next_dates",
+                                  "open_substitutions",
                                   "room_lessons"
                                 ]
                               },
@@ -16416,6 +16481,64 @@
                                         }
                                       },
                                       "required": ["id", "kind", "dates"]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["open_substitutions"]
+                                        },
+                                        "lessons": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "day": {
+                                                "type": "string"
+                                              },
+                                              "startMinute": {
+                                                "type": "number"
+                                              },
+                                              "endMinute": {
+                                                "type": "number"
+                                              },
+                                              "subject": {
+                                                "type": "string"
+                                              },
+                                              "groups": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "nullable": true
+                                                }
+                                              },
+                                              "rooms": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "day",
+                                              "startMinute",
+                                              "endMinute",
+                                              "subject",
+                                              "groups",
+                                              "rooms"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": ["id", "kind", "lessons"]
                                     },
                                     {
                                       "type": "object",
@@ -17132,6 +17255,7 @@
                                   "image",
                                   "messages",
                                   "next_dates",
+                                  "open_substitutions",
                                   "room_lessons"
                                 ]
                               },
@@ -26773,6 +26897,7 @@
                 "import.run",
                 "lesson.note",
                 "lesson.room",
+                "lesson.take",
                 "log.read",
                 "person.update",
                 "pupil.enrol",
@@ -26854,6 +26979,7 @@
                                   "import.run",
                                   "lesson.note",
                                   "lesson.room",
+                                  "lesson.take",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -30478,6 +30604,7 @@
                                   "import.run",
                                   "lesson.note",
                                   "lesson.room",
+                                  "lesson.take",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -43573,6 +43700,7 @@
                                   "import.run",
                                   "lesson.note",
                                   "lesson.room",
+                                  "lesson.take",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -43918,6 +44046,7 @@
                                   "import.run",
                                   "lesson.note",
                                   "lesson.room",
+                                  "lesson.take",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -44226,6 +44355,7 @@
                                   "import.run",
                                   "lesson.note",
                                   "lesson.room",
+                                  "lesson.take",
                                   "log.read",
                                   "person.update",
                                   "pupil.enrol",
@@ -47286,6 +47416,590 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/substitution-offers": {
+      "put": {
+        "operationId": "substitution_offers.change_setting",
+        "summary": "substitution_offers.change_setting",
+        "description": "Needs the right \"school.update\".",
+        "tags": ["substitution_offers"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isOn": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isOn"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "substitution_offers.show_setting",
+        "summary": "substitution_offers.show_setting",
+        "description": "Needs the right \"timetable.change,display.manage,school.update\".",
+        "tags": ["substitution_offers"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "isOn": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["isOn"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/occurrences/{id}/offer": {
+      "put": {
+        "operationId": "substitution_offers.create",
+        "summary": "substitution_offers.create",
+        "description": "Needs the right \"timetable.change\".",
+        "tags": ["substitution_offers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "isUrgent": {
+                    "type": "boolean"
+                  },
+                  "teacherIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "absentId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": ["version", "isUrgent", "teacherIds", "absentId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "substitution_offers.withdraw",
+        "summary": "substitution_offers.withdraw",
+        "description": "Needs the right \"timetable.change\".",
+        "tags": ["substitution_offers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "isUrgent": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["version", "isUrgent"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/days/{day}/offers": {
+      "get": {
+        "operationId": "substitution_offers.day",
+        "summary": "substitution_offers.day",
+        "description": "Needs the right \"timetable.change\".",
+        "tags": ["substitution_offers"],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "isOn": {
+                          "type": "boolean"
+                        },
+                        "offers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "lessonId": {
+                                "type": "string"
+                              },
+                              "isLate": {
+                                "type": "boolean"
+                              },
+                              "teachers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "hasDeclined": {
+                                      "type": "boolean"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "firstName": {
+                                      "type": "string"
+                                    },
+                                    "lastName": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["hasDeclined", "id", "firstName", "lastName"]
+                                }
+                              }
+                            },
+                            "required": ["id", "lessonId", "isLate", "teachers"]
+                          }
+                        }
+                      },
+                      "required": ["isOn", "offers"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/substitution-offers/{id}/decline": {
+      "post": {
+        "operationId": "substitution_offers.decline",
+        "summary": "substitution_offers.decline",
+        "description": "Needs the right \"lesson.take\".",
+        "tags": ["substitution_offers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/substitution-offers": {
+      "get": {
+        "operationId": "substitution_offers.mine",
+        "summary": "substitution_offers.mine",
+        "description": "Needs the right \"lesson.take\".",
+        "tags": ["substitution_offers"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "offers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "isTaken": {
+                                "type": "boolean"
+                              },
+                              "lesson": {
+                                "type": "object",
+                                "properties": {
+                                  "groups": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "rooms": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "date": {
+                                    "type": "string"
+                                  },
+                                  "startMinute": {
+                                    "type": "number"
+                                  },
+                                  "endMinute": {
+                                    "type": "number"
+                                  },
+                                  "subject": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "groups",
+                                  "rooms",
+                                  "date",
+                                  "startMinute",
+                                  "endMinute",
+                                  "subject"
+                                ]
+                              }
+                            },
+                            "required": ["id", "isTaken", "lesson"]
+                          }
+                        }
+                      },
+                      "required": ["offers"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/substitution-offers/{id}/take": {
+      "post": {
+        "operationId": "substitution_offers.take",
+        "summary": "substitution_offers.take",
+        "description": "Needs the right \"lesson.take\".",
+        "tags": ["substitution_offers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Answer",

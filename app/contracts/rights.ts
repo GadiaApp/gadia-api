@@ -19,6 +19,7 @@ import type { GuardianAccess } from '#models/guardianship'
  * - absence.reason: why a teacher is away
  * - lesson.note: a word for the pupils, on a lesson that one gives
  * - lesson.room: say which room of the type that was planned, on a lesson that one gives
+ * - lesson.take: accept or refuse a lesson that the school offers to several teachers
  * - room.book: see which rooms and equipment are free, and ask for one
  * - attendance.call: call the pupils of a lesson, and correct it on the same day
  * - attendance.correct: correct the past days, and read who changed what
@@ -67,6 +68,7 @@ export const ACTIONS = [
   'timetable.change',
   'lesson.note',
   'lesson.room',
+  'lesson.take',
   'room.book',
   'absence.reason',
   'attendance.call',
@@ -152,6 +154,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'pupil.timetable',
     'lesson.note',
     'lesson.room',
+    'lesson.take',
     'room.book',
     'attendance.call',
     'record.write',
@@ -163,6 +166,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'structure.view',
     'timetable.view',
     'pupil.timetable',
+    'lesson.take',
     'attendance.day',
     'attendance.study',
     'record.write',
@@ -179,6 +183,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.view',
     'pupil.timetable',
     'timetable.change',
+    'lesson.take',
     'room.book',
     'attendance.call',
     'attendance.correct',
@@ -209,6 +214,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'timetable.view',
     'pupil.timetable',
     'timetable.change',
+    'lesson.take',
     'room.book',
     'absence.reason',
     'attendance.call',
@@ -278,6 +284,7 @@ const NEVER_LENT: Action[] = [
   'alert.manage',
   'structure.view',
   'timetable.view',
+  'lesson.take',
 ]
 
 export const isLendable = (action: Action) => !NEVER_LENT.includes(action)
