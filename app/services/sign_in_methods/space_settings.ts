@@ -195,6 +195,29 @@ export async function chooseSpaces(
 }
 
 /**
+ * Lets Gadia accounts open these spaces, and leaves their providers. Tells how many people have no
+ * password there: they need a printed code first.
+ */
+export async function openToGadia(
+  roles: Role[],
+  author: Author,
+  day: string,
+  trx: TransactionClientContract
+) {
+  await lockSignIn(trx)
+  const choices = await readChoices(trx)
+  const opened = choices
+    .filter(({ role }) => roles.includes(role))
+    .map((choice) => ({ ...choice, isGadiaAllowed: true }))
+  if (await writeSpaces(opened, author, trx)) await warnAboutSignIn(author.actorId, day, trx)
+  const holders = await readHolders(day)
+  return opened.map(({ role }) => ({
+    role,
+    withoutPassword: holders.get(role)!.filter(({ hasPassword }) => !hasPassword).length,
+  }))
+}
+
+/**
  * Tells the sign-in page what to offer. The administrators do not count: their
  * account opens their space in any case.
  */
