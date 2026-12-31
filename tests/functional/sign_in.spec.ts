@@ -67,11 +67,12 @@ test.group('Sign in', (group) => {
       canLend: false,
       elsewhere: [],
       asksDevice: false,
+      isShared: false,
     }
     const activated = await browser.send('POST', '/api/auth/activation', { ...LOGIN, code })
-    assert.deepEqual(dataOf(activated), account)
+    assert.deepEqual(dataOf(activated), { ...account, openedAt: dataOf(activated).openedAt })
     const session = await browser.send('GET', '/api/auth/session')
-    assert.deepEqual(dataOf(session), account)
+    assert.deepEqual(dataOf(session), { ...account, openedAt: dataOf(session).openedAt })
 
     const signedOutAgain = await browser.send('POST', '/api/auth/logout')
     signedOutAgain.assertStatus(200)
@@ -82,7 +83,7 @@ test.group('Sign in', (group) => {
     twice.assertStatus(200)
 
     const back = await browser.send('POST', '/api/auth/login', LOGIN)
-    assert.deepEqual(dataOf(back), account)
+    assert.deepEqual(dataOf(back), { ...account, openedAt: dataOf(back).openedAt })
     const passwords = { currentPassword: PASSWORD, newPassword: 'another one 42' }
     const changed = await browser.send('POST', '/api/account/password', passwords)
     changed.assertStatus(200)

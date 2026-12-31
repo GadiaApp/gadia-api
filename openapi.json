@@ -1477,6 +1477,9 @@
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["closed"]
@@ -1525,21 +1528,27 @@
                               }
                             }
                           },
-                          "required": ["step", "elsewhere"]
+                          "required": ["openedAt", "step", "elsewhere"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["code"]
                             }
                           },
-                          "required": ["step"]
+                          "required": ["openedAt", "step"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["done"]
@@ -1661,9 +1670,13 @@
                             },
                             "asksDevice": {
                               "type": "boolean"
+                            },
+                            "isShared": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
+                            "openedAt",
                             "step",
                             "login",
                             "firstName",
@@ -1672,12 +1685,16 @@
                             "actions",
                             "canLend",
                             "elsewhere",
-                            "asksDevice"
+                            "asksDevice",
+                            "isShared"
                           ]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["setup"]
@@ -1686,7 +1703,7 @@
                               "type": "string"
                             }
                           },
-                          "required": ["step", "firstName"]
+                          "required": ["openedAt", "step", "firstName"]
                         }
                       ]
                     }
@@ -1838,6 +1855,21 @@
                             "required": ["id", "provider", "linkedAt", "lastUsedAt", "opens"]
                           }
                         },
+                        "providers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"]
+                          }
+                        },
                         "hasPassword": {
                           "type": "boolean"
                         },
@@ -1845,7 +1877,7 @@
                           "type": "boolean"
                         }
                       },
-                      "required": ["links", "hasPassword", "canHavePassword"]
+                      "required": ["links", "providers", "hasPassword", "canHavePassword"]
                     }
                   },
                   "required": ["success", "requestId", "data"]
@@ -2086,6 +2118,21 @@
                           "code": {
                             "type": "string"
                           },
+                          "ways": {
+                            "type": "object",
+                            "properties": {
+                              "isGadiaOpen": {
+                                "type": "boolean"
+                              },
+                              "providers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["isGadiaOpen", "providers"]
+                          },
                           "classes": {
                             "type": "array",
                             "items": {
@@ -2102,7 +2149,15 @@
                             "type": "string"
                           }
                         },
-                        "required": ["login", "code", "classes", "id", "firstName", "lastName"]
+                        "required": [
+                          "login",
+                          "code",
+                          "ways",
+                          "classes",
+                          "id",
+                          "firstName",
+                          "lastName"
+                        ]
                       }
                     }
                   },
@@ -2295,6 +2350,9 @@
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["closed"]
@@ -2343,21 +2401,27 @@
                               }
                             }
                           },
-                          "required": ["step", "elsewhere"]
+                          "required": ["openedAt", "step", "elsewhere"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["code"]
                             }
                           },
-                          "required": ["step"]
+                          "required": ["openedAt", "step"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["done"]
@@ -2479,9 +2543,13 @@
                             },
                             "asksDevice": {
                               "type": "boolean"
+                            },
+                            "isShared": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
+                            "openedAt",
                             "step",
                             "login",
                             "firstName",
@@ -2490,12 +2558,16 @@
                             "actions",
                             "canLend",
                             "elsewhere",
-                            "asksDevice"
+                            "asksDevice",
+                            "isShared"
                           ]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["setup"]
@@ -2504,7 +2576,7 @@
                               "type": "string"
                             }
                           },
-                          "required": ["step", "firstName"]
+                          "required": ["openedAt", "step", "firstName"]
                         }
                       ]
                     }
@@ -27091,6 +27163,9 @@
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["closed"]
@@ -27139,21 +27214,27 @@
                               }
                             }
                           },
-                          "required": ["step", "elsewhere"]
+                          "required": ["openedAt", "step", "elsewhere"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["code"]
                             }
                           },
-                          "required": ["step"]
+                          "required": ["openedAt", "step"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["done"]
@@ -27275,9 +27356,13 @@
                             },
                             "asksDevice": {
                               "type": "boolean"
+                            },
+                            "isShared": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
+                            "openedAt",
                             "step",
                             "login",
                             "firstName",
@@ -27286,12 +27371,16 @@
                             "actions",
                             "canLend",
                             "elsewhere",
-                            "asksDevice"
+                            "asksDevice",
+                            "isShared"
                           ]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["setup"]
@@ -27300,7 +27389,7 @@
                               "type": "string"
                             }
                           },
-                          "required": ["step", "firstName"]
+                          "required": ["openedAt", "step", "firstName"]
                         }
                       ]
                     }
@@ -38069,6 +38158,9 @@
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["closed"]
@@ -38117,21 +38209,27 @@
                               }
                             }
                           },
-                          "required": ["step", "elsewhere"]
+                          "required": ["openedAt", "step", "elsewhere"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["code"]
                             }
                           },
-                          "required": ["step"]
+                          "required": ["openedAt", "step"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["done"]
@@ -38253,9 +38351,13 @@
                             },
                             "asksDevice": {
                               "type": "boolean"
+                            },
+                            "isShared": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
+                            "openedAt",
                             "step",
                             "login",
                             "firstName",
@@ -38264,12 +38366,16 @@
                             "actions",
                             "canLend",
                             "elsewhere",
-                            "asksDevice"
+                            "asksDevice",
+                            "isShared"
                           ]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["setup"]
@@ -38278,7 +38384,7 @@
                               "type": "string"
                             }
                           },
-                          "required": ["step", "firstName"]
+                          "required": ["openedAt", "step", "firstName"]
                         }
                       ]
                     }
@@ -38388,6 +38494,9 @@
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["closed"]
@@ -38436,21 +38545,27 @@
                               }
                             }
                           },
-                          "required": ["step", "elsewhere"]
+                          "required": ["openedAt", "step", "elsewhere"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["code"]
                             }
                           },
-                          "required": ["step"]
+                          "required": ["openedAt", "step"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["done"]
@@ -38572,9 +38687,13 @@
                             },
                             "asksDevice": {
                               "type": "boolean"
+                            },
+                            "isShared": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
+                            "openedAt",
                             "step",
                             "login",
                             "firstName",
@@ -38583,12 +38702,16 @@
                             "actions",
                             "canLend",
                             "elsewhere",
-                            "asksDevice"
+                            "asksDevice",
+                            "isShared"
                           ]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["setup"]
@@ -38597,7 +38720,7 @@
                               "type": "string"
                             }
                           },
-                          "required": ["step", "firstName"]
+                          "required": ["openedAt", "step", "firstName"]
                         }
                       ]
                     }
@@ -38670,6 +38793,9 @@
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["closed"]
@@ -38718,21 +38844,27 @@
                               }
                             }
                           },
-                          "required": ["step", "elsewhere"]
+                          "required": ["openedAt", "step", "elsewhere"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["code"]
                             }
                           },
-                          "required": ["step"]
+                          "required": ["openedAt", "step"]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["done"]
@@ -38854,9 +38986,13 @@
                             },
                             "asksDevice": {
                               "type": "boolean"
+                            },
+                            "isShared": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
+                            "openedAt",
                             "step",
                             "login",
                             "firstName",
@@ -38865,12 +39001,16 @@
                             "actions",
                             "canLend",
                             "elsewhere",
-                            "asksDevice"
+                            "asksDevice",
+                            "isShared"
                           ]
                         },
                         {
                           "type": "object",
                           "properties": {
+                            "openedAt": {
+                              "type": "string"
+                            },
                             "step": {
                               "type": "string",
                               "enum": ["setup"]
@@ -38879,7 +39019,7 @@
                               "type": "string"
                             }
                           },
-                          "required": ["step", "firstName"]
+                          "required": ["openedAt", "step", "firstName"]
                         }
                       ]
                     }
@@ -38909,6 +39049,22 @@
         "description": "Open to everybody.",
         "tags": ["sign_in"],
         "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "openedAt": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Answer",

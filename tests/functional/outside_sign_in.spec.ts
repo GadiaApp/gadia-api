@@ -260,7 +260,8 @@ test.group('Sign-in from a provider', (group) => {
     const { code } = await protect(account)
     const browser = new TestBrowser(client)
     assert.equal(await signIn(browser, '/appel'), '/verification?retour=%2Fappel')
-    assert.deepEqual(await dataOf(browser, 'GET', '/api/auth/session'), { step: 'code' })
+    const pending = await dataOf(browser, 'GET', '/api/auth/session')
+    assert.deepEqual(pending, { step: 'code', openedAt: pending.openedAt })
     assert.isEmpty(await listJobs())
     assert.isNull(await SecurityEvent.findBy('kind', 'signed_in'))
 

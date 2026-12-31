@@ -308,6 +308,30 @@ test.group('Linking an account', (group) => {
     assert.equal(await codeOf(browser, 'POST', PATH, { login, code }), 'E_WRONG_LINK_PROOF')
   })
 
+  test('waits while a page closes a forgotten session', async ({ client, assert, cleanup }) => {
+    const { browser, signIn, paul } = await setup(client, cleanup)
+    const { login, code } = await printFor(paul)
+    await signIn()
+    await browser.send('POST', '/api/auth/logout', { openedAt: '2026-12-01T08:00:00.000Z' })
+    assert.isNull(await codeOf(browser, 'POST', PATH, { login, code }))
+  })
+
+  test('is only offered to those whose space it opens', async ({ client, assert, cleanup }) => {
+    const { id, paul, martin } = await setup(client, cleanup)
+    const offered = async (personId: string) => {
+      const browser = await signInAs(client, personId)
+      const { providers } = await dataOf(browser, 'GET', '/api/account/links')
+      return providers
+    }
+    assert.deepEqual(await offered(paul.id), [{ id, name: 'Mon ENT' }])
+    assert.isEmpty(await offered(martin.id))
+    const manager = await signInStaff(client, 'management')
+    const sheets = await dataOf(manager.browser, 'POST', '/api/accounts/codes', {
+      personIds: [paul.id],
+    })
+    assert.deepEqual(sheets[0].ways, { isGadiaOpen: true, providers: ['Mon ENT'] })
+  })
+
   test('lasts after a new sheet, given and used', async ({ client, assert, cleanup }) => {
     const { browser, signIn, paul } = await setup(client, cleanup)
     const { account, login, code } = await printFor(paul)

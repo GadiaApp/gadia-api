@@ -263,6 +263,7 @@ export interface Api {
           'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
         >
       }>
+      providers: Array<{ id: string; name: string }>
       hasPassword: boolean
       canHavePassword: boolean
     }
@@ -280,6 +281,7 @@ export interface Api {
     }
     response:
       | {
+          openedAt: string
           step: 'closed'
           elsewhere: Array<{
             role:
@@ -295,8 +297,9 @@ export interface Api {
             message: string | null
           }>
         }
-      | { step: 'code' }
+      | { openedAt: string; step: 'code' }
       | {
+          openedAt: string
           step: 'done'
           login: string
           firstName: string
@@ -358,8 +361,9 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
-      | { step: 'setup'; firstName: string }
+      | { openedAt: string; step: 'setup'; firstName: string }
   }
   'account_links.remove': {
     method: 'DELETE'
@@ -407,6 +411,7 @@ export interface Api {
     response: Array<{
       login: string
       code: string
+      ways: { isGadiaOpen: boolean; providers: Array<string> }
       classes: Array<string>
       id: string
       firstName: string
@@ -442,6 +447,7 @@ export interface Api {
     }
     response:
       | {
+          openedAt: string
           step: 'closed'
           elsewhere: Array<{
             role:
@@ -457,8 +463,9 @@ export interface Api {
             message: string | null
           }>
         }
-      | { step: 'code' }
+      | { openedAt: string; step: 'code' }
       | {
+          openedAt: string
           step: 'done'
           login: string
           firstName: string
@@ -520,8 +527,9 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
-      | { step: 'setup'; firstName: string }
+      | { openedAt: string; step: 'setup'; firstName: string }
   }
   'activation.check': {
     method: 'POST'
@@ -5212,6 +5220,7 @@ export interface Api {
     body: { isShared?: boolean | number | string | null; password: string; token: string }
     response:
       | {
+          openedAt: string
           step: 'closed'
           elsewhere: Array<{
             role:
@@ -5227,8 +5236,9 @@ export interface Api {
             message: string | null
           }>
         }
-      | { step: 'code' }
+      | { openedAt: string; step: 'code' }
       | {
+          openedAt: string
           step: 'done'
           login: string
           firstName: string
@@ -5290,8 +5300,9 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
-      | { step: 'setup'; firstName: string }
+      | { openedAt: string; step: 'setup'; firstName: string }
   }
   'people.index': {
     method: 'GET'
@@ -6950,6 +6961,7 @@ export interface Api {
     body: { code: string }
     response:
       | {
+          openedAt: string
           step: 'closed'
           elsewhere: Array<{
             role:
@@ -6965,8 +6977,9 @@ export interface Api {
             message: string | null
           }>
         }
-      | { step: 'code' }
+      | { openedAt: string; step: 'code' }
       | {
+          openedAt: string
           step: 'done'
           login: string
           firstName: string
@@ -7028,8 +7041,9 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
-      | { step: 'setup'; firstName: string }
+      | { openedAt: string; step: 'setup'; firstName: string }
   }
   'sign_in.answer_device': {
     method: 'POST'
@@ -7047,6 +7061,7 @@ export interface Api {
     body: {}
     response:
       | {
+          openedAt: string
           step: 'closed'
           elsewhere: Array<{
             role:
@@ -7062,8 +7077,9 @@ export interface Api {
             message: string | null
           }>
         }
-      | { step: 'code' }
+      | { openedAt: string; step: 'code' }
       | {
+          openedAt: string
           step: 'done'
           login: string
           firstName: string
@@ -7125,8 +7141,9 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
-      | { step: 'setup'; firstName: string }
+      | { openedAt: string; step: 'setup'; firstName: string }
   }
   'sign_in.sign_in': {
     method: 'POST'
@@ -7136,6 +7153,7 @@ export interface Api {
     body: { isShared?: boolean | number | string | null; password: string; login: string }
     response:
       | {
+          openedAt: string
           step: 'closed'
           elsewhere: Array<{
             role:
@@ -7151,8 +7169,9 @@ export interface Api {
             message: string | null
           }>
         }
-      | { step: 'code' }
+      | { openedAt: string; step: 'code' }
       | {
+          openedAt: string
           step: 'done'
           login: string
           firstName: string
@@ -7214,15 +7233,16 @@ export interface Api {
             message: string | null
           }>
           asksDevice: boolean
+          isShared: boolean
         }
-      | { step: 'setup'; firstName: string }
+      | { openedAt: string; step: 'setup'; firstName: string }
   }
   'sign_in.sign_out': {
     method: 'POST'
     url: '/api/auth/logout'
     params: {}
     query: {}
-    body: {}
+    body: { openedAt?: string | null }
     response: { provider: '' | { name: string; signOutUrl: string | null } | null }
   }
   'sign_in_settings.add': {

@@ -15,7 +15,7 @@ import ProviderClient from '#services/sign_in_methods/provider_client'
 import SignInService from '#services/sign_in_service'
 import { describeSession } from '#services/signed_in_account'
 import { completeSignIn } from '#services/complete_sign_in'
-import { deviceValidator, signInValidator } from '#validators/sign_in'
+import { deviceValidator, signInValidator, signOutValidator } from '#validators/sign_in'
 
 /**
  * Tells how to leave the provider too. Without it, the next person on the computer would come
@@ -42,7 +42,7 @@ export default class SignInController {
   async show(ctx: HttpContext) {
     const { account, rights, step, session } = ctx.signedIn
     const asksDevice = await isDeviceUnknown(session, readBrowser(ctx, true).device)
-    return describeSession(account, rights, step, asksDevice)
+    return describeSession(account, rights, step, session, asksDevice)
   }
 
   /**
@@ -61,13 +61,19 @@ export default class SignInController {
   }
 
   /**
-   * The session is closed first: a provider that does not answer keeps nobody in
+   * The session is closed first: a provider that does not answer keeps nobody in. With
+   * "openedAt", only that session is closed: a page that ends a forgotten one must not touch
+   * whoever has just come in.
    */
   async signOut(ctx: HttpContext) {
+    const { openedAt } = await ctx.request.validateUsing(signOutValidator)
     const token = readSessionToken(ctx)
-    const providerId = token ? await new SessionService().signOut(token, readSource(ctx)) : null
+    const service = new SessionService()
+    const closed = token ? await service.signOut(token, readSource(ctx), openedAt) : null
+    if (closed === 'other') return { provider: null }
+    const providerId = closed?.providerId ?? null
     forgetSession(ctx)
-    forgetLinkToken(ctx)
+    if (!openedAt) forgetLinkToken(ctx)
     return { provider: providerId && (await describeExit(providerId)) }
   }
 }

@@ -55,3 +55,20 @@ export async function describeElsewhere(
   const spaces = await readSpaces(client)
   return spaces.filter(({ role }) => roles.includes(role))
 }
+
+export interface OpenWays {
+  isGadiaOpen: boolean
+  providers: { id: string; name: string }[]
+}
+
+/**
+ * Tells what opens at least one space among these. Somebody without any role keeps the usual way.
+ */
+export function waysInto(roles: Role[], spaces: Elsewhere[]): OpenWays {
+  const own = spaces.filter(({ role }) => roles.includes(role))
+  const providers = new Map(own.flatMap((space) => space.providers).map((one) => [one.id, one]))
+  return {
+    isGadiaOpen: own.length === 0 || own.some(({ isGadiaAllowed }) => isGadiaAllowed),
+    providers: [...providers.values()],
+  }
+}

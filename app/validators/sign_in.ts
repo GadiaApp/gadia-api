@@ -32,6 +32,8 @@ export const linkValidator = vine.create({
 
 export const deviceValidator = vine.create({ isPersonal: vine.boolean({ strict: true }) })
 
+export const signOutValidator = vine.create({ openedAt: vine.string().maxLength(40).optional() })
+
 export const secondStepValidator = vine.create({ code: code() })
 
 export const proofValidator = vine.create({

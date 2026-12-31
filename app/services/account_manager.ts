@@ -14,9 +14,11 @@ import MfaService from '#services/mfa_service'
 import { byLabel, byName, describeName } from '#services/names'
 import { warnOwner } from '#services/notices'
 import { cancelLinks, forgetRecovery } from '#services/recovery_email'
+import { rolesOfAll } from '#services/role_service'
 import SecurityLog from '#services/security_log'
 import SessionService from '#services/session_service'
 import { unlink } from '#services/sign_in_methods/account_links'
+import { readSpaces, waysInto } from '#services/sign_in_methods/space_methods'
 
 /**
  * Changes the accounts of other people. The caller has already checked that they
@@ -30,7 +32,8 @@ export default class AccountManager {
 
   /**
    * Gives a code to each person, and an account to those who have none. Returns
-   * what is printed on each sheet: the codes cannot be read again. "rights" gives
+   * what is printed on each sheet, with the ways that the person can use: the codes cannot be read
+   * again. "rights" gives
    * those that were needed for each person.
    */
   async issueCodes(personIds: string[], day: string, rights: ReadonlyMap<string, CodeRights>) {
@@ -50,6 +53,12 @@ export default class AccountManager {
       new Map(accounts.map(({ id, personId }) => [id, rights.get(personId)!]))
     )
     const described = await this.withClasses(personIds, day)
+    const roles = await rolesOfAll(personIds, day, client)
+    const spaces = await readSpaces(client)
+    const waysOf = (personId: string) => {
+      const { isGadiaOpen, providers } = waysInto(roles.get(personId) ?? [], spaces)
+      return { isGadiaOpen, providers: providers.map(({ name }) => name) }
+    }
     const people = new Map(described.map((row) => [row.id, row]))
     const personOf = new Map(accounts.map(({ id, personId }) => [id, personId]))
     return issued
@@ -57,6 +66,7 @@ export default class AccountManager {
         ...people.get(personOf.get(accountId)!)!,
         login,
         code,
+        ways: waysOf(personOf.get(accountId)!),
       }))
       .sort(byName)
   }
