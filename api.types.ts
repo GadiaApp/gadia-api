@@ -6269,6 +6269,14 @@ export interface Api {
       accountsToActivate: number
     }
   }
+  'next_year.reset': {
+    method: 'POST'
+    url: '/api/years/:id/reset'
+    params: { id: string | number }
+    query: {}
+    body: { keepsWishes: boolean | number | string }
+    response: { groups: number; courses: number }
+  }
   'notebook.index': {
     method: 'GET'
     url: '/api/notebook-entries'

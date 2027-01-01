@@ -33744,6 +33744,84 @@
         }
       }
     },
+    "/api/years/{id}/reset": {
+      "post": {
+        "operationId": "next_year.reset",
+        "summary": "next_year.reset",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["next_year"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keepsWishes": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["keepsWishes"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "groups": {
+                          "type": "number"
+                        },
+                        "courses": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["groups", "courses"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notebook-entries": {
       "get": {
         "operationId": "notebook.index",
