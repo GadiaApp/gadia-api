@@ -50,7 +50,7 @@ const read = (
 ) =>
   withFile(scan, async (file) => {
     const readings: PageReading[] = []
-    for await (const reading of readScan(file, zones, limits)) readings.push(reading)
+    for await (const { reading } of readScan(file, zones, limits)) readings.push(reading)
     return readings
   })
 
@@ -294,7 +294,7 @@ test.group('Paper forms | sheet and reader', () => {
     const pages = [blankPage(), blankPage(), blankPage()]
     const count = await withFile(makeScan(pages), async (file) => {
       let seen = 0
-      for await (const reading of readScan(file, new Map(), { silenceMs: 1500 })) {
+      for await (const { reading } of readScan(file, new Map(), { silenceMs: 1500 })) {
         seen = reading.page
         if (seen === 1) await setTimeout(2000)
       }

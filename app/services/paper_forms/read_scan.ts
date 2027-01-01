@@ -114,6 +114,31 @@ function guard(child: ChildProcess, limits: ScanLimits) {
 }
 
 /**
+ * A reader that was stopped can leave half a line
+ */
+function parseLine(answer: string): ReaderLine | null {
+  try {
+    return JSON.parse(answer)
+  } catch {
+    return null
+  }
+}
+
+export interface ScannedPage {
+  reading: PageReading
+
+  /**
+   * The page as a PNG, straight when its sheet was found
+   */
+  picture: Buffer | null
+
+  /**
+   * How many pages the whole file has
+   */
+  count: number
+}
+
+/**
  * Reads the pages of a PDF made by a copier, one after the other. The file can be hostile: another
  * process opens it. Stopping to ask for pages stops this process.
  *
@@ -123,7 +148,7 @@ export async function* readScan(
   file: string,
   zonesOf: Map<string, SheetZone[]>,
   limits: Partial<ScanLimits> = {}
-): AsyncGenerator<PageReading> {
+): AsyncGenerator<ScannedPage> {
   const all = { ...LIMITS, ...limits }
   const { size } = await stat(file)
   if (size > all.mostBytes) throw new ScanRefused('too_heavy')
@@ -140,13 +165,19 @@ export async function* readScan(
   const { pause, listen, end } = guard(child, all)
   child.stdin.on('error', () => undefined)
   child.stdin.end(JSON.stringify(request))
+  let count = 0
   try {
     for await (const answer of createInterface({ input: child.stdout })) {
       pause()
-      const line: ReaderLine = JSON.parse(answer)
+      const line = parseLine(answer)
+      if (!line) break
       if (line === 'end') return
       if ('problem' in line) throw new ScanRefused(line.problem)
-      yield line.reading
+      if ('count' in line) count = line.count
+      else {
+        const picture = line.picture ? Buffer.from(line.picture, 'base64') : null
+        yield { reading: line.reading, picture, count }
+      }
       listen()
     }
     const [code] = await ended

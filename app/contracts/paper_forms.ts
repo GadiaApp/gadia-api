@@ -52,6 +52,16 @@ export type PageReading =
   | { page: number; status: 'read'; number: string; boxes: ReadBox[]; isSigned: boolean | null }
 
 /**
+ * Why a person has to look at a sheet:
+ * - doubt: at least one box is doubtful
+ * - count: not the number of answers that the question asks for
+ * - signature: nobody has signed, on a sheet that asks for it
+ * - versions: it was scanned twice with different answers, or differs from what a person typed
+ * - attached: a person linked the page, which could not be read
+ */
+export type ReviewReason = 'doubt' | 'count' | 'signature' | 'versions' | 'attached'
+
+/**
  * Why a whole file is refused:
  * - broken: not a PDF, or a damaged one
  * - locked: it asks for a password

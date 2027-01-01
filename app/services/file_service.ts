@@ -1,4 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
 import type { Readable } from 'node:stream'
 import { DateTime } from 'luxon'
 import drive from '@adonisjs/drive/services/main'
@@ -38,6 +41,32 @@ export default class FileService {
 
     try {
       await drive.use().put(file.key, content, { contentType: file.contentType })
+      return await file.save()
+    } catch (error) {
+      await this.discard(file)
+      throw error
+    }
+  }
+
+  /**
+   * Same as "store" for a large file that is on the disk of the server: it is never whole in memory.
+   */
+  async storeFrom(
+    path: string,
+    info: { name: string; contentType: string },
+    trx: TransactionClientContract
+  ): Promise<StoredFile> {
+    const hash = createHash('sha256')
+    await pipeline(createReadStream(path), hash)
+    const { size } = await stat(path)
+    const file = new StoredFile().fill({
+      ...{ id: randomUUID(), ...info, size },
+      sha256: hash.digest('hex'),
+    })
+    file.useTransaction(trx)
+    trx.after('rollback', () => this.discard(file))
+    try {
+      await drive.use().copyFromFs(path, file.key, { contentType: file.contentType })
       return await file.save()
     } catch (error) {
       await this.discard(file)
