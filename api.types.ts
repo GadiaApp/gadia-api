@@ -358,6 +358,7 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
             | 'pupil.identity'
@@ -534,6 +535,7 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
             | 'pupil.identity'
@@ -2420,6 +2422,7 @@ export interface Api {
         | 'lesson.take'
         | 'log.read'
         | 'person.update'
+        | 'placement.prepare'
         | 'pupil.enrol'
         | 'pupil.guardians'
         | 'pupil.identity'
@@ -2472,6 +2475,7 @@ export interface Api {
           | 'lesson.take'
           | 'log.read'
           | 'person.update'
+          | 'placement.prepare'
           | 'pupil.enrol'
           | 'pupil.guardians'
           | 'pupil.identity'
@@ -2527,6 +2531,7 @@ export interface Api {
           | 'lesson.take'
           | 'log.read'
           | 'person.update'
+          | 'placement.prepare'
           | 'pupil.enrol'
           | 'pupil.guardians'
           | 'pupil.identity'
@@ -2590,6 +2595,7 @@ export interface Api {
         | 'lesson.take'
         | 'log.read'
         | 'person.update'
+        | 'placement.prepare'
         | 'pupil.enrol'
         | 'pupil.guardians'
         | 'pupil.identity'
@@ -5261,6 +5267,7 @@ export interface Api {
         | 'lesson.take'
         | 'log.read'
         | 'person.update'
+        | 'placement.prepare'
         | 'pupil.enrol'
         | 'pupil.guardians'
         | 'pupil.identity'
@@ -5315,6 +5322,7 @@ export interface Api {
           | 'lesson.take'
           | 'log.read'
           | 'person.update'
+          | 'placement.prepare'
           | 'pupil.enrol'
           | 'pupil.guardians'
           | 'pupil.identity'
@@ -6055,6 +6063,7 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
             | 'pupil.identity'
@@ -8164,6 +8173,7 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
             | 'pupil.identity'
@@ -8274,6 +8284,7 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
             | 'pupil.identity'
@@ -8376,6 +8387,7 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
             | 'pupil.identity'
@@ -9482,5 +9494,42 @@ export interface Api {
     query: {}
     body: { townCode: string | null }
     response: null
+  }
+  'wishes.create': {
+    method: 'POST'
+    url: '/api/years/:id/placement-wishes'
+    params: { id: string | number }
+    query: {}
+    body: { reason?: string | null; kind: 'apart' | 'never' | 'together'; pupilIds: Array<string> }
+    response: { id: string }
+  }
+  'wishes.index': {
+    method: 'GET'
+    url: '/api/years/:id/placement-wishes'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      reason: string | null
+      pupils: Array<{ className: string | null; id: string; firstName: string; lastName: string }>
+      id: string
+      kind: 'apart' | 'never' | 'together'
+    }>
+  }
+  'wishes.remove': {
+    method: 'DELETE'
+    url: '/api/placement-wishes/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'wishes.update': {
+    method: 'PUT'
+    url: '/api/placement-wishes/:id'
+    params: { id: string | number }
+    query: {}
+    body: { reason?: string | null; kind: 'apart' | 'never' | 'together'; pupilIds: Array<string> }
+    response: { id: string }
   }
 }

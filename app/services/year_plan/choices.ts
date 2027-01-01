@@ -29,7 +29,7 @@ interface ChoiceInput {
 }
 
 /**
- * A proposal that nobody applied has no use once the year has started
+ * What only serves to prepare the classes and the groups has no use once the year has started
  */
 const PLANS_KEPT_FOR = { days: 30 }
 
@@ -103,7 +103,8 @@ export async function writeChoices(
 }
 
 /**
- * Erases the choices of the years that are over, and the proposals that came to nothing.
+ * Erases the choices of the years that are over, the proposals that came to nothing, and what the
+ * school wanted for some pupils.
  */
 export async function purgeChoices(now: DateTime = DateTime.now()) {
   const { day } = schoolTime(undefined, now)
@@ -114,9 +115,11 @@ export async function purgeChoices(now: DateTime = DateTime.now()) {
     .from('pupil_choices')
     .whereIn('school_year_id', yearsBefore('ends_on', day))
     .delete()
-  const plans = await db
-    .from('elective_plans')
-    .whereIn('school_year_id', yearsBefore('starts_on', limit))
-    .delete()
-  return { choices: Number(choices), plans: Number(plans) }
+  const eraseStarted = async (table: string) =>
+    Number(await db.from(table).whereIn('school_year_id', yearsBefore('starts_on', limit)).delete())
+  return {
+    choices: Number(choices),
+    plans: await eraseStarted('elective_plans'),
+    wishes: await eraseStarted('placement_wishes'),
+  }
 }
