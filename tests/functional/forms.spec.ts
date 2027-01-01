@@ -122,7 +122,7 @@ test.group('Forms', (group) => {
     await make(id)
     const before = await FormSheet.query().where({ formId: id, pupilId: lea.id }).firstOrFail()
     await set(3, 1)
-    await subjects[0].merge({ name: 'Mathématiques' }).save()
+    await subjects[0].merge({ name: 'Maths et logique' }).save()
 
     const form = await read(id)
     assert.equal(form.count, 2)
