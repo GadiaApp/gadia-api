@@ -1,0 +1,146 @@
+import { type ChildProcess, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { readFile, stat, writeFile } from 'node:fs/promises'
+import { createInterface } from 'node:readline'
+import { text } from 'node:stream/consumers'
+import { fileURLToPath } from 'node:url'
+import type { PageReading, ScanProblem, SheetZone } from '#contracts/paper_forms'
+import type { ReaderLine, ReaderRequest } from '#services/paper_forms/reader/main'
+
+const MEGABYTE = 1024 * 1024
+
+/**
+ * What one scan can use. The reader needs about 270 MB, and then twice the size of the file: the
+ * worker has to have 1 GB.
+ */
+const LIMITS = {
+  mostBytes: 100 * MEGABYTE,
+  mostPages: 1000,
+  silenceMs: 30_000,
+  longestMs: 15 * 60_000,
+  memoryBytes: 700 * MEGABYTE,
+  memoryCheckMs: 200,
+}
+
+export type ScanLimits = typeof LIMITS
+
+/**
+ * This file cannot be read. What the person has to change depends on the problem.
+ */
+export class ScanRefused extends Error {
+  constructor(readonly problem: ScanProblem) {
+    super(`The scan was refused: ${problem}`)
+  }
+}
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+const EXTENSION = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
+const READER = 'app/services/paper_forms/reader/main'
+const READABLE = [
+  'app/services/paper_forms',
+  'node_modules/@hyzyla/pdfium',
+  'node_modules/zxing-wasm',
+  'package.json',
+]
+
+/**
+ * Starts the reader without the settings of the server, hence without its secrets. Node only lets it
+ * read its own code, its two libraries and the scan. It refuses it any writing and any other program.
+ */
+function start(file: string) {
+  const rights = [...READABLE.map((path) => `${ROOT}${path}`), file]
+  return spawn(
+    process.execPath,
+    [
+      '--permission',
+      ...rights.map((path) => `--allow-fs-read=${path}`),
+      '--max-old-space-size=256',
+      `${ROOT}${READER}.${EXTENSION}`,
+    ],
+    { cwd: ROOT, env: {}, stdio: ['pipe', 'pipe', 'pipe'] }
+  )
+}
+
+/**
+ * The error that stopped the reader, without the rest of what it wrote
+ */
+const describeFailure = (complaint: string) =>
+  complaint
+    .split('\n')
+    .find((line) => /^\w*Error\b/.test(line))
+    ?.slice(0, 200) ?? 'unknown error'
+
+/**
+ * Linux says how much memory a process holds. Elsewhere, this limit does not apply.
+ */
+async function memoryOf({ pid }: ChildProcess): Promise<number> {
+  const status = await readFile(`/proc/${pid}/status`, 'utf8').catch(() => '')
+  return Number(/^VmRSS:\s+(\d+) kB$/m.exec(status)?.[1] ?? 0) * 1024
+}
+
+/**
+ * Stops a reader that says nothing for too long, or that takes too much memory. When the whole server
+ * lacks memory, the system stops the reader first, and not the worker.
+ */
+function guard(child: ChildProcess, limits: ScanLimits) {
+  const { silenceMs, longestMs, memoryBytes, memoryCheckMs } = limits
+  const stop = () => child.kill('SIGKILL')
+  const silence = setTimeout(stop, silenceMs)
+  const whole = setTimeout(stop, longestMs)
+  const memory = setInterval(async () => {
+    if ((await memoryOf(child)) > memoryBytes) stop()
+  }, memoryCheckMs)
+  writeFile(`/proc/${child.pid}/oom_score_adj`, '1000').catch(() => undefined)
+  return {
+    hear: () => silence.refresh(),
+    end: () => {
+      clearTimeout(silence)
+      clearTimeout(whole)
+      clearInterval(memory)
+      stop()
+    },
+  }
+}
+
+/**
+ * Reads the pages of a PDF made by a copier, one after the other. The file can be hostile: another
+ * process opens it. Stopping to ask for pages stops this process.
+ *
+ * @param zonesOf zones of each expected sheet, by its number. Sheets with the same zones share them.
+ */
+export async function* readScan(
+  file: string,
+  zonesOf: Map<string, SheetZone[]>,
+  limits: Partial<ScanLimits> = {}
+): AsyncGenerator<PageReading> {
+  const all = { ...LIMITS, ...limits }
+  const { size } = await stat(file)
+  if (size > all.mostBytes) throw new ScanRefused('too_heavy')
+  const layouts = [...new Set(zonesOf.values())]
+  const places = new Map(layouts.map((zones, index) => [zones, index]))
+  const request: ReaderRequest = {
+    ...{ file, mostPages: all.mostPages, layouts },
+    sheets: Object.fromEntries([...zonesOf].map(([number, zones]) => [number, places.get(zones)!])),
+  }
+  const child = start(file)
+  const ended = once(child, 'close')
+  const complaint = text(child.stderr)
+  const { hear, end } = guard(child, all)
+  child.stdin.on('error', () => undefined)
+  child.stdin.end(JSON.stringify(request))
+  try {
+    for await (const answer of createInterface({ input: child.stdout })) {
+      hear()
+      const line: ReaderLine = JSON.parse(answer)
+      if (line === 'end') return
+      if ('problem' in line) throw new ScanRefused(line.problem)
+      yield line.reading
+    }
+    const [code] = await ended
+    if (code === null) throw new ScanRefused('too_heavy')
+    throw new Error(`The reader of scans has failed: ${describeFailure(await complaint)}`)
+  } finally {
+    end()
+    await ended
+  }
+}
