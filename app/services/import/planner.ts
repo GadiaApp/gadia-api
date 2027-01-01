@@ -1,3 +1,4 @@
+import { ChoicePlanner } from '#services/import/plan_choices'
 import { LessonPlanner } from '#services/import/plan_lessons'
 import { PlanDraft } from '#services/import/plan_draft'
 import { PeoplePlanner } from '#services/import/plan_people'
@@ -20,6 +21,7 @@ export function planImport(sheets: Sheets, state: SchoolState, decisions: Decisi
   people.planGuardians(sheets.guardians ?? [])
   people.planTeachers(sheets.teachers ?? [])
   people.planMemberships(sheets.memberships ?? [])
+  new ChoicePlanner(draft, structure, people).plan(sheets.choices ?? [])
   structure.planCourses(sheets.courses ?? [], people.people, people.waitingTeachers)
   structure.planRooms(sheets.rooms ?? [])
   const lessons = new LessonPlanner(draft, structure, people)

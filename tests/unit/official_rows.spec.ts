@@ -4,7 +4,7 @@ import { toSheets } from '#services/import/official/official_rows'
 import { townName } from '#services/import/official/towns'
 import { planImport } from '#services/import/planner'
 import type { SchoolState } from '#services/import/plan_types'
-import { person, pupil, schoolState, summarize } from '#tests/helpers/import_state'
+import { person, knownSubject, pupil, schoolState, summarize } from '#tests/helpers/import_state'
 import { officialFiles } from '#tests/helpers/official_files'
 
 type Kind = keyof typeof officialFiles
@@ -70,8 +70,10 @@ test.group('Official rows', () => {
   })
 
   test('find a class by its long name, and a subject by its code', async ({ assert }) => {
-    const groups = [{ id: 'a', kind: 'class' as const, name: 'Seconde A', levelId: 'seconde' }]
-    const subjects = [{ id: 'english', name: 'Langue 1', shortName: 'L1', code: '030201' }]
+    const groups = [
+      { id: 'a', kind: 'class' as const, name: 'Seconde A', levelId: 'seconde', isWaiting: false },
+    ]
+    const subjects = [knownSubject('english', 'Langue 1', 'L1', { code: '030201' })]
     const seen = await see(EVERY, empty({ groups, subjects }))
     assert.notInclude(seen, 'add group 2A')
     assert.include(seen, 'add course Langue 1, Seconde A')
@@ -108,7 +110,9 @@ test.group('Official rows', () => {
 
   test('show a pupil who has left among those to end', async ({ assert }) => {
     const people = [pupil('nour', 'Nour', 'Petit', '2011-02-02')]
-    const groups = [{ id: 'a', kind: 'class' as const, name: '2A', levelId: null }]
+    const groups = [
+      { id: 'a', kind: 'class' as const, name: '2A', levelId: null, isWaiting: false },
+    ]
     const enrolments = [
       { pupilId: 'nour', groupId: 'a', kind: 'class' as const, startsOn: '2026-09-01' },
     ]

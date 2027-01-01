@@ -44,7 +44,9 @@ export default class YearCopy {
   private async copyGroups(yearId: string, fromId: string) {
     const { trx: client } = this
     const present = await Group.query({ client }).where('schoolYearId', yearId)
-    const former = await Group.query({ client }).where('schoolYearId', fromId).orderBy('id')
+    const former = await Group.query({ client })
+      .where({ schoolYearId: fromId, isWaiting: false })
+      .orderBy('id')
     const known = new Map(present.map((group) => [nameKey(group), group.id]))
     const missing = former.filter((group) => !known.has(nameKey(group)))
     const rows = missing.map(({ kind, name, levelId }) => {

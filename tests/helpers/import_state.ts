@@ -38,6 +38,13 @@ export const person = (
 export const pupil = (ref: string, firstName: string, lastName: string, birthDate: string) =>
   person(ref, firstName, lastName, { birthDate, isPupil: true, wasPupil: true })
 
+export const knownSubject = (
+  id: string,
+  name: string,
+  shortName: string,
+  more: Partial<SchoolState['subjects'][number]> = {}
+) => ({ id, name, shortName, code: null, isElective: false, wholeId: null, ...more })
+
 /**
  * A small school: two classes, a group, a pupil with her mother, and a teacher
  */
@@ -54,11 +61,11 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
     closedLevelIds: new Set(),
     levels: [{ id: 'seconde', name: 'Seconde' }],
     groups: [
-      { id: 'a', kind: 'class', name: '2de A', levelId: 'seconde' },
-      { id: 'b', kind: 'class', name: '2de B', levelId: 'seconde' },
-      { id: 'latin', kind: 'group', name: 'Latin', levelId: null },
+      { id: 'a', kind: 'class', name: '2de A', levelId: 'seconde', isWaiting: false },
+      { id: 'b', kind: 'class', name: '2de B', levelId: 'seconde', isWaiting: false },
+      { id: 'latin', kind: 'group', name: 'Latin', levelId: null, isWaiting: false },
     ],
-    subjects: [{ id: 'english', name: 'Anglais', shortName: 'Ang', code: null }],
+    subjects: [knownSubject('english', 'Anglais', 'Ang')],
     sites: [{ id: 'site', name: 'Site principal' }],
     roomTypes: [{ id: 'classroom', name: 'Salle de cours' }],
     rooms: [{ id: 'b201', siteId: 'site', name: 'B201', capacity: null, typeIds: ['classroom'] }],
@@ -69,6 +76,8 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
       person('helene', 'Hélène', 'Faure', { isTeacher: true }),
     ],
     enrolments: [{ pupilId: 'lea', groupId: 'a', kind: 'class', startsOn: '2026-09-01' }],
+    choices: new Map(),
+    nextLevels: new Map(),
     guardianships: [{ pupilId: 'lea', guardianId: 'claire', access: 'follow', isEnded: false }],
     subjectTeachers: new Set(),
     headTeachers: new Set(),

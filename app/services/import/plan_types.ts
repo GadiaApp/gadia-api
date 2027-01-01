@@ -67,6 +67,23 @@ export interface KnownGroup {
   kind: GroupKind
   name: string
   levelId: string | null
+  isWaiting: boolean
+}
+
+/**
+ * What a pupil takes for the year of the import, as the school knows it
+ */
+export interface KnownChoice {
+  /**
+   * Null when only the options are known
+   */
+  levelId: string | null
+  subjectIds: string[]
+
+  /**
+   * Null as long as they are those of the former year
+   */
+  optionIds: string[] | null
 }
 
 interface Named {
@@ -105,7 +122,12 @@ export interface SchoolState {
   closedLevelIds: ReadonlySet<string>
   levels: Named[]
   groups: KnownGroup[]
-  subjects: (Named & { shortName: string; code: string | null })[]
+  subjects: (Named & {
+    shortName: string
+    code: string | null
+    isElective: boolean
+    wholeId: string | null
+  })[]
   sites: Named[]
   roomTypes: Named[]
   rooms: (Named & { siteId: string; capacity: number | null; typeIds: string[] })[]
@@ -117,6 +139,12 @@ export interface SchoolState {
     teacherIds: string[]
   }[]
   people: KnownPerson[]
+  choices: ReadonlyMap<Ref, KnownChoice>
+
+  /**
+   * Level where each pupil would go without this import
+   */
+  nextLevels: ReadonlyMap<Ref, string>
   enrolments: { pupilId: string; groupId: string; kind: GroupKind; startsOn: string }[]
   guardianships: {
     pupilId: string
@@ -164,6 +192,7 @@ export const ITEM_SUBJECTS = [
   'link',
   'teacher',
   'membership',
+  'choice',
   'course',
   'room',
   'head_teacher',
@@ -244,6 +273,7 @@ export interface ItemValues {
   classRef?: Ref | null
   groups?: Linked[]
   subjects?: Linked[]
+  options?: Linked[]
   teachers?: Linked[]
 
   /**
@@ -274,6 +304,11 @@ export interface ItemValues {
   kind?: GroupKind
   level?: string | null
   levelRef?: Ref | null
+
+  /**
+   * A group where the pupils of a level wait for a class
+   */
+  isWaiting?: boolean
   site?: string
   siteRef?: Ref
   capacity?: number | null

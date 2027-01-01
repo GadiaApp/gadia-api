@@ -93,6 +93,23 @@ export class StructurePlanner {
   }
 
   /**
+   * Finds the group where the pupils of a level wait for a class, or plans it once.
+   */
+  openWaiting(row: ImportRow, { id, name: level }: { id: string; name: string }): Place {
+    const { groups, closedLevelIds } = this.draft.state
+    const waiting = groups.find((group) => group.isWaiting && group.levelId === id)
+    const name = waiting?.name ?? `${level}, à répartir`.slice(0, LONGEST.group)
+    const known = this.findPlace('group', name)
+    if (known) return known
+    const ref = `new:group:group:${plain(name)}`
+    const place = { ref, kind: 'group' as const, name, isClosed: closedLevelIds.has(id) }
+    this.addPlace(place)
+    const values = { name, kind: place.kind, levelRef: id, level, isWaiting: true }
+    this.draft.add({ subject: 'group', action: 'add', row, ref, label: name, values })
+    return place
+  }
+
+  /**
    * Finds a subject, or plans it once.
    */
   findSubject(name: string, row: ImportRow, code: string | null = null) {

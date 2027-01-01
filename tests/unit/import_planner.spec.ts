@@ -192,7 +192,9 @@ test.group('Import planner | pupils', () => {
   })
 
   test('does not let a borrower change what a class shows', ({ assert }) => {
-    const groups = [{ id: 'a', kind: 'class' as const, name: '2de A', levelId: null }]
+    const groups = [
+      { id: 'a', kind: 'class' as const, name: '2de A', levelId: null, isWaiting: false },
+    ]
     const lines = { groups: [{ name: '2de A', groupKind: 'Classe', level: 'Seconde' }] }
     assert.deepEqual(see(lines, { groups }), ['change group 2de A'])
     assert.deepEqual(see(lines, { groups, isLent: true }), ['error group 2de A LEVEL_CLOSED'])

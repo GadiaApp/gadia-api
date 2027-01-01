@@ -8,6 +8,8 @@ import HeadTeacher from '#models/head_teacher'
 import Level from '#models/level'
 import Person from '#models/person'
 import Room from '#models/room'
+import PupilChoice from '#models/pupil_choice'
+import PupilOption from '#models/pupil_option'
 import RoomType from '#models/room_type'
 import type SchoolYear from '#models/school_year'
 import Site from '#models/site'
@@ -16,7 +18,8 @@ import Teaching from '#models/teaching'
 import WeekKind from '#models/week_kind'
 import FamilyService from '#services/family_service'
 import type { ImportSource } from '#models/import'
-import type { KnownPerson, PersonRole, SchoolState } from '#services/import/plan_types'
+import { readNextLevels } from '#services/next_levels'
+import type { KnownChoice, KnownPerson, PersonRole, SchoolState } from '#services/import/plan_types'
 import { openStaffNumber } from '#services/staff_number'
 import { isOnlyLent } from '#services/lasting_gain'
 import type { Rights } from '#services/rights_service'
@@ -86,8 +89,12 @@ export async function readSchoolState(
     closedGroupIds: isLent ? await findClosedGroups(rights, client) : new Set(),
     closedLevelIds: new Set(isLent ? rights.ownLevelIds : []),
     levels: levels.map(({ id, name }) => ({ id, name })),
-    groups: groups.map(({ id, kind, name, levelId }) => ({ id, kind, name, levelId })),
-    subjects: subjects.map(({ id, name, shortName, code }) => ({ id, name, shortName, code })),
+    groups: groups.map(({ id, kind, name, levelId, isWaiting }) => ({
+      ...{ id, kind, name, levelId, isWaiting },
+    })),
+    subjects: subjects.map(({ id, name, shortName, code, isElective, wholeId }) => ({
+      ...{ id, name, shortName, code, isElective, wholeId },
+    })),
     sites: sites.map(({ id, name }) => ({ id, name })),
     roomTypes: roomTypes.map(({ id, name }) => ({ id, name })),
     rooms: rooms.map(({ id, name, siteId, capacity, types }) => ({
@@ -99,6 +106,8 @@ export async function readSchoolState(
     })),
     courses: await readCourses(year, day, client),
     people: await readPeople(rights.day, links, source, client),
+    choices: await readKnownChoices(year.id, client),
+    nextLevels: await readNextLevels(year, rights.day, client),
     enrolments: await readEnrolments(
       groups.map(({ id }) => id),
       day,
@@ -128,6 +137,19 @@ export async function readSchoolState(
     usesWeeks: week !== null,
     canBuild: rights.can('timetable.build'),
   }
+}
+
+async function readKnownChoices(schoolYearId: string, client: TransactionClientContract) {
+  const choices = new Map<string, KnownChoice>()
+  const chosen = await PupilChoice.query({ client }).where({ schoolYearId }).preload('subjects')
+  for (const { pupilId, levelId, subjects } of chosen)
+    choices.set(pupilId, { levelId, subjectIds: subjects.map(({ id }) => id), optionIds: null })
+  const followed = await PupilOption.query({ client }).where({ schoolYearId }).preload('subjects')
+  for (const { pupilId, subjects } of followed) {
+    const known = choices.get(pupilId) ?? { levelId: null, subjectIds: [] }
+    choices.set(pupilId, { ...known, optionIds: subjects.map(({ id }) => id) })
+  }
+  return choices
 }
 
 /**

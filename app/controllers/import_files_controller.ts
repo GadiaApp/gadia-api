@@ -25,6 +25,7 @@ const TEMPLATE_NAMES: Record<ImportKind, string> = {
   guardians: 'responsables',
   teachers: 'professeurs',
   memberships: 'inscriptions-aux-groupes',
+  choices: 'voeux-et-options',
   courses: 'enseignements',
   rooms: 'salles',
   lessons: 'emploi-du-temps',

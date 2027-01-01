@@ -19,6 +19,7 @@ import { isLent, refuseLastingGain } from '#services/lasting_gain'
 import PersonScope from '#services/person_scope'
 import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
+import { leaveWaiting } from '#services/waiting_groups'
 
 type Log = (target: Target, grants: Grant[]) => Promise<void>
 
@@ -59,6 +60,7 @@ export default class EnrolmentManager {
     await this.forEach(pupilIds, opened, true, (pupilId) =>
       this.service.enrol({ pupilId, groupId, from: day }, this.trx)
     )
+    if (opened.group.kind === 'class') await leaveWaiting(opened.year.id, pupilIds, this.trx)
   }
 
   async changeClass(formerId: string, groupId: string, pupilIds: string[], on?: string) {

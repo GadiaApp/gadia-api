@@ -1106,7 +1106,7 @@ export class GroupAbsenceSchema extends UuidModel {
 }
 
 export class GroupSchema extends UuidModel {
-  static $columns = ['createdAt', 'id', 'isHiddenOnDisplays', 'kind', 'levelId', 'name', 'plannedSize', 'schoolYearId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'isHiddenOnDisplays', 'isWaiting', 'kind', 'levelId', 'name', 'plannedSize', 'schoolYearId', 'updatedAt'] as const
   $columns = GroupSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1114,6 +1114,8 @@ export class GroupSchema extends UuidModel {
   declare id: string
   @column()
   declare isHiddenOnDisplays: boolean
+  @column()
+  declare isWaiting: boolean
   @column()
   declare kind: string
   @column()

@@ -528,6 +528,71 @@ export class PeoplePlanner {
     }
   }
 
+  labelOf(row: ImportRow) {
+    return nameOf(this.identityOf(row))
+  }
+
+  /**
+   * Level where a pupil goes as far as the school knows
+   */
+  levelOf(ref: Ref) {
+    return this.draft.state.nextLevels.get(ref)
+  }
+
+  /**
+   * Puts a pupil in a group, once.
+   */
+  join(pupil: KnownPerson, group: Place, row: ImportRow) {
+    if (this.memberships.has(`${pupil.ref}:${group.ref}`)) return
+    this.memberships.add(`${pupil.ref}:${group.ref}`)
+    const values = { pupilRef: pupil.ref, groupRef: group.ref }
+    const label = `${shownName(pupil)}, ${group.name}`
+    this.draft.add({ subject: 'membership', action: 'add', row, label, values })
+  }
+
+  /**
+   * Finds the pupil of a line that describes them, or creates them in the group that is opened for
+   * those who have no class. Null once the line says why it cannot.
+   */
+  findOrAdd(subject: ItemSubject, row: ImportRow, openGroup: () => Place): KnownPerson | null {
+    const { draft } = this
+    const who = this.identityOf(row)
+    const label = nameOf(who)
+    const refuse = (reason: string, value?: string) => {
+      draft.refuse(subject, row, label, reason, value)
+      return null
+    }
+    const problem = this.checkPerson(row)
+    if (problem) return refuse(...problem)
+    if (!who.birthDate) return refuse('BIRTH_DATE_UNREADABLE', row.values.birthDate ?? '')
+    const waiting = this.pupilKeys(who)
+      .map((key) => this.waitingPupils.get(key))
+      .find(Boolean)
+    if (waiting) {
+      draft.add({ subject, action: 'held', reason: waiting, row, label })
+      return null
+    }
+
+    const found = this.resolve('pupil', row, who, this.people.findPupil(who))
+    if (found === 'doubt' || found === 'skipped') {
+      const reason = found === 'doubt' ? 'PUPIL_IN_DOUBT' : 'PUPIL_SKIPPED'
+      draft.add({ subject, action: 'held', reason, row, label })
+      return null
+    }
+    if (found !== 'new' && isAnyPupil(found)) {
+      if (!found.isPupil) this.join(found, openGroup(), row)
+      found.isPupil = true
+      return found
+    }
+    if (found !== 'new') return refuse('STAFF_PERSON')
+    if (who.nationalNumber && this.people.national(who.nationalNumber))
+      return refuse('NATIONAL_NUMBER_TAKEN', who.nationalNumber)
+    const group = openGroup()
+    if (group.isClosed) return refuse('GROUP_CLOSED', group.name)
+    this.addPupil(row, who, { inClass: undefined, groups: [group] })
+    return this.people.get(newPersonRef('pupil', row))!
+  }
+
   /**
    * Finds the pupil that a line refers to, or tells why it cannot.
    */
