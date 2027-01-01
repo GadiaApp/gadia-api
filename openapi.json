@@ -8168,6 +8168,12 @@
                             "required": ["levelId", "subjectIds"],
                             "nullable": true
                           },
+                          "optionIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "formerClass": {
                             "type": "object",
                             "properties": {
@@ -8214,6 +8220,7 @@
                         },
                         "required": [
                           "choice",
+                          "optionIds",
                           "formerClass",
                           "nextClass",
                           "id",
@@ -8279,6 +8286,92 @@
                   }
                 },
                 "required": ["levelId", "pupilIds", "subjectIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/options": {
+      "put": {
+        "operationId": "choices.update_options",
+        "summary": "choices.update_options",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["choices"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "added": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "removed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["pupilIds", "added", "removed"]
               }
             }
           }

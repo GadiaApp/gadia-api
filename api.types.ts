@@ -1629,6 +1629,7 @@ export interface Api {
     body: {}
     response: Array<{
       choice: { levelId: string; subjectIds: Array<string> } | null
+      optionIds: Array<string>
       formerClass: { id: string; name: string; levelId: string | null } | null
       nextClass: { id: string; name: string; levelId: string | null } | null
       id: string
@@ -1642,6 +1643,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: { levelId: string; pupilIds: Array<string>; subjectIds: Array<string> }
+    response: null
+  }
+  'choices.update_options': {
+    method: 'PUT'
+    url: '/api/years/:id/options'
+    params: { id: string | number }
+    query: {}
+    body: { pupilIds: Array<string>; added: Array<string>; removed: Array<string> }
     response: null
   }
   'closures.create': {

@@ -4,17 +4,17 @@ import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import type { Target } from '#contracts/logs'
 import type { Grant } from '#contracts/rights'
-import { PersonOutOfReach } from '#exceptions/management_exceptions'
-import { ReferenceNotFound } from '#exceptions/structure_exceptions'
+import { ReferenceNotFound, StructureNotFound } from '#exceptions/structure_exceptions'
 import Level from '#models/level'
-import Person from '#models/person'
 import PupilChoice from '#models/pupil_choice'
+import SchoolYear from '#models/school_year'
 import Subject from '#models/subject'
 import { bulkInsert } from '#services/bulk_insert'
 import { schoolTime } from '#services/calendar'
-import PersonScope from '#services/person_scope'
 import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
+import { readOptions } from '#services/year_plan/options'
+import { lockOwnPupils } from '#services/year_plan/own_pupils'
 import { withoutDeparture } from '#services/year_preparation'
 import { readPlacements } from '#services/year_placements'
 
@@ -34,10 +34,13 @@ interface ChoiceInput {
 const PLANS_KEPT_FOR = { days: 30 }
 
 /**
- * The pupils who can be in a year, with what they chose for it
+ * The pupils who can be in a year, with what they chose for it, their options and their languages
  */
 export async function readChoices(yearId: string, rights: Rights) {
+  const year = await SchoolYear.find(yearId)
+  if (!year) throw new StructureNotFound()
   const placements = await readPlacements(yearId, rights)
+  const options = await readOptions(year, rights.day)
   const rows = await PupilChoice.query().where('schoolYearId', yearId).preload('subjects')
   const known = new Map(rows.map((row) => [row.pupilId, row]))
   return placements.map((pupil) => {
@@ -46,7 +49,7 @@ export async function readChoices(yearId: string, rights: Rights) {
       levelId: row.levelId,
       subjectIds: row.subjects.map(({ id }) => id),
     }
-    return { ...pupil, choice: choice ?? null }
+    return { ...pupil, choice: choice ?? null, optionIds: options.get(pupil.id) ?? [] }
   })
 }
 
@@ -77,13 +80,7 @@ export async function writeChoices(
   const subjects = await Subject.query({ client: trx }).whereIn('id', subjectIds)
   if (!level || subjects.length < subjectIds.length) throw new ReferenceNotFound()
 
-  await Person.query({ client: trx }).whereIn('id', pupilIds).orderBy('id').forUpdate()
-  const grants = await rights.explainEach('pupil.enrol', pupilIds, trx)
-  const scope = new PersonScope(rights, trx)
-  for (const id of pupilIds) {
-    if (!grants.has(id)) throw new PersonOutOfReach(id)
-    await scope.refuseFamily(id)
-  }
+  const grants = await lockOwnPupils(pupilIds, rights, trx)
 
   await PupilChoice.query({ client: trx })
     .where('schoolYearId', year.id)
@@ -111,14 +108,13 @@ export async function purgeChoices(now: DateTime = DateTime.now()) {
   const limit = DateTime.fromISO(day).minus(PLANS_KEPT_FOR).toISODate()!
   const yearsBefore = (column: string, until: string) =>
     db.from('school_years').where(column, '<', until).select('id')
-  const choices = await db
-    .from('pupil_choices')
-    .whereIn('school_year_id', yearsBefore('ends_on', day))
-    .delete()
+  const eraseOver = async (table: string) =>
+    Number(await db.from(table).whereIn('school_year_id', yearsBefore('ends_on', day)).delete())
   const eraseStarted = async (table: string) =>
     Number(await db.from(table).whereIn('school_year_id', yearsBefore('starts_on', limit)).delete())
   return {
-    choices: Number(choices),
+    choices: await eraseOver('pupil_choices'),
+    options: await eraseOver('pupil_options'),
     plans: await eraseStarted('elective_plans'),
     wishes: await eraseStarted('placement_wishes'),
   }
