@@ -28,6 +28,7 @@ import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
 import { oneAtATime } from '#services/solver/one_at_a_time'
 import { lockRow } from '#services/structure_change'
+import { readTaught } from '#services/subject_parts'
 import { readBehaviour } from '#services/year_plan/behaviour'
 import { readChoices } from '#services/year_plan/choices'
 import ClassQuestion from '#services/year_plan/class_question'
@@ -362,10 +363,12 @@ export async function applyClassPlan(
   const made = gatherOptions(content.pupils, largestOf(setting))
   const groups = Map.groupBy(made, ({ subjectId }) => subjectId)
   for (const [subjectId, all] of groups) {
+    const taught = await readTaught(subjectId, trx)
     const shared = all.filter(({ isWholeClass }) => !isWholeClass)
     for (const one of all) {
       if (one.isWholeClass) {
-        await openCourse(schoolYearId, one.classIds[0], subjectId, courses, trx)
+        for (const taughtId of taught)
+          await openCourse(schoolYearId, one.classIds[0], taughtId, courses, trx)
         continue
       }
       const end = shared.length > 1 ? ` ${shared.indexOf(one) + 1}` : ''
@@ -373,7 +376,8 @@ export async function applyClassPlan(
       const values = { schoolYearId, levelId, name: `${start}${end}` }
       const group = await openNamedGroup(values, 'join', trx)
       await joinGroup(group.id, one.pupilIds, enrolments, trx)
-      await openCourse(schoolYearId, group.id, subjectId, courses, trx)
+      for (const taughtId of taught)
+        await openCourse(schoolYearId, group.id, taughtId, courses, trx)
     }
   }
   await plan.delete()

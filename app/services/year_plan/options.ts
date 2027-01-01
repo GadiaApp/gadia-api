@@ -26,8 +26,8 @@ interface OptionChange {
 const MOST_OF_A_LEVEL = 0.95
 
 /**
- * What each pupil follows while others of the same level do not, without the subjects that are
- * chosen as electives in one of the two years
+ * What each pupil follows while others of the same level do not. A part counts as its whole. What
+ * is chosen as an elective in one of the two years, or offered as one by the school, is left out.
  */
 const FORMER_OPTIONS = `
   with present as (
@@ -38,7 +38,7 @@ const FORMER_OPTIONS = `
   ), pupils as (
     select distinct pupil_id, level_id from present where kind = 'class'
   ), followed as (
-    select distinct pupils.pupil_id, pupils.level_id, c.subject_id
+    select distinct pupils.pupil_id, pupils.level_id, coalesce(s.whole_id, s.id) as subject_id
     from pupils
     join present on present.pupil_id = pupils.pupil_id
     join course_groups cg on cg.group_id = present.group_id
@@ -63,6 +63,8 @@ const FORMER_OPTIONS = `
     select eo.subject_id
     from elective_offers eo join elective_settings es on es.id = eo.elective_setting_id
     where es.school_year_id in (:former, :year)
+    union
+    select id from subjects where is_elective
   )`
 
 async function readFormerOptions(year: SchoolYear, day: string, client: QueryClientContract) {

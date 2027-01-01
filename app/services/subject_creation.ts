@@ -8,6 +8,7 @@ interface NewSubject {
   colour?: number
   code?: string | null
   isActive?: boolean
+  isElective?: boolean
   isGeneric?: boolean
 }
 

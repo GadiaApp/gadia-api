@@ -136,7 +136,9 @@ test.group('Structure | subjects', (group) => {
       code: null,
       colour: 1,
       isActive: true,
+      isElective: false,
       isGeneric: false,
+      wholeId: null,
     })
     assert.equal(sport.shortName, 'Éducation physique e')
     assert.equal(sport.code, '100100')

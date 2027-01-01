@@ -133,3 +133,12 @@ export class LastEnrolment extends Exception {
   static code = 'E_LAST_ENROLMENT'
   static message = 'This pupil would have no class nor group left: choose a last day'
 }
+
+/**
+ * A part cannot be chosen on its own, have parts, nor belong to two subjects
+ */
+export class PartRefused extends Exception {
+  static status = 422
+  static code = 'E_PART_REFUSED'
+  static message = 'This subject cannot be a part of this one'
+}

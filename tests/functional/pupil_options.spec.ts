@@ -62,6 +62,20 @@ test.group('Options and languages', (group) => {
     assert.isEmpty(await optionsOf(lea.id))
   })
 
+  test('leaves out what the school offers as an elective', async ({ client, assert }) => {
+    const { browser, lea, latin, optionsOf } = await setup(client)
+    const url = `/api/subjects/${latin.id}`
+    assert.isNull(await codeOf(browser, 'PATCH', url, { isElective: true }))
+    assert.isEmpty(await optionsOf(lea.id))
+  })
+
+  test('counts the parts of an option as one', async ({ client, assert }) => {
+    const { browser, lea, latin, theatre, optionsOf } = await setup(client)
+    const url = `/api/subjects/${theatre.id}/parts`
+    assert.isNull(await codeOf(browser, 'PUT', url, { partIds: [theatre.id, latin.id] }))
+    assert.deepEqual(await optionsOf(lea.id), [theatre.id])
+  })
+
   test('adds and removes options without touching the others', async ({ client, assert }) => {
     const { lea, nina, latin, theatre, optionsOf, change } = await setup(client)
     assert.isNull(await change([lea.id, nina.id], [theatre.id]))

@@ -50257,6 +50257,10 @@
                     "type": "boolean",
                     "nullable": true
                   },
+                  "isElective": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "isGeneric": {
                     "type": "boolean",
                     "nullable": true
@@ -50360,8 +50364,15 @@
                           "isActive": {
                             "type": "boolean"
                           },
+                          "isElective": {
+                            "type": "boolean"
+                          },
                           "isGeneric": {
                             "type": "boolean"
+                          },
+                          "wholeId": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -50371,7 +50382,9 @@
                           "code",
                           "colour",
                           "isActive",
-                          "isGeneric"
+                          "isElective",
+                          "isGeneric",
+                          "wholeId"
                         ]
                       }
                     }
@@ -50493,6 +50506,10 @@
                     "type": "boolean",
                     "nullable": true
                   },
+                  "isElective": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "isGeneric": {
                     "type": "boolean",
                     "nullable": true
@@ -50502,6 +50519,80 @@
                     "nullable": true
                   }
                 }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/subjects/{id}/parts": {
+      "put": {
+        "operationId": "subjects.set_parts",
+        "summary": "subjects.set_parts",
+        "description": "Needs the right \"structure.manage\".",
+        "tags": ["subjects"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "partIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["partIds"]
               }
             }
           }

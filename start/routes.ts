@@ -273,6 +273,7 @@ router
     router.delete('/api/levels/:id', [LevelsController, 'remove'])
     router.post('/api/subjects', [SubjectsController, 'create'])
     router.patch('/api/subjects/:id', [SubjectsController, 'update'])
+    router.put('/api/subjects/:id/parts', [SubjectsController, 'setParts'])
     router.delete('/api/subjects/:id', [SubjectsController, 'remove'])
     router.post('/api/sites', [SitesController, 'create'])
     router.patch('/api/sites/:id', [SitesController, 'update'])
