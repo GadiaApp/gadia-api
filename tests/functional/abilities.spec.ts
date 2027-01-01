@@ -30,6 +30,7 @@ const OPENED = {
   'rights.adjust': ['GET', '/api/settings/rights'],
   'pupil.enrol': ['POST', '/api/class-changes'],
   'placement.prepare': ['GET', `/api/years/${randomUUID()}/placement-wishes`],
+  'form.manage': ['GET', `/api/years/${randomUUID()}/forms`],
   'class.manage': ['GET', '/api/teachers'],
   'structure.view': ['GET', '/api/levels'],
   'structure.manage': ['POST', '/api/levels'],

@@ -44,6 +44,13 @@ export interface PrintedSheet {
   isLarge: boolean
 }
 
+interface PrintOptions {
+  /**
+   * Starts with a page for the person who scans the pile
+   */
+  hasGuide?: boolean
+}
+
 /**
  * Without this file, the library downloads its program from a public server
  */
@@ -69,10 +76,15 @@ async function drawCode(number: string) {
 }
 
 /**
- * Makes one PDF with a page for each sheet, and says where its zones are: Typst itself gives these
- * places, so the sheet and its reader cannot disagree.
+ * Writes what Typst needs in a folder, and lets "make" ask for a file.
  */
-export async function printSheets(form: PrintedForm, sheets: PrintedSheet[], logo: Logo | null) {
+async function withSheets<Result>(
+  form: PrintedForm,
+  sheets: PrintedSheet[],
+  logo: Logo | null,
+  hasGuide: boolean,
+  make: (folder: string) => Promise<Result>
+): Promise<Result> {
   for (const { options, isLarge } of sheets)
     if (options.length > MOST_OPTIONS[isLarge ? 'large' : 'normal'])
       throw new Error('This sheet has too many answers')
@@ -86,7 +98,7 @@ export async function printSheets(form: PrintedForm, sheets: PrintedSheet[], log
       }))
     )
     const data = {
-      ...form,
+      ...{ ...form, hasGuide },
       logo: await writeLogo(folder, logo),
       instruction: describeRule(form.rule),
       sheets: pages,
@@ -94,10 +106,33 @@ export async function printSheets(form: PrintedForm, sheets: PrintedSheet[], log
     await writeFile(join(folder, 'sheets.json'), JSON.stringify(data))
     for (const file of ['sheet.typ', 'gadia.svg'])
       await copyFile(app.makePath('resources/forms', file), join(folder, file))
+    return make(folder)
+  })
+}
+
+/**
+ * Makes one PDF with a page for each sheet, and says where its zones are: Typst itself gives these
+ * places, so the sheet and its reader cannot disagree.
+ */
+export const printSheets = (
+  form: PrintedForm,
+  sheets: PrintedSheet[],
+  logo: Logo | null,
+  { hasGuide = false }: PrintOptions = {}
+) =>
+  withSheets(form, sheets, logo, hasGuide, async (folder) => {
     await compileTypst(folder, 'sheet.typ', 'sheets.pdf')
     const places = await askTypst<(SheetZone & { sheet: number })[]>(folder, 'sheet.typ', ZONES)
     const zones: SheetZone[][] = sheets.map(() => [])
     for (const { sheet, ...zone } of places) zones[sheet].push(zone)
     return { pdf: await readFile(join(folder, 'sheets.pdf')), zones }
   })
-}
+
+/**
+ * Draws one sheet for a screen, exactly as it would be printed.
+ */
+export const drawSheet = (form: PrintedForm, sheet: PrintedSheet, logo: Logo | null) =>
+  withSheets(form, [sheet], logo, false, async (folder) => {
+    await compileTypst(folder, 'sheet.typ', 'sheet.svg')
+    return readFile(join(folder, 'sheet.svg'), 'utf8')
+  })

@@ -23,6 +23,7 @@ import FamilyService from '#services/family_service'
 import { groupBy } from '#services/group_by'
 import { fillBody, fillLine, type LetterValues } from '#services/letters/compose'
 import { writeDay, writeMonth, writeTime } from '#services/letters/dates'
+import { linesOf } from '#services/letters/letterhead'
 import { describeForLetter } from '#services/letters/measure_text'
 import { groupHouseholds, type Household } from '#services/letters/households'
 import { byName, describeName } from '#services/names'
@@ -64,8 +65,6 @@ const nameOf = (person: Parameters<typeof describeName>[0]) => {
   const { firstName, lastName } = describeName(person)
   return `${firstName} ${lastName}`
 }
-
-const linesOf = (text: string | null) => (text ? text.split('\n').map((line) => line.trim()) : [])
 
 /** "lundi 5 octobre 2026, de 8 h 00 à 8 h 55" */
 const describe = ({ heldOn, startMinute, endMinute }: Absence) =>

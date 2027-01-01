@@ -1,6 +1,7 @@
 /**
  * One form on each page. Each zone that the reader needs says where it is, under the label "zone".
- * The reader only knows these zones: the rest of the page can change freely.
+ * The reader only knows these zones: the rest of the page can change freely. The zones themselves can
+ * never move: people still have the sheets of before, and a lost one is printed again.
  */
 #let data = json("sheets.json")
 #let left-edge = 22mm
@@ -124,6 +125,26 @@
   }
 }
 
+/** What to do with the pile once it is back. This page is not for the copier. */
+#let guide = pad(x: left-edge, y: 22mm, {
+  heading(level: 1, text(size: 20pt)[Quand les feuilles reviennent])
+  v(4mm)
+  [*#data.title*, #data.sheets.len() feuilles. Gardez cette page près du copieur, sans la scanner.]
+  v(2mm)
+  set enum(spacing: 5mm)
+  enum(
+    [Enlevez les agrafes et les trombones. Dépliez les coins.],
+    [Posez tout le paquet dans le chargeur. L’ordre et le sens des feuilles ne comptent pas.],
+    [Choisissez *200 ou 300 points par pouce*, en noir et blanc ou en gris.],
+    [Choisissez le format *PDF* et la taille réelle.],
+    [Déposez le fichier dans Gadia. S’il dépasse 100 Mo, faites-en plusieurs.],
+  )
+})
+
+#if data.hasGuide {
+  guide
+  pagebreak()
+}
 #for (index, one) in data.sheets.enumerate() {
   if index > 0 { pagebreak() }
   markers(index)

@@ -12,6 +12,7 @@ const LetterTemplatesController = () => import('#controllers/letter_templates_co
 const LettersController = () => import('#controllers/letters_controller')
 const AbsenceStatementsController = () => import('#controllers/absence_statements_controller')
 const StudyController = () => import('#controllers/study_controller')
+const FormsController = () => import('#controllers/forms_controller')
 const FamilyAttendanceController = () => import('#controllers/family_attendance_controller')
 const AttendanceController = () => import('#controllers/attendance_controller')
 const PupilFollowUpController = () => import('#controllers/pupil_follow_up_controller')
@@ -589,6 +590,20 @@ router
     router.post('/api/departures/cancel', [EnrolmentsController, 'cancelDeparture'])
   })
   .use(middleware.access('pupil.enrol'))
+
+router
+  .group(() => {
+    router.get('/api/years/:id/forms', [FormsController, 'index'])
+    router.post('/api/years/:id/forms', [FormsController, 'create'])
+    router.post('/api/years/:id/forms/preview', [FormsController, 'preview'])
+    router.get('/api/forms/:id', [FormsController, 'show'])
+    router.put('/api/forms/:id', [FormsController, 'update'])
+    router.delete('/api/forms/:id', [FormsController, 'remove'])
+    router.post('/api/forms/:id/sheets', [FormsController, 'makeSheets'])
+    router.get('/api/forms/:id/file', [FormsController, 'printAll'])
+    router.get('/api/form-sheets/:id/file', [FormsController, 'printOne'])
+  })
+  .use(middleware.access('form.manage'))
 
 router
   .group(() => {

@@ -886,6 +886,79 @@ export class ExternalIdentitySchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class FormSchema extends UuidModel {
+  static $columns = ['authorId', 'choiceCount', 'createdAt', 'giveBackOn', 'giveBackTo', 'id', 'isSigned', 'levelId', 'printedAt', 'question', 'schoolYearId', 'title', 'updatedAt', 'version', 'zones'] as const
+  $columns = FormSchema.$columns
+  @column()
+  declare authorId: string
+  @column()
+  declare choiceCount: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @dayColumn()
+  declare giveBackOn: string | null
+  @column()
+  declare giveBackTo: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isSigned: boolean
+  @column()
+  declare levelId: string
+  @column.dateTime()
+  declare printedAt: DateTime | null
+  @column()
+  declare question: string
+  @column()
+  declare schoolYearId: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+  @column()
+  declare zones: any | null
+}
+
+export class FormOptionSchema extends UuidModel {
+  static $columns = ['createdAt', 'formId', 'id', 'label', 'position', 'subjectId', 'updatedAt'] as const
+  $columns = FormOptionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare formId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare label: string
+  @column()
+  declare position: number
+  @column()
+  declare subjectId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class FormSheetSchema extends UuidModel {
+  static $columns = ['createdAt', 'formId', 'id', 'isLarge', 'number', 'pupilId', 'updatedAt'] as const
+  $columns = FormSheetSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare formId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isLarge: boolean
+  @column()
+  declare number: string
+  @column()
+  declare pupilId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class FormerOccurrenceSchema extends BaseModel {
   static $columns = ['endMinute', 'groupIds', 'hasOwnRooms', 'hasOwnTeachers', 'heldOn', 'isCancelled', 'isExtra', 'isMoved', 'isRoomPending', 'occurrenceId', 'plannedEndMinute', 'plannedOn', 'plannedStartMinute', 'replacedTeacherIds', 'roomIds', 'schoolYearId', 'shownAt', 'startMinute', 'subjectId', 'teacherIds', 'title'] as const
   $columns = FormerOccurrenceSchema.$columns

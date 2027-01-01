@@ -118,5 +118,6 @@ export async function purgeChoices(now: DateTime = DateTime.now()) {
     plans: await eraseStarted('elective_plans'),
     classPlans: await eraseStarted('class_plans'),
     wishes: await eraseStarted('placement_wishes'),
+    forms: await eraseStarted('forms'),
   }
 }

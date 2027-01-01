@@ -9,6 +9,7 @@ import type { GuardianAccess } from '#models/guardianship'
  * - sign_in.adjust: how each space is opened, and by which identity providers
  * - pupil.enrol: choose the class and the groups of a pupil
  * - placement.prepare: which pupils to keep apart or together in the classes of a year, and why
+ * - form.manage: forms on paper that the pupils fill in, and their answers
  * - class.manage: classes, groups, courses and who teaches them
  * - structure.view: school years, levels, subjects and rooms
  * - structure.manage: change them
@@ -60,6 +61,7 @@ export const ACTIONS = [
   'sign_in.adjust',
   'pupil.enrol',
   'placement.prepare',
+  'form.manage',
   'class.manage',
   'structure.view',
   'structure.manage',
@@ -182,6 +184,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'family_account.manage',
     'pupil.enrol',
     'placement.prepare',
+    'form.manage',
     'structure.view',
     'timetable.view',
     'pupil.timetable',
@@ -210,6 +213,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'school.update',
     'pupil.enrol',
     'placement.prepare',
+    'form.manage',
     'class.manage',
     'structure.view',
     'structure.manage',

@@ -352,6 +352,7 @@ export interface Api {
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
+            | 'form.manage'
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
@@ -529,6 +530,7 @@ export interface Api {
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
+            | 'form.manage'
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
@@ -2518,6 +2520,7 @@ export interface Api {
         | 'display.manage'
         | 'display.write'
         | 'family_account.manage'
+        | 'form.manage'
         | 'import.run'
         | 'lesson.note'
         | 'lesson.room'
@@ -2571,6 +2574,7 @@ export interface Api {
           | 'display.manage'
           | 'display.write'
           | 'family_account.manage'
+          | 'form.manage'
           | 'import.run'
           | 'lesson.note'
           | 'lesson.room'
@@ -2627,6 +2631,7 @@ export interface Api {
           | 'display.manage'
           | 'display.write'
           | 'family_account.manage'
+          | 'form.manage'
           | 'import.run'
           | 'lesson.note'
           | 'lesson.room'
@@ -2691,6 +2696,7 @@ export interface Api {
         | 'display.manage'
         | 'display.write'
         | 'family_account.manage'
+        | 'form.manage'
         | 'import.run'
         | 'lesson.note'
         | 'lesson.room'
@@ -4048,6 +4054,119 @@ export interface Api {
     body: {}
     response: null
   }
+  'forms.create': {
+    method: 'POST'
+    url: '/api/years/:id/forms'
+    params: { id: string | number }
+    query: {}
+    body: {
+      levelId: string
+      title: string
+      question: string
+      isSigned: boolean | number | string
+      giveBackTo: string | null
+      giveBackOn: string | null
+    }
+    response: { id: string }
+  }
+  'forms.index': {
+    method: 'GET'
+    url: '/api/years/:id/forms'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      printedAt: string | null
+      sheetCount: number
+      id: string
+      version: number
+      levelId: string
+      title: string
+      question: string
+      isSigned: boolean
+      giveBackTo: string | null
+      giveBackOn: string | null
+    }>
+  }
+  'forms.make_sheets': {
+    method: 'POST'
+    url: '/api/forms/:id/sheets'
+    params: { id: string | number }
+    query: {}
+    body: {
+      largePupilIds?: Array<string> | null
+      version: number | string
+      classIds: Array<string>
+    }
+    response: null
+  }
+  'forms.preview': {
+    method: 'POST'
+    url: '/api/years/:id/forms/preview'
+    params: { id: string | number }
+    query: {}
+    body: {
+      levelId: string
+      title: string
+      question: string
+      isSigned: boolean | number | string
+      giveBackTo: string | null
+      giveBackOn: string | null
+      isLarge: boolean | number | string
+    }
+    response: { svg: string }
+  }
+  'forms.remove': {
+    method: 'DELETE'
+    url: '/api/forms/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'forms.show': {
+    method: 'GET'
+    url: '/api/forms/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      pupils: Array<{
+        class: { id: string; name: string; levelId: string | null } | null
+        sheet: { id: string; short: string; isLarge: boolean } | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+      count: number
+      options: Array<{ id: string; label: string }>
+      printedAt: string | null
+      sheetCount: number
+      id: string
+      version: number
+      levelId: string
+      title: string
+      question: string
+      isSigned: boolean
+      giveBackTo: string | null
+      giveBackOn: string | null
+    }
+  }
+  'forms.update': {
+    method: 'PUT'
+    url: '/api/forms/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      title: string
+      question: string
+      isSigned: boolean | number | string
+      giveBackTo: string | null
+      giveBackOn: string | null
+    }
+    response: null
+  }
   'groups.choose_head_teachers': {
     method: 'PUT'
     url: '/api/groups/:id/head-teachers'
@@ -5363,6 +5482,7 @@ export interface Api {
         | 'display.manage'
         | 'display.write'
         | 'family_account.manage'
+        | 'form.manage'
         | 'import.run'
         | 'lesson.note'
         | 'lesson.room'
@@ -5418,6 +5538,7 @@ export interface Api {
           | 'display.manage'
           | 'display.write'
           | 'family_account.manage'
+          | 'form.manage'
           | 'import.run'
           | 'lesson.note'
           | 'lesson.room'
@@ -6159,6 +6280,7 @@ export interface Api {
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
+            | 'form.manage'
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
@@ -8269,6 +8391,7 @@ export interface Api {
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
+            | 'form.manage'
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
@@ -8380,6 +8503,7 @@ export interface Api {
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
+            | 'form.manage'
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'
@@ -8483,6 +8607,7 @@ export interface Api {
             | 'display.manage'
             | 'display.write'
             | 'family_account.manage'
+            | 'form.manage'
             | 'import.run'
             | 'lesson.note'
             | 'lesson.room'

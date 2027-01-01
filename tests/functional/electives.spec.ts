@@ -355,6 +355,7 @@ test.group('Elective groups', (group) => {
       plans: 0,
       classPlans: 0,
       wishes: 0,
+      forms: 0,
     })
     assert.deepEqual(await purgeOn('2027-10-03'), {
       choices: 0,
@@ -362,6 +363,7 @@ test.group('Elective groups', (group) => {
       plans: 1,
       classPlans: 0,
       wishes: 0,
+      forms: 0,
     })
     assert.deepEqual(await purgeOn('2028-09-01'), {
       choices: 2,
@@ -369,6 +371,7 @@ test.group('Elective groups', (group) => {
       plans: 0,
       classPlans: 0,
       wishes: 0,
+      forms: 0,
     })
   })
 })

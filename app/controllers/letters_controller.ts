@@ -97,7 +97,7 @@ export default class LettersController {
     const content = await withUploadSlot(rights.personId, async () =>
       printLetters(
         rows.map((row) => row.content),
-        await this.openLogo()
+        await new SchoolIdentity().openOwnLogo()
       )
     )
     const { response } = ctx
@@ -106,12 +106,6 @@ export default class LettersController {
     response.header('Cache-Control', 'private, no-store')
     response.header('X-Content-Type-Options', 'nosniff')
     response.send(content)
-  }
-
-  private async openLogo() {
-    const identity = new SchoolIdentity()
-    const { logoId } = await identity.read()
-    return logoId ? identity.openLogo(logoId) : null
   }
 
   private refuse(ctx: HttpContext, error: unknown): never {
