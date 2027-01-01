@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { line, personId } from '#validators/people'
+import { shortNameOfLevel } from '#validators/structure'
 
 const id = () => vine.string().uuid().toLowerCase()
 const params = () => vine.object({ id: id() })
@@ -8,6 +9,7 @@ const flag = () => vine.boolean({ strict: true })
 export const newTrainingValidator = vine.create({
   params: params(),
   name: line(100),
+  shortName: shortNameOfLevel(),
   hasElectives: flag(),
   nextId: id().nullable().optional(),
 })
@@ -18,6 +20,7 @@ export const newTrainingValidator = vine.create({
 export const trainingChangeValidator = vine.create({
   params: params(),
   name: line(100).optional(),
+  shortName: shortNameOfLevel(),
   hasElectives: flag().optional(),
   isDefault: vine.literal(true).optional(),
   nextId: id().nullable().optional(),

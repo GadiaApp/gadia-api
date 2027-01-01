@@ -109,6 +109,14 @@ test.group('Trainings', (group) => {
     assert.deepEqual(await usual(), [general])
   })
 
+  test('refuses for a level the short name of another one', async ({ client, assert }) => {
+    const { browser, level, classB } = await setup(client)
+    const rename = (id: string, shortName: string) =>
+      codeOf(browser, 'PATCH', `/api/levels/${id}`, { shortName })
+    assert.isNull(await rename(level.id, '1RE'))
+    assert.equal(await rename(classB.levelId!, '1re'), 'E_NAME_TAKEN')
+  })
+
   test('does not delete a training that a pupil has', async ({ client, assert }) => {
     const { browser, lea, sti, note } = await setup(client)
     await note([lea.id], sti)

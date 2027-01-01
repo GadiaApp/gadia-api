@@ -6,6 +6,7 @@ import { lockRow } from '#services/structure_change'
 
 interface TrainingValues {
   name: string
+  shortName: string | null
   hasElectives: boolean
   nextId: string | null
 }

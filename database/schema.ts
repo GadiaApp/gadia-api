@@ -1500,7 +1500,7 @@ export class LetterSchema extends UuidModel {
 }
 
 export class LevelSchema extends UuidModel {
-  static $columns = ['createdAt', 'id', 'name', 'position', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'name', 'position', 'shortName', 'updatedAt'] as const
   $columns = LevelSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1510,6 +1510,8 @@ export class LevelSchema extends UuidModel {
   declare name: string
   @column()
   declare position: number
+  @column()
+  declare shortName: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -2476,7 +2478,7 @@ export class TimetableSchema extends UuidModel {
 }
 
 export class TrainingSchema extends UuidModel {
-  static $columns = ['createdAt', 'hasElectives', 'id', 'isDefault', 'levelId', 'name', 'nextId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'hasElectives', 'id', 'isDefault', 'levelId', 'name', 'nextId', 'shortName', 'updatedAt'] as const
   $columns = TrainingSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -2492,6 +2494,8 @@ export class TrainingSchema extends UuidModel {
   declare name: string
   @column()
   declare nextId: string | null
+  @column()
+  declare shortName: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

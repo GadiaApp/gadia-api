@@ -2,14 +2,19 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
  * A training is a way to follow a level, such as the general one or a technological one in
- * Première. A level without any works as before. A class can mix several ones.
+ * Première. A level without any works as before. A class can mix several ones. Levels and trainings
+ * have a short name, for the names of the groups.
  */
 export default class extends BaseSchema {
   async up() {
+    this.schema.alterTable('levels', (table) => table.string('short_name', 20).nullable())
+    this.schema.raw('create unique index levels_short_name_any_case on levels (lower(short_name))')
+
     this.schema.createTable('trainings', (table) => {
       table.uuid('id').primary()
       table.uuid('level_id').notNullable().references('id').inTable('levels').onDelete('CASCADE')
       table.string('name').notNullable()
+      table.string('short_name', 20).nullable()
       table.boolean('has_electives').notNullable().defaultTo(false)
       table.boolean('is_default').notNullable().defaultTo(false)
       table.uuid('next_id').nullable().index()
@@ -44,5 +49,6 @@ export default class extends BaseSchema {
     this.schema.dropTable('pupil_trainings')
     this.schema.dropTable('group_trainings')
     this.schema.dropTable('trainings')
+    this.schema.alterTable('levels', (table) => table.dropColumn('short_name'))
   }
 }

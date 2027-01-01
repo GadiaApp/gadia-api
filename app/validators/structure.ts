@@ -35,7 +35,19 @@ export const subjectPartsValidator = vine.create({
 })
 
 /**
- * Levels and types of room only have a name
+ * Of a level or of a training, such as "1RE". It begins the names of the groups that Gadia makes.
+ */
+export const shortNameOfLevel = () => line(SHORT_NAME_LENGTH).nullable().optional()
+
+export const newLevelValidator = vine.create({ name: line(100), shortName: shortNameOfLevel() })
+export const levelChangeValidator = vine.create({
+  params: params(),
+  name: line(100).optional(),
+  shortName: shortNameOfLevel(),
+})
+
+/**
+ * Types of room only have a name
  */
 export const newNameValidator = vine.create({ name: line(100) })
 export const nameChangeValidator = vine.create({ params: params(), name: line(100) })

@@ -18,8 +18,8 @@ import {
 export default class TrainingsController {
   async index() {
     const trainings = await Training.query().orderBy('name')
-    return trainings.map(({ id, levelId, name, hasElectives, isDefault, nextId }) => ({
-      ...{ id, levelId, name, hasElectives, isDefault, nextId },
+    return trainings.map(({ id, levelId, name, shortName, hasElectives, isDefault, nextId }) => ({
+      ...{ id, levelId, name, shortName, hasElectives, isDefault, nextId },
     }))
   }
 
@@ -27,10 +27,11 @@ export default class TrainingsController {
     const {
       params,
       nextId = null,
+      shortName = null,
       ...values
     } = await ctx.request.validateUsing(newTrainingValidator)
     return changeStructure(ctx, async (trx) => {
-      const { id } = await addTraining(params.id, { ...values, nextId }, trx)
+      const { id } = await addTraining(params.id, { ...values, nextId, shortName }, trx)
       return { id }
     })
   }
@@ -57,7 +58,8 @@ export default class TrainingsController {
     return null
   }
 
-  async classes({ request }: HttpContext) {
+  async classes({ request, showsNobody }: HttpContext) {
+    showsNobody()
     const { params } = await request.validateUsing(idValidator)
     const classes = await Group.query()
       .where({ schoolYearId: params.id, kind: 'class' })

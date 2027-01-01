@@ -30634,6 +30634,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "shortName": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "name": {
                     "type": "string"
                   }
@@ -30715,9 +30719,13 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "shortName": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
-                        "required": ["id", "name"]
+                        "required": ["id", "name", "shortName"]
                       }
                     }
                   },
@@ -30816,10 +30824,14 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "shortName": {
+                    "type": "string",
+                    "nullable": true
                   }
-                },
-                "required": ["name"]
+                }
               }
             }
           }
@@ -54611,6 +54623,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "shortName": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "nextId": {
                     "type": "string",
                     "nullable": true
@@ -54705,6 +54721,10 @@
                           "name": {
                             "type": "string"
                           },
+                          "shortName": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "hasElectives": {
                             "type": "boolean"
                           },
@@ -54716,7 +54736,15 @@
                             "nullable": true
                           }
                         },
-                        "required": ["id", "levelId", "name", "hasElectives", "isDefault", "nextId"]
+                        "required": [
+                          "id",
+                          "levelId",
+                          "name",
+                          "shortName",
+                          "hasElectives",
+                          "isDefault",
+                          "nextId"
+                        ]
                       }
                     }
                   },
@@ -54815,6 +54843,10 @@
                 "type": "object",
                 "properties": {
                   "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "shortName": {
                     "type": "string",
                     "nullable": true
                   },

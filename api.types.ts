@@ -5573,7 +5573,7 @@ export interface Api {
     url: '/api/levels'
     params: {}
     query: {}
-    body: { name: string }
+    body: { shortName?: string | null; name: string }
     response: { id: string }
   }
   'levels.index': {
@@ -5582,7 +5582,7 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: Array<{ id: string; name: string }>
+    response: Array<{ id: string; name: string; shortName: string | null }>
   }
   'levels.remove': {
     method: 'DELETE'
@@ -5605,7 +5605,7 @@ export interface Api {
     url: '/api/levels/:id'
     params: { id: string | number }
     query: {}
-    body: { name: string }
+    body: { name?: string | null; shortName?: string | null }
     response: null
   }
   'logs.accesses': {
@@ -9820,7 +9820,12 @@ export interface Api {
     url: '/api/levels/:id/trainings'
     params: { id: string | number }
     query: {}
-    body: { nextId?: string | null; name: string; hasElectives: boolean | number | string }
+    body: {
+      shortName?: string | null
+      nextId?: string | null
+      name: string
+      hasElectives: boolean | number | string
+    }
     response: { id: string }
   }
   'trainings.index': {
@@ -9833,6 +9838,7 @@ export interface Api {
       id: string
       levelId: string
       name: string
+      shortName: string | null
       hasElectives: boolean
       isDefault: boolean
       nextId: string | null
@@ -9861,6 +9867,7 @@ export interface Api {
     query: {}
     body: {
       name?: string | null
+      shortName?: string | null
       hasElectives?: boolean | number | string | null
       isDefault?: true | null
       nextId?: string | null
