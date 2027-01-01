@@ -49,6 +49,14 @@ export default class SchoolIdentity {
   }
 
   /**
+   * The logo for what the school prints, when it has one
+   */
+  async openOwnLogo() {
+    const { logoId } = await this.read()
+    return logoId ? this.openLogo(logoId) : null
+  }
+
+  /**
    * Opens the logo in use. Any other file answers as an invented one: this
    * route is open to everybody.
    */

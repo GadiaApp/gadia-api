@@ -329,6 +329,30 @@ test.group('Paper forms | sheet and reader', () => {
     }
   }).timeout(LONG_MS)
 
+  test('never moves the boxes: sheets of before are still on paper', async ({ assert }) => {
+    const places = async (isLarge: boolean) => {
+      const { zones } = await print(1, {}, isLarge)
+      return Object.fromEntries(zones[0].map(({ name, x, y, width }) => [name, [x, y, width]]))
+    }
+    const corners = {
+      ...{ 'top-left': [10, 10, 6], 'top-right': [194, 10, 6] },
+      ...{ 'bottom-left': [10, 281, 6], 'bottom-right': [194, 281, 6] },
+      ...{ top: [169, 21, 18.75], bottom: [169, 259, 18.75] },
+    }
+    assert.deepEqual(await places(false), {
+      ...corners,
+      ...{ maths: [22, 84, 5], physics: [22, 96, 5], biology: [22, 108, 5] },
+      ...{ economics: [112, 84, 5], computing: [112, 96, 5], history: [112, 108, 5] },
+      signature: [22, 191, 90],
+    })
+    assert.deepEqual(await places(true), {
+      ...corners,
+      ...{ maths: [22, 84, 5], physics: [22, 96, 5], biology: [22, 108, 5] },
+      ...{ economics: [22, 120, 5], computing: [22, 132, 5], history: [22, 144, 5] },
+      signature: [22, 182, 90],
+    })
+  }).timeout(LONG_MS)
+
   test('never asks for a signature on an anonymous sheet', async ({ assert }) => {
     const sheet = {
       ...{ number: drawSheetNumber(), recipient: null },
