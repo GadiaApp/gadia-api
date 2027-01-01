@@ -1653,6 +1653,99 @@ export interface Api {
     body: { pupilIds: Array<string>; added: Array<string>; removed: Array<string> }
     response: null
   }
+  'classes.apply': {
+    method: 'POST'
+    url: '/api/class-plans/:id/apply'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string }
+    response: null
+  }
+  'classes.move': {
+    method: 'PUT'
+    url: '/api/class-plans/:id/pupils'
+    params: { id: string | number }
+    query: {}
+    body: {
+      pupilId: string
+      version: number | string
+      classId: string | null
+      isKept: boolean | number | string
+    }
+    response: null
+  }
+  'classes.propose': {
+    method: 'POST'
+    url: '/api/years/:id/levels/:levelId/class-plan'
+    params: { id: string | number; levelId: string | number }
+    query: {}
+    body: { isByHand?: boolean | number | string | null }
+    response: { id: string }
+  }
+  'classes.remove': {
+    method: 'DELETE'
+    url: '/api/class-plans/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'classes.show': {
+    method: 'GET'
+    url: '/api/years/:id/levels/:levelId/classes'
+    params: { id: string | number; levelId: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      classes: Array<{ id: string; name: string; maxSize: number }>
+      rules: Array<{ subjectId: string; classIds: Array<string>; maxClasses: number | null }>
+      maxElectives: number | null
+      priorities: Array<'apart' | 'behaviour' | 'options' | 'sizes' | 'together'>
+      pupils: Array<{
+        subjectIds: Array<string>
+        optionIds: Array<string>
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+      wishes: Array<{ id: string; kind: 'apart' | 'never' | 'together'; pupilIds: Array<string> }>
+      plan: {
+        isStale: boolean
+        optionGroups: Array<{
+          count: number
+          subjectId: string
+          classIds: Array<string>
+          isWholeClass: boolean
+        }>
+        marked: Array<{ classId: string; count: number }> | null
+        isMoved: boolean
+        madeAt: string
+        pupils: Array<{ id: string; classId: string | null; isKept: boolean }>
+        id: string
+        version: number
+      } | null
+    }
+  }
+  'classes.update': {
+    method: 'PUT'
+    url: '/api/years/:id/levels/:levelId/classes'
+    params: { id: string | number; levelId: string | number }
+    query: {}
+    body: {
+      version: number | string
+      rules: Array<{
+        subjectId: string
+        classIds: Array<string>
+        maxClasses: number | string | null
+      }>
+      classes: Array<{ classId: string; maxSize: number | string }>
+      maxElectives: number | string | null
+      priorities: Array<'apart' | 'behaviour' | 'options' | 'sizes' | 'together'>
+    }
+    response: null
+  }
   'closures.create': {
     method: 'POST'
     url: '/api/years/:id/closures'

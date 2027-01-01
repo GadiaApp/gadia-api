@@ -383,6 +383,46 @@ export class CalendarAddressSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class ClassPlanSchema extends UuidModel {
+  static $columns = ['authorId', 'content', 'createdAt', 'id', 'levelId', 'schoolYearId', 'updatedAt', 'version'] as const
+  $columns = ClassPlanSchema.$columns
+  @column()
+  declare authorId: string
+  @column()
+  declare content: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare levelId: string
+  @column()
+  declare schoolYearId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
+export class ClassSettingSchema extends UuidModel {
+  static $columns = ['content', 'createdAt', 'id', 'levelId', 'schoolYearId', 'updatedAt', 'version'] as const
+  $columns = ClassSettingSchema.$columns
+  @column()
+  declare content: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare levelId: string
+  @column()
+  declare schoolYearId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
 export class ClosedPeriodSchema extends UuidModel {
   static $columns = ['createdAt', 'endsOn', 'id', 'kind', 'name', 'schoolYearId', 'shownAt', 'startsOn', 'updatedAt'] as const
   $columns = ClosedPeriodSchema.$columns

@@ -106,6 +106,10 @@ export const solverElectivesValidator = vine.create({
     .maxLength(MOST_NAMES),
 })
 
+export const solverClassesValidator = vine.create({
+  placements: vine.array(vine.object({ studentId: id(), classId: id() })).maxLength(MOST_NAMES),
+})
+
 export const solverRefusalValidator = vine.create({
   code: code(),
   errors: vine.array(vine.object({ code: code() })).maxLength(1000),
@@ -118,6 +122,7 @@ for (const validator of [
   solverResultValidator,
   solverRepairValidator,
   solverElectivesValidator,
+  solverClassesValidator,
   solverRefusalValidator,
 ])
   validator.errorReporter = () => new FirstMistake()

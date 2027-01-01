@@ -272,6 +272,38 @@ export interface SolverElectives {
   shares: { choiceId: string; size: number; groups: number[] }[]
 }
 
+/**
+ * Asks for the classes of a level. A pupil is a number drawn for this question: neither names, nor
+ * reasons, nor facts leave.
+ */
+export interface SolverClassesRequest {
+  classes: { id: string; capacity: number; optionIds: string[] }[]
+  students: {
+    id: string
+    optionIds: string[]
+    electiveIds: string[]
+
+    /**
+     * The pupils of each band are spread over the classes
+     */
+    band: number | null
+    lockedClassId: string | null
+  }[]
+  pairs: { studentIds: string[]; kind: 'keepApart' | 'preferApart' | 'preferTogether' }[]
+
+  /**
+   * Options that should be in few classes
+   */
+  gatherings: { optionId: string; maxClasses: number }[]
+  maxElectives: number | null
+  priorities: string[]
+  settings: { maxMilliseconds: number; seed: number }
+}
+
+export interface SolverClasses {
+  placements: { studentId: string; classId: string }[]
+}
+
 export const SOLVER_STAGES = [
   'checking',
   'placing',

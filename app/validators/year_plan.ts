@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { WISH_KINDS } from '#models/placement_wish'
-import { TAKEN_ANSWERS } from '#services/year_plan/electives'
+import { CLASS_PRIORITIES } from '#contracts/class_plan'
+import { TAKEN_ANSWERS } from '#services/year_plan/named_groups'
 import { personId } from '#validators/people'
 
 const id = () => vine.string().uuid().toLowerCase()
@@ -56,6 +57,30 @@ export const electiveSettingValidator = vine.create({
     .maxLength(100),
 })
 
+const MOST_CLASSES = 100
+
+const optionRule = () =>
+  vine.object({
+    subjectId: id(),
+    classIds: vine.array(id()).distinct().maxLength(MOST_CLASSES),
+    maxClasses: count(1, 3).nullable(),
+  })
+
+export const classSettingValidator = vine.create({
+  params: levelParams(),
+  version: count(0, 1_000_000),
+  classes: vine
+    .array(vine.object({ classId: id(), maxSize: count(1, 100) }))
+    .distinct('classId')
+    .maxLength(MOST_CLASSES),
+  rules: vine.array(optionRule()).distinct('subjectId').maxLength(100),
+  maxElectives: count(1, 50).nullable(),
+  priorities: vine
+    .array(vine.enum(CLASS_PRIORITIES))
+    .distinct()
+    .fixedLength(CLASS_PRIORITIES.length),
+})
+
 const planParams = () => ({ params: vine.object({ id: id() }), version: count(1, 1_000_000) })
 
 export const proposalValidator = vine.create({
@@ -91,4 +116,13 @@ export const pupilMoveValidator = vine.create({
   ...planParams(),
   pupilId: personId(),
   groups: vine.array(rank()).distinct().maxLength(MOST_BLOCKS),
+})
+
+export const classPlanValidator = vine.create(planParams())
+
+export const classMoveValidator = vine.create({
+  ...planParams(),
+  pupilId: personId(),
+  classId: id().nullable(),
+  isKept: vine.boolean({ strict: true }),
 })

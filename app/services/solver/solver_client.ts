@@ -6,6 +6,8 @@ import {
   type SolverCalculationRequest,
   type SolverCapabilities,
   type SolverCheckResult,
+  type SolverClasses,
+  type SolverClassesRequest,
   type SolverElectives,
   type SolverElectivesRequest,
   type SolverPlacement,
@@ -27,6 +29,7 @@ import type { SolverSettings } from '#services/solver/solver_settings'
 import {
   solverCapabilitiesValidator,
   solverCheckValidator,
+  solverClassesValidator,
   solverElectivesValidator,
   solverProgressValidator,
   solverRefusalValidator,
@@ -191,6 +194,18 @@ export default class SolverClient {
       timeoutMs: request.settings.maxMilliseconds + this.timeouts.quickMs,
     })
     const [error, result] = await solverElectivesValidator.tryValidate(answer)
+    if (error) throw new SolverUnreachable()
+    return result
+  }
+
+  async makeClasses(request: SolverClassesRequest): Promise<SolverClasses> {
+    const answer = await this.call({
+      method: 'POST',
+      path: '/v1/classes',
+      content: await pack({ protocolVersion: SOLVER_PROTOCOL, ...request }),
+      timeoutMs: request.settings.maxMilliseconds + this.timeouts.quickMs,
+    })
+    const [error, result] = await solverClassesValidator.tryValidate(answer)
     if (error) throw new SolverUnreachable()
     return result
   }

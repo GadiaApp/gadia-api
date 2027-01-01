@@ -26,6 +26,7 @@ const HealthController = () => import('#controllers/health_controller')
 const CoursesController = () => import('#controllers/courses_controller')
 const ChoicesController = () => import('#controllers/choices_controller')
 const WishesController = () => import('#controllers/wishes_controller')
+const ClassesController = () => import('#controllers/classes_controller')
 const ElectivesController = () => import('#controllers/electives_controller')
 const EnrolmentsController = () => import('#controllers/enrolments_controller')
 const TeachersController = () => import('#controllers/teachers_controller')
@@ -597,6 +598,17 @@ router
     router.delete('/api/placement-wishes/:id', [WishesController, 'remove'])
   })
   .use(middleware.access('placement.prepare'))
+
+router
+  .group(() => {
+    router.get('/api/years/:id/levels/:levelId/classes', [ClassesController, 'show'])
+    router.put('/api/years/:id/levels/:levelId/classes', [ClassesController, 'update'])
+    router.post('/api/years/:id/levels/:levelId/class-plan', [ClassesController, 'propose'])
+    router.put('/api/class-plans/:id/pupils', [ClassesController, 'move'])
+    router.post('/api/class-plans/:id/apply', [ClassesController, 'apply'])
+    router.delete('/api/class-plans/:id', [ClassesController, 'remove'])
+  })
+  .use(middleware.access('class.manage'))
 
 router
   .group(() => {
