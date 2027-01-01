@@ -80,7 +80,7 @@ const placesOf = ({ groups, pupils }: ElectiveContent, setting: ElectiveSetting 
 async function nameAll(content: ElectiveContent, levelId: string, client?: QueryClientContract) {
   const level = await Level.findOrFail(levelId, { client })
   const subjects = await Subject.query({ client })
-  return nameGroups(content.groups, level.name, nameSubjects(subjects))
+  return nameGroups(content.groups, level.shortName ?? level.name, nameSubjects(subjects))
 }
 
 /**

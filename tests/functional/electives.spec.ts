@@ -204,6 +204,14 @@ test.group('Elective groups', (group) => {
     )
   })
 
+  test('begins the names with the short name of the level', async ({ client, assert, cleanup }) => {
+    const { level, read, prepare } = await setup(client, cleanup)
+    await level.merge({ shortName: '1RE' }).save()
+    await prepare()
+    const { plan } = await read()
+    assert.equal(plan.groups[0].name, '1RE Maths 1A')
+  })
+
   test('adds the pupils to a group that has some, when asked', async ({
     client,
     assert,

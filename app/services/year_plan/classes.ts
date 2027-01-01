@@ -362,7 +362,10 @@ export async function applyClassPlan(
         continue
       }
       const end = shared.length > 1 ? ` ${shared.indexOf(one) + 1}` : ''
-      const start = `${level.name} ${names.get(subjectId)}`.slice(0, MOST_LETTERS - end.length)
+      const start = `${level.shortName ?? level.name} ${names.get(subjectId)}`.slice(
+        0,
+        MOST_LETTERS - end.length
+      )
       const values = { schoolYearId, levelId, name: `${start}${end}` }
       const group = await openNamedGroup(values, 'join', trx)
       await joinGroup(group.id, one.pupilIds, enrolments, trx)
