@@ -4,7 +4,8 @@ import type { StructurePlanner } from '#services/import/plan_structure'
 import type { ImportRow, KnownPerson, Ref } from '#services/import/plan_types'
 import { findLevel } from '#services/import/school_levels'
 import { SubjectIndex } from '#services/import/subject_index'
-import { readList } from '#services/import/values'
+import { findTraining, findTrainingWithin } from '#services/import/school_trainings'
+import { isLastDay, readList } from '#services/import/values'
 
 /**
  * As many as the screens accept
@@ -31,6 +32,7 @@ export class ChoicePlanner {
   private readonly subjects: SubjectIndex
   private readonly byId: Map<string, string>
   private readonly seen = new Set<Ref>()
+  private readonly levelIds = new Set<string>()
 
   constructor(
     private draft: PlanDraft,
@@ -43,6 +45,35 @@ export class ChoicePlanner {
 
   plan(rows: ImportRow[]) {
     for (const row of rows) this.planRow(row)
+    if (this.seen.size > 0) this.listAbsents()
+  }
+
+  /**
+   * Those who should go to a level of the file, and whom it forgets. They stay, unless somebody
+   * says that they leave.
+   */
+  private listAbsents() {
+    const { formerPlaces, nextLevels, relatives } = this.draft.state
+    for (const [ref, { className, since, endsOn }] of formerPlaces) {
+      const isExpected = this.levelIds.has(nextLevels.get(ref) ?? '')
+      if (!isExpected || this.seen.has(ref) || relatives.has(ref)) continue
+      const label = this.people.nameOf(ref)
+      if (!label) continue
+      const key = `absent:choice:${ref}`
+      const choice = this.draft.decisionOn(key) ?? ''
+      const until = isLastDay(choice, since, endsOn) ? choice : null
+      const values = { className, since, lastDay: endsOn, until }
+      this.draft.add({ key, subject: 'pupil', action: 'absent', ref, label, values })
+    }
+  }
+
+  /**
+   * Undefined when the file does not say it, and null when nobody knows what it says
+   */
+  private readTraining({ values }: ImportRow, level: Named) {
+    const trainings = this.draft.state.trainings.filter(({ levelId }) => levelId === level.id)
+    if (!values.training) return findTrainingWithin(values.level ?? '', trainings)
+    return findTraining(values.training, trainings) ?? null
   }
 
   private planRow(row: ImportRow) {
@@ -56,6 +87,7 @@ export class ChoicePlanner {
     if (draft.state.isLent) return refuse('NOT_LENT')
     const level = findLevel(levelName, draft.state.levels)
     if (!level) return refuse('LEVEL_UNKNOWN', levelName)
+    this.levelIds.add(level.id)
 
     const chosen = [...readList(specialities), speciality1, speciality2, speciality3]
     const electives = this.findAll(chosen.filter(Boolean), (name) => this.subjects.elective(name))
@@ -63,6 +95,11 @@ export class ChoicePlanner {
     const unknown = electives.unknown ?? followed.unknown
     if (unknown) return refuse('SUBJECT_UNKNOWN', unknown)
     if (electives.found.length > MOST_SUBJECTS) return refuse('TOO_MANY_SUBJECTS')
+
+    const training = this.readTraining(row, level)
+    if (training === null) return refuse('TRAINING_UNKNOWN', row.values.training)
+    if (training && !training.hasElectives && electives.found.length > 0)
+      return refuse('TRAINING_WITHOUT_ELECTIVES', training.name)
 
     const pupil = this.people.findOrAdd('choice', row, () => this.openWaiting(row, level))
     if (!pupil) return
@@ -72,17 +109,17 @@ export class ChoicePlanner {
       draft.add({ subject: 'choice', action: 'note', reason: 'OWN_FAMILY', row, label })
       return
     }
-    if (electives.found.length === 0 && this.people.levelOf(pupil.ref) !== level.id)
+    const isPlaced = electives.found.length > 0 || training !== undefined
+    if (!isPlaced && this.people.levelOf(pupil.ref) !== level.id)
       this.people.join(pupil, this.openWaiting(row, level), row)
-    this.write(row, pupil, level, electives.found, followed.found)
+    this.write(row, pupil, level, { electives: electives.found, options: followed.found, training })
   }
 
   private write(
     row: ImportRow,
     pupil: KnownPerson,
     level: Named,
-    electives: Named[],
-    options: Named[]
+    { electives, options, training }: { electives: Named[]; options: Named[]; training?: Named }
   ) {
     const { draft } = this
     const { yearId, choices } = draft.state
@@ -106,6 +143,14 @@ export class ChoicePlanner {
         plainFile: plainList(idsOf(options)),
         plainSchool: plainList(known?.optionIds ?? []),
       },
+      {
+        field: 'training',
+        rememberedAs: `training ${yearId}`,
+        file: training?.name,
+        school: draft.state.trainings.find(({ id }) => id === known?.trainingId)?.name ?? null,
+        plainFile: training?.id ?? '',
+        plainSchool: known?.trainingId ?? '',
+      },
     ])
     if (changes.length === 0) return
     const list = (subjects: Named[]) => subjects.map(({ id, name }) => ({ ref: id, name }))
@@ -115,6 +160,7 @@ export class ChoicePlanner {
       values: {
         ...{ changes, level: level.name, levelRef: level.id },
         ...{ subjects: list(electives), options: list(options) },
+        ...(training && { training: { ref: training.id, name: training.name } }),
       },
     })
   }

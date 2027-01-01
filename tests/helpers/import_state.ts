@@ -60,6 +60,7 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
     closedGroupIds: new Set(),
     closedLevelIds: new Set(),
     levels: [{ id: 'seconde', name: 'Seconde' }],
+    trainings: [],
     groups: [
       { id: 'a', kind: 'class', name: '2de A', levelId: 'seconde', isWaiting: false },
       { id: 'b', kind: 'class', name: '2de B', levelId: 'seconde', isWaiting: false },
@@ -78,6 +79,7 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
     enrolments: [{ pupilId: 'lea', groupId: 'a', kind: 'class', startsOn: '2026-09-01' }],
     choices: new Map(),
     nextLevels: new Map(),
+    formerPlaces: new Map(),
     guardianships: [{ pupilId: 'lea', guardianId: 'claire', access: 'follow', isEnded: false }],
     subjectTeachers: new Set(),
     headTeachers: new Set(),

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import PupilChoice from '#models/pupil_choice'
 import PupilOption from '#models/pupil_option'
+import PupilTraining from '#models/pupil_training'
+import Training from '#models/training'
 import { bulkInsert } from '#services/bulk_insert'
 import { findChange, type WriteContext } from '#services/import/write_context'
 
@@ -33,6 +35,32 @@ export async function writeChoices(context: WriteContext) {
     (values.subjects ?? []).map(({ ref }) => ({ pupil_choice_id: id, subject_id: ref }))
   )
   if (subjects.length > 0) await trx.table('pupil_choice_subjects').multiInsert(subjects)
+
+  const trained = own('training').filter(({ values }) => values.training)
+  const trainedIds = trained.map(({ pupilId }) => pupilId)
+  await PupilTraining.query({ client: trx })
+    .where({ schoolYearId })
+    .whereIn('pupilId', trainedIds)
+    .delete()
+  await bulkInsert(
+    PupilTraining,
+    trained.map(({ id, pupilId, values }) => ({
+      ...{ id, pupilId, schoolYearId, trainingId: values.training!.ref },
+    })),
+    trx
+  )
+  const withoutElectives = Training.query({ client: trx }).where('hasElectives', false).select('id')
+  await PupilChoice.query({ client: trx })
+    .where({ schoolYearId })
+    .whereIn('pupilId', trainedIds)
+    .whereIn(
+      'pupilId',
+      PupilTraining.query({ client: trx })
+        .where({ schoolYearId })
+        .whereIn('trainingId', withoutElectives)
+        .select('pupilId')
+    )
+    .delete()
 
   const followed = own('options')
   await PupilOption.query({ client: trx })

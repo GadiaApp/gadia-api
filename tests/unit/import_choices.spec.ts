@@ -66,12 +66,17 @@ test.group('Import | choices of the pupils', () => {
   test('add what is new, and say nothing of what is known', ({ assert }) => {
     const line = { specialities: 'Maths, PC', options: 'Latin' }
     assert.deepEqual(see(line), ['add choice Léa Martin'])
-    const choice = { levelId: 'premiere', subjectIds: ['pc', 'spe-maths'], optionIds: ['latin'] }
+    const choice = {
+      levelId: 'premiere',
+      subjectIds: ['pc', 'spe-maths'],
+      optionIds: ['latin'],
+      trainingId: null,
+    }
     assert.isEmpty(see(line, state({ choices: new Map([['lea', choice]]) })))
   })
 
   test('keep what the school typed unless somebody decides otherwise', ({ assert }) => {
-    const choice = { levelId: 'premiere', subjectIds: ['hlp'], optionIds: null }
+    const choice = { levelId: 'premiere', subjectIds: ['hlp'], optionIds: null, trainingId: null }
     const known = state({ choices: new Map([['lea', choice]]) })
     const line = { specialities: 'Maths' }
     assert.deepEqual(see(line, known), ['conflict choice Léa Martin subjects'])
@@ -118,5 +123,56 @@ test.group('Import | choices of the pupils', () => {
     assert.deepEqual(see({ specialities: 'PC' }, state({ isLent: true })), [
       'error choice Léa Martin NOT_LENT',
     ])
+  })
+
+  const TRAININGS = ['Générale', 'STI2D'].map((name, rank) => ({
+    ...{ id: name, name, levelId: 'premiere', hasElectives: rank === 0 },
+    shortName: rank === 0 ? null : '1STI2D',
+  }))
+  const trained = (line: object) => {
+    const { items } = planLines({ choices: [{ ...LEA, ...line }] }, state({ trainings: TRAININGS }))
+    return items[0]?.values.training?.ref
+  }
+
+  test('find the training in its column, or in the name of the level', ({ assert }) => {
+    assert.equal(trained({ training: 'voie générale' }), 'Générale')
+    assert.equal(trained({ training: '1STI2D' }), 'STI2D')
+    assert.equal(trained({ level: 'PREMIERE STI2D' }), 'STI2D')
+    assert.isUndefined(trained({ specialities: 'Maths' }))
+  })
+
+  test('refuse a training that does not exist, or that has no electives', ({ assert }) => {
+    const known = state({ trainings: TRAININGS })
+    assert.deepEqual(see({ training: 'STMG' }, known), ['error choice Léa Martin TRAINING_UNKNOWN'])
+    assert.deepEqual(see({ training: 'STI2D', specialities: 'Maths' }, known), [
+      'error choice Léa Martin TRAINING_WITHOUT_ELECTIVES',
+    ])
+  })
+
+  test('list those of the level whom the file forgets, and let them leave', ({ assert }) => {
+    const place = { className: '2de A', since: '2026-09-01', endsOn: '2027-07-05' }
+    const known = state({
+      people: [
+        pupil('lea', 'Léa', 'Martin', '2011-05-04'),
+        pupil('paul', 'Paul', 'Denis', '2011-02-03'),
+        pupil('nina', 'Nina', 'Roy', '2010-02-03'),
+      ],
+      nextLevels: new Map([
+        ['lea', 'premiere'],
+        ['paul', 'premiere'],
+        ['nina', 'seconde'],
+      ]),
+      formerPlaces: new Map(['lea', 'paul', 'nina'].map((ref) => [ref, place])),
+    })
+    const absents = (decisions = new Map<string, string>()) =>
+      planLines({ choices: [LEA] }, known, decisions).items.filter(
+        ({ action }) => action === 'absent'
+      )
+    assert.deepEqual(
+      absents().map(({ ref, values }) => [ref, values.until]),
+      [['paul', null]]
+    )
+    const decided = new Map([['absent:choice:paul', '2027-07-05']])
+    assert.equal(absents(decided)[0].values.until, '2027-07-05')
   })
 })

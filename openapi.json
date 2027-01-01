@@ -26461,6 +26461,18 @@
                                       "required": ["ref", "name"]
                                     }
                                   },
+                                  "training": {
+                                    "type": "object",
+                                    "properties": {
+                                      "ref": {
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["ref", "name"]
+                                  },
                                   "teachers": {
                                     "type": "array",
                                     "items": {
@@ -26481,6 +26493,9 @@
                                     "nullable": true
                                   },
                                   "since": {
+                                    "type": "string"
+                                  },
+                                  "lastDay": {
                                     "type": "string"
                                   },
                                   "leftOn": {

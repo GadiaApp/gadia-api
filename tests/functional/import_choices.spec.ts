@@ -6,6 +6,7 @@ import Group from '#models/group'
 import Level from '#models/level'
 import Person from '#models/person'
 import SchoolYear from '#models/school_year'
+import Training from '#models/training'
 import { findSubject } from '#tests/helpers/courses'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { runJobs } from '#tests/helpers/jobs'
@@ -95,5 +96,43 @@ test.group('Import | choices of the next year', (group) => {
     assert.lengthOf(await Person.query().where({ firstName: 'Émile' }), 1)
     const inYear = Enrolment.query().whereHas('group', (one) => one.where('schoolYearId', next.id))
     assert.lengthOf(await inYear, 1)
+  })
+
+  test('notes the training, and lets go a pupil whom the file forgets', async ({
+    client,
+    assert,
+  }) => {
+    const {
+      browser,
+      next,
+      level,
+      lea,
+      pupilOfMartin: nina,
+      url,
+      pupilsByName,
+    } = await setup(client)
+    const sti = await Training.create({ levelId: level.id, name: 'STI2D', hasElectives: false })
+    const { id } = await dataOf(browser, 'POST', '/api/imports', { yearId: next.id })
+    const lines = ['Nom;Prénom;Date de naissance;Niveau;Formation']
+    const file = Buffer.from([...lines, 'Martin;Léa;04/05/2011;Première;STI2D', ''].join('\n'))
+    await browser.upload('POST', `/api/imports/${id}/files`, 'file', file, 'voeux.csv')
+    assert.isNull(await codeOf(browser, 'POST', `/api/imports/${id}/check`))
+    await runJobs()
+    const key = `absent:choice:${nina.id}`
+    const before = await dataOf(browser, 'GET', `/api/imports/${id}`)
+    const { endsOn } = await SchoolYear.query().whereNot('id', next.id).firstOrFail()
+    const answer = {
+      fingerprint: before.fingerprint,
+      decisions: [{ key, choice: endsOn }],
+    }
+    assert.isNull(await codeOf(browser, 'PUT', `/api/imports/${id}/decisions`, answer))
+    await runJobs()
+    const { fingerprint } = await dataOf(browser, 'GET', `/api/imports/${id}`)
+    await codeOf(browser, 'POST', `/api/imports/${id}/apply`, { fingerprint })
+    await runJobs()
+    const pupils = await pupilsByName()
+    assert.containsSubset(pupils.get(lea.firstName), { training: { id: sti.id, isGuessed: false } })
+    const rows = await dataOf(browser, 'GET', `${url}/choices`)
+    assert.isFalse(rows.some((one: any) => one.id === nina.id))
   })
 })
