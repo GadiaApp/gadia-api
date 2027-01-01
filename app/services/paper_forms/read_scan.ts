@@ -90,11 +90,12 @@ async function memoryOf({ pid }: ChildProcess): Promise<number> {
 /**
  * Stops a reader that says nothing for too long, or that takes too much memory. Its silence does not
  * count while the worker uses what it said. When the whole server lacks memory, the system stops the
- * reader first, and not the worker.
+ * reader first, and not the worker: this says nothing of the file, which is read again later.
  */
 function guard(child: ChildProcess, limits: ScanLimits) {
   const { silenceMs, longestMs, memoryBytes, memoryCheckMs } = limits
   let isLate = false
+  let isHeavy = false
   const stop = () => child.kill('SIGKILL')
   const stopLate = () => {
     isLate = true
@@ -103,7 +104,9 @@ function guard(child: ChildProcess, limits: ScanLimits) {
   let silence = setTimeout(stopLate, silenceMs)
   const whole = setTimeout(stopLate, longestMs)
   const memory = setInterval(async () => {
-    if ((await memoryOf(child)) > memoryBytes) stop()
+    if ((await memoryOf(child)) <= memoryBytes) return
+    isHeavy = true
+    stop()
   }, memoryCheckMs)
   writeFile(`/proc/${child.pid}/oom_score_adj`, '1000').catch(() => undefined)
   return {
@@ -112,6 +115,7 @@ function guard(child: ChildProcess, limits: ScanLimits) {
       silence = setTimeout(stopLate, silenceMs)
     },
     isLate: () => isLate,
+    isHeavy: () => isHeavy,
     end: () => {
       clearTimeout(silence)
       clearTimeout(whole)
@@ -170,7 +174,7 @@ export async function* readScan(
   const ended = once(child, 'close')
   const complaint = text(child.stderr)
   for (const later of [ended, complaint]) later.catch(() => undefined)
-  const { pause, listen, isLate, end } = guard(child, all)
+  const { pause, listen, isLate, isHeavy, end } = guard(child, all)
   child.stdin.on('error', () => undefined)
   child.stdin.end(JSON.stringify(request))
   let count = 0
@@ -188,8 +192,10 @@ export async function* readScan(
       }
       listen()
     }
-    const [code] = await ended
+    const [code, signal] = await ended
     if (isLate()) throw new Error('The reader of scans took too long')
+    if (signal === 'SIGKILL' && !isHeavy())
+      throw new Error('The system stopped the reader of scans, often for want of memory')
     if (code === null) throw new ScanRefused('too_heavy')
     throw new Error(`The reader of scans has failed: ${describeFailure(await complaint)}`)
   } finally {
