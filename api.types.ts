@@ -4194,6 +4194,8 @@ export interface Api {
       printedAt: string | null
       closedAt: string | null
       sheetCount: number
+      returnedCount: number
+      reviewCount: number
       id: string
       version: number
       levelId: string
@@ -4270,6 +4272,8 @@ export interface Api {
       printedAt: string | null
       closedAt: string | null
       sheetCount: number
+      returnedCount: number
+      reviewCount: number
       id: string
       version: number
       levelId: string

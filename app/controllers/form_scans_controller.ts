@@ -30,9 +30,12 @@ const cleanName = (name: string) =>
  * The sheets that come back: their scans, what a person decides, and the choices that they give
  */
 export default class FormScansController {
-  async index({ request, signedIn: { rights }, accessed }: HttpContext) {
+  /**
+   * The page asks for it again while a scan is being read: one line in the log is enough
+   */
+  async index({ request, signedIn: { rights }, watched }: HttpContext) {
     const { params } = await request.validateUsing(idValidator)
-    accessed({ kind: 'list', id: null }, rights.of('form.manage'))
+    watched({ kind: 'list', id: null }, rights.of('form.manage'))
     return readScans(params.id, rights)
   }
 

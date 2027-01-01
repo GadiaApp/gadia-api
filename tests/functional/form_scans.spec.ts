@@ -110,7 +110,8 @@ test.group('Form scans', (group) => {
   onSchoolDay(group)
 
   test('settles a clear sheet, and accounts for every page', async ({ client, assert }) => {
-    const { lea, nina, arts, maths, physics, tick, scan, rolesOf, standing } = await setup(client)
+    const { lea, nina, arts, maths, physics, tick, scan, rolesOf, standing, browser, next } =
+      await setup(client)
     const clear = await tick(lea.id, physics, arts)
     await scan(clear, blankPage(), await tick(nina.id, maths), clear)
     assert.deepEqual(await rolesOf(), ['read', 'blank', 'review', 'duplicate'])
@@ -119,6 +120,8 @@ test.group('Form scans', (group) => {
     assert.deepEqual(first.sheet.answerIds, [arts.id, physics.id])
     const second = await standing(nina.id)
     assert.containsSubset(second.sheet, { state: 'review', review: ['count'], answerIds: null })
+    const [line] = await dataOf(browser, 'GET', `/api/years/${next.id}/forms`)
+    assert.containsSubset(line, { returnedCount: 2, reviewCount: 1 })
 
     const [row] = await FormScan.all()
     assert.containsSubset(row.serialize(), { state: 'read', fileId: null, pageCount: 4 })

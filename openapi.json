@@ -22895,6 +22895,12 @@
                           "sheetCount": {
                             "type": "number"
                           },
+                          "returnedCount": {
+                            "type": "number"
+                          },
+                          "reviewCount": {
+                            "type": "number"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -22926,6 +22932,8 @@
                           "printedAt",
                           "closedAt",
                           "sheetCount",
+                          "returnedCount",
+                          "reviewCount",
                           "id",
                           "version",
                           "levelId",
@@ -23377,6 +23385,12 @@
                         "sheetCount": {
                           "type": "number"
                         },
+                        "returnedCount": {
+                          "type": "number"
+                        },
+                        "reviewCount": {
+                          "type": "number"
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -23411,6 +23425,8 @@
                         "printedAt",
                         "closedAt",
                         "sheetCount",
+                        "returnedCount",
+                        "reviewCount",
                         "id",
                         "version",
                         "levelId",

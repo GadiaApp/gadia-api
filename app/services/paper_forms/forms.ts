@@ -111,19 +111,23 @@ function checkAnswers({ count, options }: Answers, isLarge = false) {
 }
 
 /**
- * A form as it is read. The number of sheets only counts the pupils whom the reader follows.
+ * A form as it is read. Its counts only hold the pupils whom the reader follows. A sheet has come back
+ * once it has an answer, or something for a person to decide.
  */
 async function describe(form: Form, rights: Rights) {
   const sheets = await FormSheet.query()
     .where('formId', form.id)
     .where(rights.pupils('form.manage', 'pupil_id'))
-    .count('* as total')
+  const waiting = sheets.filter(({ review }) => review)
+  const returned = sheets.filter(({ review, answer }) => review ?? answer)
   const { id, version, levelId, title, question, isSigned, giveBackTo, giveBackOn } = form
   return {
     ...{ id, version, levelId, title, question, isSigned, giveBackTo, giveBackOn },
     printedAt: form.printedAt?.toUTC().toISO() ?? null,
     closedAt: form.closedAt?.toUTC().toISO() ?? null,
-    sheetCount: Number(sheets[0].$extras.total),
+    sheetCount: sheets.length,
+    returnedCount: returned.length,
+    reviewCount: waiting.length,
   }
 }
 
