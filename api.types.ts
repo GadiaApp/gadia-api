@@ -1710,13 +1710,14 @@ export interface Api {
     body: {}
     response: {
       version: number
-      classes: Array<{ id: string; name: string; maxSize: number }>
+      classes: Array<{ id: string; name: string; maxSize: number; trainingIds: Array<string> }>
       rules: Array<{ subjectId: string; classIds: Array<string>; maxClasses: number | null }>
       maxElectives: number | null
       priorities: Array<'apart' | 'behaviour' | 'options' | 'sizes' | 'together'>
       pupils: Array<{
         subjectIds: Array<string>
         optionIds: Array<string>
+        trainingId: string | null
         className: string | null
         id: string
         firstName: string

@@ -8879,9 +8879,15 @@
                               },
                               "maxSize": {
                                 "type": "number"
+                              },
+                              "trainingIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
-                            "required": ["id", "name", "maxSize"]
+                            "required": ["id", "name", "maxSize", "trainingIds"]
                           }
                         },
                         "rules": {
@@ -8934,6 +8940,10 @@
                                   "type": "string"
                                 }
                               },
+                              "trainingId": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "className": {
                                 "type": "string",
                                 "nullable": true
@@ -8951,6 +8961,7 @@
                             "required": [
                               "subjectIds",
                               "optionIds",
+                              "trainingId",
                               "className",
                               "id",
                               "firstName",
