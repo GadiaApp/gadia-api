@@ -52,6 +52,14 @@ interface PrintOptions {
 }
 
 /**
+ * A hundredth of a millimetre is enough, and does not change with the version of Typst
+ */
+const roundPlace = ({ x, y, width, height }: Omit<SheetZone, 'kind' | 'name'>) => {
+  const round = (value: number) => Math.round(value * 100) / 100
+  return { x: round(x), y: round(y), width: round(width), height: round(height) }
+}
+
+/**
  * Without this file, the library downloads its program from a public server
  */
 async function loadWriter() {
@@ -124,7 +132,8 @@ export const printSheets = (
     await compileTypst(folder, 'sheet.typ', 'sheets.pdf')
     const places = await askTypst<(SheetZone & { sheet: number })[]>(folder, 'sheet.typ', ZONES)
     const zones: SheetZone[][] = sheets.map(() => [])
-    for (const { sheet, ...zone } of places) zones[sheet].push(zone)
+    for (const { sheet, kind, name, ...place } of places)
+      zones[sheet].push({ kind, name, ...roundPlace(place) })
     return { pdf: await readFile(join(folder, 'sheets.pdf')), zones }
   })
 

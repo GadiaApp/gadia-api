@@ -4132,8 +4132,8 @@ export interface Api {
     body: {}
     response: {
       pupils: Array<{
-        class: { id: string; name: string; levelId: string | null } | null
         sheet: { id: string; short: string; isLarge: boolean } | null
+        class: { id: string; name: string; levelId: string | null } | null
         id: string
         firstName: string
         lastName: string

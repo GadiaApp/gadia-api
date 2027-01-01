@@ -22425,6 +22425,22 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "sheet": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "short": {
+                                    "type": "string"
+                                  },
+                                  "isLarge": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["id", "short", "isLarge"],
+                                "nullable": true
+                              },
                               "class": {
                                 "type": "object",
                                 "properties": {
@@ -22442,22 +22458,6 @@
                                 "required": ["id", "name", "levelId"],
                                 "nullable": true
                               },
-                              "sheet": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "short": {
-                                    "type": "string"
-                                  },
-                                  "isLarge": {
-                                    "type": "boolean"
-                                  }
-                                },
-                                "required": ["id", "short", "isLarge"],
-                                "nullable": true
-                              },
                               "id": {
                                 "type": "string"
                               },
@@ -22468,7 +22468,7 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["class", "sheet", "id", "firstName", "lastName"]
+                            "required": ["sheet", "class", "id", "firstName", "lastName"]
                           }
                         },
                         "count": {
