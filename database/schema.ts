@@ -707,6 +707,67 @@ export class DisplaySchema extends UuidModel {
   declare version: number
 }
 
+export class ElectiveOfferSchema extends UuidModel {
+  static $columns = ['createdAt', 'electiveSettingId', 'id', 'maxSize', 'maxTogether', 'minSize', 'subjectId', 'updatedAt'] as const
+  $columns = ElectiveOfferSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare electiveSettingId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare maxSize: number
+  @column()
+  declare maxTogether: number
+  @column()
+  declare minSize: number
+  @column()
+  declare subjectId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ElectivePlanSchema extends UuidModel {
+  static $columns = ['authorId', 'content', 'createdAt', 'id', 'levelId', 'schoolYearId', 'updatedAt', 'version'] as const
+  $columns = ElectivePlanSchema.$columns
+  @column()
+  declare authorId: string
+  @column()
+  declare content: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare levelId: string
+  @column()
+  declare schoolYearId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
+export class ElectiveSettingSchema extends UuidModel {
+  static $columns = ['blocks', 'createdAt', 'id', 'levelId', 'schoolYearId', 'updatedAt', 'version'] as const
+  $columns = ElectiveSettingSchema.$columns
+  @column()
+  declare blocks: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare levelId: string
+  @column()
+  declare schoolYearId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
 export class EnrolmentSchema extends UuidModel {
   static $columns = ['createdAt', 'endsOn', 'groupId', 'id', 'kind', 'pupilId', 'startsOn', 'updatedAt'] as const
   $columns = EnrolmentSchema.$columns
@@ -1518,6 +1579,32 @@ export class PersonSchema extends UuidModel {
   declare updatedAt: DateTime
   @column()
   declare usageName: string | null
+}
+
+export class PupilChoiceSubjectSchema extends UuidModel {
+  static $columns = ['pupilChoiceId', 'subjectId'] as const
+  $columns = PupilChoiceSubjectSchema.$columns
+  @column({ isPrimary: true })
+  declare pupilChoiceId: string
+  @column()
+  declare subjectId: string
+}
+
+export class PupilChoiceSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'levelId', 'pupilId', 'schoolYearId', 'updatedAt'] as const
+  $columns = PupilChoiceSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare levelId: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare schoolYearId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class RecordSignatureSchema extends UuidModel {
