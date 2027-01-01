@@ -230,6 +230,11 @@ export interface SolverCapabilities {
    * Who can be protected while a timetable is improved
    */
   protections?: string[]
+
+  /**
+   * What it can make for a year to come
+   */
+  preparations?: string[]
 }
 
 export interface SolverCalculationRequest {
@@ -245,6 +250,26 @@ export interface SolverCalculationRequest {
    * With somebody in it, the former timetable is improved instead of looking for a new one
    */
   protected?: SolverProtection[]
+}
+
+/**
+ * Asks for the groups of the subjects that pupils chose. Groups of one block take place at the
+ * same time. Only numbers of pupils leave, nobody in particular.
+ */
+export interface SolverElectivesRequest {
+  blocks: number
+  subjects: { id: string; minSize: number; maxSize: number; maxTogether: number }[]
+  choices: { id: string; size: number; subjectIds: string[] }[]
+  settings: { maxMilliseconds: number; seed: number }
+}
+
+export interface SolverElectives {
+  groups: { subjectId: string; block: number }[]
+
+  /**
+   * How many pupils of a choice attend the same groups, given by their ranks
+   */
+  shares: { choiceId: string; size: number; groups: number[] }[]
 }
 
 export const SOLVER_STAGES = [

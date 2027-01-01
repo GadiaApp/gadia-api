@@ -1619,6 +1619,29 @@ export interface Api {
     body: {}
     response: null
   }
+  'choices.index': {
+    method: 'GET'
+    url: '/api/years/:id/choices'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      choice: { levelId: string; subjectIds: Array<string> } | null
+      formerClass: { id: string; name: string; levelId: string | null } | null
+      nextClass: { id: string; name: string; levelId: string | null } | null
+      id: string
+      firstName: string
+      lastName: string
+    }>
+  }
+  'choices.update': {
+    method: 'PUT'
+    url: '/api/years/:id/choices'
+    params: { id: string | number }
+    query: {}
+    body: { levelId: string; pupilIds: Array<string>; subjectIds: Array<string> }
+    response: null
+  }
   'closures.create': {
     method: 'POST'
     url: '/api/years/:id/closures'
@@ -3518,6 +3541,76 @@ export interface Api {
     }
     response: null
   }
+  'electives.apply': {
+    method: 'POST'
+    url: '/api/elective-plans/:id/apply'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string }
+    response: null
+  }
+  'electives.move': {
+    method: 'PUT'
+    url: '/api/elective-plans/:id/pupils'
+    params: { id: string | number }
+    query: {}
+    body: { pupilId: string; version: number | string; groups: Array<number | string> }
+    response: null
+  }
+  'electives.propose': {
+    method: 'POST'
+    url: '/api/years/:id/levels/:levelId/elective-plan'
+    params: { id: string | number; levelId: string | number }
+    query: {}
+    body: {}
+    response: { id: string }
+  }
+  'electives.remove': {
+    method: 'DELETE'
+    url: '/api/elective-plans/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'electives.show': {
+    method: 'GET'
+    url: '/api/years/:id/levels/:levelId/electives'
+    params: { id: string | number; levelId: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      blocks: number | null
+      offers: Array<{ subjectId: string; minSize: number; maxSize: number; maxTogether: number }>
+      pupils: Array<{ id: string; firstName: string; lastName: string }>
+      choices: Array<{ id: string; subjectIds: Array<string> }>
+      plan: {
+        isOutdated: boolean
+        groups: Array<{ subjectId: string; block: number }>
+        pupils: Array<{ id: string; subjectIds: Array<string>; groups: Array<number> }>
+        id: string
+        version: number
+      } | null
+    }
+  }
+  'electives.update': {
+    method: 'PUT'
+    url: '/api/years/:id/levels/:levelId/electives'
+    params: { id: string | number; levelId: string | number }
+    query: {}
+    body: {
+      version: number | string
+      blocks: number | string
+      offers: Array<{
+        subjectId: string
+        maxSize: number | string
+        maxTogether: number | string
+        minSize: number | string
+      }>
+    }
+    response: null
+  }
   'enrolments.cancel_departure': {
     method: 'POST'
     url: '/api/departures/cancel'
@@ -4990,8 +5083,8 @@ export interface Api {
     body: {
       month?: string | null
       measureId?: string | null
-      absences?: Array<{ id: string; version: number | string }> | null
       pupilIds?: Array<string> | null
+      absences?: Array<{ id: string; version: number | string }> | null
       meeting?: { day: string; minute: number | string; place: string } | null
       recipients: Array<string>
       templateId: string
@@ -5006,8 +5099,8 @@ export interface Api {
     body: {
       month?: string | null
       measureId?: string | null
-      absences?: Array<{ id: string; version: number | string }> | null
       pupilIds?: Array<string> | null
+      absences?: Array<{ id: string; version: number | string }> | null
       meeting?: { day: string; minute: number | string; place: string } | null
       templateId: string
     }

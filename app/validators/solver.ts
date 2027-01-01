@@ -43,6 +43,7 @@ export const solverCapabilitiesValidator = vine.create({
   rules: vine.array(code()).maxLength(200).optional(),
   preferences: vine.array(vine.object({ code: code(), weight: count() })).maxLength(100),
   protections: vine.array(code()).maxLength(20).optional(),
+  preparations: vine.array(code()).maxLength(20).optional(),
 })
 
 const explanations = () =>
@@ -90,6 +91,21 @@ export const solverRepairValidator = vine.create({
   proposals: vine.array(vine.object({ placements: placements() })).maxLength(3),
 })
 
+export const solverElectivesValidator = vine.create({
+  groups: vine
+    .array(vine.object({ subjectId: id(), block: count().max(5) }))
+    .maxLength(MOST_CAUSES),
+  shares: vine
+    .array(
+      vine.object({
+        choiceId: id(),
+        size: count().min(1),
+        groups: vine.array(count()).maxLength(6),
+      })
+    )
+    .maxLength(MOST_NAMES),
+})
+
 export const solverRefusalValidator = vine.create({
   code: code(),
   errors: vine.array(vine.object({ code: code() })).maxLength(1000),
@@ -101,6 +117,7 @@ for (const validator of [
   solverProgressValidator,
   solverResultValidator,
   solverRepairValidator,
+  solverElectivesValidator,
   solverRefusalValidator,
 ])
   validator.errorReporter = () => new FirstMistake()
