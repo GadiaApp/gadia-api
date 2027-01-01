@@ -14,7 +14,7 @@ interface NewSubject {
 
 const SHORTER: [RegExp, string][] = [
   [/^spécialité(?= )/i, 'Spé'],
-  [/anglais,? monde contemporain/i, 'AMC'],
+  [/(llcer? )?anglais,? monde contemporain/i, 'AMC'],
 ]
 
 /**
