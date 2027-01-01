@@ -5,17 +5,21 @@ import { DateTime } from 'luxon'
 import type { Target } from '#contracts/logs'
 import type { Grant } from '#contracts/rights'
 import { ReferenceNotFound, StructureNotFound } from '#exceptions/structure_exceptions'
+import { TrainingWithoutElectives } from '#exceptions/year_plan_exceptions'
 import Level from '#models/level'
 import PupilChoice from '#models/pupil_choice'
 import SchoolYear from '#models/school_year'
+import PupilTraining from '#models/pupil_training'
 import Subject from '#models/subject'
+import Training from '#models/training'
 import { bulkInsert } from '#services/bulk_insert'
-import { schoolTime } from '#services/calendar'
+import { schoolTime, today } from '#services/calendar'
 import { readNextLevels } from '#services/next_levels'
 import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
 import { readOptions } from '#services/year_plan/options'
 import { lockOwnPupils } from '#services/year_plan/own_pupils'
+import { readPlannedTrainings } from '#services/year_plan/planned_trainings'
 import { withoutDeparture } from '#services/year_preparation'
 import { readPlacements } from '#services/year_placements'
 
@@ -44,6 +48,7 @@ export async function readChoices(yearId: string, rights: Rights) {
   const placements = await readPlacements(yearId, rights)
   const options = await readOptions(year, rights.day)
   const levels = await readNextLevels(year, rights.day, db.connection())
+  const trainings = await readPlannedTrainings(year, rights.day, db.connection())
   const rows = await PupilChoice.query().where('schoolYearId', yearId).preload('subjects')
   const known = new Map(rows.map((row) => [row.pupilId, row]))
   return placements.map((pupil) => {
@@ -55,6 +60,7 @@ export async function readChoices(yearId: string, rights: Rights) {
     return {
       ...pupil,
       levelId: levels.get(pupil.id) ?? null,
+      training: trainings.get(pupil.id) ?? null,
       choice: choice ?? null,
       optionIds: options.get(pupil.id) ?? [],
     }
@@ -62,15 +68,54 @@ export async function readChoices(yearId: string, rights: Rights) {
 }
 
 /**
- * Who chose something at a level, without those who leave the school
+ * Who chose something at a level, without those who leave the school, nor those whose training has
+ * no electives
  */
-export const choicesOf = (yearId: string, levelId: string, client?: QueryClientContract) =>
-  PupilChoice.query({ client })
+export async function choicesOf(
+  yearId: string,
+  levelId: string,
+  client: QueryClientContract = db.connection()
+) {
+  const year = await SchoolYear.findOrFail(yearId, { client })
+  const trainings = await readPlannedTrainings(year, today(), client)
+  const choices = await PupilChoice.query({ client })
     .where({ schoolYearId: yearId, levelId })
     .where((stays) => withoutDeparture(stays, 'pupil_id'))
     .preload('subjects')
     .preload('pupil')
     .orderBy('pupilId')
+  return choices.filter(({ pupilId }) => trainings.get(pupilId)?.hasElectives ?? true)
+}
+
+/**
+ * A pupil goes to one level: the training noted for another one no longer has a meaning.
+ */
+async function forgetOtherTrainings(
+  schoolYearId: string,
+  pupilIds: string[],
+  levelId: string,
+  trx: TransactionClientContract
+) {
+  await PupilTraining.query({ client: trx })
+    .where({ schoolYearId })
+    .whereIn('pupilId', pupilIds)
+    .whereNotIn('trainingId', Training.query({ client: trx }).where({ levelId }).select('id'))
+    .delete()
+}
+
+async function checkTrainings(
+  year: SchoolYear,
+  pupilIds: string[],
+  levelId: string,
+  { day }: Rights,
+  trx: TransactionClientContract
+) {
+  const levels = await readNextLevels(year, day, trx)
+  const trainings = await readPlannedTrainings(year, day, trx)
+  const isRefused = (id: string) =>
+    levels.get(id) === levelId && trainings.get(id)?.hasElectives === false
+  if (pupilIds.some(isRefused)) throw new TrainingWithoutElectives()
+}
 
 /**
  * Writes the same choice for several pupils, in place of the former one. Nobody does it for
@@ -89,6 +134,8 @@ export async function writeChoices(
   if (!level || subjects.length < subjectIds.length) throw new ReferenceNotFound()
 
   const grants = await lockOwnPupils(pupilIds, rights, trx)
+  await forgetOtherTrainings(year.id, pupilIds, levelId, trx)
+  if (subjectIds.length > 0) await checkTrainings(year, pupilIds, levelId, rights, trx)
 
   await PupilChoice.query({ client: trx })
     .where('schoolYearId', year.id)
@@ -123,6 +170,7 @@ export async function purgeChoices(now: DateTime = DateTime.now()) {
   return {
     choices: await eraseOver('pupil_choices'),
     options: await eraseOver('pupil_options'),
+    trainings: await eraseOver('pupil_trainings'),
     plans: await eraseStarted('elective_plans'),
     classPlans: await eraseStarted('class_plans'),
     wishes: await eraseStarted('placement_wishes'),

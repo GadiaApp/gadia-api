@@ -10,6 +10,7 @@ import { lockOpenYear, stateOf } from '#services/school_calendar'
 const WISHES = [
   'pupil_choices',
   'pupil_options',
+  'pupil_trainings',
   'placement_wishes',
   'elective_settings',
   'class_settings',

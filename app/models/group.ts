@@ -6,6 +6,7 @@ import Enrolment from '#models/enrolment'
 import HeadTeacher from '#models/head_teacher'
 import Level from '#models/level'
 import SchoolYear from '#models/school_year'
+import Training from '#models/training'
 
 export type GroupKind = 'class' | 'group'
 
@@ -35,4 +36,10 @@ export default class Group extends GroupSchema {
 
   @manyToMany(() => Course, { pivotTable: 'course_groups' })
   declare courses: ManyToMany<typeof Course>
+
+  /**
+   * Of a class only. None when its level has none, or when nobody has said it yet.
+   */
+  @manyToMany(() => Training, { pivotTable: 'group_trainings' })
+  declare trainings: ManyToMany<typeof Training>
 }

@@ -1631,6 +1631,7 @@ export interface Api {
     body: {}
     response: Array<{
       levelId: string | null
+      training: { id: string; hasElectives: boolean; isGuessed: boolean } | null
       choice: { levelId: string; subjectIds: Array<string> } | null
       optionIds: Array<string>
       formerClass: { id: string; name: string; levelId: string | null } | null
@@ -1654,6 +1655,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: { pupilIds: Array<string>; added: Array<string>; removed: Array<string> }
+    response: null
+  }
+  'choices.update_trainings': {
+    method: 'PUT'
+    url: '/api/years/:id/pupil-trainings'
+    params: { id: string | number }
+    query: {}
+    body: { pupilIds: Array<string>; trainingId: string | null }
     response: null
   }
   'classes.apply': {
@@ -9795,6 +9804,66 @@ export interface Api {
       startsOn?: string | null
       endsOn?: string | null
       version: number | string
+    }
+    response: null
+  }
+  'trainings.classes': {
+    method: 'GET'
+    url: '/api/years/:id/class-trainings'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{ id: string; trainingIds: Array<string> }>
+  }
+  'trainings.create': {
+    method: 'POST'
+    url: '/api/levels/:id/trainings'
+    params: { id: string | number }
+    query: {}
+    body: { nextId?: string | null; name: string; hasElectives: boolean | number | string }
+    response: { id: string }
+  }
+  'trainings.index': {
+    method: 'GET'
+    url: '/api/trainings'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      levelId: string
+      name: string
+      hasElectives: boolean
+      isDefault: boolean
+      nextId: string | null
+    }>
+  }
+  'trainings.remove': {
+    method: 'DELETE'
+    url: '/api/trainings/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'trainings.set_class': {
+    method: 'PUT'
+    url: '/api/groups/:id/trainings'
+    params: { id: string | number }
+    query: {}
+    body: { trainingIds: Array<string> }
+    response: null
+  }
+  'trainings.update': {
+    method: 'PATCH'
+    url: '/api/trainings/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name?: string | null
+      hasElectives?: boolean | number | string | null
+      isDefault?: true | null
+      nextId?: string | null
     }
     response: null
   }

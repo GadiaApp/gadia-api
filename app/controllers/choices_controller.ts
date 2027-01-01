@@ -2,7 +2,9 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { changePeople } from '#services/managed_change'
 import { readChoices, writeChoices } from '#services/year_plan/choices'
 import { changeOptions } from '#services/year_plan/options'
+import { writePupilTrainings } from '#services/year_plan/planned_trainings'
 import { idValidator } from '#validators/id'
+import { pupilTrainingsValidator } from '#validators/trainings'
 import { choicesValidator, optionsValidator } from '#validators/year_plan'
 
 /**
@@ -29,6 +31,16 @@ export default class ChoicesController {
     const { params, ...input } = await ctx.request.validateUsing(optionsValidator)
     await changePeople(ctx, (trx) =>
       changeOptions(params.id, input, ctx.signedIn.rights, trx, (target, grants) =>
+        ctx.changed(trx, target, grants)
+      )
+    )
+    return null
+  }
+
+  async updateTrainings(ctx: HttpContext) {
+    const { params, ...input } = await ctx.request.validateUsing(pupilTrainingsValidator)
+    await changePeople(ctx, (trx) =>
+      writePupilTrainings(params.id, input, ctx.signedIn.rights, trx, (target, grants) =>
         ctx.changed(trx, target, grants)
       )
     )

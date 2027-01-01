@@ -1105,6 +1105,15 @@ export class GroupAbsenceSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class GroupTrainingSchema extends UuidModel {
+  static $columns = ['groupId', 'trainingId'] as const
+  $columns = GroupTrainingSchema.$columns
+  @column({ isPrimary: true })
+  declare groupId: string
+  @column()
+  declare trainingId: string
+}
+
 export class GroupSchema extends UuidModel {
   static $columns = ['createdAt', 'id', 'isHiddenOnDisplays', 'isWaiting', 'kind', 'levelId', 'name', 'plannedSize', 'schoolYearId', 'updatedAt'] as const
   $columns = GroupSchema.$columns
@@ -1837,6 +1846,23 @@ export class PupilOptionSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class PupilTrainingSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'pupilId', 'schoolYearId', 'trainingId', 'updatedAt'] as const
+  $columns = PupilTrainingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare schoolYearId: string
+  @column()
+  declare trainingId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class RecordSignatureSchema extends UuidModel {
   static $columns = ['createdAt', 'entryId', 'guardianId', 'id', 'measureId', 'updatedAt'] as const
   $columns = RecordSignatureSchema.$columns
@@ -2447,6 +2473,27 @@ export class TimetableSchema extends UuidModel {
   declare updatedAt: DateTime
   @column()
   declare version: number
+}
+
+export class TrainingSchema extends UuidModel {
+  static $columns = ['createdAt', 'hasElectives', 'id', 'isDefault', 'levelId', 'name', 'nextId', 'updatedAt'] as const
+  $columns = TrainingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare hasElectives: boolean
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare levelId: string
+  @column()
+  declare name: string
+  @column()
+  declare nextId: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class TransitDepartureSchema extends UuidModel {
