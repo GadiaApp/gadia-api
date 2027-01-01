@@ -49,6 +49,16 @@ export class TestBrowser {
     return this.finish(this.prepare(method, url).file(field, content, { filename }))
   }
 
+  /**
+   * Sends several files in the same field
+   */
+  async uploadAll(method: Method, url: string, field: string, contents: Buffer[]) {
+    const request = this.prepare(method, url)
+    for (const [index, content] of contents.entries())
+      request.file(field, content, { filename: `${index}.pdf` })
+    return this.finish(request)
+  }
+
   private prepare(method: Method, url: string) {
     requests++
     const address = this.address ?? `203.0.${requests >> 8}.${requests & 255}`

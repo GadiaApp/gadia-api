@@ -52,11 +52,21 @@ export type PageReading =
   | { page: number; status: 'read'; number: string; boxes: ReadBox[]; isSigned: boolean | null }
 
 /**
+ * Why a person has to look at a sheet:
+ * - doubt: at least one box is doubtful
+ * - count: not the number of answers that the question asks for
+ * - signature: nobody has signed, on a sheet that asks for it
+ * - versions: it was scanned twice with different answers, or differs from what a person typed
+ * - attached: a person linked the page, which could not be read
+ */
+export type ReviewReason = 'doubt' | 'count' | 'signature' | 'versions' | 'attached'
+
+/**
  * Why a whole file is refused:
  * - broken: not a PDF, or a damaged one
  * - locked: it asks for a password
  * - too_many_pages
  * - too_coarse: fewer than 200 dots per inch
- * - too_heavy: too large a file, or one that took too much time or memory
+ * - too_heavy: too large a file, or one that took too much memory
  */
 export type ScanProblem = 'broken' | 'locked' | 'too_many_pages' | 'too_coarse' | 'too_heavy'

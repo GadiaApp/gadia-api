@@ -23,7 +23,14 @@ export interface ReaderRequest {
   sheets: Record<string, number>
 }
 
-export type ReaderLine = { reading: PageReading } | { problem: ScanFailure['problem'] } | 'end'
+/**
+ * The number of pages comes first. A picture is a PNG, written in base 64.
+ */
+export type ReaderLine =
+  | { count: number }
+  | { reading: PageReading; picture: string | null }
+  | { problem: ScanFailure['problem'] }
+  | 'end'
 
 const write = (line: ReaderLine) =>
   new Promise<void>((resolve) => process.stdout.write(`${JSON.stringify(line)}\n`, () => resolve()))
@@ -46,12 +53,17 @@ function problemOf(error: unknown): ScanFailure['problem'] | null {
 try {
   await loadCodeReader()
   let page = 0
-  for await (const picture of openPages(file, mostPages)) {
+  const { count, pages } = await openPages(file, mostPages)
+  await write({ count })
+  for await (const scanned of pages) {
     page++
-    const reading: PageReading = picture
-      ? await readPage(picture, page, findZones)
-      : { page, status: 'unreadable', reason: 'size', number: null }
-    await write({ reading })
+    if (scanned) {
+      const { reading, picture } = await readPage(scanned, page, findZones)
+      await write({ reading, picture: picture?.toString('base64') ?? null })
+      continue
+    }
+    const reading: PageReading = { page, status: 'unreadable', reason: 'size', number: null }
+    await write({ reading, picture: null })
   }
   await write('end')
 } catch (error) {

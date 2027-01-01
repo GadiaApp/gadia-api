@@ -42,6 +42,7 @@ const FILE_ROUTES = new Set([
   '/api/letter-batches/:id/file',
   '/api/forms/:id/file',
   '/api/form-sheets/:id/file',
+  '/api/form-pages/:id/picture',
 ])
 
 class Refused extends Error {}

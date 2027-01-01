@@ -97,7 +97,7 @@ test.group('Forms', (group) => {
     const readings = await withFile(makeScan(pages), async (file) => {
       const found = []
       const known = new Map(sheets.map(({ number }) => [number, zones!.normal]))
-      for await (const reading of readScan(file, known)) found.push(reading)
+      for await (const { reading } of readScan(file, known)) found.push(reading)
       return found
     })
     const [guide, ...others] = readings

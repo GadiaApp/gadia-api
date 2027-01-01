@@ -1,4 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
 import type { Readable } from 'node:stream'
 import { DateTime } from 'luxon'
 import drive from '@adonisjs/drive/services/main'
@@ -22,10 +25,11 @@ export default class FileService {
   async store(
     content: Uint8Array,
     info: { name: string; contentType: string },
-    trx?: TransactionClientContract
+    trx?: TransactionClientContract,
+    deletedAt: DateTime | null = null
   ): Promise<StoredFile> {
     const file = new StoredFile().fill({
-      id: randomUUID(),
+      ...{ id: randomUUID(), deletedAt },
       name: info.name,
       contentType: info.contentType,
       size: content.length,
@@ -46,13 +50,37 @@ export default class FileService {
   }
 
   /**
+   * Same as "store" for a large file that is on the disk of the server: it is never whole in memory.
+   */
+  async storeFrom(
+    path: string,
+    info: { name: string; contentType: string },
+    trx: TransactionClientContract
+  ): Promise<StoredFile> {
+    const hash = createHash('sha256')
+    await pipeline(createReadStream(path), hash)
+    const { size } = await stat(path)
+    const file = new StoredFile().fill({
+      ...{ id: randomUUID(), ...info, size },
+      sha256: hash.digest('hex'),
+    })
+    file.useTransaction(trx)
+    trx.after('rollback', () => this.discard(file))
+    try {
+      await drive.use().copyFromFs(path, file.key, { contentType: file.contentType })
+      return await file.save()
+    } catch (error) {
+      await this.discard(file)
+      throw error
+    }
+  }
+
+  /**
    * Same as "store" before anything uses the file: unless "keep" follows, it is erased like the
    * removed ones. A slow disk then holds no other change back.
    */
   async prepare(content: Uint8Array, info: { name: string; contentType: string }) {
-    const file = await this.store(content, info)
-    await this.remove(file.id)
-    return file
+    return this.store(content, info, undefined, DateTime.now())
   }
 
   async keep(id: string, trx: TransactionClientContract): Promise<void> {

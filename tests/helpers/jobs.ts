@@ -4,6 +4,7 @@ import ApplyImportJob from '#jobs/apply_import_job'
 import CheckImportJob from '#jobs/check_import_job'
 import CheckSignInJob from '#jobs/check_sign_in_job'
 import FollowCalculationJob from '#jobs/follow_calculation_job'
+import ReadFormScanJob from '#jobs/read_form_scan_job'
 import SendEmailCheckJob from '#jobs/send_email_check_job'
 import SendFamilyNoticeJob from '#jobs/send_family_notice_job'
 import SendNoticeJob from '#jobs/send_notice_job'
@@ -11,6 +12,7 @@ import SendPasswordResetJob from '#jobs/send_password_reset_job'
 import SendRecordNoticeJob from '#jobs/send_record_notice_job'
 
 const JOBS: Record<string, new () => Job> = {
+  ReadFormScanJob,
   ApplyImportJob,
   CheckImportJob,
   CheckSignInJob,

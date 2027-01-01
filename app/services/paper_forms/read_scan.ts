@@ -9,12 +9,14 @@ import type { ReaderLine, ReaderRequest } from '#services/paper_forms/reader/mai
 
 const MEGABYTE = 1024 * 1024
 
+export const MOST_SCAN_BYTES = 100 * MEGABYTE
+
 /**
  * What one scan can use. The reader needs about 270 MB, and then twice the size of the file: the
  * worker has to have 1 GB.
  */
 const LIMITS = {
-  mostBytes: 100 * MEGABYTE,
+  mostBytes: MOST_SCAN_BYTES,
   mostPages: 1000,
   silenceMs: 30_000,
   longestMs: 15 * 60_000,
@@ -92,9 +94,14 @@ async function memoryOf({ pid }: ChildProcess): Promise<number> {
  */
 function guard(child: ChildProcess, limits: ScanLimits) {
   const { silenceMs, longestMs, memoryBytes, memoryCheckMs } = limits
+  let isLate = false
   const stop = () => child.kill('SIGKILL')
-  let silence = setTimeout(stop, silenceMs)
-  const whole = setTimeout(stop, longestMs)
+  const stopLate = () => {
+    isLate = true
+    stop()
+  }
+  let silence = setTimeout(stopLate, silenceMs)
+  const whole = setTimeout(stopLate, longestMs)
   const memory = setInterval(async () => {
     if ((await memoryOf(child)) > memoryBytes) stop()
   }, memoryCheckMs)
@@ -102,8 +109,9 @@ function guard(child: ChildProcess, limits: ScanLimits) {
   return {
     pause: () => clearTimeout(silence),
     listen: () => {
-      silence = setTimeout(stop, silenceMs)
+      silence = setTimeout(stopLate, silenceMs)
     },
+    isLate: () => isLate,
     end: () => {
       clearTimeout(silence)
       clearTimeout(whole)
@@ -111,6 +119,31 @@ function guard(child: ChildProcess, limits: ScanLimits) {
       stop()
     },
   }
+}
+
+/**
+ * A reader that was stopped can leave half a line
+ */
+function parseLine(answer: string): ReaderLine | null {
+  try {
+    return JSON.parse(answer)
+  } catch {
+    return null
+  }
+}
+
+export interface ScannedPage {
+  reading: PageReading
+
+  /**
+   * The page as a PNG, straight when its sheet was found
+   */
+  picture: Buffer | null
+
+  /**
+   * How many pages the whole file has
+   */
+  count: number
 }
 
 /**
@@ -123,7 +156,7 @@ export async function* readScan(
   file: string,
   zonesOf: Map<string, SheetZone[]>,
   limits: Partial<ScanLimits> = {}
-): AsyncGenerator<PageReading> {
+): AsyncGenerator<ScannedPage> {
   const all = { ...LIMITS, ...limits }
   const { size } = await stat(file)
   if (size > all.mostBytes) throw new ScanRefused('too_heavy')
@@ -137,19 +170,26 @@ export async function* readScan(
   const ended = once(child, 'close')
   const complaint = text(child.stderr)
   for (const later of [ended, complaint]) later.catch(() => undefined)
-  const { pause, listen, end } = guard(child, all)
+  const { pause, listen, isLate, end } = guard(child, all)
   child.stdin.on('error', () => undefined)
   child.stdin.end(JSON.stringify(request))
+  let count = 0
   try {
     for await (const answer of createInterface({ input: child.stdout })) {
       pause()
-      const line: ReaderLine = JSON.parse(answer)
+      const line = parseLine(answer)
+      if (!line) break
       if (line === 'end') return
       if ('problem' in line) throw new ScanRefused(line.problem)
-      yield line.reading
+      if ('count' in line) count = line.count
+      else {
+        const picture = line.picture ? Buffer.from(line.picture, 'base64') : null
+        yield { reading: line.reading, picture, count }
+      }
       listen()
     }
     const [code] = await ended
+    if (isLate()) throw new Error('The reader of scans took too long')
     if (code === null) throw new ScanRefused('too_heavy')
     throw new Error(`The reader of scans has failed: ${describeFailure(await complaint)}`)
   } finally {

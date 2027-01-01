@@ -1,6 +1,6 @@
-import type { AnswerRule, PageReading } from '#contracts/paper_forms'
+import type { AnswerRule, PageReading, ReviewReason } from '#contracts/paper_forms'
 
-type SheetReading = Extract<PageReading, { status: 'read' }>
+type SheetReading = Pick<Extract<PageReading, { status: 'read' }>, 'boxes' | 'isSigned'>
 
 const NUMBERS = ['ZÉRO', 'UNE', 'DEUX', 'TROIS', 'QUATRE', 'CINQ', 'SIX', 'SEPT', 'HUIT', 'NEUF']
 
@@ -18,13 +18,6 @@ function fits(count: number, rule: AnswerRule): boolean {
   if (rule.kind === 'any') return true
   return rule.kind === 'exactly' ? count === rule.count : count <= rule.count
 }
-
-/**
- * - doubt: at least one box is doubtful
- * - count: not the number of answers that the question asks for
- * - signature: nobody has signed, on a sheet that asks for it
- */
-export type ReviewReason = 'doubt' | 'count' | 'signature'
 
 /**
  * Why a person has to look at this sheet. Without any reason, its answers can be kept.

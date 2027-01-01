@@ -905,11 +905,73 @@ export class FormOptionSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
-export class FormSheetSchema extends UuidModel {
-  static $columns = ['createdAt', 'formId', 'id', 'isLarge', 'number', 'pupilId', 'updatedAt'] as const
-  $columns = FormSheetSchema.$columns
+export class FormPageSchema extends UuidModel {
+  static $columns = ['boxes', 'createdAt', 'id', 'imageId', 'isLinkedByHand', 'isSigned', 'position', 'reason', 'scanId', 'sheetId', 'status', 'updatedAt'] as const
+  $columns = FormPageSchema.$columns
+  @column()
+  declare boxes: any | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare imageId: string | null
+  @column()
+  declare isLinkedByHand: boolean
+  @column()
+  declare isSigned: boolean | null
+  @column()
+  declare position: number
+  @column()
+  declare reason: string | null
+  @column()
+  declare scanId: string
+  @column()
+  declare sheetId: string | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class FormScanSchema extends UuidModel {
+  static $columns = ['authorId', 'createdAt', 'fileId', 'formId', 'id', 'name', 'pageCount', 'pagesRead', 'problem', 'state', 'updatedAt'] as const
+  $columns = FormScanSchema.$columns
+  @column()
+  declare authorId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fileId: string | null
+  @column()
+  declare formId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
+  @column()
+  declare pageCount: number | null
+  @column()
+  declare pagesRead: number
+  @column()
+  declare problem: string | null
+  @column()
+  declare state: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class FormSheetSchema extends UuidModel {
+  static $columns = ['answer', 'createdAt', 'decidedAt', 'decidedBy', 'formId', 'id', 'isLarge', 'number', 'pageId', 'pupilId', 'review', 'updatedAt', 'version'] as const
+  $columns = FormSheetSchema.$columns
+  @column()
+  declare answer: any | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare decidedAt: DateTime | null
+  @column()
+  declare decidedBy: string | null
   @column()
   declare formId: string
   @column({ isPrimary: true })
@@ -919,9 +981,15 @@ export class FormSheetSchema extends UuidModel {
   @column()
   declare number: string
   @column()
+  declare pageId: string | null
+  @column()
   declare pupilId: string
+  @column()
+  declare review: any | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare version: number
 }
 
 export class FormerOccurrenceSchema extends BaseModel {
@@ -972,12 +1040,14 @@ export class FormerOccurrenceSchema extends BaseModel {
 }
 
 export class FormSchema extends UuidModel {
-  static $columns = ['authorId', 'choiceCount', 'createdAt', 'giveBackOn', 'giveBackTo', 'id', 'isSigned', 'levelId', 'printedAt', 'question', 'schoolYearId', 'title', 'updatedAt', 'version', 'zones'] as const
+  static $columns = ['authorId', 'choiceCount', 'closedAt', 'createdAt', 'giveBackOn', 'giveBackTo', 'id', 'isSigned', 'levelId', 'printedAt', 'question', 'schoolYearId', 'title', 'updatedAt', 'version', 'zones'] as const
   $columns = FormSchema.$columns
   @column()
   declare authorId: string
   @column()
   declare choiceCount: number | null
+  @column.dateTime()
+  declare closedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @dayColumn()
