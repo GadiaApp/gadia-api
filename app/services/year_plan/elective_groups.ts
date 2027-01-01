@@ -119,8 +119,22 @@ export const markOf = (pupils: Pick<ChosenSubjects, 'id' | 'subjectIds'>[]) =>
     .join()
 
 /**
+ * The short name of each subject, or the whole one when several subjects share the short name: a
+ * long name that is cut can look like another one.
+ */
+export function nameSubjects(subjects: { id: string; name: string; shortName: string }[]) {
+  const counts = Map.groupBy(subjects, ({ shortName }) => shortName.toLowerCase())
+  return new Map(
+    subjects.map(({ id, name, shortName }) => [
+      id,
+      counts.get(shortName.toLowerCase())!.length > 1 ? name : shortName,
+    ])
+  )
+}
+
+/**
  * Names such as "Première Maths 1A": the number is the block, and the letter tells apart the
- * groups of a subject in it.
+ * groups of the same name in it. Two groups never have the same one.
  */
 export function nameGroups(
   groups: ElectiveContent['groups'],
@@ -129,15 +143,20 @@ export function nameGroups(
 ) {
   const counts = new Map<string, number>()
   return groups.map(({ subjectId, block }) => {
-    const key = `${subjectId} ${block}`
+    const start = `${level} ${subjects.get(subjectId)}`.slice(0, MOST_LETTERS - LONGEST_END)
+    const key = `${start.toLowerCase()} ${block}`
     const rank = counts.get(key) ?? 0
     counts.set(key, rank + 1)
-    const end = ` ${block + 1}${letterOf(rank)}`
-    return `${level} ${subjects.get(subjectId)}`.slice(0, MOST_LETTERS - end.length) + end
+    return `${start} ${block + 1}${letterOf(rank)}`
   })
 }
 
 export const MOST_LETTERS = 50
+
+/**
+ * As in " 6AB"
+ */
+const LONGEST_END = 4
 
 const letterOf = (rank: number): string =>
   (rank >= 26 ? letterOf(Math.floor(rank / 26) - 1) : '') + String.fromCharCode(65 + (rank % 26))

@@ -32,7 +32,7 @@ import { readTaught } from '#services/subject_parts'
 import { readBehaviour } from '#services/year_plan/behaviour'
 import { readChoices } from '#services/year_plan/choices'
 import ClassQuestion from '#services/year_plan/class_question'
-import { MOST_LETTERS } from '#services/year_plan/elective_groups'
+import { MOST_LETTERS, nameSubjects } from '#services/year_plan/elective_groups'
 import { joinGroup, openCourse, openNamedGroup } from '#services/year_plan/named_groups'
 import { gatherOptions } from '#services/year_plan/option_groups'
 import { readWishes } from '#services/year_plan/wishes'
@@ -349,7 +349,7 @@ export async function applyClassPlan(
 
   const level = await Level.findOrFail(levelId, { client: trx })
   const subjects = await Subject.query({ client: trx })
-  const names = new Map(subjects.map((one) => [one.id, one.shortName]))
+  const names = nameSubjects(subjects)
   const made = gatherOptions(content.pupils, largestOf(setting))
   const groups = Map.groupBy(made, ({ subjectId }) => subjectId)
   for (const [subjectId, all] of groups) {

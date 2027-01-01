@@ -21,7 +21,10 @@ interface NewGroup {
   name: string
 }
 
-const OTHER_END = ' bis'
+/**
+ * The first one is what the screens announce. The others are for a school that did it before.
+ */
+const OTHER_ENDS = [' bis', ...Array.from({ length: 8 }, (_, rank) => ` bis ${rank + 2}`)]
 
 /**
  * Finds an empty group of this name, as after the copy of a year, or creates it.
@@ -46,9 +49,11 @@ export async function openNamedGroup(
   const isEmpty = Number(known.$extras.enrolments_count) === 0
   if (isEmpty || answer === 'join') return known
   if (answer !== 'rename') throw new NameTaken()
-  const other = `${name.slice(0, MOST_LETTERS - OTHER_END.length)}${OTHER_END}`
-  if (await find(other)) throw new NameTaken()
-  return create(other)
+  for (const end of OTHER_ENDS) {
+    const other = `${name.slice(0, MOST_LETTERS - end.length)}${end}`
+    if (!(await find(other))) return create(other)
+  }
+  throw new NameTaken()
 }
 
 /**
