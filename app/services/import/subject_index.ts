@@ -33,6 +33,12 @@ function spell(text: string) {
 }
 
 /**
+ * Its name can say so before the school has marked it
+ */
+const isElective = (subject: KnownSubject) =>
+  subject.isElective || /^(?:specialite|spe) /.test(plain(subject.name))
+
+/**
  * Finds the subjects that a pupil chooses. A name can be that of an elective and of a subject that
  * everybody has: each column looks for its own sort first. It never creates a subject.
  */
@@ -48,7 +54,7 @@ export class SubjectIndex {
     const close = ({ name, shortName }: KnownSubject) => [name, shortName].map(spell)
     for (const wordsOf of [exact, close])
       for (const subject of subjects) {
-        const own = subject.isElective ? this.electives : this.others
+        const own = isElective(subject) ? this.electives : this.others
         for (const word of wordsOf(subject)) if (word && !own.has(word)) own.set(word, subject)
       }
   }

@@ -52,6 +52,17 @@ test.group('Import | choices of the pupils', () => {
   for (const [name, line, ids] of NAMES)
     test(`find ${name}`, ({ assert }) => assert.deepEqual(namesOf(line), ids))
 
+  test('find an elective by its name before the school marks it', ({ assert }) => {
+    const unmarked = state()
+    const subjects = unmarked.subjects.map((one) => ({ ...one, isElective: false }))
+    const line = { ...LEA, specialities: 'Maths' }
+    const { items } = planLines({ choices: [line] }, { ...unmarked, subjects })
+    assert.deepEqual(
+      items[0].values.subjects?.map(({ ref }) => ref),
+      ['spe-maths']
+    )
+  })
+
   test('add what is new, and say nothing of what is known', ({ assert }) => {
     const line = { specialities: 'Maths, PC', options: 'Latin' }
     assert.deepEqual(see(line), ['add choice Léa Martin'])
