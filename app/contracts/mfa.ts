@@ -79,4 +79,5 @@ export const GRAVE_ROUTES = [
   'DELETE /api/school/logo',
   'POST /api/imports',
   'POST /api/imports/:id/apply',
+  'POST /api/years/:id/reset',
 ]

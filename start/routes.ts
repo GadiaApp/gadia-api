@@ -549,6 +549,7 @@ router
 router
   .group(() => {
     router.post('/api/years/:id/copy', [NextYearController, 'copy'])
+    router.post('/api/years/:id/reset', [NextYearController, 'reset'])
     router.get('/api/years/:id/preparation', [NextYearController, 'preparation'])
     router.post('/api/years/:id/groups', [GroupsController, 'create'])
     router.patch('/api/groups/:id', [GroupsController, 'update'])

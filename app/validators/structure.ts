@@ -145,6 +145,8 @@ export const closureChangeValidator = vine.create({
 /**
  * "fromId" is the year that is copied.
  */
+export const yearResetValidator = vine.create({ params: params(), keepsWishes: flag() })
+
 export const yearCopyValidator = vine.create({
   params: params(),
   fromId: id(),

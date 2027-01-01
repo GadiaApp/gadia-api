@@ -142,3 +142,12 @@ export class PartRefused extends Exception {
   static code = 'E_PART_REFUSED'
   static message = 'This subject cannot be a part of this one'
 }
+
+/**
+ * Its lessons would lose their classes: the timetable has to be deleted first
+ */
+export class YearHasTimetable extends Exception {
+  static status = 409
+  static code = 'E_YEAR_HAS_TIMETABLE'
+  static message = 'This year already has a timetable'
+}

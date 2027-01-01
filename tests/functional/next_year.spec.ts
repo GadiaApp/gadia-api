@@ -7,10 +7,12 @@ import Enrolment from '#models/enrolment'
 import Group from '#models/group'
 import Level from '#models/level'
 import Person from '#models/person'
+import PupilChoice from '#models/pupil_choice'
 import SchoolYear from '#models/school_year'
 import Teaching from '#models/teaching'
 import { findCourse, findSubject } from '#tests/helpers/courses'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
+import { lendRights } from '#tests/helpers/loans'
 import { listAccesses } from '#tests/helpers/logs'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { signInAs } from '#tests/helpers/signed_in'
@@ -244,5 +246,56 @@ test.group('Next year', (group) => {
     const { id: yearId } = await SchoolYear.create(former)
     const old = { personIds: [lea.id], yearId }
     assert.equal(await codeOf(browser, 'POST', '/api/accounts/codes', old), 'E_YEAR_OVER')
+  })
+
+  test('starts again from nothing, without touching the current year', async ({
+    client,
+    assert,
+  }) => {
+    const { browser, next, url, lea, fromId, classB, copy } = await setup(client)
+    await findCourse(classB.id, 'Mathématiques')
+    await copy()
+    const place = await Group.query().where({ schoolYearId: next.id, name: '2de B' }).firstOrFail()
+    const placing = { pupilIds: [lea.id] }
+    assert.isNull(await codeOf(browser, 'POST', `/api/groups/${place.id}/pupils`, placing))
+    const maths = await findSubject('Mathématiques')
+    const choice = { ...placing, levelId: place.levelId, subjectIds: [maths.id] }
+    assert.isNull(await codeOf(browser, 'PUT', `${url}/choices`, choice))
+    const before = await groupsOf(fromId)
+
+    const reset = (keepsWishes: boolean) => dataOf(browser, 'POST', `${url}/reset`, { keepsWishes })
+    assert.deepEqual(await reset(true), { groups: 4, courses: 1 })
+    assert.isEmpty(await groupsOf(next.id))
+    assert.isEmpty(await coursesOf(next.id))
+    assert.lengthOf(await PupilChoice.all(), 1)
+    assert.deepEqual(await groupsOf(fromId), before)
+    assert.lengthOf(await Enrolment.query().where('pupilId', lea.id), 1)
+
+    assert.deepEqual(await reset(false), { groups: 0, courses: 0 })
+    assert.isEmpty(await PupilChoice.all())
+    assert.deepEqual(await copy(), { groups: 4, courses: 1 })
+  })
+
+  test('never empties a year that has started or has a timetable', async ({ client, assert }) => {
+    const { browser, next, url, fromId, copy } = await setup(client)
+    await copy()
+    const body = { keepsWishes: false }
+    const current = await codeOf(browser, 'POST', `/api/years/${fromId}/reset`, body)
+    assert.equal(current, 'E_YEAR_STARTED')
+    const created = await browser.send('POST', `${url}/timetables`, { name: 'Essai' })
+    assert.isBelow(created.status(), 300)
+    assert.equal(await codeOf(browser, 'POST', `${url}/reset`, body), 'E_YEAR_HAS_TIMETABLE')
+    assert.lengthOf(await groupsOf(next.id), 4)
+  })
+
+  test('is not emptied by somebody who only borrows the classes', async ({ client, assert }) => {
+    const { url, copy, next } = await setup(client)
+    await copy()
+    const lender = await signInStaff(client, 'management')
+    const borrower = await signInStaff(client, 'supervisor')
+    await lendRights(lender.person.id, borrower.person.id, 'class.manage')
+    const code = await codeOf(borrower.browser, 'POST', `${url}/reset`, { keepsWishes: false })
+    assert.equal(code, 'E_RIGHT_MISSING')
+    assert.lengthOf(await groupsOf(next.id), 4)
   })
 })
