@@ -1581,6 +1581,15 @@ export class PersonSchema extends UuidModel {
   declare usageName: string | null
 }
 
+export class PupilChoiceSubjectSchema extends UuidModel {
+  static $columns = ['pupilChoiceId', 'subjectId'] as const
+  $columns = PupilChoiceSubjectSchema.$columns
+  @column({ isPrimary: true })
+  declare pupilChoiceId: string
+  @column()
+  declare subjectId: string
+}
+
 export class PupilChoiceSchema extends UuidModel {
   static $columns = ['createdAt', 'id', 'levelId', 'pupilId', 'schoolYearId', 'updatedAt'] as const
   $columns = PupilChoiceSchema.$columns
