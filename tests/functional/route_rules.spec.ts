@@ -165,6 +165,8 @@ const WITHOUT_PROOF = [
   'PUT /api/years/:id/choices',
   'PUT /api/years/:id/levels/:levelId/electives',
   'POST /api/years/:id/levels/:levelId/elective-plan',
+  'POST /api/elective-plans/:id/groups',
+  'POST /api/elective-plans/:id/groups/remove',
   'PUT /api/elective-plans/:id/pupils',
   'POST /api/elective-plans/:id/apply',
   'DELETE /api/elective-plans/:id',

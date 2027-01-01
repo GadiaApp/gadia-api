@@ -141,7 +141,15 @@ test.group('Elective groups', (group) => {
     const copied = await Group.create(empty)
     const { id } = await prepare()
     const { plan } = await read()
-    assert.isFalse(plan.isOutdated)
+    assert.isEmpty(plan.changes)
+    assert.deepEqual(
+      plan.groups.map(({ name, takenBy }: any) => [name, takenBy]),
+      [
+        ['Première Maths 1A', 0],
+        ['Première Physique 2A', 0],
+        ['Première Arts 3A', 0],
+      ]
+    )
     assert.lengthOf(await Enrolment.query().where('startsOn', NEXT.startsOn), 0)
 
     const url = `/api/elective-plans/${id}/apply`
@@ -168,8 +176,12 @@ test.group('Elective groups', (group) => {
     assert.isNull(after.plan)
   })
 
-  test('never fills a group that already has pupils', async ({ client, assert, cleanup }) => {
-    const { browser, next, lea, prepare } = await setup(client, cleanup)
+  test('asks what to do with a group that already has pupils', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, next, lea, read, prepare } = await setup(client, cleanup)
     const { id } = await prepare()
     const values = { schoolYearId: next.id, kind: 'group' as const, name: 'Première Maths 1A' }
     const filled = await Group.create(values)
@@ -180,6 +192,71 @@ test.group('Elective groups', (group) => {
     const url = `/api/elective-plans/${id}/apply`
     assert.equal(await codeOf(browser, 'POST', url, { version: 1 }), 'E_NAME_TAKEN')
     assert.lengthOf(await Group.query().where('schoolYearId', next.id), 1)
+    const { plan } = await read()
+    assert.equal(plan.groups[0].takenBy, 1)
+
+    const taken = [{ rank: 0, answer: 'rename' }]
+    assert.isNull(await codeOf(browser, 'POST', url, { version: 1, taken }))
+    const names = await Group.query().where('schoolYearId', next.id)
+    assert.include(
+      names.map(({ name }) => name),
+      'Première Maths 1A bis'
+    )
+  })
+
+  test('adds the pupils to a group that has some, when asked', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, next, lea, pupilOfMartin, prepare } = await setup(client, cleanup)
+    const { id } = await prepare()
+    const values = { schoolYearId: next.id, kind: 'group' as const, name: 'Première Maths 1A' }
+    const filled = await Group.create(values)
+    await Enrolment.create({
+      ...{ pupilId: lea.id, groupId: filled.id, kind: 'group' },
+      ...{ startsOn: NEXT.startsOn, endsOn: NEXT.endsOn },
+    })
+    const body = { version: 1, taken: [{ rank: 0, answer: 'join' }] }
+    assert.isNull(await codeOf(browser, 'POST', `/api/elective-plans/${id}/apply`, body))
+    const inMaths = await Enrolment.query().where('groupId', filled.id)
+    assert.sameMembers(
+      inMaths.map(({ pupilId }) => pupilId),
+      [lea.id, pupilOfMartin.id]
+    )
+  })
+
+  test('lets somebody make the groups by hand', async ({ client, assert, cleanup }) => {
+    const { browser, lea, maths, physics, solver, url, choose, set, read } = await setup(
+      client,
+      cleanup
+    )
+    await choose([lea.id], [maths.id, physics.id])
+    await set()
+    const { id } = await dataOf(browser, 'POST', `${url}/elective-plan`, { isByHand: true })
+    assert.isEmpty(solver.requests)
+    const { plan: empty } = await read()
+    assert.equal(empty.unplaced[0].reason.code, 'no_group')
+
+    const plan = `/api/elective-plans/${id}`
+    const add = (version: number, subjectId: string, block: number) =>
+      codeOf(browser, 'POST', `${plan}/groups`, { version, subjectId, block })
+    assert.equal(await add(1, maths.id, 5), 'E_REFERENCE_NOT_FOUND')
+    assert.isNull(await add(1, maths.id, 0))
+    assert.isNull(await add(2, maths.id, 1))
+    assert.isNull(await add(3, physics.id, 1))
+    const places = await dataOf(browser, 'GET', `${plan}/places?pupilId=${lea.id}`)
+    assert.deepEqual(places, [[0, 2]])
+    const move = { version: 4, pupilId: lea.id, groups: [0, 2] }
+    assert.isNull(await codeOf(browser, 'PUT', `${plan}/pupils`, move))
+
+    const remove = (version: number, rank: number) =>
+      codeOf(browser, 'POST', `${plan}/groups/remove`, { version, rank })
+    assert.equal(await remove(5, 0), 'E_GROUP_NOT_EMPTY')
+    assert.isNull(await remove(5, 1))
+    const { plan: made } = await read()
+    assert.lengthOf(made.groups, 2)
+    assert.sameMembers(made.pupils[0].groups, [0, 1])
   })
 
   test('refuses a proposal once somebody has chosen something else', async ({
@@ -187,11 +264,16 @@ test.group('Elective groups', (group) => {
     assert,
     cleanup,
   }) => {
-    const { browser, lea, arts, choose, read, prepare } = await setup(client, cleanup)
+    const { browser, lea, maths, physics, arts, choose, read, prepare } = await setup(
+      client,
+      cleanup
+    )
     const { id } = await prepare()
     await choose([lea.id], [arts.id])
     const { plan } = await read()
-    assert.isTrue(plan.isOutdated)
+    assert.lengthOf(plan.changes, 1)
+    assert.sameMembers(plan.changes[0].formerIds, [maths.id, physics.id])
+    assert.deepEqual(plan.changes[0].subjectIds, [arts.id])
     const url = `/api/elective-plans/${id}/apply`
     assert.equal(await codeOf(browser, 'POST', url, { version: 1 }), 'E_CHANGED_MEANWHILE')
   })

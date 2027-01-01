@@ -18047,6 +18047,97 @@
         }
       }
     },
+    "/api/elective-plans/{id}/groups": {
+      "post": {
+        "operationId": "electives.add_group",
+        "summary": "electives.add_group",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["electives"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "subjectId": {
+                    "type": "string"
+                  },
+                  "block": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": ["version", "subjectId", "block"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/elective-plans/{id}/apply": {
       "post": {
         "operationId": "electives.apply",
@@ -18070,6 +18161,30 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "taken": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "rank": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "answer": {
+                          "type": "string",
+                          "enum": ["join", "rename"]
+                        }
+                      },
+                      "required": ["rank", "answer"]
+                    },
+                    "nullable": true
+                  },
                   "version": {
                     "anyOf": [
                       {
@@ -18219,6 +18334,73 @@
         }
       }
     },
+    "/api/elective-plans/{id}/places": {
+      "get": {
+        "operationId": "electives.places",
+        "summary": "electives.places",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["electives"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pupilId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/years/{id}/levels/{levelId}/elective-plan": {
       "post": {
         "operationId": "electives.propose",
@@ -18243,6 +18425,22 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isByHand": {
+                    "type": "boolean",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Answer",
@@ -18302,6 +18500,94 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/elective-plans/{id}/groups/remove": {
+      "post": {
+        "operationId": "electives.remove_group",
+        "summary": "electives.remove_group",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["electives"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rank": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": ["rank", "version"]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Answer",
@@ -18416,6 +18702,10 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "className": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -18426,7 +18716,7 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["id", "firstName", "lastName"]
+                            "required": ["className", "id", "firstName", "lastName"]
                           }
                         },
                         "choices": {
@@ -18450,14 +18740,20 @@
                         "plan": {
                           "type": "object",
                           "properties": {
-                            "isOutdated": {
-                              "type": "boolean"
+                            "madeAt": {
+                              "type": "string"
                             },
                             "groups": {
                               "type": "array",
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "takenBy": {
+                                    "type": "number"
+                                  },
                                   "subjectId": {
                                     "type": "string"
                                   },
@@ -18465,8 +18761,93 @@
                                     "type": "number"
                                   }
                                 },
-                                "required": ["subjectId", "block"]
+                                "required": ["name", "takenBy", "subjectId", "block"]
                               }
+                            },
+                            "unplaced": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "hasPlace": {
+                                    "type": "boolean"
+                                  },
+                                  "reason": {
+                                    "type": "object",
+                                    "properties": {
+                                      "code": {
+                                        "type": "string",
+                                        "enum": ["clash", "full", "no_group", "same_block"]
+                                      },
+                                      "subjects": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "subjectId": {
+                                              "type": "string"
+                                            },
+                                            "block": {
+                                              "type": "number",
+                                              "nullable": true
+                                            }
+                                          },
+                                          "required": ["subjectId", "block"]
+                                        }
+                                      }
+                                    },
+                                    "required": ["code", "subjects"],
+                                    "nullable": true
+                                  },
+                                  "opening": {
+                                    "type": "object",
+                                    "properties": {
+                                      "subjectId": {
+                                        "type": "string"
+                                      },
+                                      "block": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": ["subjectId", "block"],
+                                    "nullable": true
+                                  }
+                                },
+                                "required": ["id", "hasPlace", "reason", "opening"]
+                              }
+                            },
+                            "changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "formerIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "subjectIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": ["id", "formerIds", "subjectIds"]
+                              }
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "number"
                             },
                             "pupils": {
                               "type": "array",
@@ -18491,15 +18872,17 @@
                                 },
                                 "required": ["id", "subjectIds", "groups"]
                               }
-                            },
-                            "id": {
-                              "type": "string"
-                            },
-                            "version": {
-                              "type": "number"
                             }
                           },
-                          "required": ["isOutdated", "groups", "pupils", "id", "version"],
+                          "required": [
+                            "madeAt",
+                            "groups",
+                            "unplaced",
+                            "changes",
+                            "id",
+                            "version",
+                            "pupils"
+                          ],
                           "nullable": true
                         }
                       },

@@ -137,7 +137,7 @@ export function nameGroups(
   })
 }
 
-const MOST_LETTERS = 50
+export const MOST_LETTERS = 50
 
 const letterOf = (rank: number): string =>
   (rank >= 26 ? letterOf(Math.floor(rank / 26) - 1) : '') + String.fromCharCode(65 + (rank % 26))

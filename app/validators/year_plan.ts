@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { TAKEN_ANSWERS } from '#services/year_plan/electives'
 import { personId } from '#validators/people'
 
 const id = () => vine.string().uuid().toLowerCase()
@@ -40,10 +41,37 @@ export const electiveSettingValidator = vine.create({
 
 const planParams = () => ({ params: vine.object({ id: id() }), version: count(1, 1_000_000) })
 
-export const planVersionValidator = vine.create(planParams())
+export const proposalValidator = vine.create({
+  params: levelParams(),
+  isByHand: vine.boolean({ strict: true }).optional(),
+})
+
+const rank = () => count(0, 2000)
+
+export const planApplyValidator = vine.create({
+  ...planParams(),
+  taken: vine
+    .array(vine.object({ rank: rank(), answer: vine.enum(TAKEN_ANSWERS) }))
+    .distinct('rank')
+    .maxLength(2000)
+    .optional(),
+})
+
+export const planPlacesValidator = vine.create({
+  params: vine.object({ id: id() }),
+  pupilId: personId(),
+})
+
+export const planGroupValidator = vine.create({
+  ...planParams(),
+  subjectId: id(),
+  block: count(0, MOST_BLOCKS - 1),
+})
+
+export const planGroupRemovalValidator = vine.create({ ...planParams(), rank: rank() })
 
 export const pupilMoveValidator = vine.create({
   ...planParams(),
   pupilId: personId(),
-  groups: vine.array(count(0, 2000)).distinct().maxLength(MOST_BLOCKS),
+  groups: vine.array(rank()).distinct().maxLength(MOST_BLOCKS),
 })
