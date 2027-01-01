@@ -8,6 +8,7 @@ import {
   FormIncomplete,
   FormPrinted,
   ClassNotFollowed,
+  FormClosed,
   NothingToPrint,
   TooManyAnswers,
   YearStarted,
@@ -21,11 +22,14 @@ import {
 import ElectiveSetting from '#models/elective_setting'
 import Form, { type FormZones } from '#models/form'
 import FormOption from '#models/form_option'
+import type FormScan from '#models/form_scan'
 import FormSheet from '#models/form_sheet'
 import Level from '#models/level'
+import PupilChoice from '#models/pupil_choice'
 import SchoolYear from '#models/school_year'
 import Subject from '#models/subject'
 import { bulkInsert } from '#services/bulk_insert'
+import FamilyService from '#services/family_service'
 import { groupBy } from '#services/group_by'
 import { byLabel, byName, describeName } from '#services/names'
 import { composeForm, type FormText } from '#services/paper_forms/form_text'
@@ -50,6 +54,19 @@ interface Answers {
 }
 
 const EXAMPLE = { name: 'Camille Exemple', className: '2de A' }
+
+/**
+ * Without any limit to some levels
+ */
+export const followsSchool = (rights: Rights) =>
+  rights.of('form.manage').some(({ scope }) => scope.kind === 'school' && scope.levelIds === null)
+
+/**
+ * A pile can hold any pupil: only who scanned it, or who follows the whole school, opens the pages
+ * that are linked to nobody.
+ */
+export const ownsScan = ({ authorId }: FormScan, rights: Rights) =>
+  followsSchool(rights) || authorId === rights.personId
 
 type Placement = Awaited<ReturnType<typeof readPlacements>>[number]
 
@@ -79,7 +96,7 @@ async function readOffer(
 /**
  * The answers of a form: those of its level until it is printed, and then those on the paper
  */
-async function answersOf(form: Form, client?: QueryClientContract): Promise<Answers> {
+export async function answersOf(form: Form, client?: QueryClientContract): Promise<Answers> {
   if (form.choiceCount === null) return readOffer(form.schoolYearId, form.levelId, client)
   const rows = await FormOption.query({ client }).where('formId', form.id).orderBy('position')
   return {
@@ -94,18 +111,24 @@ function checkAnswers({ count, options }: Answers, isLarge = false) {
 }
 
 /**
- * A form as it is read. The number of sheets only counts the pupils whom the reader follows.
+ * A form as it is read. Its counts only hold the pupils whom the reader follows. A sheet has come back
+ * once it has an answer, or something for a person to decide.
  */
 async function describe(form: Form, rights: Rights) {
   const sheets = await FormSheet.query()
     .where('formId', form.id)
     .where(rights.pupils('form.manage', 'pupil_id'))
-    .count('* as total')
+  const waiting = sheets.filter(({ review }) => review)
+  const returned = sheets.filter(({ review, answer }) => review ?? answer)
   const { id, version, levelId, title, question, isSigned, giveBackTo, giveBackOn } = form
   return {
     ...{ id, version, levelId, title, question, isSigned, giveBackTo, giveBackOn },
+    yearId: form.schoolYearId,
     printedAt: form.printedAt?.toUTC().toISO() ?? null,
-    sheetCount: Number(sheets[0].$extras.total),
+    closedAt: form.closedAt?.toUTC().toISO() ?? null,
+    sheetCount: sheets.length,
+    returnedCount: returned.length,
+    reviewCount: waiting.length,
   }
 }
 
@@ -113,6 +136,43 @@ export async function readForms(yearId: string, rights: Rights) {
   if (!(await SchoolYear.find(yearId))) throw new StructureNotFound()
   const forms = await Form.query().where('schoolYearId', yearId).orderBy('createdAt').orderBy('id')
   return Promise.all(forms.map((form) => describe(form, rights)))
+}
+
+/**
+ * Where a sheet stands. Nobody reads the answer of their own family.
+ */
+function describeSheet(sheet: FormSheet, isOwn: boolean) {
+  const { id, version, isLarge, review, answer } = sheet
+  const state = review ? 'review' : answer ? 'answered' : 'missing'
+  return {
+    ...{ id, version, isLarge, isOwnFamily: isOwn },
+    short: shortNumber(sheet.number),
+    state: state as 'review' | 'answered' | 'missing',
+    review: isOwn ? null : review,
+    answerIds: isOwn ? null : answer,
+    isDecided: sheet.decidedAt !== null,
+  }
+}
+
+/**
+ * What the pupils already chose for the year of a form. It can be for another level: a pupil has one
+ * choice for a year.
+ */
+export async function readKnownChoices(
+  { schoolYearId }: Form,
+  pupilIds: string[],
+  client?: QueryClientContract
+) {
+  const rows = await PupilChoice.query({ client })
+    .where({ schoolYearId })
+    .whereIn('pupilId', pupilIds)
+    .preload('subjects')
+  return new Map(
+    rows.map(({ pupilId, levelId, subjects }) => [
+      pupilId,
+      { levelId, subjectIds: subjects.map(({ id }) => id).toSorted() },
+    ])
+  )
 }
 
 /**
@@ -126,6 +186,12 @@ export async function readForm(id: string, rights: Rights) {
   const sheetOf = new Map(given.map(({ sheet }) => [sheet.pupilId, sheet]))
   const pupils = await readPlacements(form.schoolYearId, rights, 'form.manage')
   const placed = new Set(pupils.map((pupil) => pupil.id))
+  const family = await new FamilyService().relativesOf(rights.personId)
+  const isOwn = (pupilId: string) => pupilId === rights.personId || family.has(pupilId)
+  const choices = await readKnownChoices(
+    form,
+    pupils.map((pupil) => pupil.id)
+  )
   const others = given
     .filter(({ sheet }) => !placed.has(sheet.pupilId))
     .map(({ sheet }) => ({ ...describeName(sheet.pupil), class: null }))
@@ -143,9 +209,8 @@ export async function readForm(id: string, rights: Rights) {
       const sheet = sheetOf.get(pupil.id)
       return {
         ...pupil,
-        sheet: sheet
-          ? { id: sheet.id, short: shortNumber(sheet.number), isLarge: sheet.isLarge }
-          : null,
+        choice: isOwn(pupil.id) ? null : (choices.get(pupil.id) ?? null),
+        sheet: sheet ? describeSheet(sheet, isOwn(pupil.id)) : null,
       }
     }),
   }
@@ -172,11 +237,8 @@ export async function addForm(
  * A form is about a level where its pupils are not yet: who only follows some levels changes their own
  * forms, and who follows the whole school changes all of them.
  */
-function checkAuthor({ authorId }: Form, rights: Rights) {
-  const followsAll = rights
-    .of('form.manage')
-    .some(({ scope }) => scope.kind === 'school' && scope.levelIds === null)
-  if (!followsAll && authorId !== rights.personId) throw new RightMissing()
+export function checkAuthor({ authorId }: Form, rights: Rights) {
+  if (!followsSchool(rights) && authorId !== rights.personId) throw new RightMissing()
 }
 
 async function lockForm(id: string, version: number, trx: TransactionClientContract) {
@@ -270,6 +332,7 @@ export async function makeSheets(
   await transaction(async (trx) => {
     await lockComingYear(known.schoolYearId, trx)
     const form = await lockForm(id, version, trx)
+    if (form.closedAt) throw new FormClosed()
     if (!isDeepStrictEqual(await answersOf(form, trx), answers)) throw new ChangedMeanwhile()
     if (!form.printedAt) await keepPaper(form, answers, zones, trx)
 

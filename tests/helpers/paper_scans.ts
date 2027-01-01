@@ -30,7 +30,8 @@ export async function withFile<Result>(content: Buffer, use: (file: string) => P
 export const drawPages = (pdf: Buffer): Promise<Picture[]> =>
   withFile(pdf, async (file) => {
     const pages: Picture[] = []
-    for await (const page of openPages(file, 100)) if (page) pages.push(page)
+    const opened = await openPages(file, 100)
+    for await (const page of opened.pages) if (page) pages.push(page)
     return pages
   })
 

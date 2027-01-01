@@ -1,5 +1,14 @@
 import { Exception } from '@adonisjs/core/exceptions'
 
+/**
+ * Only one is read: the others would be lost without a word
+ */
+export class SeveralFiles extends Exception {
+  static status = 422
+  static code = 'E_SEVERAL_FILES'
+  static message = 'Send one file at a time'
+}
+
 export class FileEmpty extends Exception {
   static status = 422
   static code = 'E_FILE_EMPTY'

@@ -42,12 +42,20 @@ async function measureDpi(page: PDFiumPage, squareInches: number): Promise<numbe
 }
 
 /**
+ * Opens a scan, and says how many pages it has.
+ */
+export async function openPages(file: string, mostPages: number) {
+  const document = await open(file)
+  const count = document.getPageCount()
+  if (count > mostPages) throw new ScanFailure('too_many_pages')
+  return { count, pages: drawPages(document) }
+}
+
+/**
  * Draws the pages one after the other, without keeping them. A page that is no sheet of paper comes
  * without its picture. A scan that is not precise enough stops everything: its boxes could be misread.
  */
-export async function* openPages(file: string, mostPages: number): AsyncGenerator<Picture | null> {
-  const document = await open(file)
-  if (document.getPageCount() > mostPages) throw new ScanFailure('too_many_pages')
+async function* drawPages(document: PDFiumDocument): AsyncGenerator<Picture | null> {
   for (const page of document.pages()) {
     const { originalWidth, originalHeight } = page.getOriginalSize()
     const sides = [originalWidth, originalHeight]
