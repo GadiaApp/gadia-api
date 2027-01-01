@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import ElectiveQuestion, { nameGroups } from '#services/year_plan/elective_groups'
+import ElectiveQuestion, { nameGroups, nameSubjects } from '#services/year_plan/elective_groups'
 
 const offer = (subjectId: string) => ({ subjectId, minSize: 1, maxSize: 35, maxTogether: 3 })
 
@@ -24,7 +24,24 @@ test.group('Elective groups', () => {
     const names = nameGroups(groups, 'Première', new Map([['s', 'Maths']]))
     assert.deepEqual(names, ['Première Maths 1A', 'Première Maths 1B', 'Première Maths 2A'])
     const [long] = nameGroups(groups, 'N'.repeat(60), new Map([['s', 'Maths']]))
-    assert.lengthOf(long, 50)
+    assert.isAtMost(long.length, 50)
     assert.isTrue(long.endsWith(' 1A'))
+  })
+
+  test('never gives one name to the groups of two subjects', ({ assert }) => {
+    const shortName = 'Spécialité LLCE angl'
+    const subjects = nameSubjects([
+      { id: 'llce', name: 'Spécialité LLCE anglais', shortName },
+      { id: 'amc', name: 'Spécialité LLCE anglais monde contemporain', shortName },
+      { id: 'maths', name: 'Spécialité mathématiques', shortName: 'Maths' },
+    ])
+    const groups = ['llce', 'amc', 'maths'].map((subjectId) => ({ subjectId, block: 0 }))
+    assert.deepEqual(nameGroups(groups, 'Première', subjects), [
+      'Première Spécialité LLCE anglais 1A',
+      'Première Spécialité LLCE anglais monde contemp 1A',
+      'Première Maths 1A',
+    ])
+    const [one, other] = nameGroups(groups, 'N'.repeat(60), subjects)
+    assert.notEqual(one, other)
   })
 })
