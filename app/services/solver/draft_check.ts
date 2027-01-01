@@ -7,6 +7,7 @@ import { dayWithin, today } from '#services/calendar'
 import DraftProblem, { type ProblemSource } from '#services/solver/draft_problem'
 import { describeFinding, type Finding } from '#services/solver/findings'
 import { isOldSolver, withoutUnknown } from '#services/solver/known_by_solver'
+import { canProtect, type Protected } from '#services/solver/protection'
 import { oneAtATime } from '#services/solver/one_at_a_time'
 import { relax, type RuleFamily } from '#services/solver/relaxing'
 import { loadDraft } from '#services/week_board/load'
@@ -65,6 +66,12 @@ export interface Choices {
    * Families of rules that this calculation does not have to respect
    */
   relaxed?: RuleFamily[]
+
+  /**
+   * People whose week must not get worse. With somebody in it, the draft is improved
+   * instead of being calculated again, so it must be complete.
+   */
+  protects?: Protected[]
 }
 
 /**
@@ -108,6 +115,10 @@ export const checkDraft = oneAtATime(async (client, timetableId: string, choices
   const { problem, leftOut } = withoutUnknown(built, capabilities)
   const tooMany = findTooMany(problem, capabilities.limits)
   if (tooMany.length > 0) return { ...nothing, leftOut, tooMany }
-  const { explanations } = await client.check(problem)
+  const isImproved = (choices.protects ?? []).length > 0 && canProtect(capabilities)
+  const { explanations } = await client.check(
+    problem,
+    isImproved ? built.previousTimetable : undefined
+  )
   return { ...nothing, leftOut, findings: explanations.map((one) => describeFinding(names, one)) }
 })

@@ -6,6 +6,7 @@ import Person from '#models/person'
 import Timetable from '#models/timetable'
 import type { Fingerprints, LeftOut } from '#services/solver/draft_problem'
 import type { Finding } from '#services/solver/findings'
+import type { Protected } from '#services/solver/protection'
 import type { RuleFamily } from '#services/solver/relaxing'
 import type { FoundPlaces } from '#services/solver/found_grid'
 import type { NameRow } from '#services/solver/solver_names'
@@ -111,6 +112,13 @@ export default class Calculation extends CalculationSchema {
    */
   @jsonColumn()
   declare relaxed: RuleFamily[]
+
+  /**
+   * People whose week this calculation must not make worse. Empty when it looks for a new
+   * timetable.
+   */
+  @jsonColumn()
+  declare protects: Protected[]
 
   @jsonColumn()
   declare places: FoundPlaces | null

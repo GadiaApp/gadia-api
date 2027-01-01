@@ -22,6 +22,7 @@ import {
   savePreferences,
   weigh,
 } from '#services/solver/preferences'
+import { canProtect, nameProtected, type Protected } from '#services/solver/protection'
 import type { RuleFamily } from '#services/solver/relaxing'
 import SolverClient, { packCalculation } from '#services/solver/solver_client'
 import { solverSettings } from '#services/solver/solver_settings'
@@ -33,6 +34,7 @@ interface CalculationInput {
   levels: PreferenceLevels
   keeps: Keeps
   relaxed?: RuleFamily[]
+  protects?: Protected[]
 }
 
 const KEPT_DAYS = 30
@@ -61,7 +63,12 @@ export async function describeSolver() {
     maxSeconds: open.maxSeconds,
   }
   const shared = { levels: await readPreferences(), busy }
-  const unknown = { mostSeconds: null, knowsRecess: true, ignored: [] as Preference[] }
+  const unknown = {
+    mostSeconds: null,
+    knowsRecess: true,
+    canProtect: false,
+    ignored: [] as Preference[],
+  }
   const settings = solverSettings()
   if (!settings) return { isSet: false, problem: null, ...unknown, ...shared }
   try {
@@ -71,6 +78,7 @@ export async function describeSolver() {
       problem: null,
       mostSeconds: capabilities.limits.calculationSeconds,
       knowsRecess: knowsRecess(capabilities),
+      canProtect: canProtect(capabilities),
       ignored: listIgnored(capabilities.preferences),
       ...shared,
     }
@@ -90,7 +98,7 @@ export async function planCalculation(authorId: string) {
   const isOld = isOldSolver(capabilities)
   return async (
     timetableId: string,
-    { maxSeconds, levels, keeps, relaxed = [] }: CalculationInput,
+    { maxSeconds, levels, keeps, relaxed = [], protects = [] }: CalculationInput,
     trx: TransactionClientContract
   ) => {
     await lockDraft(timetableId, trx)
@@ -101,6 +109,7 @@ export async function planCalculation(authorId: string) {
       )
     if (missing.length > 0 || findTooMany(problem, limits).length > 0)
       throw new CalculationBlocked()
+    if (protects.length > 0 && !canProtect(capabilities)) throw new CalculationBlocked()
     const id = randomUUID()
     const seconds = Math.min(maxSeconds, limits.calculationSeconds)
     const request = await packCalculation({
@@ -110,6 +119,7 @@ export async function planCalculation(authorId: string) {
       preferences: { weights: weigh(levels, preferences, stepsPerHour) },
       settings: { maxSeconds: seconds, seed: Math.floor(Math.random() * MOST_SEEDS) },
       previousTimetable,
+      ...(protects.length > 0 && { protected: nameProtected(protects) }),
     })
     const values = {
       id,
@@ -119,6 +129,7 @@ export async function planCalculation(authorId: string) {
       request,
       leftOut,
       relaxed,
+      protects,
       fingerprints,
     }
     await Calculation.create({ ...values, state: 'waiting', names: names.list() }, { client: trx })
@@ -137,7 +148,8 @@ export async function findCalculation(id: string) {
 export async function describeCalculation(calculation: Calculation) {
   await calculation.load('author')
   const { id, timetableId, state, stage, unplacedCount, maxSeconds, outcome, failure } = calculation
-  const { createdAt, endedAt, leftOut, relaxed, findings, silentSince, places, bests } = calculation
+  const { createdAt, endedAt, leftOut, relaxed, protects, findings } = calculation
+  const { silentSince, places, bests } = calculation
   return {
     id,
     timetableId,
@@ -155,6 +167,7 @@ export async function describeCalculation(calculation: Calculation) {
     canBeAccepted: state === 'finished' && (places?.placed.length ?? 0) > 0,
     leftOut,
     relaxed,
+    protects,
     findings: findings ?? [],
   }
 }

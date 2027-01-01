@@ -15,6 +15,7 @@ import { purgeCalculations } from '#services/solver/calculations'
 import { PREFERENCES } from '#services/solver/preferences'
 import { placeInTurn, startCalculatingSolver } from '#tests/helpers/calculating_solver'
 import { createRoom } from '#tests/helpers/days'
+import { PROTECTING } from '#tests/helpers/fake_solver'
 import { signInStaff } from '#tests/helpers/family'
 import { listJobs, runJobs } from '#tests/helpers/jobs'
 import { codeOf, dataOf } from '#tests/helpers/requests'
@@ -194,6 +195,31 @@ test.group('Calculations', (group) => {
     assert.deepInclude(leftOut, { code: 'wished_lunch', count: 1 })
     const kept = await rules()
     assert.isTrue(kept.lunch.isRequired)
+  })
+
+  test('improves the draft for the protected people', async ({ client, assert, cleanup }) => {
+    const { solver, browser, calculationsUrl, url } = await setup(client, cleanup)
+    solver.state.capabilities = PROTECTING
+    const { canProtect } = await dataOf(browser, 'GET', '/api/solver')
+    assert.isTrue(canProtect)
+    const body = { ...INPUT, protects: ['pupils'] }
+    const { id } = await dataOf(browser, 'POST', calculationsUrl, body)
+    await follow(id)
+    assert.deepEqual(solver.calculations.get(id)!.protected, ['students'])
+    const { protects } = await dataOf(browser, 'GET', `${url}/calculation`)
+    assert.deepEqual(protects, ['pupils'])
+  })
+
+  test('never asks a solver that is too old to protect somebody', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, calculationsUrl } = await setup(client, cleanup)
+    const { canProtect } = await dataOf(browser, 'GET', '/api/solver')
+    assert.isFalse(canProtect)
+    const body = { ...INPUT, protects: ['pupils'] }
+    assert.equal(await codeOf(browser, 'POST', calculationsUrl, body), 'E_CALCULATION_BLOCKED')
   })
 
   test('rooms that are too small stay known once their size is set aside', async ({

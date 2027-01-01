@@ -167,7 +167,17 @@ export interface SolverWish {
 export interface SolverCheckRequest {
   protocolVersion: string
   problem: SolverProblem
+
+  /**
+   * Asks also whether this timetable can be improved
+   */
+  timetable?: SolverPlacement[]
 }
+
+/**
+ * People whose week must not get worse, each one taken alone
+ */
+export type SolverProtection = 'students' | 'teachers'
 
 /**
  * Why no complete timetable exists. A code that Gadia does not know stays
@@ -215,6 +225,11 @@ export interface SolverCapabilities {
    * What makes a timetable pleasant, with the weight that the solver advises
    */
   preferences: { code: string; weight: number }[]
+
+  /**
+   * Who can be protected while a timetable is improved
+   */
+  protections?: string[]
 }
 
 export interface SolverCalculationRequest {
@@ -225,6 +240,11 @@ export interface SolverCalculationRequest {
   preferences: { weights: Record<string, number> }
   settings: { maxSeconds: number; seed: number }
   previousTimetable: SolverPlacement[]
+
+  /**
+   * With somebody in it, the former timetable is improved instead of looking for a new one
+   */
+  protected?: SolverProtection[]
 }
 
 export const SOLVER_STAGES = [

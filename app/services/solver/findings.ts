@@ -23,6 +23,7 @@ const CAUSES = [
   'equipment_missing',
   'course_needs_more_days',
   'rules_contradict',
+  'unusable_timetable',
   'not_found_in_time',
 ] as const
 

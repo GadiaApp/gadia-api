@@ -42,6 +42,7 @@ export const solverCapabilitiesValidator = vine.create({
   }),
   rules: vine.array(code()).maxLength(200).optional(),
   preferences: vine.array(vine.object({ code: code(), weight: count() })).maxLength(100),
+  protections: vine.array(code()).maxLength(20).optional(),
 })
 
 const explanations = () =>

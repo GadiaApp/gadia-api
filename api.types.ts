@@ -1179,6 +1179,7 @@ export interface Api {
       relaxed?: Array<
         'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
       > | null
+      protects?: Array<'pupils' | 'teachers'> | null
       levels: {
         wishes: number | string
         pupilGaps: number | string
@@ -1251,6 +1252,7 @@ export interface Api {
       relaxed: Array<
         'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
       >
+      protects: Array<'pupils' | 'teachers'>
       findings: Array<{
         cause:
           | 'aligned_sessions_share_students'
@@ -1272,6 +1274,7 @@ export interface Api {
           | 'session_too_long'
           | 'students_overloaded'
           | 'teacher_overloaded'
+          | 'unusable_timetable'
         isProven: boolean
         families: Array<
           'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
@@ -1424,6 +1427,7 @@ export interface Api {
         relaxed: Array<
           'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
         >
+        protects: Array<'pupils' | 'teachers'>
         findings: Array<{
           cause:
             | 'aligned_sessions_share_students'
@@ -1445,6 +1449,7 @@ export interface Api {
             | 'session_too_long'
             | 'students_overloaded'
             | 'teacher_overloaded'
+            | 'unusable_timetable'
           isProven: boolean
           families: Array<
             'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
@@ -1487,6 +1492,7 @@ export interface Api {
           problem: null
           mostSeconds: number
           knowsRecess: boolean
+          canProtect: boolean
           ignored: Array<
             | 'courseSpread'
             | 'dailyBalance'
@@ -1521,6 +1527,7 @@ export interface Api {
           } | null
           mostSeconds: null
           knowsRecess: boolean
+          canProtect: boolean
           ignored: Array<
             | 'courseSpread'
             | 'dailyBalance'
@@ -1557,6 +1564,7 @@ export interface Api {
           } | null
           mostSeconds: null
           knowsRecess: boolean
+          canProtect: boolean
           ignored: Array<
             | 'courseSpread'
             | 'dailyBalance'
@@ -8491,6 +8499,7 @@ export interface Api {
       relaxed?: Array<
         'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'
       > | null
+      protects?: Array<'pupils' | 'teachers'> | null
     }
     response: {
       missing: Array<{
@@ -8546,6 +8555,7 @@ export interface Api {
           | 'session_too_long'
           | 'students_overloaded'
           | 'teacher_overloaded'
+          | 'unusable_timetable'
         isProven: boolean
         families: Array<
           'days' | 'half_days' | 'hours' | 'links' | 'lunch' | 'recess' | 'room_size' | 'subjects'

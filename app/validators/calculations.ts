@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { REPAIR_SCOPES } from '#contracts/solver'
 import { PREFERENCES, type Preference } from '#services/solver/preferences'
+import { PROTECTED } from '#services/solver/protection'
 import { RULE_FAMILIES } from '#services/solver/relaxing'
 import { KEEPS } from '#services/solver/draft_check'
 import { line } from '#validators/people'
@@ -13,6 +14,7 @@ export const newCalculationValidator = vine.create({
   maxSeconds: vine.number({ strict: true }).withoutDecimals().range([10, 3600]),
   keeps: vine.enum(KEEPS),
   relaxed: vine.array(vine.enum(RULE_FAMILIES)).distinct().optional(),
+  protects: vine.array(vine.enum(PROTECTED)).distinct().optional(),
   levels: vine.object(
     Object.fromEntries(PREFERENCES.map((code) => [code, level()])) as Record<
       Preference,
@@ -32,4 +34,5 @@ export const solverChecksValidator = vine.create({
   params: params(),
   keeps: vine.enum(KEEPS).optional(),
   relaxed: vine.array(vine.enum(RULE_FAMILIES)).distinct().optional(),
+  protects: vine.array(vine.enum(PROTECTED)).distinct().optional(),
 })
