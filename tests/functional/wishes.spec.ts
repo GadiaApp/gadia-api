@@ -3,7 +3,6 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
-import Level from '#models/level'
 import PlacementWish from '#models/placement_wish'
 import SchoolYear from '#models/school_year'
 import { purgeChoices } from '#services/year_plan/choices'
@@ -97,9 +96,7 @@ test.group('Pupils apart or together', (group) => {
 
   test('hides a wish when one of the pupils is of another level', async ({ client, assert }) => {
     const { url, one, wish, classB } = await setup(client)
-    const level = await Level.create({ name: 'Seconde', position: 10 })
-    await classB.merge({ levelId: level.id }).save()
-    const { browser } = await signInStaff(client, 'school_life', [level.id])
+    const { browser } = await signInStaff(client, 'school_life', [classB.levelId!])
     assert.isEmpty(await dataOf(browser, 'GET', url))
     assert.equal(await codeOf(browser, 'DELETE', one), 'E_STRUCTURE_NOT_FOUND')
     assert.equal(await codeOf(browser, 'POST', url, wish), 'E_PERSON_NOT_FOUND')
