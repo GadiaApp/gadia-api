@@ -73,7 +73,7 @@ test.group('Official rows', () => {
     const groups = [
       { id: 'a', kind: 'class' as const, name: 'Seconde A', levelId: 'seconde', isWaiting: false },
     ]
-    const subjects = [subject('english', 'Langue 1', 'L1', { code: '030201' })]
+    const subjects = [knownSubject('english', 'Langue 1', 'L1', { code: '030201' })]
     const seen = await see(EVERY, empty({ groups, subjects }))
     assert.notInclude(seen, 'add group 2A')
     assert.include(seen, 'add course Langue 1, Seconde A')

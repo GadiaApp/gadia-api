@@ -22,12 +22,12 @@ const state = (more: Partial<SchoolState> = {}) =>
     ],
     nextLevels: new Map([['lea', 'premiere']]),
     subjects: [
-      subject('maths', 'Mathématiques', 'Maths'),
-      subject('spe-maths', 'Spécialité mathématiques', 'Spé maths', { isElective: true }),
-      subject('pc', 'Spécialité physique-chimie', 'Spé PC', { isElective: true }),
-      subject('hlp', 'Spécialité HLP', 'Spé HLP', { isElective: true }),
-      subject('hlp-l', 'Spécialité HLP (lettres)', 'HLP L', { wholeId: 'hlp' }),
-      subject('latin', 'Latin', 'Latin'),
+      knownSubject('maths', 'Mathématiques', 'Maths'),
+      knownSubject('spe-maths', 'Spécialité mathématiques', 'Spé maths', { isElective: true }),
+      knownSubject('pc', 'Spécialité physique-chimie', 'Spé PC', { isElective: true }),
+      knownSubject('hlp', 'Spécialité HLP', 'Spé HLP', { isElective: true }),
+      knownSubject('hlp-l', 'Spécialité HLP (lettres)', 'HLP L', { wholeId: 'hlp' }),
+      knownSubject('latin', 'Latin', 'Latin'),
     ],
     ...more,
   })

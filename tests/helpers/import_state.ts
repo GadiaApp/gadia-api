@@ -65,7 +65,7 @@ export function schoolState(more: Partial<SchoolState> = {}): SchoolState {
       { id: 'b', kind: 'class', name: '2de B', levelId: 'seconde', isWaiting: false },
       { id: 'latin', kind: 'group', name: 'Latin', levelId: null, isWaiting: false },
     ],
-    subjects: [subject('english', 'Anglais', 'Ang')],
+    subjects: [knownSubject('english', 'Anglais', 'Ang')],
     sites: [{ id: 'site', name: 'Site principal' }],
     roomTypes: [{ id: 'classroom', name: 'Salle de cours' }],
     rooms: [{ id: 'b201', siteId: 'site', name: 'B201', capacity: null, typeIds: ['classroom'] }],
