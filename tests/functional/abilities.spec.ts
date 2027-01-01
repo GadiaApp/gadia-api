@@ -304,6 +304,6 @@ test.group('Levels', (group) => {
       levels.map(({ name }: { name: string }) => name),
       ['Troisième', 'Seconde', 'Première']
     )
-    assert.sameMembers(Object.keys(levels[0]), ['id', 'name'])
+    assert.sameMembers(Object.keys(levels[0]), ['id', 'name', 'shortName'])
   })
 })
