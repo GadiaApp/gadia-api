@@ -12,7 +12,18 @@ interface NewSubject {
   isGeneric?: boolean
 }
 
-const shorten = (name: string) => Array.from(name).slice(0, SHORT_NAME_LENGTH).join('').trim()
+const SHORTER: [RegExp, string][] = [
+  [/^spécialité(?= )/i, 'Spé'],
+  [/anglais,? monde contemporain/i, 'AMC'],
+]
+
+/**
+ * Keeps what tells the specialities apart: cut as they are, two of them would look the same.
+ */
+export function shorten(name: string) {
+  const short = SHORTER.reduce((text, [long, word]) => text.replace(long, word), name)
+  return Array.from(short).slice(0, SHORT_NAME_LENGTH).join('').trim()
+}
 
 /**
  * Picks the first of the colours that the fewest subjects have. Those that are not taught do not

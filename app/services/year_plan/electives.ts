@@ -36,6 +36,7 @@ import ElectiveQuestion, {
   isSound,
   markOf,
   nameGroups,
+  nameSubjects,
 } from '#services/year_plan/elective_groups'
 import ElectivePlaces from '#services/year_plan/elective_places'
 import {
@@ -79,8 +80,7 @@ const placesOf = ({ groups, pupils }: ElectiveContent, setting: ElectiveSetting 
 async function nameAll(content: ElectiveContent, levelId: string, client?: QueryClientContract) {
   const level = await Level.findOrFail(levelId, { client })
   const subjects = await Subject.query({ client })
-  const shortNames = new Map(subjects.map((one) => [one.id, one.shortName]))
-  return nameGroups(content.groups, level.name, shortNames)
+  return nameGroups(content.groups, level.name, nameSubjects(subjects))
 }
 
 /**
