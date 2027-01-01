@@ -9291,6 +9291,7 @@ export interface Api {
       code?: string | null
       colour?: number | string | null
       isActive?: boolean | number | string | null
+      isElective?: boolean | number | string | null
       isGeneric?: boolean | number | string | null
       shortName?: string | null
       name: string
@@ -9310,7 +9311,9 @@ export interface Api {
       code: string | null
       colour: number
       isActive: boolean
+      isElective: boolean
       isGeneric: boolean
+      wholeId: string | null
     }>
   }
   'subjects.remove': {
@@ -9319,6 +9322,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {}
+    response: null
+  }
+  'subjects.set_parts': {
+    method: 'PUT'
+    url: '/api/subjects/:id/parts'
+    params: { id: string | number }
+    query: {}
+    body: { partIds: Array<string> }
     response: null
   }
   'subjects.update': {
@@ -9331,6 +9342,7 @@ export interface Api {
       name?: string | null
       colour?: number | string | null
       isActive?: boolean | number | string | null
+      isElective?: boolean | number | string | null
       isGeneric?: boolean | number | string | null
       shortName?: string | null
     }

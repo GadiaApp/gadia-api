@@ -2205,7 +2205,7 @@ export class SubjectLimitSchema extends UuidModel {
 }
 
 export class SubjectSchema extends UuidModel {
-  static $columns = ['code', 'colour', 'createdAt', 'id', 'isActive', 'isGeneric', 'name', 'shortName', 'updatedAt'] as const
+  static $columns = ['code', 'colour', 'createdAt', 'id', 'isActive', 'isElective', 'isGeneric', 'name', 'shortName', 'updatedAt', 'wholeId'] as const
   $columns = SubjectSchema.$columns
   @column()
   declare code: string | null
@@ -2218,6 +2218,8 @@ export class SubjectSchema extends UuidModel {
   @column()
   declare isActive: boolean
   @column()
+  declare isElective: boolean
+  @column()
   declare isGeneric: boolean
   @column()
   declare name: string
@@ -2225,6 +2227,8 @@ export class SubjectSchema extends UuidModel {
   declare shortName: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare wholeId: string | null
 }
 
 export class SubstitutionOfferTeacherSchema extends UuidModel {

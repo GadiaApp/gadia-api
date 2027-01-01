@@ -22,6 +22,7 @@ import Level from '#models/level'
 import type PupilChoice from '#models/pupil_choice'
 import Subject from '#models/subject'
 import CourseManager from '#services/course_manager'
+import { readTaught } from '#services/subject_parts'
 import EnrolmentManager from '#services/enrolment_manager'
 import { byName, describeName } from '#services/names'
 import type { Rights } from '#services/rights_service'
@@ -343,7 +344,7 @@ export async function removePlan(id: string, trx: TransactionClientContract) {
 }
 
 /**
- * Makes the groups of a proposal real: their pupils, and a course without a teacher for each.
+ * Makes the groups of a proposal real: their pupils, and their courses without a teacher.
  * An empty group with the same name is used, as after the copy of a year. Somebody has to say what
  * to do with one that has pupils. Nothing happens once a pupil has chosen something else.
  */
@@ -372,7 +373,8 @@ export async function applyPlan(
       trx
     )
     await joinGroup(group.id, pupilIds, enrolments, trx)
-    await openCourse(schoolYearId, group.id, subjectId, courses, trx)
+    for (const taughtId of await readTaught(subjectId, trx))
+      await openCourse(schoolYearId, group.id, taughtId, courses, trx)
   }
   await plan.delete()
   return { id: null }
