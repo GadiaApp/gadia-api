@@ -22,9 +22,8 @@ async function setup(client: ApiClient) {
   const school = await createFamilies()
   const { browser, person } = await signInStaff(client, 'management')
   const next = await SchoolYear.create(NEXT)
-  const level = await Level.create({ name: 'Seconde', position: 10 })
   const { classB, lea, pupilOfMartin: nina } = school
-  await classB.merge({ levelId: level.id }).save()
+  const level = await Level.findOrFail(classB.levelId)
   const few = await Group.create({
     ...{ schoolYearId: classB.schoolYearId, levelId: level.id },
     ...{ kind: 'group' as const, name: 'LATIN' },
