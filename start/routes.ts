@@ -25,6 +25,7 @@ const MyAccountController = () => import('#controllers/my_account_controller')
 const HealthController = () => import('#controllers/health_controller')
 const CoursesController = () => import('#controllers/courses_controller')
 const ChoicesController = () => import('#controllers/choices_controller')
+const WishesController = () => import('#controllers/wishes_controller')
 const ElectivesController = () => import('#controllers/electives_controller')
 const EnrolmentsController = () => import('#controllers/enrolments_controller')
 const TeachersController = () => import('#controllers/teachers_controller')
@@ -586,6 +587,15 @@ router
     router.post('/api/departures/cancel', [EnrolmentsController, 'cancelDeparture'])
   })
   .use(middleware.access('pupil.enrol'))
+
+router
+  .group(() => {
+    router.get('/api/years/:id/placement-wishes', [WishesController, 'index'])
+    router.post('/api/years/:id/placement-wishes', [WishesController, 'create'])
+    router.put('/api/placement-wishes/:id', [WishesController, 'update'])
+    router.delete('/api/placement-wishes/:id', [WishesController, 'remove'])
+  })
+  .use(middleware.access('placement.prepare'))
 
 router
   .group(() => {

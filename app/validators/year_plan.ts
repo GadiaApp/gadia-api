@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { WISH_KINDS } from '#models/placement_wish'
 import { TAKEN_ANSWERS } from '#services/year_plan/electives'
 import { personId } from '#validators/people'
 
@@ -16,6 +17,13 @@ export const choicesValidator = vine.create({
   pupilIds: vine.array(personId()).distinct().minLength(1).maxLength(200),
   levelId: id(),
   subjectIds: vine.array(id()).distinct().maxLength(MOST_BLOCKS),
+})
+
+export const wishValidator = vine.create({
+  params: vine.object({ id: id() }),
+  pupilIds: vine.array(personId()).distinct().fixedLength(2),
+  kind: vine.enum(WISH_KINDS),
+  reason: vine.string().trim().minLength(1).maxLength(500).nullable().optional(),
 })
 
 const levelParams = () => vine.object({ id: id(), levelId: id() })

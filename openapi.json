@@ -1818,6 +1818,7 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
@@ -2701,6 +2702,7 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
@@ -13526,6 +13528,7 @@
                               "lesson.take",
                               "log.read",
                               "person.update",
+                              "placement.prepare",
                               "pupil.enrol",
                               "pupil.guardians",
                               "pupil.identity",
@@ -13604,6 +13607,7 @@
                                     "lesson.take",
                                     "log.read",
                                     "person.update",
+                                    "placement.prepare",
                                     "pupil.enrol",
                                     "pupil.guardians",
                                     "pupil.identity",
@@ -13692,6 +13696,7 @@
                                     "lesson.take",
                                     "log.read",
                                     "person.update",
+                                    "placement.prepare",
                                     "pupil.enrol",
                                     "pupil.guardians",
                                     "pupil.identity",
@@ -13799,6 +13804,7 @@
                         "lesson.take",
                         "log.read",
                         "person.update",
+                        "placement.prepare",
                         "pupil.enrol",
                         "pupil.guardians",
                         "pupil.identity",
@@ -28422,6 +28428,7 @@
                 "lesson.take",
                 "log.read",
                 "person.update",
+                "placement.prepare",
                 "pupil.enrol",
                 "pupil.guardians",
                 "pupil.identity",
@@ -28504,6 +28511,7 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
@@ -32129,6 +32137,7 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
@@ -45225,6 +45234,7 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
@@ -45571,6 +45581,7 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
@@ -45880,6 +45891,7 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
                                   "pupil.identity",
@@ -52381,6 +52393,321 @@
                       "type": "object",
                       "nullable": true,
                       "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/placement-wishes": {
+      "post": {
+        "operationId": "wishes.create",
+        "summary": "wishes.create",
+        "description": "Needs the right \"placement.prepare\".",
+        "tags": ["wishes"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["apart", "never", "together"]
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["kind", "pupilIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "wishes.index",
+        "summary": "wishes.index",
+        "description": "Needs the right \"placement.prepare\".",
+        "tags": ["wishes"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "pupils": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "className": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "firstName": {
+                                  "type": "string"
+                                },
+                                "lastName": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["className", "id", "firstName", "lastName"]
+                            }
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["apart", "never", "together"]
+                          }
+                        },
+                        "required": ["reason", "pupils", "id", "kind"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/placement-wishes/{id}": {
+      "delete": {
+        "operationId": "wishes.remove",
+        "summary": "wishes.remove",
+        "description": "Needs the right \"placement.prepare\".",
+        "tags": ["wishes"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "wishes.update",
+        "summary": "wishes.update",
+        "description": "Needs the right \"placement.prepare\".",
+        "tags": ["wishes"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["apart", "never", "together"]
+                  },
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["kind", "pupilIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
                     }
                   },
                   "required": ["success", "requestId", "data"]

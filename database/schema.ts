@@ -1581,6 +1581,27 @@ export class PersonSchema extends UuidModel {
   declare usageName: string | null
 }
 
+export class PlacementWishSchema extends UuidModel {
+  static $columns = ['createdAt', 'firstPupilId', 'id', 'kind', 'schoolYearId', 'sealedReason', 'secondPupilId', 'updatedAt'] as const
+  $columns = PlacementWishSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare firstPupilId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column()
+  declare schoolYearId: string
+  @column()
+  declare sealedReason: Buffer | null
+  @column()
+  declare secondPupilId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class PupilChoiceSubjectSchema extends UuidModel {
   static $columns = ['pupilChoiceId', 'subjectId'] as const
   $columns = PupilChoiceSubjectSchema.$columns

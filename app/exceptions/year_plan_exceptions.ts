@@ -36,3 +36,12 @@ export class MoveRefused extends Exception {
   static code = 'E_MOVE_REFUSED'
   static message = 'These groups do not suit this pupil'
 }
+
+/**
+ * The same two pupils already have a wish: it has to be changed instead
+ */
+export class WishExists extends Exception {
+  static status = 409
+  static code = 'E_WISH_EXISTS'
+  static message = 'These two pupils already have a wish'
+}

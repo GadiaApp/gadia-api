@@ -237,6 +237,9 @@ const WITHOUT_PROOF = [
   'PATCH /api/people/:id',
   'PATCH /api/staff/people/:id',
   'POST /api/people/:id/account/disable',
+  'POST /api/years/:id/placement-wishes',
+  'PUT /api/placement-wishes/:id',
+  'DELETE /api/placement-wishes/:id',
 ]
 
 /**

@@ -29,6 +29,7 @@ const OPENED = {
   'school.update': ['PUT', '/api/school'],
   'rights.adjust': ['GET', '/api/settings/rights'],
   'pupil.enrol': ['POST', '/api/class-changes'],
+  'placement.prepare': ['GET', `/api/years/${randomUUID()}/placement-wishes`],
   'class.manage': ['GET', '/api/teachers'],
   'structure.view': ['GET', '/api/levels'],
   'structure.manage': ['POST', '/api/levels'],
