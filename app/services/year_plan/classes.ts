@@ -49,20 +49,10 @@ const MOST_SEEDS = 2 ** 31
 const listClasses = (schoolYearId: string, levelId: string, client?: QueryClientContract) =>
   Group.query({ client }).where({ schoolYearId, levelId, kind: 'class' }).orderBy('name')
 
-/**
- * The pupils who will be in a level: as their class of the year to come says, or as they chose,
- * or else those who come from the level just below.
- */
 async function readLevel(yearId: string, levelId: string, rights: Rights) {
-  const levels = await Level.query().orderBy('position').orderBy('name')
-  const rank = levels.findIndex(({ id }) => id === levelId)
-  if (rank < 0) throw new StructureNotFound()
-  const below = rank > 0 ? levels[rank - 1].id : null
+  if (!(await Level.find(levelId))) throw new StructureNotFound()
   const pupils = await readChoices(yearId, rights)
-  return pupils.filter(({ nextClass, choice, formerClass }) => {
-    const known = nextClass?.levelId ?? choice?.levelId
-    return known ? known === levelId : below !== null && formerClass?.levelId === below
-  })
+  return pupils.filter((pupil) => pupil.levelId === levelId)
 }
 
 type LevelPupil = Awaited<ReturnType<typeof readLevel>>[number]

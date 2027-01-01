@@ -26,8 +26,9 @@ export async function writeSubjects(context: WriteContext) {
 export async function writeGroups(context: WriteContext) {
   const { trx: client, year } = context
   for (const { ref, values } of context.pick('group', 'add')) {
-    const { name, kind, levelRef: levelId = null } = values
-    const { id } = await Group.create({ schoolYearId: year.id, name, kind, levelId }, { client })
+    const { name, kind, levelRef: levelId = null, isWaiting = false } = values
+    const group = { schoolYearId: year.id, name, kind, levelId, isWaiting }
+    const { id } = await Group.create(group, { client })
     context.created(ref, id)
   }
   for (const { ref, values } of context.pick('group', 'change')) {

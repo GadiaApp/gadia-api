@@ -6,6 +6,7 @@ import Import from '#models/import'
 import { lockPreview } from '#services/import/import_decisions'
 import ImportPreview, { fingerprintOf } from '#services/import/import_preview'
 import { eraseContent } from '#services/import/import_purge_service'
+import { writeChoices } from '#services/import/write_choices'
 import { WriteContext } from '#services/import/write_context'
 import { writeMemory } from '#services/import/write_memory'
 import {
@@ -70,6 +71,7 @@ export default class ImportApplication {
     await writeNewPeople(context)
     await writeRecords(context)
     await writeEnrolments(context)
+    await writeChoices(context)
     await writeDepartures(context)
     await writeGuardians(context)
     await writeTeachers(context)

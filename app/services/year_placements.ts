@@ -19,7 +19,8 @@ const describeRow = (pupil: Person, former?: Enrolment, next?: Enrolment) => ({
 
 /**
  * Tells where the pupils of the former year go in the next one: "nextClass" is
- * null as long as they have no place. Those who arrive have no "formerClass".
+ * null as long as they have no place. Those who arrive have no "formerClass", and can still wait
+ * for a class in a group of their level.
  */
 export async function readPlacements(
   yearId: string,
@@ -29,23 +30,29 @@ export async function readPlacements(
   const year = await SchoolYear.find(yearId)
   if (!year) throw new StructureNotFound()
 
-  const classesOf = (schoolYearId: string, day: string) =>
-    activeOn(Enrolment.query().where('kind', 'class'), day)
-      .whereHas('group', (group) => group.where({ schoolYearId }))
+  const linksOf = (kept: object, day: string) =>
+    activeOn(Enrolment.query(), day)
+      .whereHas('group', (group) => group.where(kept))
       .where(rights.pupils(action, 'pupil_id'))
       .preload('group')
       .preload('pupil')
   const former = await findFormerYear(year, rights.day)
   const here: Enrolment[] = former
-    ? await withoutDeparture(classesOf(former.id, former.day), 'pupil_id')
+    ? await withoutDeparture(
+        linksOf({ schoolYearId: former.id, kind: 'class' }, former.day),
+        'pupil_id'
+      )
     : []
-  const there: Enrolment[] = await classesOf(yearId, dayWithin(year, rights.day))
+  const day = dayWithin(year, rights.day)
+  const there: Enrolment[] = await linksOf({ schoolYearId: yearId, kind: 'class' }, day)
+  const waiting: Enrolment[] = await linksOf({ schoolYearId: yearId, isWaiting: true }, day)
 
   const next = new Map(there.map((link) => [link.pupilId, link]))
   const known = new Set(here.map(({ pupilId }) => pupilId))
   const leaving = here.map((link) => describeRow(link.pupil, link, next.get(link.pupilId)))
-  const arriving = there
-    .filter(({ pupilId }) => !known.has(pupilId))
-    .map((link) => describeRow(link.pupil, undefined, link))
+  const others = new Map([...waiting, ...there].map((link) => [link.pupilId, link.pupil]))
+  const arriving = [...others]
+    .filter(([pupilId]) => !known.has(pupilId))
+    .map(([pupilId, pupil]) => describeRow(pupil, undefined, next.get(pupilId)))
   return [...leaving, ...arriving].sort(byName)
 }

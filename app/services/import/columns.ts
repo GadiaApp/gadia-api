@@ -121,6 +121,33 @@ const FIELDS = {
     weeks: { names: ['Semaine', 'Semaines', 'Fréquence'], example: 'Toutes' },
     rooms: { names: ['Salle', 'Salles'], example: 'B201' },
   },
+  choices: {
+    lastName: LAST_NAME,
+    firstName: FIRST_NAME,
+    birthDate: {
+      names: ['Date de naissance', 'Né(e) le', 'Né le', 'Naissance'],
+      example: '27/01/2011',
+      isRequired: true,
+    },
+    level: {
+      names: ['Niveau de la rentrée', 'Niveau', 'Formation', 'MEF'],
+      example: 'Première',
+      isRequired: true,
+    },
+    specialities: {
+      names: ['Spécialités', 'Vœux', 'Vœux de spécialités'],
+      example: 'Maths, Physique-chimie, SVT',
+    },
+    speciality1: { names: ['Spécialité 1', 'Spé 1'], example: '' },
+    speciality2: { names: ['Spécialité 2', 'Spé 2'], example: '' },
+    speciality3: { names: ['Spécialité 3', 'Spé 3'], example: '' },
+    options: { names: ['Options', 'Options et langues'], example: 'Latin, Espagnol' },
+    nationalNumber: {
+      names: ['INE', 'Identifiant national', 'Numéro national'],
+      example: '1204567890A',
+    },
+    origin: ORIGIN,
+  },
 } satisfies Record<string, Record<string, Field>>
 
 export type ImportKind = keyof typeof FIELDS

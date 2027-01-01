@@ -1630,6 +1630,7 @@ export interface Api {
     query: {}
     body: {}
     response: Array<{
+      levelId: string | null
       choice: { levelId: string; subjectIds: Array<string> } | null
       optionIds: Array<string>
       formerClass: { id: string; name: string; levelId: string | null } | null
@@ -4473,6 +4474,7 @@ export interface Api {
       id: string
       name: string
       kind:
+        | 'choices'
         | 'courses'
         | 'groups'
         | 'guardians'
@@ -4514,6 +4516,7 @@ export interface Api {
     query: {}
     body: {
       kind:
+        | 'choices'
         | 'courses'
         | 'groups'
         | 'guardians'
@@ -4528,6 +4531,7 @@ export interface Api {
       id: string
       name: string
       kind:
+        | 'choices'
         | 'courses'
         | 'groups'
         | 'guardians'
@@ -4610,6 +4614,7 @@ export interface Api {
       failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
       counts: Array<{
         subject:
+          | 'choice'
           | 'course'
           | 'group'
           | 'guardian'
@@ -4640,6 +4645,7 @@ export interface Api {
     params: { id: string | number }
     query: {
       subject?:
+        | 'choice'
         | 'course'
         | 'group'
         | 'guardian'
@@ -4663,6 +4669,7 @@ export interface Api {
         id: string
         key: string
         subject:
+          | 'choice'
           | 'course'
           | 'group'
           | 'guardian'
@@ -4719,6 +4726,7 @@ export interface Api {
           classRef?: string | null
           groups?: Array<{ ref: string; name: string }>
           subjects?: Array<{ ref: string; name: string }>
+          options?: Array<{ ref: string; name: string }>
           teachers?: Array<{ ref: string; name: string }>
           until?: string | null
           since?: string
@@ -4737,6 +4745,7 @@ export interface Api {
           kind?: 'class' | 'group'
           level?: string | null
           levelRef?: string | null
+          isWaiting?: boolean
           site?: string
           siteRef?: string
           capacity?: number | null
@@ -4768,6 +4777,7 @@ export interface Api {
         id: string
         name: string
         kind:
+          | 'choices'
           | 'courses'
           | 'groups'
           | 'guardians'
@@ -4808,6 +4818,7 @@ export interface Api {
       failure: 'APPLY_FAILED' | 'CHECK_FAILED' | 'SCHOOL_CHANGED' | null
       counts: Array<{
         subject:
+          | 'choice'
           | 'course'
           | 'group'
           | 'guardian'

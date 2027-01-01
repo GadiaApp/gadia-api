@@ -11,6 +11,7 @@ import SchoolYear from '#models/school_year'
 import Subject from '#models/subject'
 import { bulkInsert } from '#services/bulk_insert'
 import { schoolTime } from '#services/calendar'
+import { readNextLevels } from '#services/next_levels'
 import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
 import { readOptions } from '#services/year_plan/options'
@@ -34,13 +35,15 @@ interface ChoiceInput {
 const PLANS_KEPT_FOR = { days: 30 }
 
 /**
- * The pupils who can be in a year, with what they chose for it, their options and their languages
+ * The pupils who can be in a year, with the level where they go, what they chose for it, their
+ * options and their languages
  */
 export async function readChoices(yearId: string, rights: Rights) {
   const year = await SchoolYear.find(yearId)
   if (!year) throw new StructureNotFound()
   const placements = await readPlacements(yearId, rights)
   const options = await readOptions(year, rights.day)
+  const levels = await readNextLevels(year, rights.day, db.connection())
   const rows = await PupilChoice.query().where('schoolYearId', yearId).preload('subjects')
   const known = new Map(rows.map((row) => [row.pupilId, row]))
   return placements.map((pupil) => {
@@ -49,7 +52,12 @@ export async function readChoices(yearId: string, rights: Rights) {
       levelId: row.levelId,
       subjectIds: row.subjects.map(({ id }) => id),
     }
-    return { ...pupil, choice: choice ?? null, optionIds: options.get(pupil.id) ?? [] }
+    return {
+      ...pupil,
+      levelId: levels.get(pupil.id) ?? null,
+      choice: choice ?? null,
+      optionIds: options.get(pupil.id) ?? [],
+    }
   })
 }
 

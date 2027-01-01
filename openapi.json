@@ -8154,6 +8154,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "levelId": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "choice": {
                             "type": "object",
                             "properties": {
@@ -8221,6 +8225,7 @@
                           }
                         },
                         "required": [
+                          "levelId",
                           "choice",
                           "optionIds",
                           "formerClass",
@@ -24686,6 +24691,7 @@
                         "kind": {
                           "type": "string",
                           "enum": [
+                            "choices",
                             "courses",
                             "groups",
                             "guardians",
@@ -24884,6 +24890,7 @@
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "choices",
                       "courses",
                       "groups",
                       "guardians",
@@ -24934,6 +24941,7 @@
                         "kind": {
                           "type": "string",
                           "enum": [
+                            "choices",
                             "courses",
                             "groups",
                             "guardians",
@@ -25262,6 +25270,7 @@
                               "kind": {
                                 "type": "string",
                                 "enum": [
+                                  "choices",
                                   "courses",
                                   "groups",
                                   "guardians",
@@ -25445,6 +25454,7 @@
                               "subject": {
                                 "type": "string",
                                 "enum": [
+                                  "choice",
                                   "course",
                                   "group",
                                   "guardian",
@@ -25741,6 +25751,7 @@
                                 "subject": {
                                   "type": "string",
                                   "enum": [
+                                    "choice",
                                     "course",
                                     "group",
                                     "guardian",
@@ -25959,6 +25970,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "choice",
                 "course",
                 "group",
                 "guardian",
@@ -26048,6 +26060,7 @@
                               "subject": {
                                 "type": "string",
                                 "enum": [
+                                  "choice",
                                   "course",
                                   "group",
                                   "guardian",
@@ -26327,6 +26340,21 @@
                                       "required": ["ref", "name"]
                                     }
                                   },
+                                  "options": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["ref", "name"]
+                                    }
+                                  },
                                   "teachers": {
                                     "type": "array",
                                     "items": {
@@ -26403,6 +26431,9 @@
                                   "levelRef": {
                                     "type": "string",
                                     "nullable": true
+                                  },
+                                  "isWaiting": {
+                                    "type": "boolean"
                                   },
                                   "site": {
                                     "type": "string"
