@@ -36,6 +36,15 @@ export class FormClosed extends Exception {
   static message = 'This form is closed'
 }
 
+/**
+ * A scan is being read, or some sheets still wait for a person
+ */
+export class FormBusy extends Exception {
+  static status = 409
+  static code = 'E_FORM_BUSY'
+  static message = 'Something still waits in this form'
+}
+
 export class ScanTooLarge extends Exception {
   static status = 413
   static code = 'E_SCAN_TOO_LARGE'

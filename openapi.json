@@ -22019,6 +22019,59 @@
             }
           }
         }
+      },
+      "delete": {
+        "operationId": "form_scans.detach",
+        "summary": "form_scans.detach",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/forms/{id}/close": {
@@ -22586,6 +22639,9 @@
                               "isStraight": {
                                 "type": "boolean"
                               },
+                              "isLinkedByHand": {
+                                "type": "boolean"
+                              },
                               "hasPicture": {
                                 "type": "boolean"
                               },
@@ -22622,6 +22678,7 @@
                             },
                             "required": [
                               "isStraight",
+                              "isLinkedByHand",
                               "hasPicture",
                               "id",
                               "position",
@@ -23185,11 +23242,20 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "choiceIds": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string"
+                              "choice": {
+                                "type": "object",
+                                "properties": {
+                                  "levelId": {
+                                    "type": "string"
+                                  },
+                                  "subjectIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
                                 },
+                                "required": ["levelId", "subjectIds"],
                                 "nullable": true
                               },
                               "sheet": {
@@ -23279,14 +23345,7 @@
                                 "type": "string"
                               }
                             },
-                            "required": [
-                              "choiceIds",
-                              "sheet",
-                              "class",
-                              "id",
-                              "firstName",
-                              "lastName"
-                            ]
+                            "required": ["choice", "sheet", "class", "id", "firstName", "lastName"]
                           }
                         },
                         "count": {

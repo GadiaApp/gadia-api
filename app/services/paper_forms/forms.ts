@@ -22,6 +22,7 @@ import {
 import ElectiveSetting from '#models/elective_setting'
 import Form, { type FormZones } from '#models/form'
 import FormOption from '#models/form_option'
+import type FormScan from '#models/form_scan'
 import FormSheet from '#models/form_sheet'
 import Level from '#models/level'
 import PupilChoice from '#models/pupil_choice'
@@ -59,6 +60,13 @@ const EXAMPLE = { name: 'Camille Exemple', className: '2de A' }
  */
 export const followsSchool = (rights: Rights) =>
   rights.of('form.manage').some(({ scope }) => scope.kind === 'school' && scope.levelIds === null)
+
+/**
+ * A pile can hold any pupil: only who scanned it, or who follows the whole school, opens the pages
+ * that are linked to nobody.
+ */
+export const ownsScan = ({ authorId }: FormScan, rights: Rights) =>
+  followsSchool(rights) || authorId === rights.personId
 
 type Placement = Awaited<ReturnType<typeof readPlacements>>[number]
 
@@ -142,18 +150,24 @@ function describeSheet(sheet: FormSheet, isOwn: boolean) {
 }
 
 /**
- * What the pupils already chose for the year and the level of a form, without the order
+ * What the pupils already chose for the year of a form. It can be for another level: a pupil has one
+ * choice for a year.
  */
 export async function readKnownChoices(
-  { schoolYearId, levelId }: Form,
+  { schoolYearId }: Form,
   pupilIds: string[],
   client?: QueryClientContract
 ) {
   const rows = await PupilChoice.query({ client })
-    .where({ schoolYearId, levelId })
+    .where({ schoolYearId })
     .whereIn('pupilId', pupilIds)
     .preload('subjects')
-  return new Map(rows.map((row) => [row.pupilId, row.subjects.map(({ id }) => id).toSorted()]))
+  return new Map(
+    rows.map(({ pupilId, levelId, subjects }) => [
+      pupilId,
+      { levelId, subjectIds: subjects.map(({ id }) => id).toSorted() },
+    ])
+  )
 }
 
 /**
@@ -190,7 +204,7 @@ export async function readForm(id: string, rights: Rights) {
       const sheet = sheetOf.get(pupil.id)
       return {
         ...pupil,
-        choiceIds: isOwn(pupil.id) ? null : (choices.get(pupil.id) ?? null),
+        choice: isOwn(pupil.id) ? null : (choices.get(pupil.id) ?? null),
         sheet: sheet ? describeSheet(sheet, isOwn(pupil.id)) : null,
       }
     }),

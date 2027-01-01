@@ -165,6 +165,80 @@ test.group('Form scans', (group) => {
     assert.containsSubset(after.sheet, { state: 'answered', answerIds: [arts.id, maths.id] })
   }).timeout(LONG_MS)
 
+  test('never lets a doubt or a missing signature hide behind a settled sheet', async ({
+    client,
+    assert,
+  }) => {
+    const { lea, nina, arts, maths, physics, fill, scan, standing, decide } = await setup(
+      client,
+      true
+    )
+    const give = (pupilId: string, hasDoubt: boolean, isSigned: boolean) =>
+      fill(pupilId, (page, zone) => {
+        for (const { id } of [arts, maths]) GESTURES.blacken(page, zone(id))
+        if (hasDoubt) GESTURES.half(page, zone(physics.id))
+        if (isSigned) GESTURES.sign(page, zone('signature'))
+      })
+    await scan(await give(lea.id, false, true))
+    await scan(await give(lea.id, true, true))
+    const first = await standing(lea.id)
+    assert.containsSubset(first.sheet, { state: 'review', review: ['versions'] })
+
+    await decide(nina.id, [arts, maths])
+    await scan(await give(nina.id, false, false))
+    const second = await standing(nina.id)
+    assert.containsSubset(second.sheet, { state: 'review', review: ['versions'] })
+  }).timeout(LONG_MS)
+
+  test('takes a clear sheet that says what was typed', async ({ client, assert }) => {
+    const { lea, arts, maths, tick, scan, rolesOf, standing, decide } = await setup(client)
+    await decide(lea.id, [arts, maths])
+    await scan(await tick(lea.id, arts, maths))
+    assert.deepEqual(await rolesOf(), ['read'])
+    const { sheet } = await standing(lea.id)
+    assert.equal(sheet.state, 'answered')
+  }).timeout(LONG_MS)
+
+  test('knows the sheet of a torn page, and lets a person type it', async ({ client, assert }) => {
+    const { browser, lea, arts, maths, fill, scan, rolesOf, standing } = await setup(client)
+    await scan(
+      await fill(lea.id, (page, zone) => {
+        for (const { id } of [arts, maths]) GESTURES.blacken(page, zone(id))
+        for (const name of ['top-left', 'bottom-left']) GESTURES.whiten(page, zone(name))
+      })
+    )
+    assert.deepEqual(await rolesOf(), ['review'])
+    const { sheet } = await standing(lea.id)
+    assert.containsSubset(sheet, { state: 'review', review: ['attached'] })
+    const page = await FormPage.firstOrFail()
+    const url = `/api/form-pages/${page.id}/sheet`
+    assert.equal(await codeOf(browser, 'DELETE', url), 'E_STRUCTURE_NOT_FOUND')
+  }).timeout(LONG_MS)
+
+  test('undoes a link to the wrong sheet, with what came from it', async ({ client, assert }) => {
+    const { browser, lea, nina, arts, maths, fill, scan, rolesOf, standing, decide, sheetOf } =
+      await setup(client)
+    await scan(
+      await fill(lea.id, (page, zone) => {
+        for (const name of ['top', 'bottom']) GESTURES.stain(page, zone(name))
+      })
+    )
+    const page = await FormPage.firstOrFail()
+    const url = `/api/form-pages/${page.id}/sheet`
+    const linkTo = async (pupilId: string) => {
+      const { number } = await sheetOf(pupilId)
+      return codeOf(browser, 'POST', url, { short: shortNumber(number) })
+    }
+    assert.isNull(await linkTo(nina.id))
+    await decide(nina.id, [arts, maths])
+    assert.isNull(await codeOf(browser, 'DELETE', url))
+    assert.deepEqual(await rolesOf(), ['unreadable'])
+    const wrong = await standing(nina.id)
+    assert.containsSubset(wrong.sheet, { state: 'missing', answerIds: null, isDecided: false })
+    assert.isNull(await linkTo(lea.id))
+    assert.deepEqual(await rolesOf(), ['review'])
+  }).timeout(LONG_MS)
+
   test('links a page that nobody could read, by its short number', async ({ client, assert }) => {
     const { browser, lea, arts, maths, fill, scan, rolesOf, standing, decide, sheetOf } =
       await setup(client)
@@ -233,6 +307,41 @@ test.group('Form scans', (group) => {
     assert.isNull(await save())
   }).timeout(LONG_MS)
 
+  test('sees a choice that was made for another level', async ({ client, assert }) => {
+    const { lea, next, arts, maths, physics, browser, decide, save, standing } = await setup(client)
+    const other = await Level.create({ name: 'Première techno', position: 21 })
+    await dataOf(browser, 'PUT', `/api/years/${next.id}/choices`, {
+      ...{ pupilIds: [lea.id], levelId: other.id },
+      subjectIds: [maths.id, physics.id],
+    })
+    await decide(lea.id, [arts, maths])
+    assert.equal(await save(), 'E_CHOICES_DIFFER')
+    const { choice } = await standing(lea.id)
+    assert.equal(choice.levelId, other.id)
+    const { levelId } = await PupilChoice.firstOrFail()
+    assert.equal(levelId, other.id)
+  }).timeout(LONG_MS)
+
+  test('refuses two files at once, which would lose one', async ({ client, assert }) => {
+    const { url, browser } = await setup(client)
+    const scan = makeScan([blankPage()])
+    const response = await browser.uploadAll('POST', `${url}/scans`, 'file', [scan, scan])
+    assert.equal(response.body().error.code, 'E_SEVERAL_FILES')
+    assert.lengthOf(await FormScan.all(), 0)
+  }).timeout(LONG_MS)
+
+  test('stays open while a sheet waits for a person', async ({ client, assert }) => {
+    const { browser, url, lea, maths, tick, scan, send, decide } = await setup(client)
+    const page = await tick(lea.id, maths)
+    await send(makeScan([page]))
+    assert.equal(await codeOf(browser, 'POST', `${url}/close`), 'E_FORM_BUSY')
+    await runJobs()
+    assert.equal(await codeOf(browser, 'POST', `${url}/close`), 'E_FORM_BUSY')
+    await scan(page)
+    assert.isNull(await decide(lea.id, []))
+    assert.isNull(await codeOf(browser, 'POST', `${url}/close`))
+  }).timeout(LONG_MS)
+
   test('refuses an answer that the sheet does not offer', async ({ client, assert }) => {
     const { browser, lea, arts, maths, physics, level, decide, sheetOf } = await setup(client)
     assert.equal(await decide(lea.id, [arts]), 'E_ANSWER_REFUSED')
@@ -273,13 +382,17 @@ test.group('Form scans', (group) => {
     const sheet = await sheetOf(lea.id)
     const pages = await FormPage.all()
     const answer = { version: sheet.version, subjectIds: [arts.id, maths.id] }
-    const refused: [Parameters<typeof codeOf>[1], string, object?][] = [
-      ['GET', `/api/form-sheets/${sheet.id}`],
-      ['PUT', `/api/form-sheets/${sheet.id}/answer`, answer],
-      ...pages.map(({ id }): ['GET', string] => ['GET', `/api/form-pages/${id}/picture`]),
+    const addresses = [
+      `/api/form-sheets/${sheet.id}`,
+      ...pages.map(({ id }) => `/api/form-pages/${id}/picture`),
     ]
-    for (const [method, address, body] of refused)
-      assert.equal(await codeOf(browser, method, address, body), 'E_STRUCTURE_NOT_FOUND', address)
+    for (const address of addresses)
+      assert.equal(await codeOf(browser, 'GET', address), 'E_STRUCTURE_NOT_FOUND', address)
+    const change = `/api/form-sheets/${sheet.id}/answer`
+    assert.equal(await codeOf(browser, 'PUT', change, answer), 'E_PERSON_NOT_FOUND')
+    const accesses = await listAccesses()
+    const refusals = accesses.filter(({ isRefused, targetId }) => isRefused && targetId === lea.id)
+    assert.lengthOf(refusals, 3)
     const [, lost] = pages.toSorted((a, b) => a.position - b.position)
     const link = { short: shortNumber(sheet.number) }
     const attach = `/api/form-pages/${lost.id}/sheet`

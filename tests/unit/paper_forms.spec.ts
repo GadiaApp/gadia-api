@@ -371,7 +371,7 @@ test.group('Paper forms | sheet and reader', () => {
     assert.equal(await problemOf(Buffer.from('not a PDF')), 'broken')
     assert.equal(await problemOf(makeScan([coarse])), 'too_coarse')
     assert.equal(await problemOf(makeScan([page, page]), { mostPages: 1 }), 'too_many_pages')
-    assert.equal(await problemOf(makeScan([page]), { silenceMs: 1 }), 'too_heavy')
+    assert.match(String(await problemOf(makeScan([page]), { silenceMs: 1 })), /too long/)
     assert.equal(await problemOf(makeScan([page]), { mostBytes: 10 }), 'too_heavy')
   }).timeout(LONG_MS)
 })

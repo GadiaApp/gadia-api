@@ -94,9 +94,14 @@ async function memoryOf({ pid }: ChildProcess): Promise<number> {
  */
 function guard(child: ChildProcess, limits: ScanLimits) {
   const { silenceMs, longestMs, memoryBytes, memoryCheckMs } = limits
+  let isLate = false
   const stop = () => child.kill('SIGKILL')
-  let silence = setTimeout(stop, silenceMs)
-  const whole = setTimeout(stop, longestMs)
+  const stopLate = () => {
+    isLate = true
+    stop()
+  }
+  let silence = setTimeout(stopLate, silenceMs)
+  const whole = setTimeout(stopLate, longestMs)
   const memory = setInterval(async () => {
     if ((await memoryOf(child)) > memoryBytes) stop()
   }, memoryCheckMs)
@@ -104,8 +109,9 @@ function guard(child: ChildProcess, limits: ScanLimits) {
   return {
     pause: () => clearTimeout(silence),
     listen: () => {
-      silence = setTimeout(stop, silenceMs)
+      silence = setTimeout(stopLate, silenceMs)
     },
+    isLate: () => isLate,
     end: () => {
       clearTimeout(silence)
       clearTimeout(whole)
@@ -164,7 +170,7 @@ export async function* readScan(
   const ended = once(child, 'close')
   const complaint = text(child.stderr)
   for (const later of [ended, complaint]) later.catch(() => undefined)
-  const { pause, listen, end } = guard(child, all)
+  const { pause, listen, isLate, end } = guard(child, all)
   child.stdin.on('error', () => undefined)
   child.stdin.end(JSON.stringify(request))
   let count = 0
@@ -183,6 +189,7 @@ export async function* readScan(
       listen()
     }
     const [code] = await ended
+    if (isLate()) throw new Error('The reader of scans took too long')
     if (code === null) throw new ScanRefused('too_heavy')
     throw new Error(`The reader of scans has failed: ${describeFailure(await complaint)}`)
   } finally {

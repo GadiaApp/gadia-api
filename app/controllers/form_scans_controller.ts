@@ -1,13 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { FileEmpty } from '#exceptions/import_exceptions'
-import { ScanTooLarge } from '#exceptions/form_exceptions'
+import { ScanTooLarge, SheetNotFound } from '#exceptions/form_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import { changePeople } from '#services/managed_change'
 import { openPicture, readScans, readSheet } from '#services/paper_forms/form_pages'
 import { MOST_SCAN_BYTES } from '#services/paper_forms/read_scan'
 import { saveChoices } from '#services/paper_forms/save_choices'
 import { addScan, retryScan } from '#services/paper_forms/scans'
-import { attachPage, closeForm, decideSheet } from '#services/paper_forms/sheet_answers'
+import { attachPage, closeForm, decideSheet, detachPage } from '#services/paper_forms/sheet_answers'
 import { changeStructure } from '#services/structure_change'
 import { receiveFile } from '#services/upload'
 import { withUploadSlot } from '#services/upload_slots'
@@ -79,7 +79,20 @@ export default class FormScansController {
       attachPage(params.id, short, ctx.signedIn.rights, trx, (target, grants) =>
         ctx.changed(trx, target, grants)
       )
+    ).catch((error: unknown) => {
+      if (error instanceof SheetNotFound) ctx.accessed({ kind: 'list', id: null }, [])
+      throw error
+    })
+  }
+
+  async detach(ctx: HttpContext) {
+    const { params } = await ctx.request.validateUsing(idValidator)
+    await changePeople(ctx, (trx) =>
+      detachPage(params.id, ctx.signedIn.rights, trx, (target, grants) =>
+        ctx.changed(trx, target, grants)
+      )
     )
+    return null
   }
 
   async show(ctx: HttpContext) {

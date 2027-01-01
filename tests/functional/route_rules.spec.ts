@@ -246,6 +246,7 @@ const WITHOUT_PROOF = [
   'POST /api/forms/:id/scans',
   'POST /api/form-scans/:id/retry',
   'POST /api/form-pages/:id/sheet',
+  'DELETE /api/form-pages/:id/sheet',
   'PUT /api/form-sheets/:id/answer',
   'POST /api/forms/:id/choices',
   'POST /api/forms/:id/close',

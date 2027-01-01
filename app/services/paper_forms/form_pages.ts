@@ -11,7 +11,7 @@ import FamilyService from '#services/family_service'
 import FileService from '#services/file_service'
 import { groupBy } from '#services/group_by'
 import { describeName } from '#services/names'
-import { answersOf, followsSchool } from '#services/paper_forms/forms'
+import { answersOf, ownsScan } from '#services/paper_forms/forms'
 import { shortNumber } from '#services/paper_forms/sheet_number'
 import type { Rights } from '#services/rights_service'
 
@@ -33,13 +33,6 @@ function roleOf(page: FormPage, sheets: Map<string, FormSheet>): PageRole {
   if (sheet.review) return 'review'
   return sheet.pageId === page.id ? 'read' : 'duplicate'
 }
-
-/**
- * A pile can hold any pupil: only who scanned it, or who follows the whole school, opens the pages
- * that nobody is linked to.
- */
-const ownsScan = ({ authorId }: FormScan, rights: Rights) =>
-  followsSchool(rights) || authorId === rights.personId
 
 /**
  * The scans of a form, how far they are, and what each page became
@@ -106,11 +99,14 @@ export async function readSheet(id: string, rights: Rights) {
     zones: (isLarge ? form.zones!.large : form.zones!.normal)!
       .filter(({ kind }) => kind === 'option' || kind === 'signature')
       .map(onPaper),
-    pages: pages.map(({ id: key, position, status, boxes, isSigned, imageId, scan }) => ({
-      ...{ id: key, position, scanName: scan.name, boxes, isSigned },
-      isStraight: status === 'read',
-      hasPicture: imageId !== null,
-    })),
+    pages: pages.map(
+      ({ id: key, position, status, boxes, isSigned, imageId, isLinkedByHand, scan }) => ({
+        ...{ id: key, position, scanName: scan.name, boxes, isSigned },
+        isStraight: status === 'read',
+        isLinkedByHand,
+        hasPicture: imageId !== null,
+      })
+    ),
   }
   return { pupilId: sheet.pupilId, grant, content }
 }

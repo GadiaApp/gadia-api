@@ -25,10 +25,11 @@ export default class FileService {
   async store(
     content: Uint8Array,
     info: { name: string; contentType: string },
-    trx?: TransactionClientContract
+    trx?: TransactionClientContract,
+    deletedAt: DateTime | null = null
   ): Promise<StoredFile> {
     const file = new StoredFile().fill({
-      id: randomUUID(),
+      ...{ id: randomUUID(), deletedAt },
       name: info.name,
       contentType: info.contentType,
       size: content.length,
@@ -79,9 +80,7 @@ export default class FileService {
    * removed ones. A slow disk then holds no other change back.
    */
   async prepare(content: Uint8Array, info: { name: string; contentType: string }) {
-    const file = await this.store(content, info)
-    await this.remove(file.id)
-    return file
+    return this.store(content, info, undefined, DateTime.now())
   }
 
   async keep(id: string, trx: TransactionClientContract): Promise<void> {

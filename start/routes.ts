@@ -608,6 +608,7 @@ router
     router.post('/api/form-scans/:id/retry', [FormScansController, 'retry'])
     router.get('/api/form-pages/:id/picture', [FormScansController, 'picture'])
     router.post('/api/form-pages/:id/sheet', [FormScansController, 'attach'])
+    router.delete('/api/form-pages/:id/sheet', [FormScansController, 'detach'])
     router.get('/api/form-sheets/:id', [FormScansController, 'show'])
     router.put('/api/form-sheets/:id/answer', [FormScansController, 'decide'])
     router.post('/api/forms/:id/choices', [FormScansController, 'save'])

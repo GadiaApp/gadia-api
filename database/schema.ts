@@ -906,7 +906,7 @@ export class FormOptionSchema extends UuidModel {
 }
 
 export class FormPageSchema extends UuidModel {
-  static $columns = ['boxes', 'createdAt', 'id', 'imageId', 'isSigned', 'position', 'reason', 'scanId', 'sheetId', 'status', 'updatedAt'] as const
+  static $columns = ['boxes', 'createdAt', 'id', 'imageId', 'isLinkedByHand', 'isSigned', 'position', 'reason', 'scanId', 'sheetId', 'status', 'updatedAt'] as const
   $columns = FormPageSchema.$columns
   @column()
   declare boxes: any | null
@@ -916,6 +916,8 @@ export class FormPageSchema extends UuidModel {
   declare id: string
   @column()
   declare imageId: string | null
+  @column()
+  declare isLinkedByHand: boolean
   @column()
   declare isSigned: boolean | null
   @column()

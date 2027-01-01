@@ -4086,6 +4086,14 @@ export interface Api {
     body: { version: number | string; subjectIds: Array<string> }
     response: null
   }
+  'form_scans.detach': {
+    method: 'DELETE'
+    url: '/api/form-pages/:id/sheet'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'form_scans.index': {
     method: 'GET'
     url: '/api/forms/:id/scans'
@@ -4145,6 +4153,7 @@ export interface Api {
       }>
       pages: Array<{
         isStraight: boolean
+        isLinkedByHand: boolean
         hasPicture: boolean
         id: string
         position: number
@@ -4239,7 +4248,7 @@ export interface Api {
     body: {}
     response: {
       pupils: Array<{
-        choiceIds: Array<string> | null
+        choice: { levelId: string; subjectIds: Array<string> } | null
         sheet: {
           short: string
           state: 'answered' | 'missing' | 'review'

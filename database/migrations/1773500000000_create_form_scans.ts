@@ -32,6 +32,7 @@ export default class extends BaseSchema {
       table.uuid('sheet_id').nullable().index()
       table.foreign('sheet_id').references('id').inTable('form_sheets').onDelete('CASCADE')
       table.jsonb('boxes').nullable()
+      table.boolean('is_linked_by_hand').notNullable().defaultTo(false)
       table.boolean('is_signed').nullable()
       table.uuid('image_id').nullable()
       table.foreign('image_id').references('id').inTable('stored_files').onDelete('SET NULL')

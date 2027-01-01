@@ -10,6 +10,8 @@ interface Payload {
  * its first page.
  */
 export default class ReadFormScanJob extends BaseJob<Payload> {
+  static options = { timeout: '20m' }
+
   async handle() {
     await readFormScan(this.payload.scanId)
   }

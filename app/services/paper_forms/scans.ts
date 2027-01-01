@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import db from '@adonisjs/lucid/services/db'
@@ -17,14 +15,15 @@ import FormSheet from '#models/form_sheet'
 import { bulkInsert } from '#services/bulk_insert'
 import FileService from '#services/file_service'
 import { readScan, ScanRefused } from '#services/paper_forms/read_scan'
-import { takePage } from '#services/paper_forms/sheet_answers'
+import { takePage, takePicture } from '#services/paper_forms/sheet_answers'
 import { inTransaction } from '#services/queue_service'
 import { lockRow } from '#services/structure_change'
+import { withTemporaryFolder } from '#services/temporary_folder'
 
 /**
  * Shorter than the time that the queue gives to a job
  */
-const LONGEST_MS = 4 * 60_000
+const LONGEST_MS = 18 * 60_000
 
 /**
  * The progress is written once for so many pages
@@ -84,14 +83,12 @@ async function readPages(scan: FormScan): Promise<Received[]> {
   const zonesOf = new Map(
     sheets.map(({ number, isLarge }) => [number, isLarge ? (large ?? normal) : normal])
   )
-  const folder = await mkdtemp(join(tmpdir(), 'gadia-scan-'))
-  try {
+  return withTemporaryFolder(async (folder) => {
     const path = join(folder, 'scan.pdf')
     await pipeline(await files.read(scan.fileId!), createWriteStream(path))
     const received: Received[] = []
-    for await (const { reading, picture, count } of readScan(path, zonesOf, {
-      longestMs: LONGEST_MS,
-    })) {
+    const limits = { longestMs: LONGEST_MS }
+    for await (const { reading, picture, count } of readScan(path, zonesOf, limits)) {
       const image =
         picture && (await files.prepare(picture, { name: 'form-page', contentType: 'image/png' }))
       received.push({ reading, imageId: image?.id ?? null })
@@ -101,9 +98,7 @@ async function readPages(scan: FormScan): Promise<Received[]> {
           .update({ pagesRead: reading.page, pageCount: count })
     }
     return received
-  } finally {
-    await rm(folder, { recursive: true, force: true })
-  }
+  })
 }
 
 /**
@@ -119,10 +114,12 @@ async function keepPages(scanId: string, received: Received[], trx: TransactionC
   const sheetOf = new Map(sheets.map((sheet) => [sheet.number, sheet]))
   const pages = received.map(({ reading, imageId }) => {
     const isRead = reading.status === 'read'
+    const number = 'number' in reading ? reading.number : null
+    const sheet = number ? sheetOf.get(number) : undefined
     return {
       ...{ id: randomUUID(), scanId, imageId, position: reading.page, status: reading.status },
       reason: reading.status === 'unreadable' ? reading.reason : null,
-      sheetId: isRead ? sheetOf.get(reading.number)!.id : null,
+      sheetId: sheet?.id ?? null,
       boxes: isRead ? reading.boxes : null,
       isSigned: isRead ? reading.isSigned : null,
     }
@@ -138,6 +135,7 @@ async function keepPages(scanId: string, received: Received[], trx: TransactionC
   for (const { id, sheetId, boxes, isSigned } of pages)
     if (sheetId && boxes)
       await takePage(form, sheetById.get(sheetId)!, { id, boxes, isSigned }, trx)
+    else if (sheetId) await takePicture(sheetById.get(sheetId)!, id)
   await closeScan(scan, { state: 'read', pagesRead: pages.length, pageCount: pages.length }, trx)
 }
 
@@ -165,9 +163,10 @@ export async function readFormScan(id: string) {
   } catch (error) {
     if (!(error instanceof ScanRefused)) throw error
     const { problem } = error
-    await db.transaction(async (trx) =>
-      closeScan(await lockRow(FormScan, id, trx), { state: 'refused', problem }, trx)
-    )
+    await db.transaction(async (trx) => {
+      const locked = await lockRow(FormScan, id, trx)
+      if (locked.state === 'reading') await closeScan(locked, { state: 'refused', problem }, trx)
+    })
   }
 }
 
