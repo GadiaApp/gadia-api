@@ -1,7 +1,9 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
 import type { SheetZone } from '#contracts/paper_forms'
+import ReadFormScanJob from '#jobs/read_form_scan_job'
 import Form from '#models/form'
 import FormPage from '#models/form_page'
 import FormScan from '#models/form_scan'
@@ -16,7 +18,7 @@ import type { Picture } from '#services/paper_forms/reader/ink'
 import { shortNumber } from '#services/paper_forms/sheet_number'
 import { findSubject } from '#tests/helpers/courses'
 import { addGuardian, createFamilies, signInStaff } from '#tests/helpers/family'
-import { runJobs } from '#tests/helpers/jobs'
+import { listJobs, runJobs } from '#tests/helpers/jobs'
 import { listAccesses } from '#tests/helpers/logs'
 import { blankPage, copyPage, drawPages, GESTURES, makeScan } from '#tests/helpers/paper_scans'
 import { codeOf, dataOf } from '#tests/helpers/requests'
@@ -323,6 +325,28 @@ test.group('Form scans', (group) => {
     assert.equal(choice.levelId, other.id)
     const { levelId } = await PupilChoice.firstOrFail()
     assert.equal(levelId, other.id)
+  }).timeout(LONG_MS)
+
+  test('reads one scan at a time, and then the other', async ({ client, assert }) => {
+    const { browser, url, send } = await setup(client)
+    await send(makeScan([blankPage()]))
+    await send(makeScan([blankPage()]))
+    const waiting = await listJobs()
+    await db.from('queue_jobs').delete()
+    await Promise.all(
+      waiting.map(({ id, name, payload }) => {
+        const job = new ReadFormScanJob()
+        job.$hydrate(payload, { jobId: id, name, attempt: 1 } as any)
+        return job.execute()
+      })
+    )
+    const states = async () => {
+      const scans = await dataOf(browser, 'GET', `${url}/scans`)
+      return scans.map(({ state }: any) => state).toSorted()
+    }
+    assert.deepEqual(await states(), ['read', 'reading'])
+    assert.deepEqual(await runJobs(), [])
+    assert.deepEqual(await states(), ['read', 'read'])
   }).timeout(LONG_MS)
 
   test('refuses two files at once, which would lose one', async ({ client, assert }) => {
