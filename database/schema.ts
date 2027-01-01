@@ -1628,6 +1628,30 @@ export class PupilChoiceSchema extends UuidModel {
   declare updatedAt: DateTime
 }
 
+export class PupilOptionSubjectSchema extends UuidModel {
+  static $columns = ['pupilOptionId', 'subjectId'] as const
+  $columns = PupilOptionSubjectSchema.$columns
+  @column({ isPrimary: true })
+  declare pupilOptionId: string
+  @column()
+  declare subjectId: string
+}
+
+export class PupilOptionSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'pupilId', 'schoolYearId', 'updatedAt'] as const
+  $columns = PupilOptionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare schoolYearId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class RecordSignatureSchema extends UuidModel {
   static $columns = ['createdAt', 'entryId', 'guardianId', 'id', 'measureId', 'updatedAt'] as const
   $columns = RecordSignatureSchema.$columns

@@ -579,6 +579,7 @@ router
     router.get('/api/years/:id/placements', [EnrolmentsController, 'placements'])
     router.get('/api/years/:id/choices', [ChoicesController, 'index'])
     router.put('/api/years/:id/choices', [ChoicesController, 'update'])
+    router.put('/api/years/:id/options', [ChoicesController, 'updateOptions'])
     router.post('/api/groups/:id/pupils', [EnrolmentsController, 'enrol'])
     router.post('/api/groups/:id/new-pupils', [EnrolmentsController, 'create'])
     router.post('/api/groups/:id/pupils/remove', [EnrolmentsController, 'remove'])

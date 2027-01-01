@@ -19,6 +19,15 @@ export const choicesValidator = vine.create({
   subjectIds: vine.array(id()).distinct().maxLength(MOST_BLOCKS),
 })
 
+const subjects = () => vine.array(id()).distinct().maxLength(20)
+
+export const optionsValidator = vine.create({
+  params: vine.object({ id: id() }),
+  pupilIds: vine.array(personId()).distinct().minLength(1).maxLength(200),
+  added: subjects(),
+  removed: subjects(),
+})
+
 export const wishValidator = vine.create({
   params: vine.object({ id: id() }),
   pupilIds: vine.array(personId()).distinct().fixedLength(2),
