@@ -4191,6 +4191,7 @@ export interface Api {
     query: {}
     body: {}
     response: Array<{
+      yearId: string
       printedAt: string | null
       closedAt: string | null
       sheetCount: number
@@ -4269,6 +4270,7 @@ export interface Api {
       }>
       count: number
       options: Array<{ id: string; label: string }>
+      yearId: string
       printedAt: string | null
       closedAt: string | null
       sheetCount: number

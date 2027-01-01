@@ -22884,6 +22884,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "yearId": {
+                            "type": "string"
+                          },
                           "printedAt": {
                             "type": "string",
                             "nullable": true
@@ -22929,6 +22932,7 @@
                           }
                         },
                         "required": [
+                          "yearId",
                           "printedAt",
                           "closedAt",
                           "sheetCount",
@@ -23374,6 +23378,9 @@
                             "required": ["id", "label"]
                           }
                         },
+                        "yearId": {
+                          "type": "string"
+                        },
                         "printedAt": {
                           "type": "string",
                           "nullable": true
@@ -23422,6 +23429,7 @@
                         "pupils",
                         "count",
                         "options",
+                        "yearId",
                         "printedAt",
                         "closedAt",
                         "sheetCount",

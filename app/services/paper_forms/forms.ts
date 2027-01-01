@@ -123,6 +123,7 @@ async function describe(form: Form, rights: Rights) {
   const { id, version, levelId, title, question, isSigned, giveBackTo, giveBackOn } = form
   return {
     ...{ id, version, levelId, title, question, isSigned, giveBackTo, giveBackOn },
+    yearId: form.schoolYearId,
     printedAt: form.printedAt?.toUTC().toISO() ?? null,
     closedAt: form.closedAt?.toUTC().toISO() ?? null,
     sheetCount: sheets.length,

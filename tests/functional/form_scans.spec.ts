@@ -121,7 +121,7 @@ test.group('Form scans', (group) => {
     const second = await standing(nina.id)
     assert.containsSubset(second.sheet, { state: 'review', review: ['count'], answerIds: null })
     const [line] = await dataOf(browser, 'GET', `/api/years/${next.id}/forms`)
-    assert.containsSubset(line, { returnedCount: 2, reviewCount: 1 })
+    assert.containsSubset(line, { yearId: next.id, returnedCount: 2, reviewCount: 1 })
 
     const [row] = await FormScan.all()
     assert.containsSubset(row.serialize(), { state: 'read', fileId: null, pageCount: 4 })
