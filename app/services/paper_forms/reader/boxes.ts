@@ -55,20 +55,21 @@ export function findShift(ink: Ink, place: Transform, options: SheetZone[]): Poi
 }
 
 /**
- * Measures the inside of a zone, without its printed outline.
+ * Measures the inside of a zone, without what is near its edge.
  */
 export function measureZone(
   ink: Ink,
   place: Transform,
   zone: SheetZone,
-  [aside, down]: Point
+  [aside, down]: Point,
+  edgeMm = BOXES.outlineMm
 ): Measure {
-  const { outlineMm, stepMm, darkInk } = BOXES
+  const { stepMm, darkInk } = BOXES
   let sum = 0
   let dark = 0
   let count = 0
-  for (let y = outlineMm; y <= zone.height - outlineMm; y += stepMm)
-    for (let x = outlineMm; x <= zone.width - outlineMm; x += stepMm) {
+  for (let y = edgeMm; y <= zone.height - edgeMm; y += stepMm)
+    for (let x = edgeMm; x <= zone.width - edgeMm; x += stepMm) {
       const value = inkAt(ink, warp(place, [zone.x + x + aside, zone.y + y + down]))
       sum += value
       if (value > darkInk) dark++
@@ -78,14 +79,12 @@ export function measureZone(
 }
 
 /**
- * Says what each box is, from all those of the sheet. A blackened box is sure. A lighter mark, such as
+ * Says what each box is, from all those of the sheet. A box is empty by itself, and never because the
+ * others look like it: on a sheet where every mark is light, they would all be lost. A blackened box is sure. A lighter mark, such as
  * a cross, only counts when all the marks look alike: beside a blackened box, it may be badly erased.
  */
 export function decideBoxes(measures: Measure[]): ReadBox[] {
-  const lightest = ascending(measures.map(({ ink }) => ink))
-  const background = Math.min(0.1, lightest[Math.floor(lightest.length / 4)] ?? 0)
-  const isEmpty = ({ ink, dark }: Measure) =>
-    ink - background < BOXES.emptyInk && dark < BOXES.emptyDark
+  const isEmpty = ({ ink, dark }: Measure) => ink < BOXES.emptyInk && dark < BOXES.emptyDark
   const marks = measures.filter((one) => !isEmpty(one)).map(({ dark }) => dark)
   const darkest = Math.max(...marks)
   const likeness = darkest >= BOXES.filled ? BOXES.likenessToFilled : BOXES.likeness

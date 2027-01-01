@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import type { AnswerRule, BoxState, PageReading, SheetZone } from '#contracts/paper_forms'
 import { MOST_OPTIONS, type PrintedForm, printSheets } from '#services/paper_forms/print_sheets'
@@ -105,6 +106,16 @@ test.group('Paper forms | decision', () => {
     },
     { title: 'nothing', darks: [0, 0, 0, 0], states: ['empty', 'empty', 'empty', 'empty'] },
   ]
+
+  test('keeps a doubt when every mark is too light', ({ assert }) => {
+    const light = { ink: 0.12, dark: 0 }
+    const states = decideBoxes(['a', 'b', 'c', 'd'].map((name) => ({ name, ...light })))
+    assert.deepEqual(
+      states.map(({ state }) => state),
+      ['doubtful', 'doubtful', 'doubtful', 'doubtful']
+    )
+  })
+
   for (const { title, darks, states } of cases)
     test(`decides: ${title}`, ({ assert }) => {
       assert.deepEqual(decide(...darks), states)
@@ -224,7 +235,7 @@ test.group('Paper forms | sheet and reader', () => {
     })
     const known = new Map(numbers.map((number, index) => [number, zones[index]]))
     for (const isGrey of [true, false]) {
-      const readings = await read(makeScan(copies, isGrey), known)
+      const readings = await read(makeScan(copies, { isGrey }), known)
       assert.lengthOf(readings, SHEETS.length)
       for (const [index, { title, expected, inBlackAndWhite }] of SHEETS.entries()) {
         const reading = readings[index]
@@ -262,6 +273,34 @@ test.group('Paper forms | sheet and reader', () => {
       { page: 3, status: 'unreadable', reason: 'marks', number: numbers[1] },
       { page: 4, status: 'unknown', number: numbers[2] },
     ])
+  }).timeout(LONG_MS)
+
+  test('accepts a page cut into strips, and no page for two sheets', async ({ assert }) => {
+    const { pdf, zones, numbers } = await print(1)
+    const pages = await drawPages(pdf)
+    GESTURES.cross(
+      pages[0],
+      zones[0].find(({ name }) => name === 'maths')!
+    )
+    const known = new Map([[numbers[0], zones[0]]])
+    const [reading] = await read(makeScan(pages, { strips: 8 }), known)
+    assert.deepEqual(statesOf(reading), chosen('maths'))
+    assert.deepEqual(await read(makeScan(pages, { size: [1191, 842] }), known), [
+      { page: 1, status: 'unreadable', reason: 'size', number: null },
+    ])
+  }).timeout(LONG_MS)
+
+  test('waits for those who use its answers', async ({ assert }) => {
+    const pages = [blankPage(), blankPage(), blankPage()]
+    const count = await withFile(makeScan(pages), async (file) => {
+      let seen = 0
+      for await (const reading of readScan(file, new Map(), { silenceMs: 1500 })) {
+        seen = reading.page
+        if (seen === 1) await setTimeout(2000)
+      }
+      return seen
+    })
+    assert.equal(count, pages.length)
   }).timeout(LONG_MS)
 
   test('keeps every zone apart on the fullest sheets', async ({ assert }) => {

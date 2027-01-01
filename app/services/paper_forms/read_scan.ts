@@ -33,6 +33,12 @@ export class ScanRefused extends Error {
   }
 }
 
+/**
+ * Most memory of each library, in pages of 64 kB: 512 MB. A hostile file fills the memory much faster
+ * than anybody can watch it, so this limit comes first.
+ */
+const WASM_PAGES = 8192
+
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const EXTENSION = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
 const READER = 'app/services/paper_forms/reader/main'
@@ -55,6 +61,7 @@ function start(file: string) {
       '--permission',
       ...rights.map((path) => `--allow-fs-read=${path}`),
       '--max-old-space-size=256',
+      `--wasm-max-mem-pages=${WASM_PAGES}`,
       `${ROOT}${READER}.${EXTENSION}`,
     ],
     { cwd: ROOT, env: {}, stdio: ['pipe', 'pipe', 'pipe'] }
@@ -79,20 +86,24 @@ async function memoryOf({ pid }: ChildProcess): Promise<number> {
 }
 
 /**
- * Stops a reader that says nothing for too long, or that takes too much memory. When the whole server
- * lacks memory, the system stops the reader first, and not the worker.
+ * Stops a reader that says nothing for too long, or that takes too much memory. Its silence does not
+ * count while the worker uses what it said. When the whole server lacks memory, the system stops the
+ * reader first, and not the worker.
  */
 function guard(child: ChildProcess, limits: ScanLimits) {
   const { silenceMs, longestMs, memoryBytes, memoryCheckMs } = limits
   const stop = () => child.kill('SIGKILL')
-  const silence = setTimeout(stop, silenceMs)
+  let silence = setTimeout(stop, silenceMs)
   const whole = setTimeout(stop, longestMs)
   const memory = setInterval(async () => {
     if ((await memoryOf(child)) > memoryBytes) stop()
   }, memoryCheckMs)
   writeFile(`/proc/${child.pid}/oom_score_adj`, '1000').catch(() => undefined)
   return {
-    hear: () => silence.refresh(),
+    pause: () => clearTimeout(silence),
+    listen: () => {
+      silence = setTimeout(stop, silenceMs)
+    },
     end: () => {
       clearTimeout(silence)
       clearTimeout(whole)
@@ -125,16 +136,18 @@ export async function* readScan(
   const child = start(file)
   const ended = once(child, 'close')
   const complaint = text(child.stderr)
-  const { hear, end } = guard(child, all)
+  for (const later of [ended, complaint]) later.catch(() => undefined)
+  const { pause, listen, end } = guard(child, all)
   child.stdin.on('error', () => undefined)
   child.stdin.end(JSON.stringify(request))
   try {
     for await (const answer of createInterface({ input: child.stdout })) {
-      hear()
+      pause()
       const line: ReaderLine = JSON.parse(answer)
       if (line === 'end') return
       if ('problem' in line) throw new ScanRefused(line.problem)
       yield line.reading
+      listen()
     }
     const [code] = await ended
     if (code === null) throw new ScanRefused('too_heavy')

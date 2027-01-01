@@ -3,7 +3,7 @@ import { findBlots } from './blots.ts'
 import { decideBoxes, findShift, measureZone } from './boxes.ts'
 import { readCodes } from './codes.ts'
 import { darkPart, measureInk, type Picture } from './ink.ts'
-import { BLANK_DARK, BOXES, SIGNATURE_DARK } from './limits.ts'
+import { BLANK_DARK, BOXES, SIGNATURE } from './limits.ts'
 import { straighten } from './straighten.ts'
 
 /**
@@ -39,6 +39,8 @@ export async function readPage(
   return {
     ...{ page, status: 'read', number },
     boxes: decideBoxes(options.map((zone) => measureZone(ink, place, zone, shift))),
-    isSigned: signature ? measureZone(ink, place, signature, shift).dark > SIGNATURE_DARK : null,
+    isSigned: signature
+      ? measureZone(ink, place, signature, shift, SIGNATURE.edgeMm).dark > SIGNATURE.dark
+      : null,
   }
 }

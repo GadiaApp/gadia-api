@@ -12,9 +12,15 @@ export const LEAST_DPI = 190
 export const PIXELS_PER_MM = DPI / 25.4
 
 /**
- * A page outside these sizes, in points, is not a sheet. It is not even drawn.
+ * A page outside these sizes, in points, is not a sheet. It is not even drawn. On an A3 page, two
+ * sheets side by side could be taken for one.
  */
-export const PAGE_POINTS = { least: 300, most: 1300 }
+export const PAGE_POINTS = { least: 300, most: 1010 }
+
+/**
+ * Below this precision, the pictures of a page are only logos on a drawing, and not a scan
+ */
+export const DRAWING_DPI = 50
 
 export const BOXES = {
   /**
@@ -52,9 +58,10 @@ export const BOXES = {
 }
 
 /**
- * Part of dark points in its frame from which a sheet is signed
+ * Part of dark points in its frame from which a sheet is signed. The frame is far from the boxes that
+ * give the exact place: what is near its edge can be its own outline, and does not count.
  */
-export const SIGNATURE_DARK = 0.004
+export const SIGNATURE = { dark: 0.004, edgeMm: 2 }
 
 export const PLACE = {
   markerMm: { least: 4.8, most: 7.6 },

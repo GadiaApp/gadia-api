@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { type PDFiumDocument, PDFiumLibrary, type PDFiumPage } from '@hyzyla/pdfium'
 import type { ScanProblem } from '#contracts/paper_forms'
 import type { Picture } from './ink.ts'
-import { DPI, LEAST_DPI, PAGE_POINTS } from './limits.ts'
+import { DPI, DRAWING_DPI, LEAST_DPI, PAGE_POINTS } from './limits.ts'
 
 /**
  * The whole file is refused
@@ -27,17 +27,18 @@ async function open(file: string): Promise<PDFiumDocument> {
 }
 
 /**
- * Precision of the largest picture of a page, or nothing for a page that was drawn. The longest sides
- * are compared, because a copier can turn its pictures.
+ * Precision of the scan on a page, or nothing for a page that was drawn. All the pictures count
+ * together, because some copiers cut a page into strips.
  */
-async function measureDpi(page: PDFiumPage, longest: number): Promise<number | null> {
-  let widest = 0
+async function measureDpi(page: PDFiumPage, squareInches: number): Promise<number | null> {
+  let points = 0
   for (const one of page.objects()) {
     if (one.type !== 'image') continue
     const { width, height } = await one.getImageDataRaw()
-    widest = Math.max(widest, width, height)
+    points += width * height
   }
-  return widest ? (widest * 72) / longest : null
+  const dpi = Math.sqrt(points / squareInches)
+  return dpi < DRAWING_DPI ? null : dpi
 }
 
 /**
@@ -52,7 +53,7 @@ export async function* openPages(file: string, mostPages: number): AsyncGenerato
     const sides = [originalWidth, originalHeight]
     if (sides.some((side) => !(side >= PAGE_POINTS.least && side <= PAGE_POINTS.most))) yield null
     else {
-      const dpi = await measureDpi(page, Math.max(...sides))
+      const dpi = await measureDpi(page, (originalWidth * originalHeight) / 72 ** 2)
       if (dpi !== null && dpi < LEAST_DPI) throw new ScanFailure('too_coarse')
       const drawn = await page.render({ scale: DPI / 72, colorSpace: 'Gray' })
       yield { width: drawn.width, height: drawn.height, data: drawn.data }

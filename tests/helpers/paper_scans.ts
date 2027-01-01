@@ -128,10 +128,23 @@ const toBits = ({ width, height, data }: Picture) => {
   return bits
 }
 
+interface ScanShape {
+  isGrey?: boolean
+  size?: number[]
+
+  /**
+   * Some copiers cut each page into strips
+   */
+  strips?: number
+}
+
 /**
- * One PDF made of pictures only, as a copier does, in grey or in black and white.
+ * One PDF made of pictures only, as a copier does.
  */
-export function makeScan(pages: Picture[], isGrey = true): Buffer {
+export function makeScan(
+  pages: Picture[],
+  { isGrey = true, size: [wide, high] = A4_POINTS, strips = 1 }: ScanShape = {}
+): Buffer {
   const parts = ['%PDF-1.4\n']
   const places: number[] = []
   const add = (text: string) => {
@@ -140,21 +153,32 @@ export function makeScan(pages: Picture[], isGrey = true): Buffer {
   }
   const stream = (head: string, body: Buffer) =>
     `<< ${head} /Length ${body.length} >>\nstream\n${body.toString('latin1')}\nendstream`
-  const kids = pages.map((_, index) => `${3 + 3 * index} 0 R`)
+  const perPage = 2 + strips
+  const kids = pages.map((_, index) => `${3 + perPage * index} 0 R`)
   add('<< /Type /Catalog /Pages 2 0 R >>')
   add(`<< /Type /Pages /Count ${pages.length} /Kids [${kids.join(' ')}] >>`)
-  const [wide, high] = A4_POINTS
-  for (const page of pages) {
+  const order = Array.from({ length: strips }, (_, index) => index)
+  for (const { width, height, data } of pages) {
     const next = places.length + 2
-    const resources = `/Resources << /XObject << /I ${next + 1} 0 R >> >>`
+    const images = order.map((strip) => `/I${strip} ${next + 1 + strip} 0 R`).join(' ')
+    const resources = `/Resources << /XObject << ${images} >> >>`
     add(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wide} ${high}] /Contents ${next} 0 R ${resources} >>`
     )
-    add(stream('', Buffer.from(`${wide} 0 0 ${high} 0 0 cm /I Do`)))
-    const size = `/Width ${page.width} /Height ${page.height} /BitsPerComponent ${isGrey ? 8 : 1}`
-    const body = deflateSync(isGrey ? page.data : toBits(page), { level: 1 })
-    const look = '/ColorSpace /DeviceGray /Filter /FlateDecode'
-    add(stream(`/Type /XObject /Subtype /Image ${size} ${look}`, body))
+    const edges = [...order, strips].map((strip) => Math.round((strip * height) / strips))
+    const drawing = order.map((strip) => {
+      const [top, bottom] = [edges[strip], edges[strip + 1]].map((row) => high * (1 - row / height))
+      return `q ${wide} 0 0 ${top - bottom} 0 ${bottom} cm /I${strip} Do Q`
+    })
+    add(stream('', Buffer.from(drawing.join('\n'))))
+    for (const strip of order) {
+      const rows = { width, height: edges[strip + 1] - edges[strip] }
+      const part = { ...rows, data: data.subarray(edges[strip] * width, edges[strip + 1] * width) }
+      const size = `/Width ${width} /Height ${rows.height} /BitsPerComponent ${isGrey ? 8 : 1}`
+      const body = deflateSync(isGrey ? part.data : toBits(part), { level: 1 })
+      const look = '/ColorSpace /DeviceGray /Filter /FlateDecode'
+      add(stream(`/Type /XObject /Subtype /Image ${size} ${look}`, body))
+    }
   }
   const start = Buffer.byteLength(parts.join(''), 'latin1')
   const table = places.map((place) => `${String(place).padStart(10, '0')} 00000 n \n`).join('')

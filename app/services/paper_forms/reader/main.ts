@@ -31,6 +31,18 @@ const write = (line: ReaderLine) =>
 const { file, mostPages, layouts, sheets }: ReaderRequest = JSON.parse(await text(process.stdin))
 const known = new Map(Object.entries(sheets))
 const findZones = (number: string) => layouts[known.get(number) ?? -1]
+
+/**
+ * A file that asks for more memory than allowed stops the program of the library, not Node. Any other
+ * failure of a library comes from a damaged file.
+ */
+function problemOf(error: unknown): ScanFailure['problem'] | null {
+  if (error instanceof ScanFailure) return error.problem
+  if (error instanceof RangeError) return 'too_heavy'
+  if (!(error instanceof Error) || error.name !== 'RuntimeError') return null
+  return /abort|memory/i.test(error.message) ? 'too_heavy' : 'broken'
+}
+
 try {
   await loadCodeReader()
   let page = 0
@@ -43,6 +55,7 @@ try {
   }
   await write('end')
 } catch (error) {
-  if (!(error instanceof ScanFailure)) throw error
-  await write({ problem: error.problem })
+  const problem = problemOf(error)
+  if (!problem) throw error
+  await write({ problem })
 }
