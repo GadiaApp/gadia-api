@@ -1,8 +1,9 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { GroupNotFound } from '#exceptions/rights_exceptions'
-import { LastingGain, TeacherRefused } from '#exceptions/structure_exceptions'
+import { LastingGain, ReferenceNotFound, TeacherRefused } from '#exceptions/structure_exceptions'
 import Group, { type GroupKind } from '#models/group'
 import HeadTeacher from '#models/head_teacher'
+import Training from '#models/training'
 import { dayBefore, dayWithin } from '#services/calendar'
 import { isOnlyLent } from '#services/lasting_gain'
 import type { Rights } from '#services/rights_service'
@@ -50,7 +51,20 @@ export default class GroupManager {
     const { group } = await openGroup(id, this.trx)
     const isMoved = values.levelId !== undefined && values.levelId !== group.levelId
     if (isMoved && isOnlyLent(this.rights, 'class.manage')) throw new LastingGain(id)
+    if (isMoved) await group.related('trainings').detach()
     await group.merge(values).save()
+  }
+
+  /**
+   * What the pupils of a class follow, among the trainings of its level
+   */
+  async chooseTrainings(id: string, trainingIds: string[]) {
+    const { group } = await openGroup(id, this.trx, 'class')
+    const found = await Training.query({ client: this.trx }).whereIn('id', trainingIds)
+    const areKnown = found.length === trainingIds.length
+    if (!areKnown || found.some(({ levelId }) => levelId !== group.levelId))
+      throw new ReferenceNotFound()
+    await group.related('trainings').sync(trainingIds)
   }
 
   /**

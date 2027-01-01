@@ -56,7 +56,15 @@ export default class YearCopy {
     })
     await bulkInsert(Group, rows, client)
     const groupIds = new Map(former.map((group) => [group.id, known.get(nameKey(group))!]))
+    await this.copyTrainings(missing, groupIds)
     return { groupIds, added: rows.length }
+  }
+
+  private async copyTrainings(groups: Group[], groupIds: Map<string, string>) {
+    const ids = groups.map(({ id }) => id)
+    const links = await this.trx.from('group_trainings').whereIn('group_id', ids)
+    const rows = links.map((link) => ({ ...link, group_id: groupIds.get(link.group_id)! }))
+    if (rows.length > 0) await this.trx.table('group_trainings').multiInsert(rows)
   }
 
   /**

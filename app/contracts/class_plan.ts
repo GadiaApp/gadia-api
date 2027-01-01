@@ -36,6 +36,11 @@ export interface PlannedPupil {
   isKept: boolean
   subjectIds: string[]
   optionIds: string[]
+
+  /**
+   * Missing in the proposals made before the trainings, and null for a level without any
+   */
+  trainingId?: string | null
 }
 
 export interface ClassPlanContent {

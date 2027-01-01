@@ -18,6 +18,10 @@ const NEXT_LEVELS = `
     union all
     select pupil_id, level_id, 2 from pupil_choices where school_year_id = :year
     union all
+    select pt.pupil_id, t.level_id, 2
+    from pupil_trainings pt join trainings t on t.id = pt.training_id
+    where pt.school_year_id = :year
+    union all
     select pupil_id, level_id, 3 from placed where is_waiting
     union all
     select e.pupil_id, ranked.above, 4

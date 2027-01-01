@@ -54,3 +54,12 @@ export class ClassesBlocked extends Exception {
   static code = 'E_CLASSES_BLOCKED'
   static message = 'Something is missing to make these classes'
 }
+
+/**
+ * In a technological series, the school decides of the subjects
+ */
+export class TrainingWithoutElectives extends Exception {
+  static status = 409
+  static code = 'E_TRAINING_WITHOUT_ELECTIVES'
+  static message = 'The pupils of this training do not choose any elective'
+}

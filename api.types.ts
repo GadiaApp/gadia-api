@@ -1631,6 +1631,7 @@ export interface Api {
     body: {}
     response: Array<{
       levelId: string | null
+      training: { id: string; hasElectives: boolean; isGuessed: boolean } | null
       choice: { levelId: string; subjectIds: Array<string> } | null
       optionIds: Array<string>
       formerClass: { id: string; name: string; levelId: string | null } | null
@@ -1654,6 +1655,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: { pupilIds: Array<string>; added: Array<string>; removed: Array<string> }
+    response: null
+  }
+  'choices.update_trainings': {
+    method: 'PUT'
+    url: '/api/years/:id/pupil-trainings'
+    params: { id: string | number }
+    query: {}
+    body: { pupilIds: Array<string>; trainingId: string | null }
     response: null
   }
   'classes.apply': {
@@ -1701,13 +1710,14 @@ export interface Api {
     body: {}
     response: {
       version: number
-      classes: Array<{ id: string; name: string; maxSize: number }>
+      classes: Array<{ id: string; name: string; maxSize: number; trainingIds: Array<string> }>
       rules: Array<{ subjectId: string; classIds: Array<string>; maxClasses: number | null }>
       maxElectives: number | null
       priorities: Array<'apart' | 'behaviour' | 'options' | 'sizes' | 'together'>
       pupils: Array<{
         subjectIds: Array<string>
         optionIds: Array<string>
+        trainingId: string | null
         className: string | null
         id: string
         firstName: string
@@ -5564,7 +5574,7 @@ export interface Api {
     url: '/api/levels'
     params: {}
     query: {}
-    body: { name: string }
+    body: { shortName?: string | null; name: string }
     response: { id: string }
   }
   'levels.index': {
@@ -5573,7 +5583,7 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: Array<{ id: string; name: string }>
+    response: Array<{ id: string; name: string; shortName: string | null }>
   }
   'levels.remove': {
     method: 'DELETE'
@@ -5596,7 +5606,7 @@ export interface Api {
     url: '/api/levels/:id'
     params: { id: string | number }
     query: {}
-    body: { name: string }
+    body: { name?: string | null; shortName?: string | null }
     response: null
   }
   'logs.accesses': {
@@ -9795,6 +9805,73 @@ export interface Api {
       startsOn?: string | null
       endsOn?: string | null
       version: number | string
+    }
+    response: null
+  }
+  'trainings.classes': {
+    method: 'GET'
+    url: '/api/years/:id/class-trainings'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{ id: string; trainingIds: Array<string> }>
+  }
+  'trainings.create': {
+    method: 'POST'
+    url: '/api/levels/:id/trainings'
+    params: { id: string | number }
+    query: {}
+    body: {
+      shortName?: string | null
+      nextId?: string | null
+      name: string
+      hasElectives: boolean | number | string
+    }
+    response: { id: string }
+  }
+  'trainings.index': {
+    method: 'GET'
+    url: '/api/trainings'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      levelId: string
+      name: string
+      shortName: string | null
+      hasElectives: boolean
+      isDefault: boolean
+      nextId: string | null
+    }>
+  }
+  'trainings.remove': {
+    method: 'DELETE'
+    url: '/api/trainings/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'trainings.set_class': {
+    method: 'PUT'
+    url: '/api/groups/:id/trainings'
+    params: { id: string | number }
+    query: {}
+    body: { trainingIds: Array<string> }
+    response: null
+  }
+  'trainings.update': {
+    method: 'PATCH'
+    url: '/api/trainings/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name?: string | null
+      shortName?: string | null
+      hasElectives?: boolean | number | string | null
+      isDefault?: true | null
+      nextId?: string | null
     }
     response: null
   }

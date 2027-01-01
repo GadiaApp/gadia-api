@@ -8158,6 +8158,22 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "training": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "hasElectives": {
+                                "type": "boolean"
+                              },
+                              "isGuessed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["id", "hasElectives", "isGuessed"],
+                            "nullable": true
+                          },
                           "choice": {
                             "type": "object",
                             "properties": {
@@ -8226,6 +8242,7 @@
                         },
                         "required": [
                           "levelId",
+                          "training",
                           "choice",
                           "optionIds",
                           "formerClass",
@@ -8379,6 +8396,84 @@
                   }
                 },
                 "required": ["pupilIds", "added", "removed"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/pupil-trainings": {
+      "put": {
+        "operationId": "choices.update_trainings",
+        "summary": "choices.update_trainings",
+        "description": "Needs the right \"pupil.enrol\".",
+        "tags": ["choices"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "trainingId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": ["pupilIds", "trainingId"]
               }
             }
           }
@@ -8784,9 +8879,15 @@
                               },
                               "maxSize": {
                                 "type": "number"
+                              },
+                              "trainingIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
-                            "required": ["id", "name", "maxSize"]
+                            "required": ["id", "name", "maxSize", "trainingIds"]
                           }
                         },
                         "rules": {
@@ -8839,6 +8940,10 @@
                                   "type": "string"
                                 }
                               },
+                              "trainingId": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "className": {
                                 "type": "string",
                                 "nullable": true
@@ -8856,6 +8961,7 @@
                             "required": [
                               "subjectIds",
                               "optionIds",
+                              "trainingId",
                               "className",
                               "id",
                               "firstName",
@@ -30539,6 +30645,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "shortName": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "name": {
                     "type": "string"
                   }
@@ -30620,9 +30730,13 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "shortName": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
-                        "required": ["id", "name"]
+                        "required": ["id", "name", "shortName"]
                       }
                     }
                   },
@@ -30721,10 +30835,14 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "shortName": {
+                    "type": "string",
+                    "nullable": true
                   }
-                },
-                "required": ["name"]
+                }
               }
             }
           }
@@ -54382,6 +54500,455 @@
                   }
                 },
                 "required": ["version"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/years/{id}/class-trainings": {
+      "get": {
+        "operationId": "trainings.classes",
+        "summary": "trainings.classes",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["trainings"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "trainingIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": ["id", "trainingIds"]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/levels/{id}/trainings": {
+      "post": {
+        "operationId": "trainings.create",
+        "summary": "trainings.create",
+        "description": "Needs the right \"structure.manage\".",
+        "tags": ["trainings"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shortName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "nextId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "hasElectives": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["name", "hasElectives"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trainings": {
+      "get": {
+        "operationId": "trainings.index",
+        "summary": "trainings.index",
+        "description": "Needs the right \"structure.view\".",
+        "tags": ["trainings"],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "levelId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "shortName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "hasElectives": {
+                            "type": "boolean"
+                          },
+                          "isDefault": {
+                            "type": "boolean"
+                          },
+                          "nextId": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "levelId",
+                          "name",
+                          "shortName",
+                          "hasElectives",
+                          "isDefault",
+                          "nextId"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trainings/{id}": {
+      "delete": {
+        "operationId": "trainings.remove",
+        "summary": "trainings.remove",
+        "description": "Needs the right \"structure.manage\".",
+        "tags": ["trainings"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "trainings.update",
+        "summary": "trainings.update",
+        "description": "Needs the right \"structure.manage\".",
+        "tags": ["trainings"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "shortName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "hasElectives": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "isDefault": {
+                    "type": "boolean",
+                    "enum": [true, null],
+                    "nullable": true
+                  },
+                  "nextId": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/trainings": {
+      "put": {
+        "operationId": "trainings.set_class",
+        "summary": "trainings.set_class",
+        "description": "Needs the right \"class.manage\".",
+        "tags": ["trainings"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "trainingIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["trainingIds"]
               }
             }
           }

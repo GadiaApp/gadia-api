@@ -3,30 +3,30 @@ import { ChangedMeanwhile } from '#exceptions/structure_exceptions'
 import Level from '#models/level'
 import { changeStructure, removeRow, updateRow } from '#services/structure_change'
 import { idValidator } from '#validators/id'
-import { levelOrderValidator, nameChangeValidator, newNameValidator } from '#validators/structure'
+import { levelChangeValidator, levelOrderValidator, newLevelValidator } from '#validators/structure'
 
 export default class LevelsController {
   async index() {
     const levels = await Level.query().orderBy('position').orderBy('name')
-    return levels.map(({ id, name }) => ({ id, name }))
+    return levels.map(({ id, name, shortName }) => ({ id, name, shortName }))
   }
 
   /**
    * A new level comes last.
    */
   async create(ctx: HttpContext) {
-    const { name } = await ctx.request.validateUsing(newNameValidator)
+    const values = await ctx.request.validateUsing(newLevelValidator)
     return changeStructure(ctx, async (trx) => {
       const last = await Level.query({ client: trx }).orderBy('position', 'desc').first()
       const position = (last?.position ?? 0) + 1
-      const { id } = await Level.create({ name, position }, { client: trx })
+      const { id } = await Level.create({ ...values, position }, { client: trx })
       return { id }
     })
   }
 
   async update(ctx: HttpContext) {
-    const { params, name } = await ctx.request.validateUsing(nameChangeValidator)
-    return updateRow(ctx, Level, params.id, { name })
+    const { params, ...values } = await ctx.request.validateUsing(levelChangeValidator)
+    return updateRow(ctx, Level, params.id, values)
   }
 
   /**

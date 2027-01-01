@@ -35,6 +35,7 @@ import ClassQuestion from '#services/year_plan/class_question'
 import { MOST_LETTERS, nameSubjects } from '#services/year_plan/elective_groups'
 import { joinGroup, openCourse, openNamedGroup } from '#services/year_plan/named_groups'
 import { gatherOptions } from '#services/year_plan/option_groups'
+import { shareByTraining } from '#services/year_plan/training_shares'
 import { readWishes } from '#services/year_plan/wishes'
 
 interface Actor {
@@ -47,7 +48,10 @@ const MOST_MILLISECONDS = 5000
 const MOST_SEEDS = 2 ** 31
 
 const listClasses = (schoolYearId: string, levelId: string, client?: QueryClientContract) =>
-  Group.query({ client }).where({ schoolYearId, levelId, kind: 'class' }).orderBy('name')
+  Group.query({ client })
+    .where({ schoolYearId, levelId, kind: 'class' })
+    .preload('trainings')
+    .orderBy('name')
 
 async function readLevel(yearId: string, levelId: string, rights: Rights) {
   if (!(await Level.find(levelId))) throw new StructureNotFound()
@@ -57,9 +61,15 @@ async function readLevel(yearId: string, levelId: string, rights: Rights) {
 
 type LevelPupil = Awaited<ReturnType<typeof readLevel>>[number]
 
-const subjectsOf = ({ choice, optionIds }: LevelPupil) => ({
-  subjectIds: choice?.subjectIds ?? [],
+const subjectsOf = ({ choice, optionIds, training }: LevelPupil) => ({
+  subjectIds: (training?.hasElectives ?? true) ? (choice?.subjectIds ?? []) : [],
   optionIds,
+  trainingId: training?.id ?? null,
+})
+
+const describeTrainings = ({ id, trainings }: Group) => ({
+  id,
+  trainingIds: trainings.map((one) => one.id),
 })
 
 /**
@@ -92,9 +102,9 @@ const largestOf = ({ classes }: ClassSettingContent) =>
 /**
  * Says whether the pupils of a proposal are still those of the level, with the same subjects
  */
-function markOf(pupils: Pick<PlannedPupil, 'id' | 'subjectIds' | 'optionIds'>[]) {
-  const lines = pupils.map(({ id, subjectIds, optionIds }) =>
-    [id, ...subjectIds.toSorted(), '/', ...optionIds.toSorted()].join(' ')
+function markOf(pupils: Omit<PlannedPupil, 'classId' | 'isKept'>[]) {
+  const lines = pupils.map(({ id, subjectIds, optionIds, trainingId }) =>
+    [id, trainingId ?? '', ...subjectIds.toSorted(), '/', ...optionIds.toSorted()].join(' ')
   )
   return lines.toSorted().join()
 }
@@ -112,13 +122,14 @@ export async function readClasses(schoolYearId: string, levelId: string, rights:
   const ids = new Set(pupils.map(({ id }) => id))
   const wishes = await readWishes(schoolYearId, rights)
   const plan = await ClassPlan.query().where({ schoolYearId, levelId }).first()
-  const names = new Map(classes.map(({ id, name }) => [id, name]))
+  const byId = new Map(classes.map((one) => [one.id, one]))
   return {
     version: row?.version ?? 0,
     classes: content.classes.map((one) => ({
       id: one.classId,
-      name: names.get(one.classId)!,
+      name: byId.get(one.classId)!.name,
       maxSize: one.maxSize,
+      trainingIds: describeTrainings(byId.get(one.classId)!).trainingIds,
     })),
     rules: content.rules,
     maxElectives: content.maxElectives,
@@ -186,7 +197,7 @@ async function readQuestion(schoolYearId: string, levelId: string, rights: Right
     const classId = kept ?? pupil.nextClass?.id ?? null
     return { id: pupil.id, classId, isKept: classId !== null, ...subjectsOf(pupil) }
   })
-  return { setting, pupils: planned }
+  return { setting, pupils: planned, classes: classes.map(describeTrainings) }
 }
 
 /**
@@ -207,29 +218,41 @@ export async function startClassesByHand(
  */
 export const askClasses = oneAtATime(
   async (client, yearId: string, levelId: string, rights: Rights): Promise<ClassPlanContent> => {
-    const { setting, pupils } = await readQuestion(yearId, levelId, rights)
+    const { setting, pupils, classes } = await readQuestion(yearId, levelId, rights)
     const { preparations = [], limits } = await client.readCapabilities()
     if (!preparations.includes('classes')) throw new SolverIncompatible()
     const year = await SchoolYear.findOrFail(yearId)
     const behaviour = await readBehaviour(year, rights.day)
     const wishes = await PlacementWish.query().where('schoolYearId', yearId)
-    const question = new ClassQuestion(
-      setting,
-      pupils,
-      wishes.map(({ kind, firstPupilId, secondPupilId }) => ({
-        kind,
-        pupilIds: [firstPupilId, secondPupilId],
-      })),
-      (id) => behaviour.get(id)?.band ?? 0
+    const pairs = wishes.map(({ kind, firstPupilId, secondPupilId }) => ({
+      kind,
+      pupilIds: [firstPupilId, secondPupilId] as [string, string],
+    }))
+    const shares = shareByTraining(
+      classes,
+      pupils.map((one) => ({ ...one, trainingId: one.trainingId ?? null }))
     )
-    const answer = await client.makeClasses({
-      ...question.ask(),
-      settings: {
-        maxMilliseconds: Math.min(MOST_MILLISECONDS, limits.repairMilliseconds),
-        seed: Math.floor(Math.random() * MOST_SEEDS),
-      },
-    })
-    const placed = question.read(answer)
+    const maxMilliseconds = Math.floor(
+      Math.min(MOST_MILLISECONDS, limits.repairMilliseconds) / Math.max(1, shares.length)
+    )
+    const found = new Map<string, string | null>()
+    for (const share of shares) {
+      const isHere = ({ classId }: { classId: string }) => share.classIds.includes(classId)
+      const question = new ClassQuestion(
+        { ...setting, classes: setting.classes.filter(isHere) },
+        share.pupils,
+        pairs,
+        (id) => behaviour.get(id)?.band ?? 0,
+        classes
+      )
+      const seed = Math.floor(Math.random() * MOST_SEEDS)
+      const answer = await client.makeClasses({
+        ...question.ask(),
+        settings: { maxMilliseconds, seed },
+      })
+      for (const { id, classId } of question.read(answer)) found.set(id, classId)
+    }
+    const placed = pupils.map((one) => ({ ...one, classId: found.get(one.id) ?? null }))
     const marked = setting.classes.map(({ classId }) => ({
       classId,
       count: placed.filter((one) => one.classId === classId && behaviour.get(one.id)?.isMarked)
@@ -362,7 +385,10 @@ export async function applyClassPlan(
         continue
       }
       const end = shared.length > 1 ? ` ${shared.indexOf(one) + 1}` : ''
-      const start = `${level.name} ${names.get(subjectId)}`.slice(0, MOST_LETTERS - end.length)
+      const start = `${level.shortName ?? level.name} ${names.get(subjectId)}`.slice(
+        0,
+        MOST_LETTERS - end.length
+      )
       const values = { schoolYearId, levelId, name: `${start}${end}` }
       const group = await openNamedGroup(values, 'join', trx)
       await joinGroup(group.id, one.pupilIds, enrolments, trx)

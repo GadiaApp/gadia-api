@@ -42,12 +42,14 @@ export default class ClassQuestion {
     private setting: ClassSettingContent,
     private pupils: PlannedPupil[],
     private pairs: Pair[],
-    private bandOf: (pupilId: string) => number | null
+    private bandOf: (pupilId: string) => number | null,
+    private trainings: { id: string; trainingIds: string[] }[] = []
   ) {
     this.classes = rename(setting.classes.map(({ classId }) => classId))
     this.students = rename(pupils.map(({ id }) => id))
     const subjectIds = pupils.flatMap((one) => [...one.subjectIds, ...one.optionIds])
-    this.subjects = rename([...subjectIds, ...setting.rules.map((rule) => rule.subjectId)])
+    const ruled = setting.rules.map((rule) => rule.subjectId)
+    this.subjects = rename([...subjectIds, ...ruled, ...this.listMixed()])
   }
 
   ask(): Question {
@@ -61,7 +63,7 @@ export default class ClassQuestion {
       })),
       students: pupils.map(({ id, classId, isKept, subjectIds, optionIds }) => ({
         id: students.nameOf(id),
-        optionIds: names(optionIds),
+        optionIds: names([...optionIds, ...this.trainingOf(id)]),
         electiveIds: names(subjectIds),
         band: this.bandOf(id),
         lockedClassId: isKept && classId ? classes.nameOf(classId) : null,
@@ -101,12 +103,30 @@ export default class ClassQuestion {
     return placed
   }
 
+  /**
+   * The trainings that some of these classes do not take. The solver sees them as options: it only
+   * puts a pupil where all their options are.
+   */
+  private listMixed() {
+    const wanted = new Set(this.pupils.flatMap(({ trainingId }) => trainingId ?? []))
+    const here = new Set(this.setting.classes.map(({ classId }) => classId))
+    const limited = this.trainings.filter((one) => here.has(one.id) && one.trainingIds.length > 0)
+    return [...wanted].filter((id) => limited.some((one) => !one.trainingIds.includes(id)))
+  }
+
+  private trainingOf(pupilId: string) {
+    const id = this.pupils.find((one) => one.id === pupilId)?.trainingId
+    return id && this.subjects.has(id) ? [id] : []
+  }
+
   private optionsOf(classId: string) {
     const closed = new Set(
       this.setting.rules
         .filter(({ classIds }) => classIds.length > 0 && !classIds.includes(classId))
         .map(({ subjectId }) => subjectId)
     )
+    const own = this.trainings.find(({ id }) => id === classId)?.trainingIds ?? []
+    if (own.length > 0) for (const id of this.listMixed()) if (!own.includes(id)) closed.add(id)
     return [...this.subjects.names.keys()].filter((id) => !closed.has(id))
   }
 }

@@ -137,6 +137,32 @@ test.group('Classes of the next year', (group) => {
     assert.isDefined(classC)
   })
 
+  test('only puts a pupil in a class of their training', async ({ client, assert, cleanup }) => {
+    const school = await setup(client, cleanup)
+    const { browser, level, classA, classC, lea, nina, year, propose, solver, classOf } = school
+    const add = async (name: string, hasElectives: boolean) => {
+      const body = { name, hasElectives }
+      const { id } = await dataOf(browser, 'POST', `/api/levels/${level.id}/trainings`, body)
+      return id as string
+    }
+    const [general, sti] = [await add('Générale', true), await add('STI2D', false)]
+    const allow = (id: string, trainingIds: string[]) =>
+      codeOf(browser, 'PUT', `/api/groups/${id}/trainings`, { trainingIds })
+    await allow(classA.id, [sti])
+    await allow(classC.id, [general])
+    const note = { pupilIds: [lea.id], trainingId: sti }
+    assert.isNull(await codeOf(browser, 'PUT', `${year}/pupil-trainings`, note))
+    await propose()
+    assert.containsSubset(await classOf(lea.id), { classId: classA.id })
+    assert.containsSubset(await classOf(nina.id), { classId: classC.id })
+    const calls = solver.requests.filter(({ path }) => path === '/v1/classes')
+    assert.lengthOf(calls, 2)
+
+    await codeOf(browser, 'PUT', `${year}/pupil-trainings`, { ...note, trainingId: general })
+    const { plan } = await school.read()
+    assert.isTrue(plan.isStale)
+  })
+
   test('sorts the pupils by what happened in the former year', async ({
     client,
     assert,
