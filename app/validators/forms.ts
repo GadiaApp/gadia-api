@@ -51,3 +51,37 @@ export const formFileValidator = vine.create({
   params: vine.object({ id: id() }),
   classId: id().optional(),
 })
+
+/**
+ * The number that is printed at the bottom of a sheet, however it is typed
+ */
+const shortCode = () =>
+  vine
+    .string()
+    .parse((value) =>
+      typeof value === 'string' ? value.toUpperCase().replaceAll(/[\s-]/g, '') : value
+    )
+    .regex(/^[0-9A-HJKMNP-TV-Z]{8}$/)
+
+export const pageLinkValidator = vine.create({
+  params: vine.object({ id: id() }),
+  short: shortCode(),
+})
+
+export const sheetAnswerValidator = vine.create({
+  params: vine.object({ id: id() }),
+  version: version(),
+
+  /**
+   * Empty when the pupil chose nothing
+   */
+  subjectIds: vine.array(id()).distinct().maxLength(20),
+})
+
+const pupils = () => vine.array(personId()).distinct().maxLength(2000)
+
+export const choicesSavingValidator = vine.create({
+  params: vine.object({ id: id() }),
+  replacedIds: pupils(),
+  keptIds: pupils(),
+})

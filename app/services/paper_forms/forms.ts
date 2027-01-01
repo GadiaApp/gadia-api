@@ -7,9 +7,13 @@ import type { Grant } from '#contracts/rights'
 import {
   FormIncomplete,
   FormPrinted,
+  ClassNotFollowed,
+  FormClosed,
   NothingToPrint,
   TooManyAnswers,
+  YearStarted,
 } from '#exceptions/form_exceptions'
+import { RightMissing } from '#exceptions/rights_exceptions'
 import {
   ChangedMeanwhile,
   ReferenceNotFound,
@@ -20,10 +24,13 @@ import Form, { type FormZones } from '#models/form'
 import FormOption from '#models/form_option'
 import FormSheet from '#models/form_sheet'
 import Level from '#models/level'
+import PupilChoice from '#models/pupil_choice'
 import SchoolYear from '#models/school_year'
 import Subject from '#models/subject'
 import { bulkInsert } from '#services/bulk_insert'
-import { byLabel } from '#services/names'
+import FamilyService from '#services/family_service'
+import { groupBy } from '#services/group_by'
+import { byLabel, byName, describeName } from '#services/names'
 import { composeForm, type FormText } from '#services/paper_forms/form_text'
 import {
   drawSheet,
@@ -33,7 +40,7 @@ import {
 } from '#services/paper_forms/print_sheets'
 import { drawSheetNumber, shortNumber } from '#services/paper_forms/sheet_number'
 import type { Rights } from '#services/rights_service'
-import { lockOpenYear } from '#services/school_calendar'
+import { lockOpenYear, stateOf } from '#services/school_calendar'
 import SchoolIdentity from '#services/school_identity'
 import { lockRow } from '#services/structure_change'
 import { readPlacements } from '#services/year_placements'
@@ -46,6 +53,19 @@ interface Answers {
 }
 
 const EXAMPLE = { name: 'Camille Exemple', className: '2de A' }
+
+/**
+ * Without any limit to some levels
+ */
+export const followsSchool = (rights: Rights) =>
+  rights.of('form.manage').some(({ scope }) => scope.kind === 'school' && scope.levelIds === null)
+
+type Placement = Awaited<ReturnType<typeof readPlacements>>[number]
+
+/**
+ * The class that a pupil leaves, or the one where they arrive
+ */
+const classOf = ({ formerClass, nextClass }: Placement) => formerClass ?? nextClass
 
 /**
  * What the pupils of a level can choose for a year, from the settings of its groups
@@ -68,7 +88,7 @@ async function readOffer(
 /**
  * The answers of a form: those of its level until it is printed, and then those on the paper
  */
-async function answersOf(form: Form, client?: QueryClientContract): Promise<Answers> {
+export async function answersOf(form: Form, client?: QueryClientContract): Promise<Answers> {
   if (form.choiceCount === null) return readOffer(form.schoolYearId, form.levelId, client)
   const rows = await FormOption.query({ client }).where('formId', form.id).orderBy('position')
   return {
@@ -94,6 +114,7 @@ async function describe(form: Form, rights: Rights) {
   return {
     ...{ id, version, levelId, title, question, isSigned, giveBackTo, giveBackOn },
     printedAt: form.printedAt?.toUTC().toISO() ?? null,
+    closedAt: form.closedAt?.toUTC().toISO() ?? null,
     sheetCount: Number(sheets[0].$extras.total),
   }
 }
@@ -105,32 +126,81 @@ export async function readForms(yearId: string, rights: Rights) {
 }
 
 /**
+ * Where a sheet stands. Nobody reads the answer of their own family.
+ */
+function describeSheet(sheet: FormSheet, isOwn: boolean) {
+  const { id, version, isLarge, review, answer } = sheet
+  const state = review ? 'review' : answer ? 'answered' : 'missing'
+  return {
+    ...{ id, version, isLarge, isOwnFamily: isOwn },
+    short: shortNumber(sheet.number),
+    state: state as 'review' | 'answered' | 'missing',
+    review: isOwn ? null : review,
+    answerIds: isOwn ? null : answer,
+    isDecided: sheet.decidedAt !== null,
+  }
+}
+
+/**
+ * What the pupils already chose for the year and the level of a form, without the order
+ */
+export async function readKnownChoices(
+  { schoolYearId, levelId }: Form,
+  pupilIds: string[],
+  client?: QueryClientContract
+) {
+  const rows = await PupilChoice.query({ client })
+    .where({ schoolYearId, levelId })
+    .whereIn('pupilId', pupilIds)
+    .preload('subjects')
+  return new Map(rows.map((row) => [row.pupilId, row.subjects.map(({ id }) => id).toSorted()]))
+}
+
+/**
  * A form with its answers, and the sheets of the pupils whom the reader follows
  */
 export async function readForm(id: string, rights: Rights) {
   const form = await Form.find(id)
   if (!form) throw new StructureNotFound()
   const { count, options } = await answersOf(form)
-  const sheets = await FormSheet.query()
-    .where('formId', id)
-    .where(rights.pupils('form.manage', 'pupil_id'))
+  const given = await listSheets(form, rights)
+  const sheetOf = new Map(given.map(({ sheet }) => [sheet.pupilId, sheet]))
   const pupils = await readPlacements(form.schoolYearId, rights, 'form.manage')
-  const sheetOf = new Map(sheets.map((sheet) => [sheet.pupilId, sheet]))
+  const placed = new Set(pupils.map((pupil) => pupil.id))
+  const family = await new FamilyService().relativesOf(rights.personId)
+  const isOwn = (pupilId: string) => pupilId === rights.personId || family.has(pupilId)
+  const choices = await readKnownChoices(
+    form,
+    pupils.map((pupil) => pupil.id)
+  )
+  const others = given
+    .filter(({ sheet }) => !placed.has(sheet.pupilId))
+    .map(({ sheet }) => ({ ...describeName(sheet.pupil), class: null }))
+  const everybody = [
+    ...pupils.map((pupil) => ({
+      ...{ id: pupil.id, firstName: pupil.firstName, lastName: pupil.lastName },
+      class: classOf(pupil),
+    })),
+    ...others,
+  ]
   return {
     ...(await describe(form, rights)),
     ...{ count, options },
-    pupils: pupils.map((pupil) => {
-      const { firstName, lastName, formerClass, nextClass } = pupil
+    pupils: everybody.toSorted(byName).map((pupil) => {
       const sheet = sheetOf.get(pupil.id)
       return {
-        ...{ id: pupil.id, firstName, lastName },
-        class: formerClass ?? nextClass,
-        sheet: sheet
-          ? { id: sheet.id, short: shortNumber(sheet.number), isLarge: sheet.isLarge }
-          : null,
+        ...pupil,
+        choiceIds: isOwn(pupil.id) ? null : (choices.get(pupil.id) ?? null),
+        sheet: sheet ? describeSheet(sheet, isOwn(pupil.id)) : null,
       }
     }),
   }
+}
+
+async function lockComingYear(id: string, trx: TransactionClientContract) {
+  const year = await lockOpenYear(id, trx)
+  if (stateOf(year) !== 'upcoming') throw new YearStarted()
+  return year
 }
 
 export async function addForm(
@@ -139,9 +209,17 @@ export async function addForm(
   authorId: string,
   trx: TransactionClientContract
 ) {
-  const { id: schoolYearId } = await lockOpenYear(yearId, trx)
+  const { id: schoolYearId } = await lockComingYear(yearId, trx)
   if (!(await Level.find(levelId, { client: trx }))) throw new ReferenceNotFound()
   return Form.create({ schoolYearId, levelId, authorId, version: 1, ...text }, { client: trx })
+}
+
+/**
+ * A form is about a level where its pupils are not yet: who only follows some levels changes their own
+ * forms, and who follows the whole school changes all of them.
+ */
+export function checkAuthor({ authorId }: Form, rights: Rights) {
+  if (!followsSchool(rights) && authorId !== rights.personId) throw new RightMissing()
 }
 
 async function lockForm(id: string, version: number, trx: TransactionClientContract) {
@@ -153,9 +231,11 @@ async function lockForm(id: string, version: number, trx: TransactionClientContr
 export async function changeForm(
   id: string,
   { version, ...text }: FormText & { version: number },
+  rights: Rights,
   trx: TransactionClientContract
 ) {
   const form = await lockForm(id, version, trx)
+  checkAuthor(form, rights)
   if (form.printedAt) throw new FormPrinted()
   return form.merge({ ...text, version: version + 1 }).save()
 }
@@ -163,8 +243,9 @@ export async function changeForm(
 /**
  * Forgets a form that nobody has on paper.
  */
-export async function removeForm(id: string, trx: TransactionClientContract) {
+export async function removeForm(id: string, rights: Rights, trx: TransactionClientContract) {
   const form = await lockRow(Form, id, trx)
+  checkAuthor(form, rights)
   if (form.printedAt) throw new FormPrinted()
   await form.delete()
   return { id }
@@ -224,33 +305,37 @@ export async function makeSheets(
   checkAnswers(answers, largePupilIds.length > 0)
   const zones = known.zones ?? (await measureZones(known, answers))
   const pupils = await readPlacements(known.schoolYearId, rights, 'form.manage')
+  const followed = new Set(pupils.map((pupil) => classOf(pupil)?.id))
+  const stranger = classIds.find((classId) => !followed.has(classId))
+  if (stranger) throw new ClassNotFollowed(stranger)
   const isLarge = new Set(largePupilIds)
 
   await transaction(async (trx) => {
-    await lockOpenYear(known.schoolYearId, trx)
+    await lockComingYear(known.schoolYearId, trx)
     const form = await lockForm(id, version, trx)
+    if (form.closedAt) throw new FormClosed()
     if (!isDeepStrictEqual(await answersOf(form, trx), answers)) throw new ChangedMeanwhile()
     if (!form.printedAt) await keepPaper(form, answers, zones, trx)
 
     const owners = await FormSheet.query({ client: trx }).where('formId', id)
     const served = new Set(owners.map(({ pupilId }) => pupilId))
-    const wanted = pupils.filter(({ id: pupilId, formerClass, nextClass }) => {
-      const group = formerClass ?? nextClass
-      return group && classIds.includes(group.id) && !served.has(pupilId)
-    })
-    if (wanted.length === 0) throw new NothingToPrint()
-    const rows = wanted.map((pupil) => ({
-      ...{ id: randomUUID(), formId: id, pupilId: pupil.id, number: drawSheetNumber() },
-      isLarge: isLarge.has(pupil.id),
+    const wanted = groupBy(
+      pupils.filter((pupil) => !served.has(pupil.id)),
+      (pupil) => classOf(pupil)?.id ?? ''
+    )
+    const rows = classIds.flatMap(wanted).map(({ id: pupilId }) => ({
+      ...{ id: randomUUID(), formId: id, pupilId, number: drawSheetNumber() },
+      isLarge: isLarge.has(pupilId),
     }))
+    if (rows.length === 0) throw new NothingToPrint()
     await bulkInsert(FormSheet, rows, trx)
     await form.merge({ version: version + 1 }).save()
-    const used = await rights.explainAll(
-      'form.manage',
-      wanted.map((pupil) => pupil.id),
-      trx
-    )
-    for (const classId of classIds) await log(trx)({ kind: 'group', id: classId }, used)
+    for (const classId of classIds) {
+      const ids = wanted(classId).map((pupil) => pupil.id)
+      if (ids.length === 0) continue
+      const used = await rights.explainAll('form.manage', ids, trx)
+      await log(trx)({ kind: 'group', id: classId }, used)
+    }
   })
 }
 
@@ -267,37 +352,45 @@ async function keepPaper(
   await form.merge({ choiceCount: count, zones, printedAt: DateTime.now() }).save()
 }
 
-/**
- * Makes the file of the sheets that were given, in the order of the classes and of the names. The
- * same sheet always has the same number, and its boxes the same places as the first time.
- */
-export async function printForm(
-  id: string,
-  rights: Rights,
-  isKept: (sheet: { id: string; classId: string | null }) => boolean
-) {
-  const form = await Form.find(id)
-  if (!form?.zones) throw new NothingToPrint()
-  const sheets = await FormSheet.query().where('formId', id)
-  const sheetOf = new Map(sheets.map((sheet) => [sheet.pupilId, sheet]))
-  const pupils = await readPlacements(form.schoolYearId, rights, 'form.manage')
-  const kept = pupils
-    .map((pupil) => ({
-      ...{ pupil, sheet: sheetOf.get(pupil.id) },
-      group: pupil.formerClass ?? pupil.nextClass,
-    }))
-    .filter(({ sheet, group }) => sheet && isKept({ id: sheet.id, classId: group?.id ?? null }))
-    .toSorted((a, b) => byLabel({ name: a.group?.name ?? '' }, { name: b.group?.name ?? '' }))
-  if (kept.length === 0) throw new NothingToPrint()
+interface GivenSheet {
+  sheet: FormSheet
+  group: { id: string; name: string } | null
+}
 
+/**
+ * The sheets of a form that a person can print, in the order of the classes and of the names. A pupil
+ * who has no class for now keeps their sheet.
+ */
+export async function listSheets(form: Form, rights: Rights): Promise<GivenSheet[]> {
+  const sheets = await FormSheet.query()
+    .where('formId', form.id)
+    .where(rights.pupils('form.manage', 'pupil_id'))
+    .preload('pupil')
+  const pupils = await readPlacements(form.schoolYearId, rights, 'form.manage')
+  const groups = new Map(pupils.map((pupil) => [pupil.id, classOf(pupil)]))
+  return sheets
+    .map((sheet) => ({ sheet, group: groups.get(sheet.pupilId) ?? null }))
+    .toSorted(
+      (a, b) =>
+        byLabel({ name: a.group?.name ?? '' }, { name: b.group?.name ?? '' }) ||
+        byName(describeName(a.sheet.pupil), describeName(b.sheet.pupil))
+    )
+}
+
+/**
+ * Makes the file of some sheets. The same one always has the same number, and its boxes the same
+ * places as the first time.
+ */
+export async function printForm(form: Form, given: GivenSheet[]) {
+  if (given.length === 0 || !form.zones) throw new NothingToPrint()
   const { count, options } = await answersOf(form)
-  const printed = kept.map(({ pupil, sheet, group }) => ({
-    ...{ number: sheet!.number, isLarge: sheet!.isLarge, options },
-    recipient: {
-      name: `${pupil.firstName} ${pupil.lastName}`,
-      className: group?.name ?? 'sans classe',
-    },
-  }))
+  const printed = given.map(({ sheet, group }) => {
+    const { firstName, lastName } = describeName(sheet.pupil)
+    return {
+      ...{ number: sheet.number, isLarge: sheet.isLarge, options },
+      recipient: { name: `${firstName} ${lastName}`, className: group?.name ?? 'sans classe' },
+    }
+  })
   const logo = await new SchoolIdentity().openOwnLogo()
   const { pdf, zones } = await printSheets(await composeForm(form, count), printed, logo, {
     hasGuide: printed.length > 1,
@@ -305,5 +398,5 @@ export async function printForm(
   for (const [index, { isLarge }] of printed.entries())
     if (!isDeepStrictEqual(zones[index], form.zones[isLarge ? 'large' : 'normal']))
       throw new Error('The boxes of this form have moved since its first print')
-  return { pdf, pupilIds: kept.map(({ pupil }) => pupil.id) }
+  return pdf
 }

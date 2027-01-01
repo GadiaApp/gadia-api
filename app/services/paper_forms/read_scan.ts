@@ -9,12 +9,14 @@ import type { ReaderLine, ReaderRequest } from '#services/paper_forms/reader/mai
 
 const MEGABYTE = 1024 * 1024
 
+export const MOST_SCAN_BYTES = 100 * MEGABYTE
+
 /**
  * What one scan can use. The reader needs about 270 MB, and then twice the size of the file: the
  * worker has to have 1 GB.
  */
 const LIMITS = {
-  mostBytes: 100 * MEGABYTE,
+  mostBytes: MOST_SCAN_BYTES,
   mostPages: 1000,
   silenceMs: 30_000,
   longestMs: 15 * 60_000,

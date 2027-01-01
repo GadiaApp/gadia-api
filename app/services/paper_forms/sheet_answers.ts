@@ -15,6 +15,7 @@ import Form from '#models/form'
 import FormOption from '#models/form_option'
 import FormPage from '#models/form_page'
 import FormSheet from '#models/form_sheet'
+import { checkAuthor } from '#services/paper_forms/forms'
 import { reviewReasons } from '#services/paper_forms/rules'
 import type { Rights } from '#services/rights_service'
 import { lockRow } from '#services/structure_change'
@@ -153,8 +154,9 @@ export async function attachPage(
 /**
  * Stops to receive sheets. Nothing is settled any more.
  */
-export async function closeForm(id: string, trx: TransactionClientContract) {
+export async function closeForm(id: string, rights: Rights, trx: TransactionClientContract) {
   const form = await lockRow(Form, id, trx)
+  checkAuthor(form, rights)
   if (!form.printedAt) throw new NothingToPrint()
   return form.merge({ closedAt: form.closedAt ?? DateTime.now() }).save()
 }

@@ -21946,6 +21946,761 @@
         }
       }
     },
+    "/api/form-pages/{id}/sheet": {
+      "post": {
+        "operationId": "form_scans.attach",
+        "summary": "form_scans.attach",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "short": {
+                    "type": "string"
+                  }
+                },
+                "required": ["short"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "sheetId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["sheetId"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forms/{id}/close": {
+      "post": {
+        "operationId": "form_scans.close",
+        "summary": "form_scans.close",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forms/{id}/scans": {
+      "post": {
+        "operationId": "form_scans.create",
+        "summary": "form_scans.create",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "form_scans.index",
+        "summary": "form_scans.index",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "pages": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "blank",
+                                    "duplicate",
+                                    "read",
+                                    "review",
+                                    "unknown",
+                                    "unreadable"
+                                  ]
+                                },
+                                "sheetId": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "position": {
+                                  "type": "number"
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "enum": ["code", "distorted", "marks", "several", "size", null],
+                                  "nullable": true
+                                }
+                              },
+                              "required": ["role", "sheetId", "id", "position", "reason"]
+                            }
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["failed", "read", "reading", "refused"]
+                          },
+                          "problem": {
+                            "type": "string",
+                            "enum": [
+                              "broken",
+                              "locked",
+                              "too_coarse",
+                              "too_heavy",
+                              "too_many_pages",
+                              null
+                            ],
+                            "nullable": true
+                          },
+                          "pagesRead": {
+                            "type": "number"
+                          },
+                          "pageCount": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "createdAt",
+                          "pages",
+                          "id",
+                          "name",
+                          "state",
+                          "problem",
+                          "pagesRead",
+                          "pageCount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/form-sheets/{id}/answer": {
+      "put": {
+        "operationId": "form_scans.decide",
+        "summary": "form_scans.decide",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "subjectIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["version", "subjectIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/form-scans/{id}/retry": {
+      "post": {
+        "operationId": "form_scans.retry",
+        "summary": "form_scans.retry",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forms/{id}/choices": {
+      "post": {
+        "operationId": "form_scans.save",
+        "summary": "form_scans.save",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "replacedIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "keptIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": ["replacedIds", "keptIds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "savedCount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["savedCount"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/form-sheets/{id}": {
+      "get": {
+        "operationId": "form_scans.show",
+        "summary": "form_scans.show",
+        "description": "Needs the right \"form.manage\".",
+        "tags": ["form_scans"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "pupil": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "firstName", "lastName"]
+                        },
+                        "short": {
+                          "type": "string"
+                        },
+                        "answerIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "nullable": true
+                        },
+                        "zones": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": ["code", "marker", "option", "signature"]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["x", "y", "width", "height", "kind", "name"]
+                          }
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "isStraight": {
+                                "type": "boolean"
+                              },
+                              "hasPicture": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "scanName": {
+                                "type": "string"
+                              },
+                              "boxes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": ["chosen", "doubtful", "empty"]
+                                    }
+                                  },
+                                  "required": ["name", "state"]
+                                },
+                                "nullable": true
+                              },
+                              "isSigned": {
+                                "type": "boolean",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "isStraight",
+                              "hasPicture",
+                              "id",
+                              "position",
+                              "scanName",
+                              "boxes",
+                              "isSigned"
+                            ]
+                          }
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "number"
+                        },
+                        "review": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["attached", "count", "doubt", "signature", "versions"]
+                          },
+                          "nullable": true
+                        },
+                        "pageId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "count": {
+                          "type": "number"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "label"]
+                          }
+                        }
+                      },
+                      "required": [
+                        "pupil",
+                        "short",
+                        "answerIds",
+                        "zones",
+                        "pages",
+                        "id",
+                        "version",
+                        "review",
+                        "pageId",
+                        "count",
+                        "options"
+                      ]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/years/{id}/forms": {
       "post": {
         "operationId": "forms.create",
@@ -21975,22 +22730,22 @@
                   "title": {
                     "type": "string"
                   },
-                  "question": {
-                    "type": "string"
-                  },
-                  "isSigned": {
-                    "type": "boolean"
+                  "giveBackOn": {
+                    "type": "string",
+                    "nullable": true
                   },
                   "giveBackTo": {
                     "type": "string",
                     "nullable": true
                   },
-                  "giveBackOn": {
-                    "type": "string",
-                    "nullable": true
+                  "isSigned": {
+                    "type": "boolean"
+                  },
+                  "question": {
+                    "type": "string"
                   }
                 },
-                "required": ["levelId", "title", "question", "isSigned", "giveBackTo", "giveBackOn"]
+                "required": ["levelId", "title", "giveBackOn", "giveBackTo", "isSigned", "question"]
               }
             }
           }
@@ -22076,6 +22831,10 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "closedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "sheetCount": {
                             "type": "number"
                           },
@@ -22108,6 +22867,7 @@
                         },
                         "required": [
                           "printedAt",
+                          "closedAt",
                           "sheetCount",
                           "id",
                           "version",
@@ -22259,19 +23019,19 @@
                   "title": {
                     "type": "string"
                   },
-                  "question": {
-                    "type": "string"
-                  },
-                  "isSigned": {
-                    "type": "boolean"
+                  "giveBackOn": {
+                    "type": "string",
+                    "nullable": true
                   },
                   "giveBackTo": {
                     "type": "string",
                     "nullable": true
                   },
-                  "giveBackOn": {
-                    "type": "string",
-                    "nullable": true
+                  "isSigned": {
+                    "type": "boolean"
+                  },
+                  "question": {
+                    "type": "string"
                   },
                   "isLarge": {
                     "type": "boolean"
@@ -22280,10 +23040,10 @@
                 "required": [
                   "levelId",
                   "title",
-                  "question",
-                  "isSigned",
-                  "giveBackTo",
                   "giveBackOn",
+                  "giveBackTo",
+                  "isSigned",
+                  "question",
                   "isLarge"
                 ]
               }
@@ -22425,6 +23185,73 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "choiceIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "nullable": true
+                              },
+                              "sheet": {
+                                "type": "object",
+                                "properties": {
+                                  "short": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["answered", "missing", "review"]
+                                  },
+                                  "review": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "attached",
+                                        "count",
+                                        "doubt",
+                                        "signature",
+                                        "versions"
+                                      ]
+                                    },
+                                    "nullable": true
+                                  },
+                                  "answerIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "nullable": true
+                                  },
+                                  "isDecided": {
+                                    "type": "boolean"
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "type": "number"
+                                  },
+                                  "isLarge": {
+                                    "type": "boolean"
+                                  },
+                                  "isOwnFamily": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "short",
+                                  "state",
+                                  "review",
+                                  "answerIds",
+                                  "isDecided",
+                                  "id",
+                                  "version",
+                                  "isLarge",
+                                  "isOwnFamily"
+                                ],
+                                "nullable": true
+                              },
                               "class": {
                                 "type": "object",
                                 "properties": {
@@ -22442,22 +23269,6 @@
                                 "required": ["id", "name", "levelId"],
                                 "nullable": true
                               },
-                              "sheet": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "short": {
-                                    "type": "string"
-                                  },
-                                  "isLarge": {
-                                    "type": "boolean"
-                                  }
-                                },
-                                "required": ["id", "short", "isLarge"],
-                                "nullable": true
-                              },
                               "id": {
                                 "type": "string"
                               },
@@ -22468,7 +23279,14 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["class", "sheet", "id", "firstName", "lastName"]
+                            "required": [
+                              "choiceIds",
+                              "sheet",
+                              "class",
+                              "id",
+                              "firstName",
+                              "lastName"
+                            ]
                           }
                         },
                         "count": {
@@ -22490,6 +23308,10 @@
                           }
                         },
                         "printedAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "closedAt": {
                           "type": "string",
                           "nullable": true
                         },
@@ -22528,6 +23350,7 @@
                         "count",
                         "options",
                         "printedAt",
+                        "closedAt",
                         "sheetCount",
                         "id",
                         "version",
@@ -22592,22 +23415,22 @@
                   "title": {
                     "type": "string"
                   },
-                  "question": {
-                    "type": "string"
-                  },
-                  "isSigned": {
-                    "type": "boolean"
+                  "giveBackOn": {
+                    "type": "string",
+                    "nullable": true
                   },
                   "giveBackTo": {
                     "type": "string",
                     "nullable": true
                   },
-                  "giveBackOn": {
-                    "type": "string",
-                    "nullable": true
+                  "isSigned": {
+                    "type": "boolean"
+                  },
+                  "question": {
+                    "type": "string"
                   }
                 },
-                "required": ["version", "title", "question", "isSigned", "giveBackTo", "giveBackOn"]
+                "required": ["version", "title", "giveBackOn", "giveBackTo", "isSigned", "question"]
               }
             }
           }
@@ -38619,18 +39442,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": ["displacedSessions", "sameStudents", "wholeSchool"]
+                  },
                   "lessonIds": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     }
-                  },
-                  "scope": {
-                    "type": "string",
-                    "enum": ["displacedSessions", "sameStudents", "wholeSchool"]
                   }
                 },
-                "required": ["lessonIds", "scope"]
+                "required": ["scope", "lessonIds"]
               }
             }
           }

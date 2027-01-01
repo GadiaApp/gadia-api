@@ -2,6 +2,7 @@ import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
+import Enrolment from '#models/enrolment'
 import Form from '#models/form'
 import FormSheet from '#models/form_sheet'
 import Group from '#models/group'
@@ -14,6 +15,7 @@ import { findSubject } from '#tests/helpers/courses'
 import { createFamilies, signInStaff } from '#tests/helpers/family'
 import { drawPages, makeScan, withFile } from '#tests/helpers/paper_scans'
 import { listAccesses } from '#tests/helpers/logs'
+import { createPerson } from '#tests/helpers/people'
 import { codeOf, dataOf } from '#tests/helpers/requests'
 import { onSchoolDay } from '#tests/helpers/school_day'
 
@@ -147,7 +149,7 @@ test.group('Forms', (group) => {
     await set(2)
     assert.equal(await make(id, 7), 'E_CHANGED_MEANWHILE')
     const other = { classIds: [level.id] }
-    assert.equal(await make(id, 1, other), 'E_NOTHING_TO_PRINT')
+    assert.equal(await make(id, 1, other), 'E_CLASS_NOT_FOLLOWED')
     const { printedAt } = await Form.findOrFail(id)
     assert.isNull(printedAt)
 
@@ -204,6 +206,83 @@ test.group('Forms', (group) => {
     assert.include(targets, `group ${classId}`)
     assert.include(targets, `pupil ${lea.id}`)
   }).timeout(LONG_MS)
+
+  test('logs only the classes that were served, and the one that was refused', async ({
+    client,
+    assert,
+  }) => {
+    const { set, create, level, classId } = await setup(client)
+    await set(2)
+    const id = await create()
+    const { levelId } = await Group.findOrFail(classId)
+    const { browser, person } = await signInStaff(client, 'school_life', [levelId!])
+    const ask = (classIds: string[]) =>
+      codeOf(browser, 'POST', `/api/forms/${id}/sheets`, { version: 1, classIds })
+    const groupsSeen = async () => {
+      const accesses = await listAccesses()
+      return accesses
+        .filter(({ personId, targetKind }) => personId === person.id && targetKind === 'group')
+        .map(({ targetId, isRefused }) => [targetId, isRefused])
+    }
+    assert.equal(await ask([classId, level.id]), 'E_CLASS_NOT_FOLLOWED')
+    assert.deepEqual(await groupsSeen(), [[level.id, true]])
+    assert.lengthOf(await FormSheet.all(), 0)
+    assert.isNull(await ask([classId]))
+    assert.sameDeepMembers(await groupsSeen(), [
+      [level.id, true],
+      [classId, false],
+    ])
+  }).timeout(LONG_MS)
+
+  test('lets those of some levels change their own forms only', async ({ client, assert }) => {
+    const { create, year, level, classId } = await setup(client)
+    const id = await create()
+    const { levelId } = await Group.findOrFail(classId)
+    const { browser } = await signInStaff(client, 'school_life', [levelId!])
+    const change = { ...TEXT, title: 'Autre', version: 1 }
+    assert.equal(await codeOf(browser, 'PUT', `/api/forms/${id}`, change), 'E_RIGHT_MISSING')
+    assert.equal(await codeOf(browser, 'DELETE', `/api/forms/${id}`), 'E_RIGHT_MISSING')
+    const mine = await dataOf(browser, 'POST', `${year}/forms`, { levelId: level.id, ...TEXT })
+    assert.isNull(await codeOf(browser, 'PUT', `/api/forms/${mine.id}`, change))
+  })
+
+  test('keeps the sheet of a pupil who has no class for now', async ({ client, assert }) => {
+    const { browser, next, level, set, create, read } = await setup(client)
+    await set(2)
+    const pupil = await createPerson('Maël', 'Arrivant')
+    const [arrivals, latin] = await Promise.all(
+      (['class', 'group'] as const).map((kind) =>
+        Group.create({ schoolYearId: next.id, levelId: level.id, name: `1re ${kind}`, kind })
+      )
+    )
+    const join = ({ id: groupId, kind }: Group) =>
+      Enrolment.create({
+        ...{ pupilId: pupil.id, groupId, kind },
+        ...{ startsOn: next.startsOn, endsOn: next.endsOn },
+      })
+    const place = await join(arrivals)
+    await join(latin)
+    const id = await create()
+    const ask = { version: 1, classIds: [arrivals.id] }
+    assert.isNull(await codeOf(browser, 'POST', `/api/forms/${id}/sheets`, ask))
+    await place.delete()
+    const sheet = await FormSheet.query().where('pupilId', pupil.id).firstOrFail()
+    const file = await fetchFile(browser, `/api/form-sheets/${sheet.id}/file`)
+    assert.lengthOf(await drawPages(file), 1)
+    const { pupils } = await read(id)
+    assert.containsSubset(
+      pupils.find((one: any) => one.id === pupil.id),
+      { class: null, sheet: { id: sheet.id } }
+    )
+  }).timeout(LONG_MS)
+
+  test('is only for a year that has not started', async ({ client, assert }) => {
+    const { browser, level } = await setup(client)
+    const running = await SchoolYear.query().where('name', '<>', NEXT.name).firstOrFail()
+    const input = { levelId: level.id, ...TEXT }
+    const url = `/api/years/${running.id}/forms`
+    assert.equal(await codeOf(browser, 'POST', url, input), 'E_YEAR_STARTED')
+  })
 
   test('goes away one month after the year has started', async ({ client, assert }) => {
     const { set, create, make } = await setup(client)
