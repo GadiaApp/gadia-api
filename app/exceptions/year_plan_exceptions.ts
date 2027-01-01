@@ -45,3 +45,12 @@ export class WishExists extends Exception {
   static code = 'E_WISH_EXISTS'
   static message = 'These two pupils already have a wish'
 }
+
+/**
+ * The level has no class or no pupil yet
+ */
+export class ClassesBlocked extends Exception {
+  static status = 409
+  static code = 'E_CLASSES_BLOCKED'
+  static message = 'Something is missing to make these classes'
+}

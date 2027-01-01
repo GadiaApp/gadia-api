@@ -4,7 +4,6 @@ import type { Grant } from '#contracts/rights'
 import { SolverIncompatible } from '#exceptions/solver_exceptions'
 import {
   ChangedMeanwhile,
-  NameTaken,
   ReferenceNotFound,
   StructureNotFound,
 } from '#exceptions/structure_exceptions'
@@ -14,7 +13,6 @@ import {
   MoveRefused,
   SizesRefused,
 } from '#exceptions/year_plan_exceptions'
-import Course from '#models/course'
 import ElectiveOffer from '#models/elective_offer'
 import ElectivePlan from '#models/elective_plan'
 import ElectiveSetting from '#models/elective_setting'
@@ -36,10 +34,15 @@ import ElectiveQuestion, {
   type ElectiveContent,
   isSound,
   markOf,
-  MOST_LETTERS,
   nameGroups,
 } from '#services/year_plan/elective_groups'
 import ElectivePlaces from '#services/year_plan/elective_places'
+import {
+  joinGroup,
+  openCourse,
+  openNamedGroup,
+  type TakenAnswer,
+} from '#services/year_plan/named_groups'
 
 interface SettingInput {
   /**
@@ -50,20 +53,11 @@ interface SettingInput {
   offers: { subjectId: string; minSize: number; maxSize: number; maxTogether: number }[]
 }
 
-/**
- * What to do with a group of the same name that has pupils: put the others in it too, or give
- * another name to the new one
- */
-export const TAKEN_ANSWERS = ['join', 'rename'] as const
-
-type TakenAnswer = (typeof TAKEN_ANSWERS)[number]
-
 interface TakenName {
   rank: number
   answer: TakenAnswer
 }
 
-const OTHER_END = ' bis'
 const MOST_MILLISECONDS = 5000
 const MOST_SEEDS = 2 ** 31
 
@@ -377,48 +371,9 @@ export async function applyPlan(
       answers.get(rank),
       trx
     )
-    const present = await Enrolment.query({ client: trx }).where('groupId', group.id)
-    const known = new Set(present.map(({ pupilId }) => pupilId))
-    const arriving = pupilIds.filter((one) => !known.has(one))
-    if (arriving.length > 0) await enrolments.enrol(group.id, arriving)
-    const taught = await Course.query({ client: trx })
-      .where({ subjectId })
-      .whereHas('groups', (one) => one.where('groups.id', group.id))
-      .first()
-    const course = { subjectId, groupIds: [group.id], weeklyMinutes: null, teachers: [] }
-    if (!taught) await courses.create(schoolYearId, course)
+    await joinGroup(group.id, pupilIds, enrolments, trx)
+    await openCourse(schoolYearId, group.id, subjectId, courses, trx)
   }
   await plan.delete()
   return { id: null }
-}
-
-interface NewGroup {
-  schoolYearId: string
-  levelId: string
-  name: string
-}
-
-async function openNamedGroup(
-  values: NewGroup,
-  answer: TakenAnswer | undefined,
-  trx: TransactionClientContract
-) {
-  const { schoolYearId, name } = values
-  const find = (wanted: string) =>
-    Group.query({ client: trx })
-      .where({ schoolYearId, kind: 'group' })
-      .whereRaw('lower(name) = lower(?)', [wanted])
-      .withCount('enrolments')
-      .first()
-  const create = (wanted: string) =>
-    Group.create({ ...values, name: wanted, kind: 'group' }, { client: trx })
-
-  const known = await find(name)
-  if (!known) return create(name)
-  const isEmpty = Number(known.$extras.enrolments_count) === 0
-  if (isEmpty || answer === 'join') return known
-  if (answer !== 'rename') throw new NameTaken()
-  const other = `${name.slice(0, MOST_LETTERS - OTHER_END.length)}${OTHER_END}`
-  if (await find(other)) throw new NameTaken()
-  return create(other)
 }

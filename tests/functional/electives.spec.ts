@@ -349,8 +349,26 @@ test.group('Elective groups', (group) => {
     const { prepare } = await setup(client, cleanup)
     await prepare()
     const purgeOn = (day: string) => purgeChoices(DateTime.fromISO(`${day}T10:00:00Z`))
-    assert.deepEqual(await purgeOn('2027-10-01'), { choices: 0, options: 0, plans: 0, wishes: 0 })
-    assert.deepEqual(await purgeOn('2027-10-03'), { choices: 0, options: 0, plans: 1, wishes: 0 })
-    assert.deepEqual(await purgeOn('2028-09-01'), { choices: 2, options: 0, plans: 0, wishes: 0 })
+    assert.deepEqual(await purgeOn('2027-10-01'), {
+      choices: 0,
+      options: 0,
+      plans: 0,
+      classPlans: 0,
+      wishes: 0,
+    })
+    assert.deepEqual(await purgeOn('2027-10-03'), {
+      choices: 0,
+      options: 0,
+      plans: 1,
+      classPlans: 0,
+      wishes: 0,
+    })
+    assert.deepEqual(await purgeOn('2028-09-01'), {
+      choices: 2,
+      options: 0,
+      plans: 0,
+      classPlans: 0,
+      wishes: 0,
+    })
   })
 })

@@ -116,6 +116,7 @@ export async function purgeChoices(now: DateTime = DateTime.now()) {
     choices: await eraseOver('pupil_choices'),
     options: await eraseOver('pupil_options'),
     plans: await eraseStarted('elective_plans'),
+    classPlans: await eraseStarted('class_plans'),
     wishes: await eraseStarted('placement_wishes'),
   }
 }
