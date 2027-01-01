@@ -19,7 +19,17 @@ export class SizesRefused extends Exception {
 }
 
 /**
- * The pupil would have two groups at the same time, or not the subjects that they chose
+ * Its pupils need another place first
+ */
+export class GroupNotEmpty extends Exception {
+  static status = 409
+  static code = 'E_GROUP_NOT_EMPTY'
+  static message = 'This group has pupils'
+}
+
+/**
+ * The pupil would have two groups at the same time, a full one, or not the subjects that they
+ * chose
  */
 export class MoveRefused extends Exception {
   static status = 422

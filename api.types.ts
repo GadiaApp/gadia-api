@@ -3541,12 +3541,23 @@ export interface Api {
     }
     response: null
   }
+  'electives.add_group': {
+    method: 'POST'
+    url: '/api/elective-plans/:id/groups'
+    params: { id: string | number }
+    query: {}
+    body: { version: number | string; subjectId: string; block: number | string }
+    response: null
+  }
   'electives.apply': {
     method: 'POST'
     url: '/api/elective-plans/:id/apply'
     params: { id: string | number }
     query: {}
-    body: { version: number | string }
+    body: {
+      taken?: Array<{ rank: number | string; answer: 'join' | 'rename' }> | null
+      version: number | string
+    }
     response: null
   }
   'electives.move': {
@@ -3557,12 +3568,20 @@ export interface Api {
     body: { pupilId: string; version: number | string; groups: Array<number | string> }
     response: null
   }
+  'electives.places': {
+    method: 'GET'
+    url: '/api/elective-plans/:id/places'
+    params: { id: string | number }
+    query: { pupilId: string }
+    body: {}
+    response: Array<Array<number>>
+  }
   'electives.propose': {
     method: 'POST'
     url: '/api/years/:id/levels/:levelId/elective-plan'
     params: { id: string | number; levelId: string | number }
     query: {}
-    body: {}
+    body: { isByHand?: boolean | number | string | null }
     response: { id: string }
   }
   'electives.remove': {
@@ -3571,6 +3590,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {}
+    response: null
+  }
+  'electives.remove_group': {
+    method: 'POST'
+    url: '/api/elective-plans/:id/groups/remove'
+    params: { id: string | number }
+    query: {}
+    body: { rank: number | string; version: number | string }
     response: null
   }
   'electives.show': {
@@ -3583,14 +3610,24 @@ export interface Api {
       version: number
       blocks: number | null
       offers: Array<{ subjectId: string; minSize: number; maxSize: number; maxTogether: number }>
-      pupils: Array<{ id: string; firstName: string; lastName: string }>
+      pupils: Array<{ className: string | null; id: string; firstName: string; lastName: string }>
       choices: Array<{ id: string; subjectIds: Array<string> }>
       plan: {
-        isOutdated: boolean
-        groups: Array<{ subjectId: string; block: number }>
-        pupils: Array<{ id: string; subjectIds: Array<string>; groups: Array<number> }>
+        madeAt: string
+        groups: Array<{ name: string; takenBy: number; subjectId: string; block: number }>
+        unplaced: Array<{
+          id: string
+          hasPlace: boolean
+          reason: {
+            code: 'clash' | 'full' | 'no_group' | 'same_block'
+            subjects: Array<{ subjectId: string; block: number | null }>
+          } | null
+          opening: { subjectId: string; block: number } | null
+        }>
+        changes: Array<{ id: string; formerIds: Array<string>; subjectIds: Array<string> }>
         id: string
         version: number
+        pupils: Array<{ id: string; subjectIds: Array<string>; groups: Array<number> }>
       } | null
     }
   }
