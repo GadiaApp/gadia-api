@@ -40,6 +40,11 @@ export const CAPABILITIES = {
   },
 }
 
+/**
+ * A solver that also improves a timetable without making anybody lose
+ */
+export const PROTECTING = { ...CAPABILITIES, protections: ['students', 'teachers'] }
+
 export const answerJson =
   (body: object, status = 200): SolverAnswer =>
   (response) =>

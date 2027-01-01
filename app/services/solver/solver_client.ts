@@ -6,6 +6,7 @@ import {
   type SolverCalculationRequest,
   type SolverCapabilities,
   type SolverCheckResult,
+  type SolverPlacement,
   type SolverProblem,
   type SolverProgress,
   type SolverRepairRequest,
@@ -99,13 +100,14 @@ export default class SolverClient {
   }
 
   /**
-   * Looks for contradictions. Finding none proves nothing.
+   * Looks for contradictions. Finding none proves nothing. With a timetable, also tells
+   * why it cannot be improved.
    */
-  async check(problem: SolverProblem): Promise<SolverCheckResult> {
+  async check(problem: SolverProblem, timetable?: SolverPlacement[]): Promise<SolverCheckResult> {
     const answer = await this.call({
       method: 'POST',
       path: '/v1/checks',
-      content: await pack({ protocolVersion: SOLVER_PROTOCOL, problem }),
+      content: await pack({ protocolVersion: SOLVER_PROTOCOL, problem, timetable }),
       timeoutMs: this.timeouts.checkMs,
     })
     const [error, result] = await solverCheckValidator.tryValidate(answer)

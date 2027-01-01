@@ -37,6 +37,7 @@ export async function startCalculatingSolver() {
     status: 'running',
     unplacedCount: 3,
     isDown: false,
+    capabilities: CAPABILITIES as object,
     refusal: null as null | { code: string; status: number },
     result: (request: SolverCalculationRequest): object => ({
       outcome: 'complete',
@@ -50,7 +51,7 @@ export async function startCalculatingSolver() {
     const answer = (body: object, status = 200) => answerJson(body, status)(response, request)
     if (state.isDown) return response.destroy()
     if (state.refusal) return answer({ code: state.refusal.code, errors: [] }, state.refusal.status)
-    if (path === '/v1/capabilities') return answer(CAPABILITIES)
+    if (path === '/v1/capabilities') return answer(state.capabilities)
     if (path === '/v1/repairs') {
       const proposals = state.repair(JSON.parse(text)).map((placements) => ({
         movedSessionIds: placements.map(({ sessionId }) => sessionId),

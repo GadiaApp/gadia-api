@@ -312,7 +312,7 @@ export class BookingSchema extends UuidModel {
 }
 
 export class CalculationSchema extends UuidModel {
-  static $columns = ['authorId', 'bests', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'relaxed', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
+  static $columns = ['authorId', 'bests', 'createdAt', 'endedAt', 'failure', 'findings', 'fingerprints', 'id', 'leftOut', 'maxSeconds', 'names', 'outcome', 'places', 'protects', 'relaxed', 'request', 'silentSince', 'stage', 'state', 'timetableId', 'turn', 'unplacedCount', 'updatedAt'] as const
   $columns = CalculationSchema.$columns
   @column()
   declare authorId: string
@@ -340,6 +340,8 @@ export class CalculationSchema extends UuidModel {
   declare outcome: string | null
   @column()
   declare places: any | null
+  @column()
+  declare protects: any
   @column()
   declare relaxed: any
   @column()

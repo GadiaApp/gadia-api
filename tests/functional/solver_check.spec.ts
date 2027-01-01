@@ -14,6 +14,7 @@ import {
   answerJson,
   CAPABILITIES,
   FAKE_SOLVER_KEY,
+  PROTECTING,
   startFakeSolver,
 } from '#tests/helpers/fake_solver'
 import type { SolverAnswer } from '#tests/helpers/fake_solver'
@@ -139,6 +140,35 @@ test.group('Solver check', (group) => {
     assert.lengthOf(findings[0].resources, 1)
     assert.equal(refusal, 'E_SOLVER_BUSY')
     assert.isNull(await codeOf(draft.browser, 'POST', url))
+  })
+
+  test('asks whether the draft can be improved, only to protect somebody', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const solver = await startFakeSolver((response, request) => {
+      if (request.path === '/v1/capabilities') return answerJson(PROTECTING)(response, request)
+      const { problem, timetable }: SolverCheckRequest = JSON.parse(request.text)
+      const explanation = {
+        code: 'unusable_timetable',
+        proven: true,
+        sessionIds: problem.sessions.map(({ id }) => id),
+        resourceIds: [],
+        rules: ['missing_session'],
+      }
+      return answerJson({ explanations: timetable ? [explanation] : [] })(response, request)
+    })
+    cleanup(solver.stop)
+    useSolver(solver.settings.url, solver.settings.key)
+    const draft = await createDraft(client)
+    await draft.split([HOUR])
+    const url = `${draft.url}/solver-check`
+    const usual = await dataOf(draft.browser, 'POST', url)
+    assert.isEmpty(usual.findings)
+    const { findings } = await dataOf(draft.browser, 'POST', url, { protects: ['teachers'] })
+    assert.containsSubset(findings, [{ cause: 'unusable_timetable', isProven: true }])
+    assert.lengthOf(findings[0].lessonIds, 1)
   })
 
   test('sends nothing while something is missing', async ({ client, assert, cleanup }) => {
