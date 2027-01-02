@@ -14,12 +14,11 @@ import {
 import { PersonOutOfReach } from '#exceptions/management_exceptions'
 import { ChangedMeanwhile, StructureNotFound } from '#exceptions/structure_exceptions'
 import Form from '#models/form'
-import FormOption from '#models/form_option'
 import FormPage from '#models/form_page'
 import FormScan from '#models/form_scan'
 import FormSheet from '#models/form_sheet'
-import { checkAuthor, ownsScan } from '#services/paper_forms/forms'
-import { reviewReasons } from '#services/paper_forms/rules'
+import { answersOf, checkAuthor, ownsScan, ruleOf } from '#services/paper_forms/forms'
+import { fits, reviewReasons } from '#services/paper_forms/rules'
 import type { Rights } from '#services/rights_service'
 import { lockRow } from '#services/structure_change'
 import { lockOwnPupils } from '#services/year_plan/own_pupils'
@@ -41,14 +40,14 @@ const chosenOf = (boxes: ReadBox[]) =>
  * signature included. A sheet that only lacked its signature is settled by the same one, signed.
  */
 export async function takePage(
-  { choiceCount }: Form,
+  form: Form,
   sheet: FormSheet,
   page: TakenPage,
   trx: TransactionClientContract
 ) {
   const answer = chosenOf(page.boxes)
   const { boxes, isSigned } = page
-  const reasons = reviewReasons({ boxes, isSigned }, { kind: 'exactly', count: choiceCount! })
+  const reasons = reviewReasons({ boxes, isSigned }, ruleOf(await answersOf(form, trx)))
   const isClear = reasons.length === 0
   const before = sheet.pageId ? await FormPage.find(sheet.pageId, { client: trx }) : null
   const hasSameBoxes = isDeepStrictEqual(before?.boxes, boxes)
@@ -97,7 +96,7 @@ async function lockSheet(id: string, rights: Rights, trx: TransactionClientContr
 
 /**
  * Writes what a person decided, from the picture or for a sheet that never came back. Nothing chosen
- * is an answer too.
+ * is an answer too, and so is a series alone.
  */
 export async function decideSheet(
   id: string,
@@ -108,13 +107,9 @@ export async function decideSheet(
 ) {
   const { form, sheet, grant } = await lockSheet(id, rights, trx)
   if (sheet.version !== version) throw new ChangedMeanwhile()
-  const options = await FormOption.query({ client: trx })
-    .where('formId', form.id)
-    .orderBy('position')
-  const answer = options
-    .map(({ subjectId }) => subjectId)
-    .filter((subjectId) => subjectIds.includes(subjectId))
-  const isWhole = subjectIds.length === 0 || subjectIds.length === form.choiceCount
+  const answers = await answersOf(form, trx)
+  const answer = answers.options.map((one) => one.id).filter((one) => subjectIds.includes(one))
+  const isWhole = subjectIds.length === 0 || fits(answer, ruleOf(answers))
   if (answer.length !== subjectIds.length || !isWhole) throw new AnswerRefused()
   await sheet
     .merge({

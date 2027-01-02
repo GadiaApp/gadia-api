@@ -39,3 +39,11 @@ export const pupilTrainingsValidator = vine.create({
   pupilIds: vine.array(personId()).distinct().minLength(1).maxLength(200),
   trainingId: id().nullable(),
 })
+
+const subjectIds = () => vine.array(id()).distinct().maxLength(100)
+
+export const trainingOffersValidator = vine.create({
+  params: params(),
+  electiveIds: subjectIds(),
+  optionIds: subjectIds(),
+})

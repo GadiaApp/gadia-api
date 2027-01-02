@@ -4177,7 +4177,7 @@ export interface Api {
       review: Array<'attached' | 'count' | 'doubt' | 'signature' | 'versions'> | null
       pageId: string | null
       count: number
-      options: Array<{ id: string; label: string }>
+      options: Array<{ id: string; label: string; isSeries?: boolean }>
     }
   }
   'forms.create': {
@@ -4262,7 +4262,7 @@ export interface Api {
     body: {}
     response: {
       pupils: Array<{
-        choice: { levelId: string; subjectIds: Array<string> } | null
+        choice: { levelId: string; subjectIds: Array<string>; seriesId: string | null } | null
         sheet: {
           short: string
           state: 'answered' | 'missing' | 'review'
@@ -4280,7 +4280,7 @@ export interface Api {
         lastName: string
       }>
       count: number
-      options: Array<{ id: string; label: string }>
+      options: Array<{ id: string; label: string; isSeries?: boolean }>
       yearId: string
       printedAt: string | null
       closedAt: string | null
@@ -6369,6 +6369,47 @@ export interface Api {
       text: string
       pupilIds: Array<string>
       needsSignature: boolean | number | string
+    }
+    response: null
+  }
+  'orientations.confirm': {
+    method: 'POST'
+    url: '/api/years/:id/orientations/confirm'
+    params: { id: string | number }
+    query: {}
+    body: { pupilIds: Array<string> }
+    response: null
+  }
+  'orientations.decide': {
+    method: 'PUT'
+    url: '/api/years/:id/orientation-decisions'
+    params: { id: string | number }
+    query: {}
+    body: { pupilIds: Array<string>; trainingId: string | null }
+    response: null
+  }
+  'orientations.index': {
+    method: 'GET'
+    url: '/api/years/:id/orientations'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      intentions: Array<{ levelId: string; subjectIds: Array<string>; trainingId: string | null }>
+      finals: Array<{ levelId: string; subjectIds: Array<string>; trainingId: string | null }>
+      decidedId: string | null
+    }>
+  }
+  'orientations.update': {
+    method: 'PUT'
+    url: '/api/years/:id/orientations'
+    params: { id: string | number }
+    query: {}
+    body: {
+      stage: 'final' | 'intention'
+      pupilIds: Array<string>
+      requests: Array<{ levelId: string; subjectIds: Array<string>; trainingId: string | null }>
     }
     response: null
   }
@@ -9842,6 +9883,8 @@ export interface Api {
     query: {}
     body: {}
     response: Array<{
+      electiveIds: Array<string>
+      optionIds: Array<string>
       id: string
       levelId: string
       name: string
@@ -9865,6 +9908,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: { trainingIds: Array<string> }
+    response: null
+  }
+  'trainings.set_offers': {
+    method: 'PUT'
+    url: '/api/trainings/:id/offers'
+    params: { id: string | number }
+    query: {}
+    body: { optionIds: Array<string>; electiveIds: Array<string> }
     response: null
   }
   'trainings.update': {

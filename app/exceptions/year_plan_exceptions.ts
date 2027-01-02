@@ -63,3 +63,12 @@ export class TrainingWithoutElectives extends Exception {
   static code = 'E_TRAINING_WITHOUT_ELECTIVES'
   static message = 'The pupils of this training do not choose any elective'
 }
+
+/**
+ * The decision of the school counts more than what a pupil asks: it has to change first
+ */
+export class OrientationDecided extends Exception {
+  static status = 409
+  static code = 'E_ORIENTATION_DECIDED'
+  static message = 'The school has already decided of the training of one of these pupils'
+}

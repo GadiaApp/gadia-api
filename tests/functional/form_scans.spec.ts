@@ -464,4 +464,41 @@ test.group('Form scans', (group) => {
     assert.equal(await purgePictures('2027-08-31'), 0)
     assert.equal(await purgePictures('2027-09-01'), 1)
   }).timeout(LONG_MS)
+
+  test('reads a series ticked alone, and writes the training', async ({ client, assert }) => {
+    const { lea, nina, browser, next, level, arts, maths, ...school } = await setup(client)
+    const add = (name: string, hasElectives: boolean) =>
+      dataOf(browser, 'POST', `/api/levels/${level.id}/trainings`, { name, hasElectives })
+    const { id: seriesId } = await add('STI2D', false)
+    await add('Générale', true)
+    const { id } = await dataOf(browser, 'POST', `/api/years/${next.id}/forms`, {
+      ...{ levelId: level.id, title: 'Vœux', question: 'Lesquels ?', isSigned: false },
+      ...{ giveBackTo: null, giveBackOn: null },
+    })
+    const body = { version: 1, classIds: [school.classId] }
+    await dataOf(browser, 'POST', `/api/forms/${id}/sheets`, body)
+    const sheet = await FormSheet.query().where({ formId: id, pupilId: lea.id }).firstOrFail()
+    const answer = async (subjectIds: string[]) => {
+      const { version } = await sheet.refresh()
+      const url = `/api/form-sheets/${sheet.id}/answer`
+      return codeOf(browser, 'PUT', url, { version, subjectIds })
+    }
+    assert.equal(await answer([seriesId, maths.id]), 'E_ANSWER_REFUSED')
+    assert.isNull(await answer([seriesId]))
+    const save = (replacedIds: string[] = []) =>
+      codeOf(browser, 'POST', `/api/forms/${id}/choices`, { replacedIds, keptIds: [] })
+    assert.isNull(await save())
+    const pupil = async () => {
+      const pupils = await dataOf(browser, 'GET', `/api/years/${next.id}/choices`)
+      return pupils.find((one: any) => one.id === lea.id)
+    }
+    assert.containsSubset(await pupil(), { training: { id: seriesId }, choice: null })
+
+    assert.isNull(await answer([arts.id, maths.id]))
+    assert.equal(await save(), 'E_CHOICES_DIFFER')
+    assert.isNull(await save([lea.id]))
+    const { choice } = await pupil()
+    assert.sameMembers(choice.subjectIds, [arts.id, maths.id])
+    assert.isDefined(nina)
+  }).timeout(LONG_MS)
 })

@@ -26,9 +26,8 @@ function writeGiveBack({ giveBackTo, giveBackOn }: FormText): string | null {
 /**
  * What the sheets of a form say to everybody, with the name of the school as it is today
  */
-export async function composeForm(text: FormText, count: number): Promise<PrintedForm> {
+export async function composeForm(text: FormText, rule: AnswerRule): Promise<PrintedForm> {
   const settings = await SchoolSettings.first()
-  const rule: AnswerRule = { kind: 'exactly', count }
   return {
     ...{ title: text.title, question: text.question, isSigned: text.isSigned, rule },
     school: settings?.name ?? '',

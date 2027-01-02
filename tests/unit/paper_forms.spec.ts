@@ -1,11 +1,11 @@
 import { setTimeout } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import type { AnswerRule, BoxState, PageReading, SheetZone } from '#contracts/paper_forms'
-import { MOST_OPTIONS, type PrintedForm, printSheets } from '#services/paper_forms/print_sheets'
+import { holdsOnPage, type PrintedForm, printSheets } from '#services/paper_forms/print_sheets'
 import { readScan, type ScanLimits, ScanRefused } from '#services/paper_forms/read_scan'
 import { decideBoxes } from '#services/paper_forms/reader/boxes'
 import type { Picture } from '#services/paper_forms/reader/ink'
-import { describeRule, reviewReasons } from '#services/paper_forms/rules'
+import { describeRule, fits, reviewReasons } from '#services/paper_forms/rules'
 import { drawSheetNumber, parseCode, writeCode } from '#services/paper_forms/sheet_number'
 import {
   blankPage,
@@ -149,6 +149,18 @@ test.group('Paper forms | rules', () => {
     assert.equal(describeRule(THREE), 'Noircissez TROIS cases.')
     assert.equal(describeRule({ kind: 'exactly', count: 1 }), 'Noircissez UNE case.')
     assert.equal(describeRule({ kind: 'at_most', count: 2 }), 'Noircissez au plus DEUX cases.')
+    assert.equal(
+      describeRule({ ...THREE, aloneNames: ['sti'] }),
+      'Noircissez TROIS cases, ou UNE seule série technologique.'
+    )
+  })
+
+  test('takes a series alone, and never with something else', ({ assert }) => {
+    const rule = { ...THREE, aloneNames: ['sti', 'stl'] }
+    assert.isTrue(fits(['sti'], rule))
+    assert.isTrue(fits(['maths', 'svt', 'ses'], rule))
+    for (const wrong of [['maths'], ['sti', 'stl'], ['sti', 'maths', 'svt'], []])
+      assert.isFalse(fits(wrong, rule))
   })
 })
 
@@ -305,9 +317,10 @@ test.group('Paper forms | sheet and reader', () => {
 
   test('keeps every zone apart on the fullest sheets', async ({ assert }) => {
     for (const isLarge of [false, true]) {
-      const count = MOST_OPTIONS[isLarge ? 'large' : 'normal']
+      const count = isLarge ? 9 : 14
       const options = Array.from({ length: count }, (_, index) => ({
         ...{ id: String(index), label: 'Un intitulé de réponse vraiment très long '.repeat(3) },
+        isSeries: index >= (isLarge ? 5 : 10),
       }))
       const recipient = { name: 'Léa Martin', className: '2de B' }
       const sheet = { number: drawSheetNumber(), recipient, options, isLarge }
@@ -324,10 +337,26 @@ test.group('Paper forms | sheet and reader', () => {
             `${one.name} and ${other.name}`
           )
       await assert.rejects(() =>
-        printSheets(FORM, [{ ...sheet, options: [...options, { id: 'x', label: 'x' }] }], null)
+        printSheets(
+          FORM,
+          [{ ...sheet, options: [...options, { id: 'x', label: 'x' }, { id: 'y', label: 'y' }] }],
+          null
+        )
       )
     }
   }).timeout(LONG_MS)
+
+  test('counts the lines of a page with the heading of the series', ({ assert }) => {
+    const make = (electives: number, series: number) =>
+      Array.from({ length: electives + series }, (_, index) => ({
+        ...{ id: String(index), label: 'x', isSeries: index >= electives },
+      }))
+    assert.isTrue(holdsOnPage(make(16, 0), false))
+    assert.isFalse(holdsOnPage(make(17, 0), false))
+    assert.isTrue(holdsOnPage(make(12, 2), false))
+    assert.isFalse(holdsOnPage(make(12, 3), false))
+    assert.isFalse(holdsOnPage(make(8, 2), true))
+  })
 
   test('never moves the boxes: sheets of before are still on paper', async ({ assert }) => {
     const places = async (isLarge: boolean) => {

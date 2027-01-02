@@ -363,6 +363,8 @@ test.group('Elective groups', (group) => {
       plans: 0,
       classPlans: 0,
       trainings: 0,
+      requests: 0,
+      decisions: 0,
       wishes: 0,
       forms: 0,
     })
@@ -372,6 +374,8 @@ test.group('Elective groups', (group) => {
       plans: 1,
       classPlans: 0,
       trainings: 0,
+      requests: 0,
+      decisions: 0,
       wishes: 0,
       forms: 0,
     })
@@ -381,6 +385,8 @@ test.group('Elective groups', (group) => {
       plans: 0,
       classPlans: 0,
       trainings: 0,
+      requests: 2,
+      decisions: 0,
       wishes: 0,
       forms: 0,
     })

@@ -4,12 +4,19 @@ import Group from '#models/group'
 import Training from '#models/training'
 import GroupManager from '#services/group_manager'
 import { changeStructure } from '#services/structure_change'
-import { addTraining, changeTraining, removeTraining } from '#services/trainings'
+import {
+  addTraining,
+  changeTraining,
+  readOffers,
+  removeTraining,
+  setOffers,
+} from '#services/trainings'
 import { idValidator } from '#validators/id'
 import {
   classTrainingsValidator,
   newTrainingValidator,
   trainingChangeValidator,
+  trainingOffersValidator,
 } from '#validators/trainings'
 
 /**
@@ -18,8 +25,11 @@ import {
 export default class TrainingsController {
   async index() {
     const trainings = await Training.query().orderBy('name')
+    const offers = await readOffers()
     return trainings.map(({ id, levelId, name, shortName, hasElectives, isDefault, nextId }) => ({
       ...{ id, levelId, name, shortName, hasElectives, isDefault, nextId },
+      electiveIds: offers(id, 'elective'),
+      optionIds: offers(id, 'option'),
     }))
   }
 
@@ -55,6 +65,15 @@ export default class TrainingsController {
       },
       InUse
     )
+    return null
+  }
+
+  async setOffers(ctx: HttpContext) {
+    const { params, ...offers } = await ctx.request.validateUsing(trainingOffersValidator)
+    await changeStructure(ctx, async (trx) => {
+      await setOffers(params.id, offers, trx)
+      return { id: params.id }
+    })
     return null
   }
 

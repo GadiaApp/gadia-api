@@ -6,6 +6,7 @@ import { ChoicesDiffer } from '#exceptions/form_exceptions'
 import { StructureNotFound } from '#exceptions/structure_exceptions'
 import Form from '#models/form'
 import FormSheet from '#models/form_sheet'
+import Training from '#models/training'
 import FamilyService from '#services/family_service'
 import { groupBy } from '#services/group_by'
 import { readKnownChoices } from '#services/paper_forms/forms'
@@ -13,6 +14,7 @@ import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
 import { lockRow } from '#services/structure_change'
 import { writeChoices } from '#services/year_plan/choices'
+import { writePupilTrainings } from '#services/year_plan/planned_trainings'
 
 interface Settled {
   /**
@@ -58,8 +60,13 @@ export async function saveChoices(
     answered.map(({ pupilId }) => pupilId),
     trx
   )
+  const trainings = await Training.query({ client: trx }).where({ levelId })
+  const series = trainings.filter((one) => !one.hasElectives)
+  const seriesIds = new Set(series.map((one) => one.id))
+  const seriesOf = (answer: string[]) => answer.find((one) => seriesIds.has(one)) ?? null
   const news = answered.filter(({ pupilId, answer }) => {
-    const choice = { levelId, subjectIds: answer!.toSorted() }
+    const seriesId = seriesOf(answer!)
+    const choice = { levelId, subjectIds: seriesId ? [] : answer!.toSorted(), seriesId }
     return !isDeepStrictEqual(before.get(pupilId), choice)
   })
   const settled = new Set([...replacedIds, ...keptIds])
@@ -67,12 +74,24 @@ export async function saveChoices(
     throw new ChoicesDiffer()
   const kept = new Set(keptIds)
   const written = news.filter(({ pupilId }) => !(before.has(pupilId) && kept.has(pupilId)))
+  const general = trainings.filter((one) => one.hasElectives)
+  const leaving = written.filter(
+    ({ pupilId, answer }) => before.get(pupilId)?.seriesId && !seriesOf(answer!)
+  )
+  if (leaving.length > 0) {
+    const pupilIds = leaving.map(({ pupilId }) => pupilId)
+    const trainingId = general.length === 1 ? general[0].id : null
+    await writePupilTrainings(known.schoolYearId, { pupilIds, trainingId }, rights, trx, log)
+  }
   const sameOf = groupBy(written, ({ answer }) => answer!.join())
   for (const key of new Set(written.map(({ answer }) => answer!.join()))) {
     const same = sameOf(key)
     const pupilIds = same.map(({ pupilId }) => pupilId)
+    const trainingId = seriesOf(same[0].answer!)
     const input = { pupilIds, levelId, subjectIds: same[0].answer! }
-    await writeChoices(known.schoolYearId, input, rights, trx, log)
+    if (trainingId)
+      await writePupilTrainings(known.schoolYearId, { pupilIds, trainingId }, rights, trx, log)
+    else await writeChoices(known.schoolYearId, input, rights, trx, log)
   }
   return { savedCount: written.length }
 }

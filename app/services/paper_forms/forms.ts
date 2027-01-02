@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { DateTime } from 'luxon'
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { Target } from '#contracts/logs'
+import type { AnswerRule } from '#contracts/paper_forms'
 import type { Grant } from '#contracts/rights'
 import {
   FormIncomplete,
@@ -27,7 +28,9 @@ import FormSheet from '#models/form_sheet'
 import Level from '#models/level'
 import PupilChoice from '#models/pupil_choice'
 import SchoolYear from '#models/school_year'
+import PupilTraining from '#models/pupil_training'
 import Subject from '#models/subject'
+import Training from '#models/training'
 import { bulkInsert } from '#services/bulk_insert'
 import FamilyService from '#services/family_service'
 import { groupBy } from '#services/group_by'
@@ -35,7 +38,7 @@ import { byLabel, byName, describeName } from '#services/names'
 import { composeForm, type FormText } from '#services/paper_forms/form_text'
 import {
   drawSheet,
-  MOST_OPTIONS,
+  holdsOnPage,
   type PrintedSheet,
   printSheets,
 } from '#services/paper_forms/print_sheets'
@@ -52,6 +55,15 @@ interface Answers {
   count: number
   options: PrintedSheet['options']
 }
+
+/**
+ * So many electives, or a series alone
+ */
+export const ruleOf = ({ count, options }: Answers): AnswerRule => ({
+  kind: 'exactly',
+  count,
+  aloneNames: options.filter(({ isSeries }) => isSeries).map(({ id }) => id),
+})
 
 const EXAMPLE = { name: 'Camille Exemple', className: '2de A' }
 
@@ -76,7 +88,8 @@ type Placement = Awaited<ReturnType<typeof readPlacements>>[number]
 const classOf = ({ formerClass, nextClass }: Placement) => formerClass ?? nextClass
 
 /**
- * What the pupils of a level can choose for a year, from the settings of its groups
+ * What the pupils of a level can choose for a year: the electives, from the settings of its groups,
+ * then the trainings of the level that have none
  */
 async function readOffer(
   schoolYearId: string,
@@ -89,8 +102,12 @@ async function readOffer(
     .first()
   const ids = (setting?.offers ?? []).map(({ subjectId }) => subjectId)
   const subjects = await Subject.query({ client }).whereIn('id', ids)
-  const options = subjects.toSorted(byLabel).map(({ id, name }) => ({ id, label: name }))
-  return { count: setting?.blocks ?? 0, options }
+  const electives = subjects.toSorted(byLabel).map(({ id, name }) => ({ id, label: name }))
+  const trainings = await Training.query({ client }).where({ levelId, hasElectives: false })
+  const series = trainings
+    .toSorted(byLabel)
+    .map(({ id, name }) => ({ id, label: name, isSeries: true }))
+  return { count: setting?.blocks ?? 0, options: [...electives, ...series] }
 }
 
 /**
@@ -101,13 +118,16 @@ export async function answersOf(form: Form, client?: QueryClientContract): Promi
   const rows = await FormOption.query({ client }).where('formId', form.id).orderBy('position')
   return {
     count: form.choiceCount,
-    options: rows.map(({ subjectId, label }) => ({ id: subjectId, label })),
+    options: rows.map(({ subjectId, trainingId, label }) =>
+      trainingId ? { id: trainingId, label, isSeries: true } : { id: subjectId!, label }
+    ),
   }
 }
 
 function checkAnswers({ count, options }: Answers, isLarge = false) {
-  if (count === 0 || options.length < count) throw new FormIncomplete()
-  if (options.length > MOST_OPTIONS[isLarge ? 'large' : 'normal']) throw new TooManyAnswers()
+  const electives = options.filter(({ isSeries }) => !isSeries)
+  if (count === 0 || electives.length < count) throw new FormIncomplete()
+  if (!holdsOnPage(options, isLarge)) throw new TooManyAnswers()
 }
 
 /**
@@ -154,9 +174,15 @@ function describeSheet(sheet: FormSheet, isOwn: boolean) {
   }
 }
 
+export interface KnownAnswer {
+  levelId: string
+  subjectIds: string[]
+  seriesId: string | null
+}
+
 /**
  * What the pupils already chose for the year of a form. It can be for another level: a pupil has one
- * choice for a year.
+ * choice for a year. A training without electives is a choice by itself, and "seriesId" says it.
  */
 export async function readKnownChoices(
   { schoolYearId }: Form,
@@ -167,12 +193,19 @@ export async function readKnownChoices(
     .where({ schoolYearId })
     .whereIn('pupilId', pupilIds)
     .preload('subjects')
-  return new Map(
-    rows.map(({ pupilId, levelId, subjects }) => [
-      pupilId,
-      { levelId, subjectIds: subjects.map(({ id }) => id).toSorted() },
-    ])
-  )
+  const trained = await PupilTraining.query({ client })
+    .where({ schoolYearId })
+    .whereIn('pupilId', pupilIds)
+    .preload('training')
+  const known = new Map<string, KnownAnswer>()
+  for (const { pupilId, levelId, subjects } of rows) {
+    const subjectIds = subjects.map((subject) => subject.id).toSorted()
+    known.set(pupilId, { levelId, subjectIds, seriesId: null })
+  }
+  for (const { pupilId, training } of trained)
+    if (!training.hasElectives)
+      known.set(pupilId, { levelId: training.levelId, subjectIds: [], seriesId: training.id })
+  return known
 }
 
 /**
@@ -284,18 +317,19 @@ export async function previewForm(
   const answers = await readOffer(yearId, levelId)
   checkAnswers(answers, isLarge)
   const logo = await new SchoolIdentity().openOwnLogo()
-  const form = await composeForm(text, answers.count)
+  const form = await composeForm(text, ruleOf(answers))
   return { svg: await drawSheet(form, exampleOf(answers.options, isLarge), logo) }
 }
 
 /**
  * Draws one sheet of each size to learn where its boxes are. It is done before any row is locked.
  */
-async function measureZones(form: Form, { count, options }: Answers): Promise<FormZones> {
-  const hasLarge = options.length <= MOST_OPTIONS.large
+async function measureZones(form: Form, answers: Answers): Promise<FormZones> {
+  const { options } = answers
+  const hasLarge = holdsOnPage(options, true)
   const sizes = hasLarge ? [false, true] : [false]
   const examples = sizes.map((isLarge) => exampleOf(options, isLarge))
-  const { zones } = await printSheets(await composeForm(form, count), examples, null)
+  const { zones } = await printSheets(await composeForm(form, ruleOf(answers)), examples, null)
   return { normal: zones[0], large: zones[1] ?? null }
 }
 
@@ -364,8 +398,9 @@ async function keepPaper(
   zones: FormZones,
   trx: TransactionClientContract
 ) {
-  const rows = options.map(({ id: subjectId, label }, position) => ({
-    ...{ formId: form.id, subjectId, label, position },
+  const rows = options.map(({ id, label, isSeries }, position) => ({
+    ...{ formId: form.id, label, position },
+    ...(isSeries ? { trainingId: id } : { subjectId: id }),
   }))
   await FormOption.createMany(rows, { client: trx })
   await form.merge({ choiceCount: count, zones, printedAt: DateTime.now() }).save()
@@ -402,7 +437,8 @@ export async function listSheets(form: Form, rights: Rights): Promise<GivenSheet
  */
 export async function printForm(form: Form, given: GivenSheet[]) {
   if (given.length === 0 || !form.zones) throw new NothingToPrint()
-  const { count, options } = await answersOf(form)
+  const answers = await answersOf(form)
+  const { options } = answers
   const printed = given.map(({ sheet, group }) => {
     const { firstName, lastName } = describeName(sheet.pupil)
     return {
@@ -411,9 +447,14 @@ export async function printForm(form: Form, given: GivenSheet[]) {
     }
   })
   const logo = await new SchoolIdentity().openOwnLogo()
-  const { pdf, zones } = await printSheets(await composeForm(form, count), printed, logo, {
-    hasGuide: printed.length > 1,
-  })
+  const { pdf, zones } = await printSheets(
+    await composeForm(form, ruleOf(answers)),
+    printed,
+    logo,
+    {
+      hasGuide: printed.length > 1,
+    }
+  )
   for (const [index, { isLarge }] of printed.entries())
     if (!isDeepStrictEqual(zones[index], form.zones[isLarge ? 'large' : 'normal']))
       throw new Error('The boxes of this form have moved since its first print')

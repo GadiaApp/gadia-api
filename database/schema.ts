@@ -887,7 +887,7 @@ export class ExternalIdentitySchema extends UuidModel {
 }
 
 export class FormOptionSchema extends UuidModel {
-  static $columns = ['createdAt', 'formId', 'id', 'label', 'position', 'subjectId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'formId', 'id', 'label', 'position', 'subjectId', 'trainingId', 'updatedAt'] as const
   $columns = FormOptionSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -900,7 +900,9 @@ export class FormOptionSchema extends UuidModel {
   @column()
   declare position: number
   @column()
-  declare subjectId: string
+  declare subjectId: string | null
+  @column()
+  declare trainingId: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }
@@ -1744,6 +1746,55 @@ export class OccurrenceSchema extends UuidModel {
   declare version: number
 }
 
+export class OrientationDecisionSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'pupilId', 'schoolYearId', 'trainingId', 'updatedAt'] as const
+  $columns = OrientationDecisionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare schoolYearId: string
+  @column()
+  declare trainingId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class OrientationRequestSubjectSchema extends UuidModel {
+  static $columns = ['orientationRequestId', 'subjectId'] as const
+  $columns = OrientationRequestSubjectSchema.$columns
+  @column({ isPrimary: true })
+  declare orientationRequestId: string
+  @column()
+  declare subjectId: string
+}
+
+export class OrientationRequestSchema extends UuidModel {
+  static $columns = ['createdAt', 'id', 'levelId', 'pupilId', 'rank', 'schoolYearId', 'stage', 'trainingId', 'updatedAt'] as const
+  $columns = OrientationRequestSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare levelId: string
+  @column()
+  declare pupilId: string
+  @column()
+  declare rank: number
+  @column()
+  declare schoolYearId: string
+  @column()
+  declare stage: string
+  @column()
+  declare trainingId: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class PersonSchema extends UuidModel {
   static $columns = ['birthDate', 'birthPlace', 'contactEmail', 'createdAt', 'firstName', 'id', 'isContactConfidential', 'lastName', 'nationalNumber', 'phone', 'postalAddress', 'staffNumber', 'updatedAt', 'usageName'] as const
   $columns = PersonSchema.$columns
@@ -2475,6 +2526,17 @@ export class TimetableSchema extends UuidModel {
   declare updatedAt: DateTime
   @column()
   declare version: number
+}
+
+export class TrainingOfferSchema extends UuidModel {
+  static $columns = ['kind', 'subjectId', 'trainingId'] as const
+  $columns = TrainingOfferSchema.$columns
+  @column()
+  declare kind: string
+  @column()
+  declare subjectId: string
+  @column({ isPrimary: true })
+  declare trainingId: string
 }
 
 export class TrainingSchema extends UuidModel {
