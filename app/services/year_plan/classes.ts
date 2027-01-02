@@ -32,10 +32,12 @@ import { readTaught } from '#services/subject_parts'
 import { readBehaviour } from '#services/year_plan/behaviour'
 import { readChoices } from '#services/year_plan/choices'
 import ClassQuestion from '#services/year_plan/class_question'
+import { readTraits } from '#services/year_plan/class_traits'
 import { MOST_LETTERS, nameSubjects } from '#services/year_plan/elective_groups'
 import { joinGroup, openCourse, openNamedGroup } from '#services/year_plan/named_groups'
 import { gatherOptions } from '#services/year_plan/option_groups'
 import { shareByTraining } from '#services/year_plan/training_shares'
+import { countTraits } from '#services/year_plan/trait_counts'
 import { readWishes } from '#services/year_plan/wishes'
 
 interface Actor {
@@ -74,7 +76,7 @@ const describeTrainings = ({ id, trainings }: Group) => ({
 
 /**
  * The setting of a level, with the classes of today: one that is new has the usual size, and what
- * has gone is left out.
+ * has gone is left out. A setting written before the traits has none.
  */
 async function readSetting(schoolYearId: string, levelId: string, client?: QueryClientContract) {
   const classes = await listClasses(schoolYearId, levelId, client)
@@ -82,8 +84,14 @@ async function readSetting(schoolYearId: string, levelId: string, client?: Query
   const sizes = new Map(row?.content.classes.map((one) => [one.classId, one.maxSize]))
   const isKnown = (id: string) => classes.some((one) => one.id === id)
   const rules = (row?.content.rules ?? [])
-    .map((rule) => ({ ...rule, classIds: rule.classIds.filter(isKnown) }))
-    .filter(({ maxClasses, classIds }) => maxClasses !== null || classIds.length > 0)
+    .map((rule) => ({
+      ...rule,
+      classIds: rule.classIds.filter(isKnown),
+      isSpread: rule.isSpread ?? false,
+    }))
+    .filter(
+      ({ maxClasses, classIds, isSpread }) => isSpread || maxClasses !== null || classIds.length > 0
+    )
   const content: ClassSettingContent = {
     classes: classes.map(({ id, plannedSize }) => ({
       classId: id,
@@ -92,6 +100,8 @@ async function readSetting(schoolYearId: string, levelId: string, client?: Query
     rules,
     maxElectives: row?.content.maxElectives ?? null,
     priorities: row?.content.priorities ?? [...CLASS_PRIORITIES],
+    gathered: row?.content.gathered ?? [],
+    planTypes: row?.content.planTypes ?? [],
   }
   return { row, classes, content }
 }
@@ -114,7 +124,8 @@ const isStale = (content: ClassPlanContent, pupils: LevelPupil[], classes: Group
   content.pupils.some(({ classId }) => classId && !classes.some(({ id }) => id === classId))
 
 /**
- * How the classes of a level are made, and those that are proposed
+ * How the classes of a level are made, and those that are proposed. Only somebody who manages the
+ * support plans reads how many each class has.
  */
 export async function readClasses(schoolYearId: string, levelId: string, rights: Rights) {
   const pupils = await readLevel(schoolYearId, levelId, rights)
@@ -123,6 +134,7 @@ export async function readClasses(schoolYearId: string, levelId: string, rights:
   const wishes = await readWishes(schoolYearId, rights)
   const plan = await ClassPlan.query().where({ schoolYearId, levelId }).first()
   const byId = new Map(classes.map((one) => [one.id, one]))
+  const seesPlans = rights.can('support.manage')
   return {
     version: row?.version ?? 0,
     classes: content.classes.map((one) => ({
@@ -133,7 +145,8 @@ export async function readClasses(schoolYearId: string, levelId: string, rights:
     })),
     rules: content.rules,
     maxElectives: content.maxElectives,
-    priorities: content.priorities,
+    ...{ priorities: content.priorities, gathered: content.gathered },
+    planTypes: content.planTypes,
     pupils: pupils.map(({ id, firstName, lastName, formerClass, ...pupil }) => ({
       ...{ id, firstName, lastName },
       ...{ className: formerClass?.name ?? null, ...subjectsOf({ id, ...pupil } as LevelPupil) },
@@ -146,6 +159,9 @@ export async function readClasses(schoolYearId: string, levelId: string, rights:
       madeAt: plan.updatedAt.toUTC().toISO()!,
       pupils: plan.content.pupils.map(({ id, classId, isKept }) => ({ id, classId, isKept })),
       ...{ marked: plan.content.marked, isMoved: plan.content.isMoved },
+      traits: (plan.content.traits ?? []).filter(
+        ({ code }) => code !== 'supportPlans' || seesPlans
+      ),
       isStale: isStale(plan.content, pupils, classes),
       optionGroups: gatherOptions(plan.content.pupils, largestOf(content)).map(
         ({ subjectId, classIds, pupilIds, isWholeClass }) => ({
@@ -223,6 +239,11 @@ export const askClasses = oneAtATime(
     if (!preparations.includes('classes')) throw new SolverIncompatible()
     const year = await SchoolYear.findOrFail(yearId)
     const behaviour = await readBehaviour(year, rights.day)
+    const traits = await readTraits(
+      { year, levelId, day: rights.day },
+      setting.planTypes,
+      pupils.map(({ id }) => id)
+    )
     const wishes = await PlacementWish.query().where('schoolYearId', yearId)
     const pairs = wishes.map(({ kind, firstPupilId, secondPupilId }) => ({
       kind,
@@ -243,7 +264,8 @@ export const askClasses = oneAtATime(
         share.pupils,
         pairs,
         (id) => behaviour.get(id)?.band ?? 0,
-        classes
+        classes,
+        traits
       )
       const seed = Math.floor(Math.random() * MOST_SEEDS)
       const answer = await client.makeClasses({
@@ -258,7 +280,9 @@ export const askClasses = oneAtATime(
       count: placed.filter((one) => one.classId === classId && behaviour.get(one.id)?.isMarked)
         .length,
     }))
-    return { pupils: placed, marked, isMoved: false }
+    const classIds = setting.classes.map(({ classId }) => classId)
+    const counts = countTraits(traits, setting.priorities, classIds, placed)
+    return { pupils: placed, marked, traits: counts, isMoved: false }
   }
 )
 

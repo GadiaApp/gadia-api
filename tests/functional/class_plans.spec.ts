@@ -12,6 +12,7 @@ import Level from '#models/level'
 import Measure from '#models/measure'
 import PlacementWish from '#models/placement_wish'
 import SchoolYear from '#models/school_year'
+import SupportPlan from '#models/support_plan'
 import { readBehaviour } from '#services/year_plan/behaviour'
 import { purgeChoices } from '#services/year_plan/choices'
 import { findSubject } from '#tests/helpers/courses'
@@ -103,7 +104,8 @@ test.group('Classes of the next year', (group) => {
     const setting = {
       ...{ version: 0, maxElectives: 5, priorities: PRIORITIES.toReversed() },
       classes: [{ classId: classA.id, maxSize: 30 }],
-      rules: [{ subjectId: latin.id, classIds: [classA.id], maxClasses: null }],
+      rules: [{ subjectId: latin.id, classIds: [classA.id], maxClasses: null, isSpread: false }],
+      ...{ gathered: [], planTypes: [] },
     }
     assert.isNull(await codeOf(browser, 'PUT', `${url}/classes`, setting))
     await school.propose()
@@ -129,12 +131,67 @@ test.group('Classes of the next year', (group) => {
     )
     assert.equal(maxElectives, 5)
     assert.deepEqual(priorities, ['sizes', 'bands', 'together', 'apart', 'options'])
+    assert.notProperty(school.asked(), 'traits')
 
     const { plan } = await school.read()
     const counts = plan.marked.map(({ count }: any) => count)
     assert.sameMembers(counts, [0, 1])
     assert.notInclude(JSON.stringify(plan.pupils), 'band')
     assert.isDefined(classC)
+  })
+
+  test('tells the solver who has something in common, but not what', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { browser, url, person, lea, nina, classA, classC, ...school } = await setup(
+      client,
+      cleanup
+    )
+    const plan = { authorId: person.id, startsOn: '2026-09-01', endsOn: '2027-07-05', version: 1 }
+    const { adjustments, agreedOn } = { adjustments: ['Tiers temps'], agreedOn: '2026-09-15' }
+    await SupportPlan.createMany([
+      { ...plan, adjustments, agreedOn, pupilId: lea.id, type: 'pap' },
+      { ...plan, adjustments, agreedOn: null, pupilId: nina.id, type: 'pap' },
+      { ...plan, adjustments, agreedOn, pupilId: nina.id, type: 'pai' },
+    ])
+    const setting = {
+      ...{ version: 0, maxElectives: null, classes: [], rules: [] },
+      priorities: ['supportPlans', 'options', 'formerClasses', 'repeaters', 'sizes'],
+      ...{ gathered: ['formerClasses'], planTypes: ['pap'] },
+    }
+    const write = (change: object) =>
+      codeOf(browser, 'PUT', `${url}/classes`, { ...setting, ...change })
+    assert.equal(await write({ priorities: ['options', 'ages'] }), 'VALIDATION_ERROR')
+    assert.isNull(await write({}))
+    await school.propose()
+
+    const { traits, priorities, students } = school.asked()
+    assert.deepEqual(
+      traits!.map(({ kind, sets }) => [kind, sets.map((set) => set.length)]),
+      [
+        ['spread', [1]],
+        ['gather', [2]],
+      ]
+    )
+    assert.deepEqual(priorities, [
+      ...[{ traitId: traits![0].id }, 'options', { traitId: traits![1].id }, 'sizes'],
+      ...['apart', 'together', 'bands'],
+    ])
+    assert.isTrue(students.every(({ band }) => band === null))
+    const { text } = school.solver.requests.at(-1)!
+    for (const secret of ['pap', 'supportPlans', 'formerClasses', 'Tiers temps', lea.id])
+      assert.notInclude(text, secret)
+
+    const { plan: proposal, ...read } = await school.read()
+    assert.containsSubset(read, { gathered: ['formerClasses'], planTypes: ['pap'] })
+    const countsOf = (code: string) =>
+      proposal.traits.filter((one: any) => one.code === code).map(({ count }: any) => count)
+    assert.sameMembers(countsOf('supportPlans'), [0, 1])
+    assert.deepEqual(countsOf('formerClasses'), [1, 1])
+    assert.deepEqual(countsOf('repeaters'), [0, 0])
+    assert.isEmpty(countsOf('ages'))
   })
 
   test('only puts a pupil in a class of their training', async ({ client, assert, cleanup }) => {

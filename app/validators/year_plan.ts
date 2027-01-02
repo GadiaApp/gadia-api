@@ -1,7 +1,9 @@
 import vine from '@vinejs/vine'
+import type { FieldContext } from '@vinejs/vine/types'
 import { WISH_KINDS } from '#models/placement_wish'
-import { CLASS_PRIORITIES } from '#contracts/class_plan'
+import { CLASS_PRIORITIES, CLASS_TRAITS, LASTING_PRIORITIES } from '#contracts/class_plan'
 import { ORIENTATION_STAGES } from '#contracts/orientation'
+import { PLAN_TYPES } from '#contracts/pupil_record'
 import { TAKEN_ANSWERS } from '#services/year_plan/named_groups'
 import { personId } from '#validators/people'
 
@@ -65,7 +67,17 @@ const optionRule = () =>
     subjectId: id(),
     classIds: vine.array(id()).distinct().maxLength(MOST_CLASSES),
     maxClasses: count(1, 3).nullable(),
+    isSpread: vine.boolean({ strict: true }),
   })
+
+/**
+ * Refuses an order that forgets what always matters
+ */
+const isComplete = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
+  const isThere = (one: string) => Array.isArray(value) && value.includes(one)
+  if (!LASTING_PRIORITIES.every(isThere))
+    field.report('Some priorities are missing', 'complete', field)
+})
 
 export const classSettingValidator = vine.create({
   params: levelParams(),
@@ -77,9 +89,11 @@ export const classSettingValidator = vine.create({
   rules: vine.array(optionRule()).distinct('subjectId').maxLength(100),
   maxElectives: count(1, 50).nullable(),
   priorities: vine
-    .array(vine.enum(CLASS_PRIORITIES))
+    .array(vine.enum([...CLASS_PRIORITIES, ...CLASS_TRAITS]))
     .distinct()
-    .fixedLength(CLASS_PRIORITIES.length),
+    .use(isComplete()),
+  gathered: vine.array(vine.enum(CLASS_TRAITS)).distinct(),
+  planTypes: vine.array(vine.enum(PLAN_TYPES)).distinct(),
 })
 
 const planParams = () => ({ params: vine.object({ id: id() }), version: count(1, 1_000_000) })

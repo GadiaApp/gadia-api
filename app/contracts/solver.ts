@@ -296,7 +296,13 @@ export interface SolverClassesRequest {
    */
   gatherings: { optionId: string; maxClasses: number }[]
   maxElectives: number | null
-  priorities: string[]
+
+  /**
+   * Sets of pupils to gather or to spread. Missing when there are none: a solver that does not
+   * know them yet still answers.
+   */
+  traits?: { id: string; kind: 'gather' | 'spread'; sets: string[][] }[]
+  priorities: (string | { traitId: string })[]
   settings: { maxMilliseconds: number; seed: number }
 }
 

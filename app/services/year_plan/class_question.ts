@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import type { ClassPriority, ClassSettingContent, PlannedPupil } from '#contracts/class_plan'
+import {
+  CLASS_PRIORITIES,
+  CLASS_TRAITS,
+  type ClassPriority,
+  type ClassSettingContent,
+  type ClassTrait,
+  type PlannedPupil,
+} from '#contracts/class_plan'
 import type { SolverClasses, SolverClassesRequest } from '#contracts/solver'
 import { InvalidGrid } from '#exceptions/solver_exceptions'
 import type { WishKind } from '#models/placement_wish'
+import type { TraitValues } from '#services/year_plan/trait_counts'
 
 interface Pair {
   kind: WishKind
@@ -13,7 +21,12 @@ type Question = Omit<SolverClassesRequest, 'settings'>
 
 const KINDS = { never: 'keepApart', apart: 'preferApart', together: 'preferTogether' } as const
 
-const CRITERIA: Record<ClassPriority, string> = {
+type Trait = NonNullable<SolverClassesRequest['traits']>[number]
+
+const isTrait = (code: ClassPriority): code is ClassTrait =>
+  (CLASS_TRAITS as readonly string[]).includes(code)
+
+const CRITERIA: Record<Exclude<ClassPriority, ClassTrait>, string> = {
   options: 'options',
   apart: 'apart',
   together: 'together',
@@ -31,7 +44,8 @@ function rename(ids: string[]) {
 
 /**
  * Says a level in the words of the solver, then reads its answer. No name, no reason and no fact
- * leaves: a pupil is a number drawn for this question, with a band from 0 to 2.
+ * leaves: a pupil is a number drawn for this question, with a band from 0 to 2, and a trait is a
+ * number with the pupils who share it.
  */
 export default class ClassQuestion {
   private readonly classes
@@ -43,7 +57,8 @@ export default class ClassQuestion {
     private pupils: PlannedPupil[],
     private pairs: Pair[],
     private bandOf: (pupilId: string) => number | null,
-    private trainings: { id: string; trainingIds: string[] }[] = []
+    private trainings: { id: string; trainingIds: string[] }[] = [],
+    private traits: Partial<Record<ClassTrait, TraitValues>> = {}
   ) {
     this.classes = rename(setting.classes.map(({ classId }) => classId))
     this.students = rename(pupils.map(({ id }) => id))
@@ -55,6 +70,7 @@ export default class ClassQuestion {
   ask(): Question {
     const { classes, students, subjects, setting, pupils } = this
     const names = (ids: string[]) => ids.map((id) => subjects.nameOf(id))
+    const { traits, priorities } = this.sortPriorities()
     return {
       classes: setting.classes.map(({ classId, maxSize }) => ({
         id: classes.nameOf(classId),
@@ -65,11 +81,12 @@ export default class ClassQuestion {
         id: students.nameOf(id),
         optionIds: names([...optionIds, ...this.trainingOf(id)]),
         electiveIds: names(subjectIds),
-        band: this.bandOf(id),
+        band: this.matters('behaviour') ? this.bandOf(id) : null,
         lockedClassId: isKept && classId ? classes.nameOf(classId) : null,
       })),
       pairs: this.pairs
         .filter(({ pupilIds }) => pupilIds.every((id) => students.has(id)))
+        .filter(({ kind }) => kind === 'never' || this.matters(kind))
         .map(({ kind, pupilIds: [one, other] }) => ({
           kind: KINDS[kind],
           studentIds: [students.nameOf(one), students.nameOf(other)],
@@ -78,8 +95,51 @@ export default class ClassQuestion {
         maxClasses ? [{ optionId: subjects.nameOf(subjectId), maxClasses }] : []
       ),
       maxElectives: setting.maxElectives,
-      priorities: setting.priorities.map((one) => CRITERIA[one]),
+      ...(traits.length > 0 && { traits }),
+      priorities,
     }
+  }
+
+  private matters(code: ClassPriority) {
+    return this.setting.priorities.includes(code)
+  }
+
+  /**
+   * Gives a place to each trait that matters. The options to spread come just after the other
+   * options. The solver wants every criterion: those that do not matter come last, with nothing
+   * to count.
+   */
+  private sortPriorities() {
+    const { setting } = this
+    const traits: Trait[] = []
+    const add = (kind: Trait['kind'], sets: string[][]) => {
+      const known = sets.filter((set) => set.length > 0)
+      if (known.length === 0) return []
+      const id = randomUUID() as string
+      traits.push({ id, kind, sets: known })
+      return [{ traitId: id }]
+    }
+    const spreadOptions = setting.rules
+      .filter(({ isSpread }) => isSpread)
+      .map(({ subjectId }) => this.listWith((one) => one.optionIds.includes(subjectId)))
+    const active = setting.priorities.flatMap((code) => {
+      if (isTrait(code)) {
+        const kind = setting.gathered.includes(code) ? 'gather' : 'spread'
+        return add(kind, this.listSets(this.traits[code] ?? new Map()))
+      }
+      return [CRITERIA[code], ...(code === 'options' ? add('spread', spreadOptions) : [])]
+    })
+    const idle = CLASS_PRIORITIES.filter((code) => !this.matters(code))
+    return { traits, priorities: [...active, ...idle.map((code) => CRITERIA[code])] }
+  }
+
+  private listSets(values: TraitValues) {
+    const known = new Set(this.pupils.flatMap(({ id }) => values.get(id) ?? []))
+    return [...known].map((value) => this.listWith(({ id }) => !!values.get(id)?.includes(value)))
+  }
+
+  private listWith(isWanted: (pupil: PlannedPupil) => boolean) {
+    return this.pupils.filter(isWanted).map(({ id }) => this.students.nameOf(id))
   }
 
   /**
