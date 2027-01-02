@@ -4177,7 +4177,7 @@ export interface Api {
       review: Array<'attached' | 'count' | 'doubt' | 'signature' | 'versions'> | null
       pageId: string | null
       count: number
-      options: Array<{ id: string; label: string }>
+      options: Array<{ id: string; label: string; isSeries?: boolean }>
     }
   }
   'forms.create': {
@@ -4262,7 +4262,7 @@ export interface Api {
     body: {}
     response: {
       pupils: Array<{
-        choice: { levelId: string; subjectIds: Array<string> } | null
+        choice: { levelId: string; subjectIds: Array<string>; seriesId: string | null } | null
         sheet: {
           short: string
           state: 'answered' | 'missing' | 'review'
@@ -4280,7 +4280,7 @@ export interface Api {
         lastName: string
       }>
       count: number
-      options: Array<{ id: string; label: string }>
+      options: Array<{ id: string; label: string; isSeries?: boolean }>
       yearId: string
       printedAt: string | null
       closedAt: string | null

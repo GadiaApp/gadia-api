@@ -9,9 +9,36 @@ import { shortNumber, writeCode } from '#services/paper_forms/sheet_number'
 import { askTypst, compileTypst, type Logo, withTypstFolder, writeLogo } from '#services/typst'
 
 /**
- * Most answers on one page: more of them would cover the signature
+ * Most lines of answers on one page: more of them would cover the signature
  */
-export const MOST_OPTIONS = { normal: 16, large: 10 }
+const MOST_ROWS = { normal: 8, large: 10 }
+
+/**
+ * Up to here, the answers in ordinary letters are in a single column
+ */
+const MOST_SINGLE = 4
+
+export interface PrintedOption {
+  id: string
+  label: string
+
+  /**
+   * Under the other answers, with a heading: it is ticked alone
+   */
+  isSeries?: boolean
+}
+
+/**
+ * Whether these answers hold on a page, counted as the sheet draws them
+ */
+export function holdsOnPage(options: PrintedOption[], isLarge: boolean) {
+  const series = options.filter((one) => one.isSeries).length
+  const others = options.length - series
+  const isSingle = isLarge || others <= MOST_SINGLE
+  const rows = isSingle ? others : Math.ceil(others / 2)
+  const seriesRows = series === 0 ? 0 : 1 + (isLarge ? series : Math.ceil(series / 2))
+  return rows + seriesRows <= MOST_ROWS[isLarge ? 'large' : 'normal']
+}
 
 const ZONES = 'query(<zone>).map(one => one.value)'
 
@@ -40,7 +67,7 @@ export interface PrintedSheet {
    * Nobody on an anonymous sheet
    */
   recipient: { name: string; className: string } | null
-  options: { id: string; label: string }[]
+  options: PrintedOption[]
   isLarge: boolean
 }
 
@@ -94,8 +121,7 @@ async function withSheets<Result>(
   make: (folder: string) => Promise<Result>
 ): Promise<Result> {
   for (const { options, isLarge } of sheets)
-    if (options.length > MOST_OPTIONS[isLarge ? 'large' : 'normal'])
-      throw new Error('This sheet has too many answers')
+    if (!holdsOnPage(options, isLarge)) throw new Error('This sheet has too many answers')
   await loadWriter()
   return withTypstFolder(async (folder) => {
     const pages = await Promise.all(

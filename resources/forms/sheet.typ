@@ -94,19 +94,43 @@
   fitted(left-edge, 73mm, 165mm, 8.5mm, rule, strong(data.instruction))
 }
 
-/** One column for large letters or a few answers, two for the others. */
-#let is-single(one) = one.isLarge or one.options.len() <= 4
-#let rows-of(one) = if is-single(one) { one.options.len() } else { calc.ceil(one.options.len() / 2) }
+#let is-series(option) = option.at("isSeries", default: false)
+#let electives-of(one) = one.options.filter(option => not is-series(option))
+#let series-of(one) = one.options.filter(is-series)
 
-#let options(sheet, one) = {
-  let rows = rows-of(one)
-  for (index, option) in one.options.enumerate() {
+/** One column for large letters or a few answers, two for the others. */
+#let is-single(one, list) = one.isLarge or list.len() <= 4
+#let count-rows(one, single, list) = if single { list.len() } else { calc.ceil(list.len() / 2) }
+
+/** The series come last, under a line that is their heading. */
+#let rows-of(one) = {
+  let (electives, series) = (electives-of(one), series-of(one))
+  let first = count-rows(one, is-single(one, electives), electives)
+  if series.len() == 0 { first } else { first + 1 + count-rows(one, one.isLarge, series) }
+}
+
+#let boxes(sheet, one, list, single, top) = {
+  let rows = count-rows(one, single, list)
+  for (index, option) in list.enumerate() {
     let is-second = index >= rows
     let x = if is-second { 112mm } else { left-edge }
-    let y = first-row + calc.rem(index, rows) * row-height
-    let width = if is-single(one) { 156mm } else if is-second { 75mm } else { 80mm }
+    let y = top + calc.rem(index, rows) * row-height
+    let width = if single { 156mm } else if is-second { 75mm } else { 80mm }
     zone(sheet, "option", option.id, x, y, box-size, box-size, frame)
     fitted(x + 8mm, y - 3mm, width, 11mm, if one.isLarge { 18pt } else { 12pt }, option.label, place-in: horizon)
+  }
+}
+
+#let options(sheet, one) = {
+  let (electives, series) = (electives-of(one), series-of(one))
+  let single = is-single(one, electives)
+  boxes(sheet, one, electives, single, first-row)
+  if series.len() > 0 {
+    let top = first-row + count-rows(one, single, electives) * row-height
+    let size = if one.isLarge { 15pt } else { 12pt }
+    at(left-edge, top - 2mm, line(length: text-width, stroke: 0.2mm))
+    fitted(left-edge, top, text-width, 7mm, size)[*Ou une voie technologique* : une seule case, sans spécialité.]
+    boxes(sheet, one, series, one.isLarge, top + row-height)
   }
 }
 

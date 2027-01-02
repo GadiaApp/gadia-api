@@ -17,9 +17,13 @@ export interface SheetZone {
 }
 
 /**
- * How many boxes a question asks for
+ * How many boxes a question asks for. "aloneNames" are boxes that are a whole answer by themselves,
+ * such as a technological series.
  */
-export type AnswerRule = { kind: 'exactly' | 'at_most'; count: number } | { kind: 'any' }
+export type AnswerRule =
+  | { kind: 'exactly'; count: number; aloneNames?: string[] }
+  | { kind: 'at_most'; count: number }
+  | { kind: 'any' }
 
 /**
  * A box is doubtful when a person has to look at it: the reader never guesses

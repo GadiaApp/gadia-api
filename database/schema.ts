@@ -887,7 +887,7 @@ export class ExternalIdentitySchema extends UuidModel {
 }
 
 export class FormOptionSchema extends UuidModel {
-  static $columns = ['createdAt', 'formId', 'id', 'label', 'position', 'subjectId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'formId', 'id', 'label', 'position', 'subjectId', 'trainingId', 'updatedAt'] as const
   $columns = FormOptionSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -900,7 +900,9 @@ export class FormOptionSchema extends UuidModel {
   @column()
   declare position: number
   @column()
-  declare subjectId: string
+  declare subjectId: string | null
+  @column()
+  declare trainingId: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

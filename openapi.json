@@ -22830,6 +22830,9 @@
                               },
                               "label": {
                                 "type": "string"
+                              },
+                              "isSeries": {
+                                "type": "boolean"
                               }
                             },
                             "required": ["id", "label"]
@@ -23376,9 +23379,13 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "seriesId": {
+                                    "type": "string",
+                                    "nullable": true
                                   }
                                 },
-                                "required": ["levelId", "subjectIds"],
+                                "required": ["levelId", "subjectIds", "seriesId"],
                                 "nullable": true
                               },
                               "sheet": {
@@ -23484,6 +23491,9 @@
                               },
                               "label": {
                                 "type": "string"
+                              },
+                              "isSeries": {
+                                "type": "boolean"
                               }
                             },
                             "required": ["id", "label"]
