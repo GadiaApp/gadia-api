@@ -8863,64 +8863,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "version": {
-                          "type": "number"
-                        },
-                        "classes": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              },
-                              "maxSize": {
-                                "type": "number"
-                              },
-                              "trainingIds": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string"
-                                }
-                              }
-                            },
-                            "required": ["id", "name", "maxSize", "trainingIds"]
-                          }
-                        },
-                        "rules": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "subjectId": {
-                                "type": "string"
-                              },
-                              "classIds": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string"
-                                }
-                              },
-                              "maxClasses": {
-                                "type": "number",
-                                "nullable": true
-                              }
-                            },
-                            "required": ["subjectId", "classIds", "maxClasses"]
-                          }
-                        },
-                        "maxElectives": {
-                          "type": "number",
-                          "nullable": true
-                        },
-                        "priorities": {
+                        "planTypes": {
                           "type": "array",
                           "items": {
                             "type": "string",
-                            "enum": ["apart", "behaviour", "options", "sizes", "together"]
+                            "enum": ["pai", "pap", "ppre", "pps"]
                           }
                         },
                         "pupils": {
@@ -8994,6 +8941,25 @@
                         "plan": {
                           "type": "object",
                           "properties": {
+                            "traits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": ["ages", "formerClasses", "repeaters", "supportPlans"]
+                                  },
+                                  "classId": {
+                                    "type": "string"
+                                  },
+                                  "count": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["code", "classId", "count"]
+                              }
+                            },
                             "isStale": {
                               "type": "boolean"
                             },
@@ -9070,6 +9036,7 @@
                             }
                           },
                           "required": [
+                            "traits",
                             "isStale",
                             "optionGroups",
                             "marked",
@@ -9080,17 +9047,99 @@
                             "version"
                           ],
                           "nullable": true
+                        },
+                        "priorities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "ages",
+                              "apart",
+                              "behaviour",
+                              "formerClasses",
+                              "options",
+                              "repeaters",
+                              "sizes",
+                              "supportPlans",
+                              "together"
+                            ]
+                          }
+                        },
+                        "gathered": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["ages", "formerClasses", "repeaters", "supportPlans"]
+                          }
+                        },
+                        "version": {
+                          "type": "number"
+                        },
+                        "classes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "maxSize": {
+                                "type": "number"
+                              },
+                              "trainingIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": ["id", "name", "maxSize", "trainingIds"]
+                          }
+                        },
+                        "rules": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subjectId": {
+                                "type": "string"
+                              },
+                              "classIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "maxClasses": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "isSpread": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["subjectId", "classIds", "maxClasses", "isSpread"]
+                          }
+                        },
+                        "maxElectives": {
+                          "type": "number",
+                          "nullable": true
                         }
                       },
                       "required": [
+                        "planTypes",
+                        "pupils",
+                        "wishes",
+                        "plan",
+                        "priorities",
+                        "gathered",
                         "version",
                         "classes",
                         "rules",
-                        "maxElectives",
-                        "priorities",
-                        "pupils",
-                        "wishes",
-                        "plan"
+                        "maxElectives"
                       ]
                     }
                   },
@@ -9175,9 +9224,12 @@
                             }
                           ],
                           "nullable": true
+                        },
+                        "isSpread": {
+                          "type": "boolean"
                         }
                       },
-                      "required": ["subjectId", "classIds", "maxClasses"]
+                      "required": ["subjectId", "classIds", "maxClasses", "isSpread"]
                     }
                   },
                   "classes": {
@@ -9217,11 +9269,43 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "enum": ["apart", "behaviour", "options", "sizes", "together"]
+                      "enum": [
+                        "ages",
+                        "apart",
+                        "behaviour",
+                        "formerClasses",
+                        "options",
+                        "repeaters",
+                        "sizes",
+                        "supportPlans",
+                        "together"
+                      ]
+                    }
+                  },
+                  "gathered": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["ages", "formerClasses", "repeaters", "supportPlans"]
+                    }
+                  },
+                  "planTypes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["pai", "pap", "ppre", "pps"]
                     }
                   }
                 },
-                "required": ["version", "rules", "classes", "maxElectives", "priorities"]
+                "required": [
+                  "version",
+                  "rules",
+                  "classes",
+                  "maxElectives",
+                  "priorities",
+                  "gathered",
+                  "planTypes"
+                ]
               }
             }
           }

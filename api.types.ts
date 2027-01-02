@@ -1709,11 +1709,7 @@ export interface Api {
     query: {}
     body: {}
     response: {
-      version: number
-      classes: Array<{ id: string; name: string; maxSize: number; trainingIds: Array<string> }>
-      rules: Array<{ subjectId: string; classIds: Array<string>; maxClasses: number | null }>
-      maxElectives: number | null
-      priorities: Array<'apart' | 'behaviour' | 'options' | 'sizes' | 'together'>
+      planTypes: Array<'pai' | 'pap' | 'ppre' | 'pps'>
       pupils: Array<{
         subjectIds: Array<string>
         optionIds: Array<string>
@@ -1725,6 +1721,11 @@ export interface Api {
       }>
       wishes: Array<{ id: string; kind: 'apart' | 'never' | 'together'; pupilIds: Array<string> }>
       plan: {
+        traits: Array<{
+          code: 'ages' | 'formerClasses' | 'repeaters' | 'supportPlans'
+          classId: string
+          count: number
+        }>
         isStale: boolean
         optionGroups: Array<{
           count: number
@@ -1739,6 +1740,27 @@ export interface Api {
         id: string
         version: number
       } | null
+      priorities: Array<
+        | 'ages'
+        | 'apart'
+        | 'behaviour'
+        | 'formerClasses'
+        | 'options'
+        | 'repeaters'
+        | 'sizes'
+        | 'supportPlans'
+        | 'together'
+      >
+      gathered: Array<'ages' | 'formerClasses' | 'repeaters' | 'supportPlans'>
+      version: number
+      classes: Array<{ id: string; name: string; maxSize: number; trainingIds: Array<string> }>
+      rules: Array<{
+        subjectId: string
+        classIds: Array<string>
+        maxClasses: number | null
+        isSpread: boolean
+      }>
+      maxElectives: number | null
     }
   }
   'classes.update': {
@@ -1752,10 +1774,23 @@ export interface Api {
         subjectId: string
         classIds: Array<string>
         maxClasses: number | string | null
+        isSpread: boolean | number | string
       }>
       classes: Array<{ classId: string; maxSize: number | string }>
       maxElectives: number | string | null
-      priorities: Array<'apart' | 'behaviour' | 'options' | 'sizes' | 'together'>
+      priorities: Array<
+        | 'ages'
+        | 'apart'
+        | 'behaviour'
+        | 'formerClasses'
+        | 'options'
+        | 'repeaters'
+        | 'sizes'
+        | 'supportPlans'
+        | 'together'
+      >
+      gathered: Array<'ages' | 'formerClasses' | 'repeaters' | 'supportPlans'>
+      planTypes: Array<'pai' | 'pap' | 'ppre' | 'pps'>
     }
     response: null
   }
