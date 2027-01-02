@@ -535,6 +535,11 @@ export class PeoplePlanner {
   /**
    * Level where a pupil goes as far as the school knows
    */
+  nameOf(ref: Ref) {
+    const person = this.people.get(ref)
+    return person ? shownName(person) : null
+  }
+
   levelOf(ref: Ref) {
     return this.draft.state.nextLevels.get(ref)
   }

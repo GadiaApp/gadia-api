@@ -4737,9 +4737,11 @@ export interface Api {
           groups?: Array<{ ref: string; name: string }>
           subjects?: Array<{ ref: string; name: string }>
           options?: Array<{ ref: string; name: string }>
+          training?: { ref: string; name: string }
           teachers?: Array<{ ref: string; name: string }>
           until?: string | null
           since?: string
+          lastDay?: string
           leftOn?: string | null
           pupil?: string
           pupilRef?: string

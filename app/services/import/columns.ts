@@ -130,10 +130,11 @@ const FIELDS = {
       isRequired: true,
     },
     level: {
-      names: ['Niveau de la rentrée', 'Niveau', 'Formation', 'MEF'],
+      names: ['Niveau de la rentrée', 'Niveau', 'MEF'],
       example: 'Première',
       isRequired: true,
     },
+    training: { names: ['Formation', 'Voie', 'Série'], example: 'Générale' },
     specialities: {
       names: ['Spécialités', 'Vœux', 'Vœux de spécialités'],
       example: 'Maths, Physique-chimie, SVT',

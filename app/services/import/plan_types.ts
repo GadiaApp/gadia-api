@@ -84,6 +84,24 @@ export interface KnownChoice {
    * Null as long as they are those of the former year
    */
   optionIds: string[] | null
+
+  /**
+   * Null as long as nobody noted it
+   */
+  trainingId: string | null
+}
+
+/**
+ * Class of a pupil in the year before that of the import
+ */
+export interface FormerPlace {
+  className: string
+  since: string
+
+  /**
+   * Last day of that year
+   */
+  endsOn: string
 }
 
 interface Named {
@@ -121,6 +139,7 @@ export interface SchoolState {
   closedGroupIds: ReadonlySet<string>
   closedLevelIds: ReadonlySet<string>
   levels: Named[]
+  trainings: (Named & { levelId: string; shortName: string | null; hasElectives: boolean })[]
   groups: KnownGroup[]
   subjects: (Named & {
     shortName: string
@@ -145,6 +164,11 @@ export interface SchoolState {
    * Level where each pupil would go without this import
    */
   nextLevels: ReadonlyMap<Ref, string>
+
+  /**
+   * Those who were in a class the year before, without the ones whose departure is known
+   */
+  formerPlaces: ReadonlyMap<Ref, FormerPlace>
   enrolments: { pupilId: string; groupId: string; kind: GroupKind; startsOn: string }[]
   guardianships: {
     pupilId: string
@@ -274,6 +298,7 @@ export interface ItemValues {
   groups?: Linked[]
   subjects?: Linked[]
   options?: Linked[]
+  training?: Linked
   teachers?: Linked[]
 
   /**
@@ -285,6 +310,11 @@ export interface ItemValues {
    * Their first day in the class
    */
   since?: string
+
+  /**
+   * Last day to suggest for somebody who does not come back the next year
+   */
+  lastDay?: string
 
   /**
    * Last day that the file gives to somebody who has left

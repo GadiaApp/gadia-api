@@ -10,16 +10,26 @@ import Person from '#models/person'
 import Room from '#models/room'
 import PupilChoice from '#models/pupil_choice'
 import PupilOption from '#models/pupil_option'
+import PupilTraining from '#models/pupil_training'
 import RoomType from '#models/room_type'
-import type SchoolYear from '#models/school_year'
+import SchoolYear from '#models/school_year'
 import Site from '#models/site'
 import Subject from '#models/subject'
 import Teaching from '#models/teaching'
+import Training from '#models/training'
 import WeekKind from '#models/week_kind'
 import FamilyService from '#services/family_service'
 import type { ImportSource } from '#models/import'
 import { readNextLevels } from '#services/next_levels'
-import type { KnownChoice, KnownPerson, PersonRole, SchoolState } from '#services/import/plan_types'
+import { activeOn } from '#services/calendar'
+import { findFormerYear, withoutDeparture } from '#services/year_preparation'
+import type {
+  FormerPlace,
+  KnownChoice,
+  KnownPerson,
+  PersonRole,
+  SchoolState,
+} from '#services/import/plan_types'
 import { openStaffNumber } from '#services/staff_number'
 import { isOnlyLent } from '#services/lasting_gain'
 import type { Rights } from '#services/rights_service'
@@ -57,6 +67,7 @@ export async function readSchoolState(
   const day = rights.day > year.startsOn ? rights.day : year.startsOn
   const groups = await Group.query({ client }).where('schoolYearId', year.id).orderBy('id')
   const levels = await Level.query({ client }).orderBy('position').orderBy('id')
+  const trainings = await Training.query({ client }).orderBy('id')
   const subjects = await Subject.query({ client }).orderBy('createdAt').orderBy('id')
   const sites = await Site.query({ client }).orderBy('id')
   const roomTypes = await RoomType.query({ client }).orderBy('id')
@@ -89,6 +100,9 @@ export async function readSchoolState(
     closedGroupIds: isLent ? await findClosedGroups(rights, client) : new Set(),
     closedLevelIds: new Set(isLent ? rights.ownLevelIds : []),
     levels: levels.map(({ id, name }) => ({ id, name })),
+    trainings: trainings.map(({ id, name, shortName, levelId, hasElectives }) => ({
+      ...{ id, name, shortName, levelId, hasElectives },
+    })),
     groups: groups.map(({ id, kind, name, levelId, isWaiting }) => ({
       ...{ id, kind, name, levelId, isWaiting },
     })),
@@ -108,6 +122,7 @@ export async function readSchoolState(
     people: await readPeople(rights.day, links, source, client),
     choices: await readKnownChoices(year.id, client),
     nextLevels: await readNextLevels(year, rights.day, client),
+    formerPlaces: await readFormerPlaces(year, rights.day, client),
     enrolments: await readEnrolments(
       groups.map(({ id }) => id),
       day,
@@ -142,14 +157,36 @@ export async function readSchoolState(
 async function readKnownChoices(schoolYearId: string, client: TransactionClientContract) {
   const choices = new Map<string, KnownChoice>()
   const chosen = await PupilChoice.query({ client }).where({ schoolYearId }).preload('subjects')
+  const nothing = { levelId: null, subjectIds: [], optionIds: null, trainingId: null }
   for (const { pupilId, levelId, subjects } of chosen)
-    choices.set(pupilId, { levelId, subjectIds: subjects.map(({ id }) => id), optionIds: null })
+    choices.set(pupilId, { ...nothing, levelId, subjectIds: subjects.map(({ id }) => id) })
   const followed = await PupilOption.query({ client }).where({ schoolYearId }).preload('subjects')
   for (const { pupilId, subjects } of followed) {
-    const known = choices.get(pupilId) ?? { levelId: null, subjectIds: [] }
+    const known = choices.get(pupilId) ?? nothing
     choices.set(pupilId, { ...known, optionIds: subjects.map(({ id }) => id) })
   }
+  for (const { pupilId, trainingId } of await PupilTraining.query({ client }).where({
+    schoolYearId,
+  }))
+    choices.set(pupilId, { ...(choices.get(pupilId) ?? nothing), trainingId })
   return choices
+}
+
+async function readFormerPlaces(year: SchoolYear, day: string, client: TransactionClientContract) {
+  const places = new Map<string, FormerPlace>()
+  const former = await findFormerYear(year, day)
+  if (!former) return places
+  const { endsOn } = await SchoolYear.findOrFail(former.id, { client })
+  const links: Enrolment[] = await withoutDeparture(
+    activeOn(Enrolment.query({ client }), former.day)
+      .where('kind', 'class')
+      .whereHas('group', (group) => group.where('schoolYearId', former.id))
+      .preload('group'),
+    'pupil_id'
+  )
+  for (const { pupilId, startsOn, group } of links)
+    places.set(pupilId, { className: group.name, since: startsOn, endsOn })
+  return places
 }
 
 /**
