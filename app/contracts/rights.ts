@@ -42,6 +42,10 @@ import type { GuardianAccess } from '#models/guardianship'
  * - detention.watch: who has a detention on a day, and whether they came
  * - support.manage: what the school adapts for a pupil, and in which frame
  * - support.apply: what to adapt for the pupils that one teaches, without the frame
+ * - photo.view: photos of the pupils that one sees, and of the staff
+ * - photo.change: put or remove the photo of a pupil, and say that a family refuses it
+ * - photo.import: photos of many people at once, and those of the staff
+ * - photo.allow: say whether the school can use the photo of a child
  * - display.manage: link the information displays, and choose what they show
  * - display.write: messages of the displays, urgent ones too
  * - alert.start: show a security alert or a drill
@@ -93,6 +97,10 @@ export const ACTIONS = [
   'detention.watch',
   'support.manage',
   'support.apply',
+  'photo.view',
+  'photo.change',
+  'photo.import',
+  'photo.allow',
   'display.manage',
   'display.write',
   'alert.start',
@@ -136,7 +144,7 @@ export interface HeldRole {
 /**
  * Rights that the school can give or remove. The code decides the others.
  */
-export const ADJUSTABLE = ['teacher.pupil.guardians'] as const
+export const ADJUSTABLE = ['teacher.pupil.guardians', 'head_teacher.photo.change'] as const
 export type RightSetting = (typeof ADJUSTABLE)[number]
 
 export const isAdjustable = (key: string): key is RightSetting =>
@@ -163,6 +171,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'attendance.call',
     'record.write',
     'support.apply',
+    'photo.view',
   ],
   supervisor: [
     'pupil.identity',
@@ -175,6 +184,7 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'attendance.study',
     'record.write',
     'detention.watch',
+    'photo.view',
   ],
   school_life: [
     'pupil.identity',
@@ -200,6 +210,8 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'record.handle',
     'detention.watch',
     'support.manage',
+    'photo.view',
+    'photo.change',
     'display.write',
     'alert.start',
   ],
@@ -236,6 +248,9 @@ const RIGHTS: Record<Role, readonly Action[]> = {
     'sanction.pronounce',
     'detention.watch',
     'support.manage',
+    'photo.view',
+    'photo.change',
+    'photo.import',
     'display.manage',
     'display.write',
     'alert.start',
@@ -288,6 +303,9 @@ const NEVER_LENT: Action[] = [
   'sanction.pronounce',
   'support.manage',
   'support.apply',
+  'photo.view',
+  'photo.change',
+  'photo.import',
   'alert.start',
   'alert.end',
   'alert.manage',
@@ -337,10 +355,13 @@ export function grantsOf(personId: string, roles: HeldRole[], enabled: Set<Right
 
 /**
  * What the head teachers of a class can do. Unlike the others, it does not come with a role, but
- * with the class, and stops with it.
+ * with the class, and stops with it. The school decides whether they change the photos.
  */
-export const headTeacherGrants = (personId: string): Grant[] =>
-  (['attendance.class', 'record.class'] as const).map((action) => ({
+export const headTeacherGrants = (personId: string, enabled = new Set<RightSetting>()): Grant[] =>
+  [
+    ...(['attendance.class', 'record.class'] as const),
+    ...(enabled.has('head_teacher.photo.change') ? (['photo.change'] as const) : []),
+  ].map((action) => ({
     action,
     scope: { kind: 'headed' },
     role: 'teacher',
@@ -349,10 +370,11 @@ export const headTeacherGrants = (personId: string): Grant[] =>
   }))
 
 /**
- * Only the guardians with a full access explain the absences and sign: those who follow read.
+ * Only the guardians with a full access explain the absences, sign, and decide on the photo: those
+ * who follow read.
  */
 export const fullAccessGrants = (personId: string): Grant[] =>
-  (['absence.justify', 'record.sign'] as const).map((action) => ({
+  (['absence.justify', 'record.sign', 'photo.allow'] as const).map((action) => ({
     action,
     scope: { kind: 'children', access: ['full'] },
     role: 'guardian',

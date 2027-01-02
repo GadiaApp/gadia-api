@@ -21,7 +21,10 @@ test.group('RightSettings', (group) => {
     }
     assert.isFalse(await covers(pupilOfMartin.id))
     await settings.set('teacher.pupil.guardians', true)
-    assert.deepEqual(await settings.list(), [{ key: 'teacher.pupil.guardians', isEnabled: true }])
+    assert.deepEqual(await settings.list(), [
+      { key: 'teacher.pupil.guardians', isEnabled: true },
+      { key: 'head_teacher.photo.change', isEnabled: false },
+    ])
     assert.isTrue(await covers(pupilOfMartin.id))
     assert.isFalse(await covers(paul.id))
     await settings.set('teacher.pupil.guardians', false)
@@ -37,7 +40,10 @@ test.group('RightSettings', (group) => {
     ])
     const loaded = await rights.load(martin.id, DAY, GADIA)
     assert.isFalse(loaded.can('pupil.guardians'))
-    assert.deepEqual(await settings.list(), [{ key: 'teacher.pupil.guardians', isEnabled: false }])
+    assert.deepEqual(await settings.list(), [
+      { key: 'teacher.pupil.guardians', isEnabled: false },
+      { key: 'head_teacher.photo.change', isEnabled: false },
+    ])
   })
 })
 

@@ -167,7 +167,7 @@ test.group('Right settings | routes', (group) => {
     assert.isFalse(await seesGuardians())
     assert.equal(await put(admin.browser, key, { isEnabled: true }), 'done')
     assert.isTrue(await seesGuardians())
-    assert.deepEqual(await read(admin.browser, '/api/settings/rights'), [{ key, isEnabled: true }])
+    assert.deepInclude(await read(admin.browser, '/api/settings/rights'), { key, isEnabled: true })
     assert.deepInclude(await listEvents(), {
       kind: 'setting_changed',
       personId: null,

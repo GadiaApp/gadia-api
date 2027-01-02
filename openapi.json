@@ -1819,6 +1819,10 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "photo.allow",
+                                  "photo.change",
+                                  "photo.import",
+                                  "photo.view",
                                   "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
@@ -2704,6 +2708,10 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "photo.allow",
+                                  "photo.change",
+                                  "photo.import",
+                                  "photo.view",
                                   "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
@@ -14556,6 +14564,10 @@
                               "lesson.take",
                               "log.read",
                               "person.update",
+                              "photo.allow",
+                              "photo.change",
+                              "photo.import",
+                              "photo.view",
                               "placement.prepare",
                               "pupil.enrol",
                               "pupil.guardians",
@@ -14636,6 +14648,10 @@
                                     "lesson.take",
                                     "log.read",
                                     "person.update",
+                                    "photo.allow",
+                                    "photo.change",
+                                    "photo.import",
+                                    "photo.view",
                                     "placement.prepare",
                                     "pupil.enrol",
                                     "pupil.guardians",
@@ -14726,6 +14742,10 @@
                                     "lesson.take",
                                     "log.read",
                                     "person.update",
+                                    "photo.allow",
+                                    "photo.change",
+                                    "photo.import",
+                                    "photo.view",
                                     "placement.prepare",
                                     "pupil.enrol",
                                     "pupil.guardians",
@@ -14835,6 +14855,10 @@
                         "lesson.take",
                         "log.read",
                         "person.update",
+                        "photo.allow",
+                        "photo.change",
+                        "photo.import",
+                        "photo.view",
                         "placement.prepare",
                         "pupil.enrol",
                         "pupil.guardians",
@@ -31134,6 +31158,10 @@
                 "lesson.take",
                 "log.read",
                 "person.update",
+                "photo.allow",
+                "photo.change",
+                "photo.import",
+                "photo.view",
                 "placement.prepare",
                 "pupil.enrol",
                 "pupil.guardians",
@@ -31218,6 +31246,10 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "photo.allow",
+                                  "photo.change",
+                                  "photo.import",
+                                  "photo.view",
                                   "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
@@ -35287,6 +35319,10 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "photo.allow",
+                                  "photo.change",
+                                  "photo.import",
+                                  "photo.view",
                                   "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
@@ -36080,6 +36116,589 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photos/permissions": {
+      "put": {
+        "operationId": "photos.allow",
+        "summary": "photos.allow",
+        "description": "Needs the right \"photo.change\".",
+        "tags": ["photos"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pupilIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "isAllowed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["pupilIds", "isAllowed"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/family/pupils/{id}/photo": {
+      "put": {
+        "operationId": "photos.allow_child",
+        "summary": "photos.allow_child",
+        "description": "Needs the right \"photo.allow\".",
+        "tags": ["photos"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isAllowed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isAllowed"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "photos.child",
+        "summary": "photos.child",
+        "description": "Needs the right \"photo.allow\".",
+        "tags": ["photos"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "isAllowed": {
+                          "type": "boolean"
+                        },
+                        "hasPhoto": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["isAllowed", "hasPhoto"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/groups/{id}/photos": {
+      "get": {
+        "operationId": "photos.group",
+        "summary": "photos.group",
+        "description": "Needs the right \"photo.view\".",
+        "tags": ["photos"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "pupils": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "photo": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["photo", "id", "firstName", "lastName"]
+                          }
+                        }
+                      },
+                      "required": ["name", "pupils"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photos/matches": {
+      "post": {
+        "operationId": "photos.match",
+        "summary": "photos.match",
+        "description": "Needs the right \"photo.import\".",
+        "tags": ["photos"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["pupils", "staff", "teachers"]
+                  },
+                  "names": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "rule": {
+                    "type": "string",
+                    "enum": ["name", "number"]
+                  }
+                },
+                "required": ["kind", "names", "rule"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "matches": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "doubt": {
+                                "type": "string",
+                                "enum": ["refused", "repeated", "several", "unknown", null],
+                                "nullable": true
+                              },
+                              "person": {
+                                "type": "object",
+                                "properties": {
+                                  "className": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "firstName": {
+                                    "type": "string"
+                                  },
+                                  "lastName": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["className", "id", "firstName", "lastName"],
+                                "nullable": true
+                              }
+                            },
+                            "required": ["doubt", "person"]
+                          }
+                        },
+                        "withoutPhoto": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "className": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["className", "id", "firstName", "lastName"]
+                          }
+                        }
+                      },
+                      "required": ["matches", "withoutPhoto"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pupils/{id}/photo": {
+      "get": {
+        "operationId": "photos.pupil",
+        "summary": "photos.pupil",
+        "description": "Needs the right \"photo.view\".",
+        "tags": ["photos"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "photo": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "canChange": {
+                          "type": "boolean"
+                        },
+                        "isAllowed": {
+                          "type": "boolean",
+                          "nullable": true
+                        }
+                      },
+                      "required": ["photo", "canChange", "isAllowed"]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/people/{id}/photo": {
+      "put": {
+        "operationId": "photos.put",
+        "summary": "photos.put",
+        "description": "Needs the right \"photo.change\".",
+        "tags": ["photos"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [null]
+                    }
+                  },
+                  "required": ["success", "requestId", "data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "photos.remove",
+        "summary": "photos.remove",
+        "description": "Needs the right \"photo.change\".",
+        "tags": ["photos"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Answer",
@@ -40704,7 +41323,7 @@
                         "properties": {
                           "key": {
                             "type": "string",
-                            "enum": ["teacher.pupil.guardians"]
+                            "enum": ["head_teacher.photo.change", "teacher.pupil.guardians"]
                           },
                           "isEnabled": {
                             "type": "boolean"
@@ -48385,6 +49004,10 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "photo.allow",
+                                  "photo.change",
+                                  "photo.import",
+                                  "photo.view",
                                   "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
@@ -48733,6 +49356,10 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "photo.allow",
+                                  "photo.change",
+                                  "photo.import",
+                                  "photo.view",
                                   "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",
@@ -49044,6 +49671,10 @@
                                   "lesson.take",
                                   "log.read",
                                   "person.update",
+                                  "photo.allow",
+                                  "photo.change",
+                                  "photo.import",
+                                  "photo.view",
                                   "placement.prepare",
                                   "pupil.enrol",
                                   "pupil.guardians",

@@ -1796,7 +1796,7 @@ export class OrientationRequestSchema extends UuidModel {
 }
 
 export class PersonSchema extends UuidModel {
-  static $columns = ['birthDate', 'birthPlace', 'contactEmail', 'createdAt', 'firstName', 'id', 'isContactConfidential', 'lastName', 'nationalNumber', 'phone', 'postalAddress', 'staffNumber', 'updatedAt', 'usageName'] as const
+  static $columns = ['birthDate', 'birthPlace', 'contactEmail', 'createdAt', 'firstName', 'id', 'isContactConfidential', 'isPhotoAllowed', 'lastName', 'nationalNumber', 'phone', 'postalAddress', 'staffNumber', 'updatedAt', 'usageName'] as const
   $columns = PersonSchema.$columns
   @dayColumn()
   declare birthDate: string | null
@@ -1813,6 +1813,8 @@ export class PersonSchema extends UuidModel {
   @column()
   declare isContactConfidential: boolean
   @column()
+  declare isPhotoAllowed: boolean
+  @column()
   declare lastName: string
   @column()
   declare nationalNumber: string | null
@@ -1826,6 +1828,21 @@ export class PersonSchema extends UuidModel {
   declare updatedAt: DateTime
   @column()
   declare usageName: string | null
+}
+
+export class PhotoSchema extends UuidModel {
+  static $columns = ['createdAt', 'fileId', 'id', 'personId', 'updatedAt'] as const
+  $columns = PhotoSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fileId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare personId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class PlacementWishSchema extends UuidModel {

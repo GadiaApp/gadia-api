@@ -29,6 +29,7 @@ const HealthController = () => import('#controllers/health_controller')
 const CoursesController = () => import('#controllers/courses_controller')
 const ChoicesController = () => import('#controllers/choices_controller')
 const WishesController = () => import('#controllers/wishes_controller')
+const PhotosController = () => import('#controllers/photos_controller')
 const ClassesController = () => import('#controllers/classes_controller')
 const ElectivesController = () => import('#controllers/electives_controller')
 const EnrolmentsController = () => import('#controllers/enrolments_controller')
@@ -510,6 +511,32 @@ router
     router.delete('/api/absence-statements/:id', [AbsenceStatementsController, 'withdraw'])
   })
   .use(middleware.access('attendance.handle'))
+
+router
+  .group(() => {
+    router.get('/api/groups/:id/photos', [PhotosController, 'group'])
+    router.get('/api/pupils/:id/photo', [PhotosController, 'pupil'])
+  })
+  .use(middleware.access('photo.view'))
+
+router
+  .group(() => {
+    router.put('/api/people/:id/photo', [PhotosController, 'put'])
+    router.delete('/api/people/:id/photo', [PhotosController, 'remove'])
+    router.put('/api/photos/permissions', [PhotosController, 'allow'])
+  })
+  .use(middleware.access('photo.change'))
+
+router
+  .post('/api/photos/matches', [PhotosController, 'match'])
+  .use(middleware.access('photo.import'))
+
+router
+  .group(() => {
+    router.get('/api/family/pupils/:id/photo', [PhotosController, 'child'])
+    router.put('/api/family/pupils/:id/photo', [PhotosController, 'allowChild'])
+  })
+  .use(middleware.access('photo.allow'))
 
 router
   .get('/api/family/attendance', [FamilyAttendanceController, 'index'])

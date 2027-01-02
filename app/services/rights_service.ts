@@ -247,7 +247,7 @@ export default class RightsService {
     const roles = held.map(({ role }) => role)
     const own = grantsOf(personId, held, enabled)
     if (roles.includes('teacher') && (await isHeadTeacher(personId, day, client)))
-      own.push(...headTeacherGrants(personId))
+      own.push(...headTeacherGrants(personId, enabled))
     if (roles.includes('guardian') && (await hasChild(personId, day, client)))
       own.push(...fullAccessGrants(personId))
     const lent = held.some(isWork) ? await this.loansTo(personId, day, enabled, client) : []
