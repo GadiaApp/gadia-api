@@ -12,6 +12,7 @@ import { dayWithin } from '#services/calendar'
 import { readNextLevels } from '#services/next_levels'
 import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
+import { refuseDecided, rememberTraining } from '#services/year_plan/orientations'
 import { lockOwnPupils } from '#services/year_plan/own_pupils'
 import { findFormerYear } from '#services/year_preparation'
 
@@ -93,6 +94,7 @@ export async function writePupilTrainings(
   if (trainingId && !training) throw new ReferenceNotFound()
   const grants = await lockOwnPupils(pupilIds, rights, trx)
   const ofPupils = { schoolYearId: year.id }
+  await refuseDecided(year.id, pupilIds, trx)
   await PupilTraining.query({ client: trx }).where(ofPupils).whereIn('pupilId', pupilIds).delete()
   if (training) {
     const rows = pupilIds.map((pupilId) => ({
@@ -103,5 +105,6 @@ export async function writePupilTrainings(
     if (training.hasElectives) choices.whereNot('levelId', training.levelId)
     await choices.delete()
   }
+  await rememberTraining(year.id, pupilIds, training, trx)
   for (const [id, grant] of grants) await log({ kind: 'pupil', id }, [grant])
 }

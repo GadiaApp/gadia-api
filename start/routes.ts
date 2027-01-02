@@ -16,6 +16,7 @@ const FormScansController = () => import('#controllers/form_scans_controller')
 const FormsController = () => import('#controllers/forms_controller')
 const FamilyAttendanceController = () => import('#controllers/family_attendance_controller')
 const AttendanceController = () => import('#controllers/attendance_controller')
+const OrientationsController = () => import('#controllers/orientations_controller')
 const PupilFollowUpController = () => import('#controllers/pupil_follow_up_controller')
 const PupilAbsencesController = () => import('#controllers/pupil_absences_controller')
 const InfoController = () => import('#controllers/info_controller')
@@ -277,6 +278,7 @@ router
     router.post('/api/levels/:id/trainings', [TrainingsController, 'create'])
     router.patch('/api/trainings/:id', [TrainingsController, 'update'])
     router.delete('/api/trainings/:id', [TrainingsController, 'remove'])
+    router.put('/api/trainings/:id/offers', [TrainingsController, 'setOffers'])
     router.post('/api/subjects', [SubjectsController, 'create'])
     router.patch('/api/subjects/:id', [SubjectsController, 'update'])
     router.put('/api/subjects/:id/parts', [SubjectsController, 'setParts'])
@@ -593,6 +595,9 @@ router
     router.put('/api/years/:id/choices', [ChoicesController, 'update'])
     router.put('/api/years/:id/options', [ChoicesController, 'updateOptions'])
     router.put('/api/years/:id/pupil-trainings', [ChoicesController, 'updateTrainings'])
+    router.get('/api/years/:id/orientations', [OrientationsController, 'index'])
+    router.put('/api/years/:id/orientations', [OrientationsController, 'update'])
+    router.post('/api/years/:id/orientations/confirm', [OrientationsController, 'confirm'])
     router.post('/api/groups/:id/pupils', [EnrolmentsController, 'enrol'])
     router.post('/api/groups/:id/new-pupils', [EnrolmentsController, 'create'])
     router.post('/api/groups/:id/pupils/remove', [EnrolmentsController, 'remove'])
@@ -637,6 +642,7 @@ router
 
 router
   .group(() => {
+    router.put('/api/years/:id/orientation-decisions', [OrientationsController, 'decide'])
     router.get('/api/years/:id/levels/:levelId/classes', [ClassesController, 'show'])
     router.put('/api/years/:id/levels/:levelId/classes', [ClassesController, 'update'])
     router.post('/api/years/:id/levels/:levelId/class-plan', [ClassesController, 'propose'])

@@ -17,6 +17,7 @@ import { schoolTime, today } from '#services/calendar'
 import { readNextLevels } from '#services/next_levels'
 import type { Rights } from '#services/rights_service'
 import { lockOpenYear } from '#services/school_calendar'
+import { rememberChoices } from '#services/year_plan/orientations'
 import { readOptions } from '#services/year_plan/options'
 import { lockOwnPupils } from '#services/year_plan/own_pupils'
 import { readPlannedTrainings } from '#services/year_plan/planned_trainings'
@@ -151,6 +152,7 @@ export async function writeChoices(
     )
     await trx.table('pupil_choice_subjects').multiInsert(links)
   }
+  await rememberChoices(year.id, pupilIds, trx)
   for (const [id, grant] of grants) await log({ kind: 'pupil', id }, [grant])
 }
 
@@ -171,6 +173,8 @@ export async function purgeChoices(now: DateTime = DateTime.now()) {
     choices: await eraseOver('pupil_choices'),
     options: await eraseOver('pupil_options'),
     trainings: await eraseOver('pupil_trainings'),
+    requests: await eraseOver('orientation_requests'),
+    decisions: await eraseOver('orientation_decisions'),
     plans: await eraseStarted('elective_plans'),
     classPlans: await eraseStarted('class_plans'),
     wishes: await eraseStarted('placement_wishes'),

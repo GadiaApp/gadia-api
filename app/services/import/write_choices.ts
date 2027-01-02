@@ -5,6 +5,7 @@ import PupilTraining from '#models/pupil_training'
 import Training from '#models/training'
 import { bulkInsert } from '#services/bulk_insert'
 import { findChange, type WriteContext } from '#services/import/write_context'
+import { rememberChoices, rememberTraining } from '#services/year_plan/orientations'
 
 /**
  * Writes what the pupils chose for the year, in place of what the preview says it replaces.
@@ -61,6 +62,13 @@ export async function writeChoices(context: WriteContext) {
         .select('pupilId')
     )
     .delete()
+
+  const imported = [...new Set([...chosen, ...trained].map(({ pupilId }) => pupilId))]
+  for (const { pupilId, values } of trained) {
+    const training = await Training.findOrFail(values.training!.ref, { client: trx })
+    await rememberTraining(schoolYearId, [pupilId], training, trx)
+  }
+  await rememberChoices(schoolYearId, imported, trx)
 
   const followed = own('options')
   await PupilOption.query({ client: trx })

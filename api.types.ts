@@ -6368,6 +6368,47 @@ export interface Api {
     }
     response: null
   }
+  'orientations.confirm': {
+    method: 'POST'
+    url: '/api/years/:id/orientations/confirm'
+    params: { id: string | number }
+    query: {}
+    body: { pupilIds: Array<string> }
+    response: null
+  }
+  'orientations.decide': {
+    method: 'PUT'
+    url: '/api/years/:id/orientation-decisions'
+    params: { id: string | number }
+    query: {}
+    body: { pupilIds: Array<string>; trainingId: string | null }
+    response: null
+  }
+  'orientations.index': {
+    method: 'GET'
+    url: '/api/years/:id/orientations'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      intentions: Array<{ levelId: string; subjectIds: Array<string>; trainingId: string | null }>
+      finals: Array<{ levelId: string; subjectIds: Array<string>; trainingId: string | null }>
+      decidedId: string | null
+    }>
+  }
+  'orientations.update': {
+    method: 'PUT'
+    url: '/api/years/:id/orientations'
+    params: { id: string | number }
+    query: {}
+    body: {
+      stage: 'final' | 'intention'
+      pupilIds: Array<string>
+      requests: Array<{ levelId: string; subjectIds: Array<string>; trainingId: string | null }>
+    }
+    response: null
+  }
   'outside_sign_in.hear_sign_out': {
     method: 'POST'
     url: '/api/auth/providers/:id/logout'
@@ -9838,6 +9879,8 @@ export interface Api {
     query: {}
     body: {}
     response: Array<{
+      electiveIds: Array<string>
+      optionIds: Array<string>
       id: string
       levelId: string
       name: string
@@ -9861,6 +9904,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: { trainingIds: Array<string> }
+    response: null
+  }
+  'trainings.set_offers': {
+    method: 'PUT'
+    url: '/api/trainings/:id/offers'
+    params: { id: string | number }
+    query: {}
+    body: { optionIds: Array<string>; electiveIds: Array<string> }
     response: null
   }
   'trainings.update': {

@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { WISH_KINDS } from '#models/placement_wish'
 import { CLASS_PRIORITIES } from '#contracts/class_plan'
+import { ORIENTATION_STAGES } from '#contracts/orientation'
 import { TAKEN_ANSWERS } from '#services/year_plan/named_groups'
 import { personId } from '#validators/people'
 
@@ -125,4 +126,35 @@ export const classMoveValidator = vine.create({
   pupilId: personId(),
   classId: id().nullable(),
   isKept: vine.boolean({ strict: true }),
+})
+
+const pupilIds = () => vine.array(personId()).distinct().minLength(1).maxLength(200)
+
+/**
+ * The first one is what the pupils want most. An empty list forgets those of the stage.
+ */
+export const requestsValidator = vine.create({
+  params: vine.object({ id: id() }),
+  pupilIds: pupilIds(),
+  stage: vine.enum(ORIENTATION_STAGES),
+  requests: vine
+    .array(
+      vine.object({
+        levelId: id(),
+        trainingId: id().nullable(),
+        subjectIds: vine.array(id()).distinct().maxLength(MOST_BLOCKS),
+      })
+    )
+    .maxLength(10),
+})
+
+export const confirmationValidator = vine.create({
+  params: vine.object({ id: id() }),
+  pupilIds: pupilIds(),
+})
+
+export const decisionValidator = vine.create({
+  params: vine.object({ id: id() }),
+  pupilIds: pupilIds(),
+  trainingId: id().nullable(),
 })

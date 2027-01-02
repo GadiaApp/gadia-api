@@ -11,6 +11,8 @@ const WISHES = [
   'pupil_choices',
   'pupil_options',
   'pupil_trainings',
+  'orientation_requests',
+  'orientation_decisions',
   'placement_wishes',
   'elective_settings',
   'class_settings',
