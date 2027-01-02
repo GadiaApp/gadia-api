@@ -163,4 +163,5 @@ export const yearCopyValidator = vine.create({
   params: params(),
   fromId: id(),
   withCourses: flag(),
+  withGroups: flag().optional(),
 })

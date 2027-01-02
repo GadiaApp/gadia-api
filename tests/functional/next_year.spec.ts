@@ -72,6 +72,18 @@ test.group('Next year', (group) => {
     assert.lengthOf(after, before.length)
   })
 
+  test('takes the classes without the groups, nor their courses', async ({ client, assert }) => {
+    const { browser, fromId, next, url, classB } = await setup(client)
+    await findCourse(classB.id, 'Mathématiques')
+    const latin = await Group.query().where({ schoolYearId: fromId, kind: 'group' }).firstOrFail()
+    await findCourse(latin.id, 'Latin')
+    const body = { fromId, withCourses: true, withGroups: false }
+    const copied = await dataOf(browser, 'POST', `${url}/copy`, body)
+    assert.deepEqual(copied, { groups: 3, courses: 1 })
+    const places = await groupsOf(next.id)
+    assert.isTrue(places.every(([kind]) => kind === 'class'))
+  })
+
   test('only receives what is missing', async ({ client, assert }) => {
     const { next, classB, copy } = await setup(client)
     await findCourse(classB.id, 'Mathématiques')

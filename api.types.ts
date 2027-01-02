@@ -6272,7 +6272,11 @@ export interface Api {
     url: '/api/years/:id/copy'
     params: { id: string | number }
     query: {}
-    body: { fromId: string; withCourses: boolean | number | string }
+    body: {
+      withGroups?: boolean | number | string | null
+      fromId: string
+      withCourses: boolean | number | string
+    }
     response: { groups: number; courses: number }
   }
   'next_year.preparation': {

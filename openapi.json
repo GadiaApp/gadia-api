@@ -33751,6 +33751,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "withGroups": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
                   "fromId": {
                     "type": "string"
                   },
