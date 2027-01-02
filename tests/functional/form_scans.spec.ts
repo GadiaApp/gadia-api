@@ -467,9 +467,10 @@ test.group('Form scans', (group) => {
 
   test('reads a series ticked alone, and writes the training', async ({ client, assert }) => {
     const { lea, nina, browser, next, level, arts, maths, ...school } = await setup(client)
-    const { id: seriesId } = await dataOf(browser, 'POST', `/api/levels/${level.id}/trainings`, {
-      ...{ name: 'STI2D', hasElectives: false },
-    })
+    const add = (name: string, hasElectives: boolean) =>
+      dataOf(browser, 'POST', `/api/levels/${level.id}/trainings`, { name, hasElectives })
+    const { id: seriesId } = await add('STI2D', false)
+    await add('Générale', true)
     const { id } = await dataOf(browser, 'POST', `/api/years/${next.id}/forms`, {
       ...{ levelId: level.id, title: 'Vœux', question: 'Lesquels ?', isSigned: false },
       ...{ giveBackTo: null, giveBackOn: null },

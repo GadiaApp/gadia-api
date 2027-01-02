@@ -37,7 +37,8 @@ const makeDefault = async (training: Training, trx: TransactionClientContract) =
 }
 
 /**
- * The first training of a level is the default one.
+ * The first training of a level is the default one, until one with electives comes: without any
+ * answer, a pupil goes to the general training and not to a technological one.
  */
 export async function addTraining(
   levelId: string,
@@ -46,8 +47,11 @@ export async function addTraining(
 ) {
   await lockLevel(levelId, trx)
   await checkNext(values.nextId, levelId, trx)
-  const known = await Training.query({ client: trx }).where({ levelId }).first()
-  return Training.create({ ...values, levelId, isDefault: !known }, { client: trx })
+  const usual = await Training.query({ client: trx }).where({ levelId, isDefault: true }).first()
+  const isBetter = values.hasElectives && usual?.hasElectives === false
+  const training = await Training.create({ ...values, levelId, isDefault: !usual }, { client: trx })
+  if (isBetter) await makeDefault(training, trx)
+  return training
 }
 
 export async function changeTraining(

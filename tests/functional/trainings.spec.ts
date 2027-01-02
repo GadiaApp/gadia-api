@@ -117,6 +117,20 @@ test.group('Trainings', (group) => {
     assert.equal(await rename(classB.levelId!, '1re'), 'E_NAME_TAKEN')
   })
 
+  test('prefers a training with electives, whatever came first', async ({ client, assert }) => {
+    const { browser, classB, add } = await setup(client)
+    const levelId = classB.levelId!
+    await add(levelId, 'STL')
+    const general = await add(levelId, 'Générale', { hasElectives: true })
+    await add(levelId, 'Internationale', { hasElectives: true })
+    const trainings = await dataOf(browser, 'GET', '/api/trainings')
+    const usual = trainings.filter((one: any) => one.levelId === levelId && one.isDefault)
+    assert.deepEqual(
+      usual.map(({ id }: any) => id),
+      [general]
+    )
+  })
+
   test('does not delete a training that a pupil has', async ({ client, assert }) => {
     const { browser, lea, sti, note } = await setup(client)
     await note([lea.id], sti)
