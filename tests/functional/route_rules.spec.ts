@@ -268,6 +268,11 @@ const WITHOUT_PROOF = [
   'POST /api/class-plans/:id/apply',
   'DELETE /api/class-plans/:id',
   'PUT /api/subjects/:id/parts',
+  'PUT /api/people/:id/photo',
+  'DELETE /api/people/:id/photo',
+  'PUT /api/photos/permissions',
+  'POST /api/photos/matches',
+  'PUT /api/family/pupils/:id/photo',
 ]
 
 /**

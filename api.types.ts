@@ -359,6 +359,10 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'photo.allow'
+            | 'photo.change'
+            | 'photo.import'
+            | 'photo.view'
             | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
@@ -537,6 +541,10 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'photo.allow'
+            | 'photo.change'
+            | 'photo.import'
+            | 'photo.view'
             | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
@@ -2573,6 +2581,10 @@ export interface Api {
         | 'lesson.take'
         | 'log.read'
         | 'person.update'
+        | 'photo.allow'
+        | 'photo.change'
+        | 'photo.import'
+        | 'photo.view'
         | 'placement.prepare'
         | 'pupil.enrol'
         | 'pupil.guardians'
@@ -2627,6 +2639,10 @@ export interface Api {
           | 'lesson.take'
           | 'log.read'
           | 'person.update'
+          | 'photo.allow'
+          | 'photo.change'
+          | 'photo.import'
+          | 'photo.view'
           | 'placement.prepare'
           | 'pupil.enrol'
           | 'pupil.guardians'
@@ -2684,6 +2700,10 @@ export interface Api {
           | 'lesson.take'
           | 'log.read'
           | 'person.update'
+          | 'photo.allow'
+          | 'photo.change'
+          | 'photo.import'
+          | 'photo.view'
           | 'placement.prepare'
           | 'pupil.enrol'
           | 'pupil.guardians'
@@ -2749,6 +2769,10 @@ export interface Api {
         | 'lesson.take'
         | 'log.read'
         | 'person.update'
+        | 'photo.allow'
+        | 'photo.change'
+        | 'photo.import'
+        | 'photo.view'
         | 'placement.prepare'
         | 'pupil.enrol'
         | 'pupil.guardians'
@@ -5681,6 +5705,10 @@ export interface Api {
         | 'lesson.take'
         | 'log.read'
         | 'person.update'
+        | 'photo.allow'
+        | 'photo.change'
+        | 'photo.import'
+        | 'photo.view'
         | 'placement.prepare'
         | 'pupil.enrol'
         | 'pupil.guardians'
@@ -5737,6 +5765,10 @@ export interface Api {
           | 'lesson.take'
           | 'log.read'
           | 'person.update'
+          | 'photo.allow'
+          | 'photo.change'
+          | 'photo.import'
+          | 'photo.view'
           | 'placement.prepare'
           | 'pupil.enrol'
           | 'pupil.guardians'
@@ -6532,6 +6564,10 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'photo.allow'
+            | 'photo.change'
+            | 'photo.import'
+            | 'photo.view'
             | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
@@ -6702,6 +6738,84 @@ export interface Api {
       postalAddress?: string | null
       usageName?: string | null
     }
+    response: null
+  }
+  'photos.allow': {
+    method: 'PUT'
+    url: '/api/photos/permissions'
+    params: {}
+    query: {}
+    body: { pupilIds: Array<string>; isAllowed: boolean | number | string }
+    response: null
+  }
+  'photos.allow_child': {
+    method: 'PUT'
+    url: '/api/family/pupils/:id/photo'
+    params: { id: string | number }
+    query: {}
+    body: { isAllowed: boolean | number | string }
+    response: null
+  }
+  'photos.child': {
+    method: 'GET'
+    url: '/api/family/pupils/:id/photo'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: { isAllowed: boolean; hasPhoto: boolean }
+  }
+  'photos.group': {
+    method: 'GET'
+    url: '/api/groups/:id/photos'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      name: string
+      pupils: Array<{ photo: string | null; id: string; firstName: string; lastName: string }>
+    }
+  }
+  'photos.match': {
+    method: 'POST'
+    url: '/api/photos/matches'
+    params: {}
+    query: {}
+    body: { kind: 'pupils' | 'staff' | 'teachers'; names: Array<string>; rule: 'name' | 'number' }
+    response: {
+      matches: Array<{
+        doubt: 'refused' | 'repeated' | 'several' | 'unknown' | null
+        person: { className: string | null; id: string; firstName: string; lastName: string } | null
+      }>
+      withoutPhoto: Array<{
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+    }
+  }
+  'photos.pupil': {
+    method: 'GET'
+    url: '/api/pupils/:id/photo'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: { photo: string | null; canChange: boolean; isAllowed: boolean | null }
+  }
+  'photos.put': {
+    method: 'PUT'
+    url: '/api/people/:id/photo'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'photos.remove': {
+    method: 'DELETE'
+    url: '/api/people/:id/photo'
+    params: { id: string | number }
+    query: {}
+    body: {}
     response: null
   }
   'publications.accept': {
@@ -7482,7 +7596,10 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: Array<{ key: 'teacher.pupil.guardians'; isEnabled: boolean }>
+    response: Array<{
+      key: 'head_teacher.photo.change' | 'teacher.pupil.guardians'
+      isEnabled: boolean
+    }>
   }
   'right_settings.update': {
     method: 'PUT'
@@ -8643,6 +8760,10 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'photo.allow'
+            | 'photo.change'
+            | 'photo.import'
+            | 'photo.view'
             | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
@@ -8755,6 +8876,10 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'photo.allow'
+            | 'photo.change'
+            | 'photo.import'
+            | 'photo.view'
             | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
@@ -8859,6 +8984,10 @@ export interface Api {
             | 'lesson.take'
             | 'log.read'
             | 'person.update'
+            | 'photo.allow'
+            | 'photo.change'
+            | 'photo.import'
+            | 'photo.view'
             | 'placement.prepare'
             | 'pupil.enrol'
             | 'pupil.guardians'
