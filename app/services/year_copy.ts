@@ -13,6 +13,15 @@ import { lockOpenYear } from '#services/school_calendar'
 export const nameKey = ({ kind, name }: Pick<Group, 'kind' | 'name'>) =>
   `${kind} ${name.toLowerCase()}`
 
+interface CopiedContent {
+  withCourses: boolean
+
+  /**
+   * False to take the classes alone: the groups are then made from what the pupils choose
+   */
+  withGroups?: boolean
+}
+
 const courseKey = (subjectId: string, groupIds: string[]) =>
   [subjectId, ...groupIds.toSorted()].join(' ')
 
@@ -27,13 +36,13 @@ export default class YearCopy {
     private trx: TransactionClientContract
   ) {}
 
-  async copy(yearId: string, fromId: string, withCourses: boolean) {
+  async copy(yearId: string, fromId: string, { withCourses, withGroups = true }: CopiedContent) {
     const { trx: client } = this
     const year = await lockOpenYear(yearId, client)
     const from = fromId === yearId ? null : await SchoolYear.find(fromId, { client })
     if (!from) throw new ReferenceNotFound()
 
-    const { groupIds, added } = await this.copyGroups(year.id, from.id)
+    const { groupIds, added } = await this.copyGroups(year.id, from.id, withGroups)
     const courses = withCourses ? await this.copyCourses(year.id, from.id, groupIds) : 0
     return { groups: added, courses }
   }
@@ -41,11 +50,12 @@ export default class YearCopy {
   /**
    * "groupIds" gives the group of the new year for each former one.
    */
-  private async copyGroups(yearId: string, fromId: string) {
+  private async copyGroups(yearId: string, fromId: string, withGroups: boolean) {
     const { trx: client } = this
     const present = await Group.query({ client }).where('schoolYearId', yearId)
     const former = await Group.query({ client })
       .where({ schoolYearId: fromId, isWaiting: false })
+      .whereIn('kind', withGroups ? ['class', 'group'] : ['class'])
       .orderBy('id')
     const known = new Map(present.map((group) => [nameKey(group), group.id]))
     const missing = former.filter((group) => !known.has(nameKey(group)))
@@ -68,7 +78,8 @@ export default class YearCopy {
   }
 
   /**
-   * A subject that the school no longer uses stays behind.
+   * A subject that the school no longer uses stays behind, and so does a course of a group that is
+   * not taken.
    */
   private async copyCourses(yearId: string, fromId: string, groupIds: Map<string, string>) {
     const { trx: client, authorId: changedBy } = this
@@ -90,6 +101,7 @@ export default class YearCopy {
       subject.where('isActive', true)
     )
     const missing = former
+      .filter(({ groups }) => groups.every(({ id }) => groupIds.has(id)))
       .map(({ subjectId, weeklyMinutes, sharesHours, groups }) => ({
         row: {
           id: randomUUID(),

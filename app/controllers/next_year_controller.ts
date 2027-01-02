@@ -14,13 +14,13 @@ import { yearCopyValidator, yearResetValidator } from '#validators/structure'
  */
 export default class NextYearController {
   async copy(ctx: HttpContext) {
-    const { params, fromId, withCourses } = await ctx.request.validateUsing(yearCopyValidator)
+    const { params, fromId, ...content } = await ctx.request.validateUsing(yearCopyValidator)
     const authorId = ctx.signedIn.account.personId
     const { groups, courses } = await changeStructure(
       ctx,
       async (trx) => ({
         id: null,
-        ...(await new YearCopy(authorId, trx).copy(params.id, fromId, withCourses)),
+        ...(await new YearCopy(authorId, trx).copy(params.id, fromId, content)),
       }),
       ReferenceNotFound,
       { action: 'class.manage', kind: 'structure' }
